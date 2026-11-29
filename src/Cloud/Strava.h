@@ -44,6 +44,7 @@ class Strava : public CloudService {
         bool close();
 
         //virtual int capabilities() const { return OAuth | Upload | Download | Query ; } // Default
+        int activityFeatures() const override { return ActivityLabel; }
 
         QString authiconpath() const { return QString(":images/services/strava_connect.png"); }
 
