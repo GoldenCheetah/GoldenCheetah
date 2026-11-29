@@ -134,7 +134,7 @@
 #define VERSION37_BUILD   5005 // released 28/3/25
 #define VERSION37_SP1     5006 // released 20/11/25
 #define VERSION38_BUILD   5015 // released 19/09/26
-#define VERSION39_DEV2611 5021 // (NOV 2026)
+#define VERSION39_DEV2611 5021 // (NOV 2026) - Updated Snapshot builds 28/11/26
 
 // the next two will with each build/release
 #define VERSION_LATEST 5021
