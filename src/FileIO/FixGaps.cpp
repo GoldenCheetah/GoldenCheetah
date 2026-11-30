@@ -199,7 +199,7 @@ FixGaps::postProcess(RideFile *ride, DataProcessorConfig *config=0, QString op="
                 double hwdelta = (point->headwind - last->headwind) / (double) (count + 1);
                 double slopedelta = (point->slope - last->slope) / (double) (count + 1);
                 double temperaturedelta = (point->temp - last->temp) / (double) (count + 1);
-                double lrbalancedelta = (point->lrbalance>=0?point->lrbalance:50.0 - last->lrbalance) / (double) (count + 1);
+                double lrbalancedelta = ((point->lrbalance>=0?point->lrbalance:50.0) - last->lrbalance) / (double) (count + 1);
                 double ltedelta = (point->lte - last->lte) / (double) (count + 1);
                 double rtedelta = (point->rte - last->rte) / (double) (count + 1);
                 double lpsdelta = (point->lps - last->lps) / (double) (count + 1);
