@@ -31,6 +31,7 @@
 #include <QShowEvent>
 #include <QVideoFrame>
 #include <QWebEngineSettings>
+#include <QTimer>
 
 #include <QMediaMetaData>
 #include <QtMath>
@@ -210,6 +211,10 @@ VideoHtmlWindow::VideoHtmlWindow(Context *context)
     setHeightFactor(1.0);
     setResizable(true);
 
+    // Timer to render the HTML after the user stops typing
+    m_renderTimer = new QTimer(this);
+    m_renderTimer->setSingleShot(true);
+    connect(m_renderTimer, &QTimer::timeout, this, &VideoHtmlWindow::applyHtml);
 
     // ------------------------------------------------------------------
     // Chart Settings (controls panel)
@@ -308,6 +313,10 @@ VideoHtmlWindow::VideoHtmlWindow(Context *context)
     sourceEditor->setVisible(false);
     splitter->addWidget(sourceEditor);
 
+    connect(sourceEditor, &QPlainTextEdit::textChanged, this, [this]() {
+        if (m_renderTimer) m_renderTimer->start(1000);
+    });
+
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 0);
     splitter->setSizes({1000, 0});
@@ -404,6 +413,7 @@ void VideoHtmlWindow::setHtml(const QString &text)
 void VideoHtmlWindow::applyHtml()
 {
     if (!htmlOverlay) return;
+    if (m_renderTimer) m_renderTimer->stop();
     htmlSource = sourceEditor ? sourceEditor->toPlainText() : htmlSource;
     htmlOverlay->page()->setHtml(htmlSource, QUrl("qrc:/"));
 }

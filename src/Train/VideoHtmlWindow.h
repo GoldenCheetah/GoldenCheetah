@@ -38,6 +38,8 @@
 #include <QImage>
 #include <QRecursiveMutex>
 
+class QTimer;
+
 class VideoHtmlWindow : public GcChartWindow
 {
     Q_OBJECT
@@ -117,6 +119,7 @@ private:
     QWebEngineView *htmlOverlay = nullptr;
     QWebChannel *m_webChannel = nullptr;
     QPlainTextEdit *sourceEditor = nullptr;
+    QTimer *m_renderTimer = nullptr;
 
     QCheckBox *showEditorBtn = nullptr;
     QCheckBox *showTitleBtn = nullptr;
