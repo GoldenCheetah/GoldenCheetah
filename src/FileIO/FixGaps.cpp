@@ -184,40 +184,42 @@ FixGaps::postProcess(RideFile *ride, DataProcessorConfig *config=0, QString op="
                 dropouts++;
                 dropouttime += gap;
 
+                // count points are inserted, so there are count + 1
+                // steps between last and point
                 int count = gap/ride->recIntSecs();
-                double hrdelta = (point->hr - last->hr) / (double) count;
-                double pwrdelta = (point->watts - last->watts) / (double) count;
-                double kphdelta = (point->kph - last->kph) / (double) count;
-                double kmdelta = (point->km - last->km) / (double) count;
-                double caddelta = (point->cad - last->cad) / (double) count;
-                double altdelta = (point->alt - last->alt) / (double) count;
-                double nmdelta = (point->nm - last->nm) / (double) count;
-                double londelta = (point->lon - last->lon) / (double) count;
-                double latdelta = (point->lat - last->lat) / (double) count;
-                double hwdelta = (point->headwind - last->headwind) / (double) count;
-                double slopedelta = (point->slope - last->slope) / (double) count;
-                double temperaturedelta = (point->temp - last->temp) / (double) count;
-                double lrbalancedelta = (point->lrbalance>=0?point->lrbalance:50.0 - last->lrbalance) / (double) count;
-                double ltedelta = (point->lte - last->lte) / (double) count;
-                double rtedelta = (point->rte - last->rte) / (double) count;
-                double lpsdelta = (point->lps - last->lps) / (double) count;
-                double rpsdelta = (point->rps - last->rps) / (double) count;
-                double lpcodelta = (point->lpco - last->lpco) / (double) count;
-                double rpcodelta = (point->rpco - last->rpco) / (double) count;
-                double lppbdelta = (point->lppb - last->lppb) / (double) count;
-                double rppbdelta = (point->rppb - last->rppb) / (double) count;
-                double lppedelta = (point->lppe - last->lppe) / (double) count;
-                double rppedelta = (point->rppe - last->rppe) / (double) count;
-                double lpppbdelta = (point->lpppb - last->lpppb) / (double) count;
-                double rpppbdelta = (point->rpppb - last->rpppb) / (double) count;
-                double lpppedelta = (point->lpppe - last->lpppe) / (double) count;
-                double rpppedelta = (point->rpppe - last->rpppe) / (double) count;
-                double smo2delta = (point->smo2 - last->smo2) / (double) count;
-                double thbdelta = (point->thb - last->thb) / (double) count;
-                double rcontactdelta = (point->rcontact - last->rcontact) / (double) count;
-                double rcaddelta = (point->rcad - last->rcad) / (double) count;
-                double rvertdelta = (point->rvert - last->rvert) / (double) count;
-                double tcoredelta = (point->tcore - last->tcore) / (double) count;
+                double hrdelta = (point->hr - last->hr) / (double) (count + 1);
+                double pwrdelta = (point->watts - last->watts) / (double) (count + 1);
+                double kphdelta = (point->kph - last->kph) / (double) (count + 1);
+                double kmdelta = (point->km - last->km) / (double) (count + 1);
+                double caddelta = (point->cad - last->cad) / (double) (count + 1);
+                double altdelta = (point->alt - last->alt) / (double) (count + 1);
+                double nmdelta = (point->nm - last->nm) / (double) (count + 1);
+                double londelta = (point->lon - last->lon) / (double) (count + 1);
+                double latdelta = (point->lat - last->lat) / (double) (count + 1);
+                double hwdelta = (point->headwind - last->headwind) / (double) (count + 1);
+                double slopedelta = (point->slope - last->slope) / (double) (count + 1);
+                double temperaturedelta = (point->temp - last->temp) / (double) (count + 1);
+                double lrbalancedelta = (point->lrbalance>=0?point->lrbalance:50.0 - last->lrbalance) / (double) (count + 1);
+                double ltedelta = (point->lte - last->lte) / (double) (count + 1);
+                double rtedelta = (point->rte - last->rte) / (double) (count + 1);
+                double lpsdelta = (point->lps - last->lps) / (double) (count + 1);
+                double rpsdelta = (point->rps - last->rps) / (double) (count + 1);
+                double lpcodelta = (point->lpco - last->lpco) / (double) (count + 1);
+                double rpcodelta = (point->rpco - last->rpco) / (double) (count + 1);
+                double lppbdelta = (point->lppb - last->lppb) / (double) (count + 1);
+                double rppbdelta = (point->rppb - last->rppb) / (double) (count + 1);
+                double lppedelta = (point->lppe - last->lppe) / (double) (count + 1);
+                double rppedelta = (point->rppe - last->rppe) / (double) (count + 1);
+                double lpppbdelta = (point->lpppb - last->lpppb) / (double) (count + 1);
+                double rpppbdelta = (point->rpppb - last->rpppb) / (double) (count + 1);
+                double lpppedelta = (point->lpppe - last->lpppe) / (double) (count + 1);
+                double rpppedelta = (point->rpppe - last->rpppe) / (double) (count + 1);
+                double smo2delta = (point->smo2 - last->smo2) / (double) (count + 1);
+                double thbdelta = (point->thb - last->thb) / (double) (count + 1);
+                double rcontactdelta = (point->rcontact - last->rcontact) / (double) (count + 1);
+                double rcaddelta = (point->rcad - last->rcad) / (double) (count + 1);
+                double rvertdelta = (point->rvert - last->rvert) / (double) (count + 1);
+                double tcoredelta = (point->tcore - last->tcore) / (double) (count + 1);
 
 
                 // add the points
@@ -267,8 +269,10 @@ FixGaps::postProcess(RideFile *ride, DataProcessorConfig *config=0, QString op="
                 dropouts++;
                 dropouttime += gap;
 
+                // count points are inserted, so there are count + 1
+                // steps between last and point
                 int count = gap/ride->recIntSecs();
-                double kmdelta = (point->km - last->km) / (double) count;
+                double kmdelta = (point->km - last->km) / (double) (count + 1);
 
                 // add zero value points
                 for(int i=0; i<count; i++) {
