@@ -37,6 +37,27 @@
 #include <QtMath>
 
 
+// HtmlChart pages are often written with an opaque page background. When the
+// same HTML is reused over the video surface, force html/body to be transparent
+// without changing the source that is stored in the perspective.
+static QString withTransparentBackground(const QString &html)
+{
+    static const QString style = QStringLiteral(
+        "<style id=\"gc-videohtml-transparency\">"
+        "html, body { background: transparent !important; }"
+        "</style>");
+
+    // Insert the rule as late as possible so it wins over the page's own
+    // stylesheets, regardless of their specificity for body/html.
+    qsizetype pos = html.lastIndexOf(QStringLiteral("</body>"), -1, Qt::CaseInsensitive);
+    if (pos < 0)
+        pos = html.lastIndexOf(QStringLiteral("</html>"), -1, Qt::CaseInsensitive);
+    if (pos < 0)
+        return html + style;
+    return html.left(pos) + style + html.mid(pos);
+}
+
+
 // ---------------------------------------------------------------
 // Simple widget that paints the latest video frame
 // ---------------------------------------------------------------
@@ -361,7 +382,7 @@ new QWebChannel(qt.webChannelTransport, function(channel) {
 )";
 
     sourceEditor->setPlainText(htmlSource);
-    htmlOverlay->page()->setHtml(htmlSource, QUrl("qrc:/"));
+    applyHtml();
     htmlOverlay->raise();
     htmlOverlay->show();
 
@@ -415,7 +436,8 @@ void VideoHtmlWindow::applyHtml()
     if (!htmlOverlay) return;
     if (m_renderTimer) m_renderTimer->stop();
     htmlSource = sourceEditor ? sourceEditor->toPlainText() : htmlSource;
-    htmlOverlay->page()->setHtml(htmlSource, QUrl("qrc:/"));
+    htmlOverlay->page()->setBackgroundColor(Qt::transparent);
+    htmlOverlay->page()->setHtml(withTransparentBackground(htmlSource), QUrl("qrc:/"));
 }
 
 bool VideoHtmlWindow::isEditorVisible() const
