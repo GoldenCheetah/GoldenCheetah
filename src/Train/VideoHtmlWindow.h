@@ -39,6 +39,22 @@
 #include <QRecursiveMutex>
 
 class QTimer;
+class QTableWidget;
+
+class VideoHtmlWindow;
+
+// This is the object that is exposed to the JavaScript environment of the chart, instead
+// of the full HtmlChart object
+class VideoHtmlChartBridge : public QObject
+{
+    Q_OBJECT
+public:
+    explicit VideoHtmlChartBridge(VideoHtmlWindow *chart, QObject *parent = nullptr);
+    Q_INVOKABLE QString getChartConfig() const;
+
+private:
+    VideoHtmlWindow *m_chart;
+};
 
 class VideoHtmlWindow : public GcChartWindow
 {
@@ -46,6 +62,7 @@ class VideoHtmlWindow : public GcChartWindow
 
     Q_PROPERTY(QString html READ getHtml WRITE setHtml USER true)
     Q_PROPERTY(bool showEditor READ isEditorVisible WRITE setEditorVisible USER true)
+    Q_PROPERTY(QString chartConfig READ getChartConfigString WRITE setChartConfigString USER true)
     Q_PROPERTY(bool showTitle READ isTitleVisible WRITE setTitleVisible USER true)
     Q_PROPERTY(bool keepAspectRatio READ isKeepAspectRatio WRITE setKeepAspectRatio USER true)
 
@@ -55,6 +72,10 @@ public:
 
     QString getHtml() const;
     void setHtml(const QString &text);
+
+    QString getChartConfig() const;
+    QString getChartConfigString() const;
+    void setChartConfigString(const QString &config);
 
     bool isEditorVisible() const;
     void setEditorVisible(bool);
@@ -77,6 +98,10 @@ public slots:
     void resumePlayback();
     void seekPlayback(long ms);
     void mediaSelected(QString filename);
+    void showConfigChanged(Qt::CheckState state);
+    void addConfigRow();
+    void removeConfigRow();
+    void configTableChanged();
 
 protected:
     void resizeEvent(QResizeEvent *e) override;
@@ -105,6 +130,7 @@ private:
 
     VideoSyncFilePoint VideoSyncPointAdjust(const VideoSyncFilePoint &vsfp) const;
     bool hasActiveVideo() const;
+    void updateSplitterSizes();
 
     enum PlaybackState { None, Playing, Paused };
 
@@ -120,12 +146,16 @@ private:
     QWebChannel *m_webChannel = nullptr;
     QPlainTextEdit *sourceEditor = nullptr;
     QTimer *m_renderTimer = nullptr;
+    QWidget *configWidget = nullptr;
+    QTableWidget *configTable = nullptr;
 
     QCheckBox *showEditorBtn = nullptr;
+    QCheckBox *showConfigBtn = nullptr;
     QCheckBox *showTitleBtn = nullptr;
     QCheckBox *keepAspectRatioBtn = nullptr;
 
     QString htmlSource;
+    QString currentChartConfig;
     bool m_keepAspectRatio = true;
 
     PlaybackState state = None;
