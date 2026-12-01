@@ -24,11 +24,10 @@
 
 #include <QHBoxLayout>
 #include <QVBoxLayout>
+#include <QStackedLayout>
 #include <QUrl>
 #include <QPainter>
 #include <QLabel>
-#include <QResizeEvent>
-#include <QShowEvent>
 #include <QVideoFrame>
 #include <QWebEngineSettings>
 #include <QTimer>
@@ -292,7 +291,7 @@ VideoHtmlWindow::VideoHtmlWindow(Context *context)
     // Main layout – splitter (video area + optional editor)
     // ------------------------------------------------------------------
     QVBoxLayout *mainLayout = new QVBoxLayout();
-    mainLayout->setContentsMargins(0, 0, 0, 0);
+    mainLayout->setContentsMargins(4, 4, 4, 4);
     mainLayout->setSpacing(0);
     setChartLayout(mainLayout);
 
@@ -338,11 +337,12 @@ VideoHtmlWindow::VideoHtmlWindow(Context *context)
     htmlOverlay->settings()->setAttribute(QWebEngineSettings::LocalContentCanAccessFileUrls, true);
     htmlOverlay->settings()->setAttribute(QWebEngineSettings::LocalStorageEnabled, true);
 
-    videoSurface->setGeometry(container->rect());
-    htmlOverlay->setGeometry(container->rect());
-    videoSurface->lower();
-    htmlOverlay->raise();
-    htmlOverlay->show();
+    QStackedLayout *containerLayout = new QStackedLayout(container);
+    containerLayout->setStackingMode(QStackedLayout::StackAll);
+    containerLayout->setContentsMargins(0, 0, 0, 0);
+    containerLayout->addWidget(videoSurface);
+    containerLayout->addWidget(htmlOverlay);
+    containerLayout->setCurrentWidget(htmlOverlay);
 
     m_webChannel = new QWebChannel(this);
     if (context->getHtmlTrainingBridge()) {
@@ -431,8 +431,6 @@ new QWebChannel(qt.webChannelTransport, function(channel) {
 
     sourceEditor->setPlainText(htmlSource);
     applyHtml();
-    htmlOverlay->raise();
-    htmlOverlay->show();
 
     showEditorChanged(showEditorBtn->checkState());
     showConfigChanged(showConfigBtn->checkState());
@@ -660,40 +658,6 @@ VideoHtmlWindow::~VideoHtmlWindow()
 {
     if (mp)
         mp->stop();
-}
-
-
-// ---------------------------------------------------------------
-// Geometry helpers
-// ---------------------------------------------------------------
-void VideoHtmlWindow::resizeEvent(QResizeEvent *e)
-{
-    GcChartWindow::resizeEvent(e);
-
-    if (container) {
-        QRect r = container->rect();
-        if (videoSurface) videoSurface->setGeometry(r);
-        if (htmlOverlay) {
-            htmlOverlay->setGeometry(r);
-            videoSurface->lower();
-            htmlOverlay->raise();
-        }
-    }
-}
-
-void VideoHtmlWindow::showEvent(QShowEvent *e)
-{
-    GcChartWindow::showEvent(e);
-
-    if (container) {
-        QRect r = container->rect();
-        if (videoSurface) videoSurface->setGeometry(r);
-        if (htmlOverlay) {
-            htmlOverlay->setGeometry(r);
-            videoSurface->lower();
-            htmlOverlay->raise();
-        }
-    }
 }
 
 

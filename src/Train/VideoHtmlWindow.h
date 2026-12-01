@@ -103,10 +103,6 @@ public slots:
     void removeConfigRow();
     void configTableChanged();
 
-protected:
-    void resizeEvent(QResizeEvent *e) override;
-    void showEvent(QShowEvent *e) override;
-
 private slots:
     void showEditorChanged(Qt::CheckState state);
     void showTitleChanged(Qt::CheckState state);
