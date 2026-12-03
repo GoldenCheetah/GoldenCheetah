@@ -23,26 +23,13 @@
 #include "GarminPersonalAPI.h"
 #include <QByteArray>
 
-#ifndef GARMIN_DEBUG
-#define GARMIN_DEBUG false
-#endif
+Q_DECLARE_LOGGING_CATEGORY(gcGarmin)
+Q_LOGGING_CATEGORY(gcGarmin, "gc.garmin")
+
 #ifdef Q_CC_MSVC
-#define printd(fmt, ...) do {                                                \
-    if (GARMIN_DEBUG) {                                 \
-        printf("[%s:%d %s] " fmt , __FILE__, __LINE__,        \
-               __FUNCTION__, __VA_ARGS__);                    \
-        fflush(stdout);                                       \
-    }                                                         \
-} while(0)
+#define printd(fmt, ...) qCDebug(gcGarmin, fmt, __VA_ARGS__);
 #else
-#define printd(fmt, args...)                                            \
-    do {                                                                \
-        if (GARMIN_DEBUG) {                                       \
-            printf("[%s:%d %s] " fmt , __FILE__, __LINE__,              \
-                   __FUNCTION__, ##args);                               \
-            fflush(stdout);                                             \
-        }                                                               \
-    } while(0)
+#define printd(fmt, args...) qCDebug(gcGarmin, fmt, ##args);
 #endif
 
 Garmin::Garmin(Context *context) : CloudService(context), context(context), root_(nullptr)
