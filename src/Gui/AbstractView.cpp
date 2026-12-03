@@ -575,6 +575,12 @@ AbstractView::setPages(QStackedWidget *pages)
 {
     pstack = pages;
 
+    if (type == VIEW_ANALYSIS || type == VIEW_TRENDS) {
+    // QStackedWidget includes hidden charts in its minimum size hint. Give
+    // the compare splitter an explicit vertical minimum for the chart area.
+        pages->setMinimumHeight(pages->fontMetrics().height());
+    }
+
     // add to mainSplitter
     // now reset the splitter
     mainSplitter->insertWidget(-1, pages);
