@@ -689,7 +689,17 @@ main(int argc, char *argv[])
                 // close first to avoid errors
                 listener->close();
             }
-            listener=new HttpListener(settings,new APIWebService(home, application),application);
+
+            // browser origins allowed to call the API (CORS), comma separated, e.g.
+            // corsAllowedOrigins=https://example.com,http://localhost:8080
+            QStringList corsOrigins;
+            foreach(QString origin, settings->value("corsAllowedOrigins").toStringList()) {
+                origin = origin.trimmed();
+                while (origin.endsWith("/")) origin.chop(1);
+                if (origin != "") corsOrigins << origin;
+            }
+
+            listener=new HttpListener(settings,new APIWebService(home, corsOrigins, application),application);
 
             // if not going on to launch a gui...
             if (nogui) {
