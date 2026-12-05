@@ -24,6 +24,7 @@
 #include <QDomDocument>
 #include <QEventLoop>
 #include <QObject>
+#include <QInputDialog>
 
 static QDomElement findFirstByLocalName(const QDomNode &node, const QString &localName);
 static bool looksLikeDomainOrEmail(const QString &rawInput, QString *domain);
