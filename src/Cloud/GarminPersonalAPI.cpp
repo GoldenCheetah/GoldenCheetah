@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2026 Joachim Kohlhammer (joachim.kohlhammer@gmx.de)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2026 Joachim Kohlhammer (joachim.kohlhammer@gmx.de)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "GarminPersonalAPI.h"
@@ -193,6 +180,27 @@ namespace {
         return token;
     }
 
+    template<typename Listing, typename Fetch, typename Merge>
+    Listing
+    fetchInChunks
+    (const QDate &startDate, const QDate &endDate, int maxDays, Fetch fetch, Merge merge)
+    {
+        Listing ret;
+        QDate from = startDate;
+        while (from <= endDate) {
+            const QDate to = std::min(from.addDays(maxDays - 1), endDate);
+            const Listing part = fetch(from, to);
+            if (part.hasError()) {
+                Listing failed;
+                static_cast<GarminPersonalAPI::BasicReply &>(failed) = part;
+                return failed;
+            }
+            static_cast<GarminPersonalAPI::BasicReply &>(ret) = part;
+            merge(ret, part);
+            from = to.addDays(1);
+        }
+        return ret;
+    }
 }
 
 
@@ -367,6 +375,18 @@ GarminPersonalAPI::hrvService
         return ret;
     }
 
+    return fetchInChunks<HrvListing>(startDate, endDate, maxDaysHrv,
+        [this](const QDate &from, const QDate &to) { return hrvServiceChunk(from, to); },
+        [](auto &into, const auto &part) { into.hrvEntries.insert(part.hrvEntries); });
+}
+
+
+GarminPersonalAPI::HrvListing
+GarminPersonalAPI::hrvServiceChunk
+(const QDate &startDate, const QDate &endDate)
+{
+    HrvListing ret;
+
     QMap<QString, QString> query;
 
     const QString expectedContentType = "application/json";
@@ -433,6 +453,22 @@ GarminPersonalAPI::userSummaryService
         ret.fail(Failure::InvalidArgument, tr("Invalid date range"));
         return ret;
     }
+
+    ret = fetchInChunks<UserSummaryListing>(startDate, endDate, maxDaysUserSummary,
+        [this](const QDate &from, const QDate &to) { return userSummaryServiceChunk(from, to); },
+        [](auto &into, const auto &part) { into.userSummaryEntries.insert(part.userSummaryEntries); });
+    if (cacheAllowed && ! ret.hasError()) {
+        userSummaryCache.insert(std::pair(startDate, endDate), ret);
+    }
+    return ret;
+}
+
+
+GarminPersonalAPI::UserSummaryListing
+GarminPersonalAPI::userSummaryServiceChunk
+(const QDate &startDate, const QDate &endDate)
+{
+    UserSummaryListing ret;
 
     QMap<QString, QString> query;
     query.insert("startDate", dateToString(startDate));
@@ -525,10 +561,6 @@ GarminPersonalAPI::userSummaryService
             ret.userSummaryEntries.insert(day, userSummaryEntry);
         }
     }
-    if (cacheAllowed) {
-        userSummaryCache.insert(std::pair(startDate, endDate), ret);
-    }
-
     return ret;
 }
 
@@ -551,6 +583,18 @@ GarminPersonalAPI::sleepService
         ret.fail(Failure::InvalidArgument, tr("Invalid date range"));
         return ret;
     }
+
+    return fetchInChunks<SleepListing>(startDate, endDate, maxDaysSleep,
+        [this](const QDate &from, const QDate &to) { return sleepServiceChunk(from, to); },
+        [](auto &into, const auto &part) { into.sleepEntries.insert(part.sleepEntries); });
+}
+
+
+GarminPersonalAPI::SleepListing
+GarminPersonalAPI::sleepServiceChunk
+(const QDate &startDate, const QDate &endDate)
+{
+    SleepListing ret;
 
     QMap<QString, QString> query;
     query.insert("startDate", dateToString(startDate));
@@ -634,6 +678,18 @@ GarminPersonalAPI::weightService
         ret.fail(Failure::InvalidArgument, tr("Invalid date range"));
         return ret;
     }
+
+    return fetchInChunks<WeightListing>(startDate, endDate, maxDaysWeight,
+        [this](const QDate &from, const QDate &to) { return weightServiceChunk(from, to); },
+        [](auto &into, const auto &part) { into.weightEntries.insert(part.weightEntries); });
+}
+
+
+GarminPersonalAPI::WeightListing
+GarminPersonalAPI::weightServiceChunk
+(const QDate &startDate, const QDate &endDate)
+{
+    WeightListing ret;
 
     QMap<QString, QString> query;
 

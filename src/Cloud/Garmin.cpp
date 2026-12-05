@@ -65,7 +65,7 @@ Garmin::doCustomAuthAction
 {
     Q_UNUSED(errors)
 
-    QUrl url("https://connect.garmin.com/app/settings/personalApiToken");
+    QUrl url(GarminPersonalAPI::garminCreateUrl);
     if (! QDesktopServices::openUrl(url)) {
         QMessageBox::information(parent,
                                  tr("Failed to open Browser"),
