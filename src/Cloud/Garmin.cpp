@@ -17,10 +17,12 @@
  */
 
 #include "Garmin.h"
+#include "CloudMeasures.h"
 #include "Athlete.h"
 #include "Secrets.h"
 #include "Settings.h"
 #include "GarminPersonalAPI.h"
+#include "GarminMeasuresDownload.h"
 #include <QByteArray>
 
 Q_DECLARE_LOGGING_CATEGORY(gcGarmin)
@@ -45,6 +47,37 @@ Garmin::Garmin(Context *context) : CloudService(context), context(context), root
 }
 
 Garmin::~Garmin() = default;
+
+
+QString
+Garmin::customAuthActionLabel
+() const
+{
+    return tr("Create Measures");
+}
+
+
+bool
+Garmin::doCustomAuthAction
+(QWidget *parent, QStringList &errors)
+{
+    Q_UNUSED(parent)
+    Q_UNUSED(errors)
+
+    if (context == nullptr || context->athlete == nullptr) {
+        return false;
+    }
+    ::Measures *measures = context->athlete->measures;
+    bool added = false;
+    added |= CloudMeasures::createSleepGroup(measures);
+    added |= CloudMeasures::createEnergyGroup(measures);
+    added |= CloudMeasures::createStressGroup(measures);
+    added |= CloudMeasures::createMovementGroup(measures);
+    if (added) {
+        measures->saveConfig();
+    }
+    return true;
+}
 
 bool
 Garmin::open(QStringList &errors)
@@ -155,6 +188,37 @@ Garmin::readFile(QByteArray *data, QString remotename, QString remoteid)
 
     return true;
 }
+
+
+QStringList
+Garmin::measuresGroups
+() const
+{
+    return { "Body", "Hrv", "Sleep", "Stress", "Energy", "Movement" };
+}
+
+
+bool
+Garmin::canDownloadMeasures
+(const Context *context) const
+{
+    if (context == nullptr) {
+        context = this->context;
+    }
+    if (context == nullptr) {
+        return false;
+    }
+    return ! appsettings->cvalue(context->athlete->cyclist, GC_GARMIN_API_KEY, "").toString().isEmpty();
+}
+
+
+std::unique_ptr<MeasuresImporter>
+Garmin::createMeasuresImporter
+(Context *context) const
+{
+    return std::make_unique<GarminMeasuresDownload>(context);
+}
+
 
 static bool addGarmin() {
     CloudServiceFactory::instance().addService(new Garmin(nullptr));

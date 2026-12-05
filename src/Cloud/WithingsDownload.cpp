@@ -55,6 +55,23 @@ WithingsDownload::WithingsDownload(Context *context) : context(context)
 }
 
 bool
+WithingsDownload::supportsGroup(const QString &group) const
+{
+    return group == "Body";
+}
+
+std::optional<MeasuresImporter::Function>
+WithingsDownload::importFunction(const QString &group)
+{
+    if (group == "Body") {
+        return std::optional<Function>([this](QString& error, QDateTime from, QDateTime to, QList<Measure>& measures) {
+            return getBodyMeasures(error, from, to, measures);
+        });
+    }
+    return std::nullopt;
+}
+
+bool
 WithingsDownload::getBodyMeasures(QString &error, QDateTime from, QDateTime to, QList<Measure> &data)
 {
     response = "";

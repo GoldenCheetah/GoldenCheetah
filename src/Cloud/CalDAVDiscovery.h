@@ -37,6 +37,7 @@ public:
     };
 
     static bool discoverCalendars(CloudService *cloudService, QList<CalendarInfo> *results, QString *errorOut = nullptr);
+    static bool chooseCalendar(CloudService *service, QWidget *parent, const QList<CalDAVDiscovery::CalendarInfo> &found);
 
 private:
     static bool propfindBlocking(CloudService *cloudService, QNetworkAccessManager *manager, const QString &url, const QByteArray &depth, const QByteArray &body, QString *response, QString *errorOut);

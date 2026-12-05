@@ -30,6 +30,7 @@
 #include <QDialog>
 #include <QCheckBox>
 #include <QRadioButton>
+#include <QButtonGroup>
 #include <QDateEdit>
 #include <QLabel>
 #include <QProgressBar>
@@ -54,21 +55,12 @@ private:
 
      MeasuresGroup *measuresGroup;
 
-     WithingsDownload *withingsDownload;
-     TredictMeasuresDownload *tredictDownload;
-     GarminMeasuresDownload *garminDownload;
-     MeasuresCsvImport *csvFileImport;
-
      QPushButton *downloadButton;
      QPushButton *closeButton;
 
      QCheckBox *discardExistingMeasures;
 
-     // withings, tredict, csv file
-     QRadioButton *downloadWithings;
-     QRadioButton *downloadTredict;
-     QRadioButton *downloadGarmin;
-     QRadioButton *downloadCSV;
+     QButtonGroup *serviceGroup;
 
      //  all, from last measure, manual date interval
      QRadioButton *dateRangeAll;
@@ -81,13 +73,6 @@ private:
      // Progress Bar
      QProgressBar *progressBar;
 
-     enum source { WITHINGS = 1,
-                   TP = 2,
-                   CSV = 3,
-                   TREDICT = 4,
-                   GARMIN = 5
-                 } ;
-
      enum timeframe { ALL = 1,
                       LAST = 2,
                       MANUAL = 3
@@ -99,11 +84,6 @@ private slots:
      void dateRangeAllSettingChanged(bool);
      void dateRangeLastSettingChanged(bool);
      void dateRangeManualSettingChanged(bool);
-
-     void downloadWithingsSettingChanged(bool);
-     void downloadTredictSettingChanged(bool);
-     void downloadGarminSettingChanged(bool);
-     void downloadCSVSettingChanged(bool);
 
      void downloadProgressStart(int);
      void downloadProgress(int);

@@ -145,9 +145,11 @@ class AddAuth : public QWizardPage
         int nextId() const { return wizard->cloudService->type() & CloudService::Calendar ? 90 : (hasAthlete ? 25 : 30); }
         void updateServiceSettings();
         void doAuth();
-        void discoverCalendars();
+        void doCustomAction();
 
     private:
+        void loadCalendarFields();
+
         AddCloudWizard *wizard;
         bool hasAthlete;
 
@@ -171,9 +173,8 @@ class AddAuth : public QWizardPage
 
         QLabel *calendarLabel;
         QLineEdit *calendar;
-        QPushButton *discover;
+        QPushButton *customAction;
         QString resolvedCalendarUrl;
-
 };
 
 class AddAthlete : public QWizardPage

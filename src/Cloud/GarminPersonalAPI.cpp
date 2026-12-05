@@ -210,6 +210,24 @@ GarminPersonalAPI::GarminPersonalAPI
 }
 
 
+void
+GarminPersonalAPI::setCacheAllowed
+(bool cacheAllowed)
+{
+    this->cacheAllowed = cacheAllowed;
+    if (! cacheAllowed) {
+        flushCache();
+    }
+}
+
+
+void
+GarminPersonalAPI::flushCache()
+{
+    userSummaryCache.clear();
+}
+
+
 GarminPersonalAPI::ActivityListing
 GarminPersonalAPI::activityListService
 (const QDate &startDate, const QDate &endDate, int page)
@@ -399,6 +417,9 @@ GarminPersonalAPI::userSummaryService
 (const QDate &startDate, const QDate &endDate)
 {
     UserSummaryListing ret;
+    if (cacheAllowed && userSummaryCache.contains(std::pair(startDate, endDate))) {
+        return userSummaryCache.value(std::pair(startDate, endDate));
+    }
 
     BusyGuard guard(requestInProgress);
     if (! guard.acquired()) {
@@ -504,6 +525,9 @@ GarminPersonalAPI::userSummaryService
             ret.userSummaryEntries.insert(day, userSummaryEntry);
         }
     }
+    if (cacheAllowed) {
+        userSummaryCache.insert(std::pair(startDate, endDate), ret);
+    }
 
     return ret;
 }
@@ -579,7 +603,7 @@ GarminPersonalAPI::sleepService
         sleepEntry.avgSleepStress = dayObj.value("avgSleepStress").toDouble();
         sleepEntry.avgHR = dayObj.value("avgHeartRate").toDouble();
 
-        sleepEntry.scoreOverall = scOvObj.value("value").toInt();
+        sleepEntry.rating = scOvObj.value("value").toInt();
 
         if (   day.isValid()
             && day >= startDate

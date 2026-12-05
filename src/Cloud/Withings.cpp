@@ -19,6 +19,7 @@
 #include "Withings.h"
 #include "Athlete.h"
 #include "Settings.h"
+#include "WithingsDownload.h"
 
 // Stub only, for configuration
 Withings::Withings(Context *context) : CloudService(context), context(context) {
@@ -26,6 +27,30 @@ Withings::Withings(Context *context) : CloudService(context), context(context) {
     // config
     settings.insert(OAuthToken, GC_NOKIA_TOKEN);
     settings.insert(Local1, GC_NOKIA_REFRESH_TOKEN);
+}
+
+QStringList
+Withings::measuresGroups() const
+{
+    return { "Body" };
+}
+
+bool
+Withings::canDownloadMeasures(const Context *context) const
+{
+    if (context == nullptr) {
+        context = this->context;
+    }
+    if (context == nullptr) {
+        return false;
+    }
+    return ! appsettings->cvalue(context->athlete->cyclist, GC_NOKIA_TOKEN, "").toString().isEmpty();
+}
+
+std::unique_ptr<MeasuresImporter>
+Withings::createMeasuresImporter(Context *context) const
+{
+    return std::make_unique<WithingsDownload>(context);
 }
 
 static bool addWithings() {
