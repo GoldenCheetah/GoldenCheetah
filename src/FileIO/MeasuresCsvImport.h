@@ -22,10 +22,11 @@
 
 #include "Context.h"
 #include "Measures.h"
+#include "MeasuresImporter.h"
 
 #include <QFileDialog>
 
-class MeasuresCsvImport : public QObject {
+class MeasuresCsvImport : public MeasuresImporter {
 
     Q_OBJECT
 
@@ -34,13 +35,11 @@ class MeasuresCsvImport : public QObject {
         MeasuresCsvImport(Context *context, QWidget *parent);
         ~MeasuresCsvImport();
 
+        bool supportsGroup(const QString &group) const override;
+        std::optional<Function> importFunction(const QString &group) override;
+
         // get the data
         bool getMeasures(MeasuresGroup *measuresGroup, QString &error, QDateTime from, QDateTime to, QList<Measure> &data);
-
-    signals:
-        void downloadStarted(int);
-        void downloadProgress(int);
-        void downloadEnded(int);
 
     private:
         Context *context;

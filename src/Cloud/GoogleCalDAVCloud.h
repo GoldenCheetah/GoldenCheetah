@@ -28,15 +28,18 @@ class GoogleCalDAVCloud : public CloudService {
         GoogleCalDAVCloud(Context *context);
         ~GoogleCalDAVCloud();
 
-        CloudService *clone(Context *context);
+        CloudService *clone(Context *context) override;
 
-        int type() const;
-        int capabilities() const;
-        QString id() const;
-        QString uiName() const;
-        QString description() const;
+        int type() const override;
+        int capabilities() const override;
+        QString id() const override;
+        QString uiName() const override;
+        QString description() const override;
 
-        QImage logo() const;
+        QImage logo() const override;
+
+        QString customAuthActionLabel() const override;
+        bool doCustomAuthAction(QWidget *parent, QStringList &errors) override;
 
     private:
         Context *context;

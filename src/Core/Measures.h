@@ -147,7 +147,7 @@ public:
     QList<MeasuresGroup*> getGroups() { return groups; };
     MeasuresGroup* getGroup(int group);
     void removeGroup(int group);
-    void addGroup(MeasuresGroup* measuresGroup);
+    bool addGroup(MeasuresGroup* measuresGroup);
 
     enum measuresgrouptype { Body = 0, Hrv = 1 };
     typedef enum measuresgrouptype MeasuresGroupType;

@@ -24,6 +24,7 @@
 #include <memory>
 
 class GarminPersonalAPI;
+class GarminMeasuresDownload;
 
 class Garmin : public CloudService {
 
@@ -44,6 +45,9 @@ class Garmin : public CloudService {
         int capabilities() const override { return OAuth | Download | Query; }
         int type() const override { return Activities | Measures; }
 
+        QString customAuthActionLabel() const override;
+        bool doCustomAuthAction(QWidget *parent, QStringList &errors) override;
+
         // open/connect and close/disconnect
         bool open(QStringList &errors) override;
         bool close() override;
@@ -55,11 +59,15 @@ class Garmin : public CloudService {
         CloudServiceEntry *root() override { return root_; }
         QList<CloudServiceEntry*> readdir(QString path, QStringList &errors, QDateTime from, QDateTime to) override;
 
+        QStringList measuresGroups() const override;
+        bool canDownloadMeasures(const Context *context) const override;
+        std::unique_ptr<MeasuresImporter> createMeasuresImporter(Context *context) const override;
+
     private:
         Context *context = nullptr;
         CloudServiceEntry *root_ = nullptr;
 
         std::unique_ptr<GarminPersonalAPI> garminPersonalAPI;
-
 };
+
 #endif

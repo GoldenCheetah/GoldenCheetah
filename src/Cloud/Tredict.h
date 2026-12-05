@@ -51,6 +51,10 @@ class Tredict : public CloudService {
         CloudServiceEntry *root() { return root_; }
         QList<CloudServiceEntry*> readdir(QString path, QStringList &errors, QDateTime from, QDateTime to);
 
+        QStringList measuresGroups() const override;
+        bool canDownloadMeasures(const Context *context) const override;
+        std::unique_ptr<MeasuresImporter> createMeasuresImporter(Context *context) const override;
+
     public slots:
 
         void readyRead();

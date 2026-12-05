@@ -202,6 +202,35 @@ CalDAVDiscovery::discoverCalendars
 }
 
 
+bool
+CalDAVDiscovery::chooseCalendar
+(CloudService *service, QWidget *parent, const QList<CalendarInfo> &found)
+{
+    QStringList names;
+    for (const CalendarInfo &c : found) {
+        names << c.displayName;
+    }
+    bool selected = false;
+    QString choice = QInputDialog::getItem(parent, QObject::tr("Choose Calendar"), QObject::tr("Calendar:"), names, 0, false, &selected);
+    if (! selected) {
+        return false;
+    }
+    int index = names.indexOf(choice);
+    if (index < 0) {
+        return false;
+    }
+    QString calKey = service->settings.value(CloudService::CloudServiceSetting::Local2, "");
+    QString extKey = service->settings.value(CloudService::CloudServiceSetting::Local1, "");
+    if (calKey != "") {
+        service->setSetting(calKey, found.at(index).displayName);
+    }
+    if (extKey != "") {
+        service->setSetting(extKey, found.at(index).url);
+    }
+    return true;
+}
+
+
 static QDomElement
 findFirstByLocalName
 (const QDomNode &node, const QString &localName)

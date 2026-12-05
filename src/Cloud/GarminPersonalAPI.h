@@ -173,7 +173,7 @@ public:
         double avgSleepStress = 0;
         double avgHR = 0;
 
-        int scoreOverall = 0;
+        int rating = 0;
     };
 
     struct SleepListing : public BasicReply {
@@ -222,6 +222,9 @@ public:
 
 
     explicit GarminPersonalAPI(const QString &key, const QString &token = QString(), const QDateTime &tokenLastRefresh = QDateTime(), QObject *parent = nullptr);
+
+    void setCacheAllowed(bool allowCache);
+    void flushCache();
 
     // Services
     ActivityListing activityListService(const QDate &startDate, const QDate &endDate, int page = 0);
@@ -272,6 +275,8 @@ private:
     static constexpr int authFailureBlockSecs = 600;    // after the API key was rejected
     static constexpr int otherFailureBlockSecs = 30;    // after network / server errors
 
+    bool cacheAllowed = false;
+    QHash<std::pair<QDate, QDate>, UserSummaryListing> userSummaryCache;
     QString apiKey;
     QString accessToken;
     QDateTime lastAccessRefresh;

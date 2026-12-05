@@ -17,6 +17,7 @@
  */
 
 #include "Tredict.h"
+#include "TredictMeasuresDownload.h"
 #include "OAuthPKCE.h"
 #include "Athlete.h"
 #include "Settings.h"
@@ -238,6 +239,30 @@ Tredict::readdir(QString path, QStringList &errors, QDateTime from, QDateTime to
     }
 
     return returning;
+}
+
+QStringList
+Tredict::measuresGroups() const
+{
+    return { "Body", "Hrv" };
+}
+
+bool
+Tredict::canDownloadMeasures(const Context *context) const
+{
+    if (context == nullptr) {
+        context = this->context;
+    }
+    if (context == nullptr) {
+        return false;
+    }
+    return ! appsettings->cvalue(context->athlete->cyclist, GC_TREDICT_TOKEN, "").toString().isEmpty();
+}
+
+std::unique_ptr<MeasuresImporter>
+Tredict::createMeasuresImporter(Context *context) const
+{
+    return std::make_unique<TredictMeasuresDownload>(context);
 }
 
 bool

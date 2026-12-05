@@ -200,6 +200,9 @@ class Context : public QObject
 
         void notifyAutoImportCompleted() { emit autoImportCompleted(); }
 
+        void notifyAutoImportMeasuresStarted(QString service) { emit autoImportMeasuresStarted(service); }
+        void notifyAutoImportMeasuresCompleted(QString service) { emit autoImportMeasuresCompleted(service); }
+
         // preset charts
         void notifyPresetsChanged() { emit presetsChanged(); }
         void notifyPresetSelected(int n) { emit presetSelected(n); }
@@ -308,6 +311,8 @@ class Context : public QObject
         void athleteClose(QString, Context*);
 
         void autoImportCompleted();
+        void autoImportMeasuresStarted(QString service);
+        void autoImportMeasuresCompleted(QString service);
 
         // global filter changed
         void filterChanged();
