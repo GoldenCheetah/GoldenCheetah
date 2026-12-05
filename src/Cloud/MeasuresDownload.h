@@ -30,6 +30,7 @@
 #include <QDialog>
 #include <QCheckBox>
 #include <QRadioButton>
+#include <QButtonGroup>
 #include <QDateEdit>
 #include <QLabel>
 #include <QProgressBar>
