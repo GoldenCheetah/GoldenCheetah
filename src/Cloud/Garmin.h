@@ -48,6 +48,8 @@ class Garmin : public CloudService {
         QString customAuthActionLabel() const override;
         bool doCustomAuthAction(QWidget *parent, QStringList &errors) override;
 
+        void doCustomAddServiceAction() override;
+
         // open/connect and close/disconnect
         bool open(QStringList &errors) override;
         bool close() override;

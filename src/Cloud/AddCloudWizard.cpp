@@ -875,6 +875,8 @@ AddFinish::validatePage()
     // save settings away
     CloudServiceFactory::instance().saveSettings(wizard->cloudService, wizard->context);
 
+    wizard->cloudService->doCustomAddServiceAction();
+
     // this service is now active, only way to set to non active would be to delete it
     // in the athlete preferences
     appsettings->setCValue(wizard->context->athlete->cyclist, wizard->cloudService->activeSettingName(), "true");

@@ -24,6 +24,8 @@
 #include "GarminPersonalAPI.h"
 #include "GarminMeasuresDownload.h"
 #include <QByteArray>
+#include <QDesktopServices>
+#include <QMessageBox>
 
 Q_DECLARE_LOGGING_CATEGORY(gcGarmin)
 Q_LOGGING_CATEGORY(gcGarmin, "gc.garmin")
@@ -53,7 +55,7 @@ QString
 Garmin::customAuthActionLabel
 () const
 {
-    return tr("Create Measures");
+    return tr("Create a Garmin Personal API Key");
 }
 
 
@@ -61,20 +63,13 @@ bool
 Garmin::doCustomAuthAction
 (QWidget *parent, QStringList &errors)
 {
-    Q_UNUSED(parent)
     Q_UNUSED(errors)
 
-    if (context == nullptr || context->athlete == nullptr) {
-        return false;
-    }
-    ::Measures *measures = context->athlete->measures;
-    bool added = false;
-    added |= CloudMeasures::createSleepGroup(measures);
-    added |= CloudMeasures::createEnergyGroup(measures);
-    added |= CloudMeasures::createStressGroup(measures);
-    added |= CloudMeasures::createMovementGroup(measures);
-    if (added) {
-        measures->saveConfig();
+    QUrl url("https://connect.garmin.com/app/settings/personalApiToken");
+    if (! QDesktopServices::openUrl(url)) {
+        QMessageBox::information(parent,
+                                 tr("Failed to open Browser"),
+                                 tr("Visit %1, create a Personal API Key and copy it to the field above").arg(url.toString()));
     }
     return true;
 }
@@ -187,6 +182,25 @@ Garmin::readFile(QByteArray *data, QString remotename, QString remoteid)
         tr("Completed."));
 
     return true;
+}
+
+
+void
+Garmin::doCustomAddServiceAction
+()
+{
+    if (context == nullptr || context->athlete == nullptr) {
+        return;
+    }
+    ::Measures *measures = context->athlete->measures;
+    bool added = false;
+    added |= CloudMeasures::createSleepGroup(measures);
+    added |= CloudMeasures::createEnergyGroup(measures);
+    added |= CloudMeasures::createStressGroup(measures);
+    added |= CloudMeasures::createMovementGroup(measures);
+    if (added) {
+        measures->saveConfig();
+    }
 }
 
 

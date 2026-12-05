@@ -116,6 +116,9 @@ class CloudService : public QObject {
             return true;
         }
 
+        // optional custom action to be executed when adding the service
+        virtual void doCustomAddServiceAction() {}
+
         // open/connect and close/disconnect
         virtual bool open(QStringList &errors) { Q_UNUSED(errors); return true; }
         virtual bool close() { return true; }
