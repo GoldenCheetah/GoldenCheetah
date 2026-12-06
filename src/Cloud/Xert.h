@@ -41,6 +41,7 @@ class Xert : public CloudService {
 
         // now upload only and authenticates with a user and password
         int capabilities() const { return UserPass | OAuth | Upload | Query; }
+        int activityFeatures() const override { return ActivityLabel; }
 
         // open/connect and close/disconnect
         bool open(QStringList &errors);

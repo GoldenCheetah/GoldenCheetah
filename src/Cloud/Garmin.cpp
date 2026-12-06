@@ -43,9 +43,10 @@ Garmin::Garmin(Context *context) : CloudService(context), context(context), root
     useMetric = true; // distance and duration metadata
 
     // config
-    settings.insert(Key, GC_GARMIN_API_KEY);
+    settings.insert(PersonalAPIKey, GC_GARMIN_API_KEY);
     settings.insert(Local1, GC_GARMIN_REFRESH_TOKEN);
     settings.insert(Local2, GC_GARMIN_LAST_REFRESH);
+    settings.insert(Metadata1, QString("%1::Activity Name").arg(GC_GARMIN_ACTIVITY_NAME));
 }
 
 Garmin::~Garmin() = default;
@@ -144,6 +145,8 @@ Garmin::readdir(QString path, QStringList &errors, QDateTime from, QDateTime to)
         add->duration = entry.duration;
 
         returning << add;
+        workoutLabelsByFilename.insert(add->name+".zip", entry.name);
+        qDebug() << add->name+".zip" << entry.name;
     }
 
     // all good ?
@@ -182,6 +185,23 @@ Garmin::readFile(QByteArray *data, QString remotename, QString remoteid)
         tr("Completed."));
 
     return true;
+}
+
+RideFile*
+Garmin::uncompressRide(QByteArray *data, QString name, QStringList &errors)
+{
+    RideFile* ride = CloudService::uncompressRide(data, name, errors);
+
+    if (!ride)
+        return nullptr;
+
+    QString label = workoutLabelsByFilename.value(name);
+    qDebug() << "label" << label << "for" << name;
+    // activity name save to configured meta field
+    QString meta = getSetting(GC_GARMIN_ACTIVITY_NAME, QVariant("")).toString();
+    if (meta != "") ride->setTag(meta, label);
+
+    return ride;
 }
 
 

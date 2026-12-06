@@ -39,7 +39,7 @@
 // 01. Select Service Class (e.g. Activities, Measures)
 // 10. Select Cloud Service Type (via CloudServiceFactory)
 // 15. Agree to terms of service (optional)
-// 20. Authenticate Account (URL+Key, OAUTH or User/Pass)
+// 20. Authenticate Account (URL+Key, OAUTH, Personal API Key,  or User/Pass)
 // 25. Select Athlete [optional]
 // 30. Settings (Folder,sync on startup, sync on import)
 // 90. Finalise (Confirm complete and add)
@@ -283,6 +283,8 @@ AddAuth::AddAuth(AddCloudWizard *parent) : QWizardPage(parent), wizard(parent)
     url->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     key = new QLineEdit(this);
     key->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    personalApiKey = new QLineEdit(this);
+    personalApiKey->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     user = new QLineEdit(this);
     user->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     pass = new QLineEdit(this);
@@ -301,6 +303,7 @@ AddAuth::AddAuth(AddCloudWizard *parent) : QWizardPage(parent), wizard(parent)
     comboLabel = new QLabel("");
     urlLabel = new QLabel(tr("URL"));
     keyLabel = new QLabel(tr("User Key"));
+    personalApiKeyLabel = new QLabel(tr("Personal API Key"));
     userLabel = new QLabel(tr("Username"));
     passLabel = new QLabel(tr("Password"));
     authLabel = new QLabel(tr("Authorise"));
@@ -310,6 +313,7 @@ AddAuth::AddAuth(AddCloudWizard *parent) : QWizardPage(parent), wizard(parent)
     layout->addRow(comboLabel, combo);
     layout->addRow(urlLabel, url);
     layout->addRow(keyLabel, key);
+    layout->addRow(personalApiKeyLabel, personalApiKey);
     layout->addRow(userLabel, user);
     layout->addRow(passLabel, pass);
     layout->addRow(authLabel, auth);
@@ -477,6 +481,7 @@ AddAuth::initializePage()
     combo->hide();
     url->hide();
     key->hide();
+    personalApiKey->hide();
     user->hide();
     pass->hide();
     auth->hide();
@@ -485,6 +490,7 @@ AddAuth::initializePage()
     comboLabel->hide();
     urlLabel->hide();
     keyLabel->hide();
+    personalApiKeyLabel->hide();
     userLabel->hide();
     passLabel->hide();
     authLabel->hide();
@@ -543,6 +549,10 @@ AddAuth::initializePage()
         key->show(); keyLabel->show();
         key->setText(wizard->cloudService->getSetting(cname, "").toString());
     }
+    if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::PersonalAPIKey, "")) != "") {
+        personalApiKey->show(); personalApiKeyLabel->show();
+        personalApiKey->setText(wizard->cloudService->getSetting(cname, "").toString());
+    }
     if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::Username, "")) != "") {
         user->show(); userLabel->show();
         user->setText(wizard->cloudService->getSetting(cname, "").toString());
@@ -599,6 +609,9 @@ AddAuth::updateServiceSettings()
     }
     if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::Key, "")) != "") {
         wizard->cloudService->setSetting(cname, key->text());
+    }
+    if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::PersonalAPIKey, "")) != "") {
+        wizard->cloudService->setSetting(cname, personalApiKey->text());
     }
     if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::Username, "")) != "") {
         wizard->cloudService->setSetting(cname, user->text());
@@ -836,6 +849,7 @@ AddFinish::initializePage()
         switch(want.key()) {
             case CloudService::URL: label=tr("URL"); break;
             case CloudService::Key: label=tr("Key"); break;
+            case CloudService::PersonalAPIKey: label=tr("Personal API Key"); break;
             case CloudService::Username: label=tr("Username"); break;
             case CloudService::Password: label=tr("Password"); break;
             case CloudService::OAuthToken: label=tr("Token"); break;
