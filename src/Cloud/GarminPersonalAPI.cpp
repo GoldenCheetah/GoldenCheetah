@@ -300,6 +300,7 @@ GarminPersonalAPI::activityListService
         ActivityListingEntry entry;
         entry.activityId = QString::number(id);
         entry.name = activityObj.value("activityName").toString();
+        entry.description = activityObj.value("description").toString();
 
         const double beginTimestamp = activityObj.value("beginTimestamp").toDouble();
         if (beginTimestamp > 0) {

@@ -26,6 +26,12 @@
 class GarminPersonalAPI;
 class GarminMeasuresDownload;
 
+struct WorkoutMetadata
+{
+    QString label;
+    QString description;
+};
+
 class Garmin : public CloudService {
 
     Q_OBJECT
@@ -73,7 +79,7 @@ class Garmin : public CloudService {
 
         std::unique_ptr<GarminPersonalAPI> garminPersonalAPI;
 
-        QHash<QString, QString> workoutLabelsByFilename;
+        QHash<QString, WorkoutMetadata> metadataByFilename;
 
 };
 

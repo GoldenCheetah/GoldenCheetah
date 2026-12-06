@@ -145,8 +145,8 @@ Garmin::readdir(QString path, QStringList &errors, QDateTime from, QDateTime to)
         add->duration = entry.duration;
 
         returning << add;
-        workoutLabelsByFilename.insert(add->name+".zip", entry.name);
-        qDebug() << add->name+".zip" << entry.name;
+        metadataByFilename.insert(add->name+".zip", {.label = entry.name,
+                                                       .description = entry.description});
     }
 
     // all good ?
@@ -195,11 +195,18 @@ Garmin::uncompressRide(QByteArray *data, QString name, QStringList &errors)
     if (!ride)
         return nullptr;
 
-    QString label = workoutLabelsByFilename.value(name);
-    qDebug() << "label" << label << "for" << name;
+    auto metadata = metadataByFilename.value(name);
+
     // activity name save to configured meta field
     QString meta = getSetting(GC_GARMIN_ACTIVITY_NAME, QVariant("")).toString();
-    if (meta != "") ride->setTag(meta, label);
+    if (meta != "") ride->setTag(meta, metadata.label);
+
+    // description saved to Notes, if Notes is not already used for name
+    if (!metadata.description.isNull()) {
+        QString meta = getSetting(GC_GARMIN_ACTIVITY_NAME, QVariant("")).toString();
+        if (meta != "Notes") ride->setTag("Notes", metadata.description);
+    }
+
 
     return ride;
 }
