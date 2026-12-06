@@ -243,7 +243,7 @@ contains(DEFINES, "GC_WANT_R") {
 
     ## include headers and libraries for R
     win32  { QMAKE_CXXFLAGS += -I$$R_HOME/include
-             DEFINES += Win32 }
+             DEFINES += Win32 R_LEGACY_RCOMPLEX }
     else   { QMAKE_CXXFLAGS += $$system($$R_HOME/bin/R CMD config --cppflags) }
 
     ## R has lots of compatibility headers for S and legacy R code we don't want

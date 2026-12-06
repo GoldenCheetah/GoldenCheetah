@@ -110,7 +110,11 @@ REmbed::REmbed(const bool verbose, const bool interactive) : verbose(verbose), i
     Rst.rhome = getenv("R_HOME");
     Rst.home = getRUser();
     Rst.CharacterMode = LinkDLL;
+#if R_VERSION < R_Version(4, 6, 0)
     Rst.ReadConsole = &RTool::R_ReadConsoleWin;
+#else
+    Rst.ReadConsole = &RTool::R_ReadConsole;
+#endif
     Rst.WriteConsole = &RTool::R_WriteConsole;
     Rst.WriteConsoleEx = &RTool::R_WriteConsoleEx;
     Rst.CallBack = &RTool::R_ProcessEvents;
