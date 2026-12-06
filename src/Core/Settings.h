@@ -458,6 +458,7 @@
 #define GC_GARMIN_API_KEY              "<athlete-private>garmin_api_key"
 #define GC_GARMIN_REFRESH_TOKEN        "<athlete-private>garmin_refresh_token"
 #define GC_GARMIN_LAST_REFRESH         "<athlete-private>garmin_last_refresh"
+#define GC_GARMIN_ACTIVITY_NAME        "<athlete-private>garmin_activity_name"
 
 // --------------------------------------------------------------------------------
 #include <QSettings>

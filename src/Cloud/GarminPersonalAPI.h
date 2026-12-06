@@ -67,6 +67,7 @@ public:
     struct ActivityListingEntry {
         QString activityId;
         QString name;
+        QString description;
         QDateTime startTime;      // UTC
         QDateTime startTimeLocal; // local Time
         double duration = 0.0;    // seconds

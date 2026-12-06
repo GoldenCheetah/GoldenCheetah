@@ -46,6 +46,7 @@ Garmin::Garmin(Context *context) : CloudService(context), context(context), root
     settings.insert(Key, GC_GARMIN_API_KEY);
     settings.insert(Local1, GC_GARMIN_REFRESH_TOKEN);
     settings.insert(Local2, GC_GARMIN_LAST_REFRESH);
+    settings.insert(Metadata1, QString("%1::Activity Name").arg(GC_GARMIN_ACTIVITY_NAME));
 }
 
 Garmin::~Garmin() = default;
@@ -144,6 +145,8 @@ Garmin::readdir(QString path, QStringList &errors, QDateTime from, QDateTime to)
         add->duration = entry.duration;
 
         returning << add;
+        metadataByFilename.insert(add->name+".zip", {.label = entry.name,
+                                                       .description = entry.description});
     }
 
     // all good ?
@@ -182,6 +185,30 @@ Garmin::readFile(QByteArray *data, QString remotename, QString remoteid)
         tr("Completed."));
 
     return true;
+}
+
+RideFile*
+Garmin::uncompressRide(QByteArray *data, QString name, QStringList &errors)
+{
+    RideFile* ride = CloudService::uncompressRide(data, name, errors);
+
+    if (!ride)
+        return nullptr;
+
+    auto metadata = metadataByFilename.value(name);
+
+    // activity name save to configured meta field
+    QString meta = getSetting(GC_GARMIN_ACTIVITY_NAME, QVariant("")).toString();
+    if (meta != "") ride->setTag(meta, metadata.label);
+
+    // description saved to Notes, if Notes is not already used for name
+    if (!metadata.description.isNull()) {
+        QString meta = getSetting(GC_GARMIN_ACTIVITY_NAME, QVariant("")).toString();
+        if (meta != "Notes") ride->setTag("Notes", metadata.description);
+    }
+
+
+    return ride;
 }
 
 

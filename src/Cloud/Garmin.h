@@ -26,6 +26,12 @@
 class GarminPersonalAPI;
 class GarminMeasuresDownload;
 
+struct WorkoutMetadata
+{
+    QString label;
+    QString description;
+};
+
 class Garmin : public CloudService {
 
     Q_OBJECT
@@ -44,6 +50,7 @@ class Garmin : public CloudService {
         // now upload only and authenticates with a user and password
         int capabilities() const override { return OAuth | Download | Query; }
         int type() const override { return Activities | Measures; }
+        int activityFeatures() const override { return ActivityLabel; } //0
 
         QString customAuthActionLabel() const override;
         bool doCustomAuthAction(QWidget *parent, QStringList &errors) override;
@@ -56,6 +63,7 @@ class Garmin : public CloudService {
 
         // read a file
         bool readFile(QByteArray *data, QString remotename, QString remoteid) override;
+        RideFile *uncompressRide(QByteArray *data, QString id, QStringList &errors) override;
 
         // dirent style api
         CloudServiceEntry *root() override { return root_; }
@@ -70,6 +78,9 @@ class Garmin : public CloudService {
         CloudServiceEntry *root_ = nullptr;
 
         std::unique_ptr<GarminPersonalAPI> garminPersonalAPI;
+
+        QHash<QString, WorkoutMetadata> metadataByFilename;
+
 };
 
 #endif
