@@ -31,15 +31,18 @@ class CalDAVCloud : public CloudService {
 
     public:
 
-        int type() const { return CloudService::Calendar; }
+        int type() const override { return CloudService::Calendar; }
 
-        int capabilities() const { return UserPass; }
+        int capabilities() const override { return UserPass; }
 
-        QString id() const { return "CalDAV Calendar"; }
-        QString uiName() const { return "CalDAV Calendar"; }
-        QString description() const { return tr("Generic CalDAV Calendar such as Nextcloud or Apple iCloud"); }
+        QString id() const override { return "CalDAV Calendar"; }
+        QString uiName() const override { return "CalDAV Calendar"; }
+        QString description() const override { return tr("Generic CalDAV Calendar such as Nextcloud or Apple iCloud"); }
 
-        QImage logo() const;
+        QImage logo() const override;
+
+        QString customAuthActionLabel() const override;
+        bool doCustomAuthAction(QWidget *parent, QStringList &errors) override;
 
         CalDAVCloud(Context *context);
         CloudService *clone(Context *context) { return new CalDAVCloud(context); }

@@ -1,0 +1,70 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Joachim Kohlhammer (joachim.kohlhammer@gmx.de)
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
+
+#pragma once
+
+#include "Measures.h"
+
+
+namespace CloudMeasures {
+
+    enum SleepFields {
+        SleepTime = 0,
+        NapTime,
+        UnmeasurableSleep,
+        DeepSleep,
+        LightSleep,
+        RemSleep,
+        AwakeSleep,
+        AvgRespiration,
+        LowestRespiration,
+        HighestRespiration,
+        AwakeCount,
+        AvgSleepStress,
+        AvgHr,
+        Rating
+    };
+    bool createSleepGroup(Measures *measures);
+
+    enum EnergyFields {
+        HrMin = 0,
+        HrMax,
+        HrRest,
+        CalRest,
+        CalActive,
+        CalTotal,
+        EnergyMin,
+        EnergyMax,
+        EnergyRecharged,
+        EnergyDrained,
+        EnergyEoD,
+        IntMod,
+        IntVig
+    };
+    bool createEnergyGroup(Measures *measures);
+
+    enum StressFields {
+        AvgLevel = 0,
+        MaxLevel,
+        TotalDuration,
+        RestDuration,
+        ActivityDuration,
+        LowDuration,
+        MediumDuration,
+        HighDuration,
+    };
+    bool createStressGroup(Measures *measures);
+
+    enum MovementFields {
+        Steps = 0,
+        StepsGoal,
+        StepsDist,
+        FloorsAsc,
+        FloorsAscDist,
+        FloorsDesc,
+        FloorsDescDist,
+    };
+    bool createMovementGroup(Measures *measures);
+}

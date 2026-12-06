@@ -24,10 +24,6 @@
 #include "Settings.h"
 #include "Colors.h"
 #include "CloudService.h"
-#include "CalDAVDiscovery.h"
-#ifdef GC_WANT_GOOGLECAL
-#include "GoogleCalendarDiscovery.h"
-#endif
 #include "OAuthDialog.h"
 #include "OAuthPKCE.h"
 #include "Secrets.h"
@@ -324,13 +320,13 @@ AddAuth::AddAuth(AddCloudWizard *parent) : QWizardPage(parent), wizard(parent)
     calendar = new QLineEdit(this);
     calendar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     calendar->setReadOnly(true); // only set via Discover Calendars, below
-    discover = new QPushButton(tr("Discover Calendars"), this);
-    discover->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    layout->addRow(new QLabel(""), discover);
+    customAction = new QPushButton("", this);
+    customAction->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    layout->addRow(new QLabel(""), customAction);
     layout->addRow(calendarLabel, calendar);
 
     connect(auth, SIGNAL(clicked(bool)), this, SLOT(doAuth()));
-    connect(discover, SIGNAL(clicked(bool)), this, SLOT(discoverCalendars()));
+    connect(customAction, &QPushButton::clicked, this, &AddAuth::doCustomAction);
 
     setLayout(layout);
     setFinalPage(false);
@@ -420,31 +416,22 @@ AddAuth::doAuth()
 }
 
 void
-AddAuth::discoverCalendars()
+AddAuth::doCustomAction()
 {
     updateServiceSettings();
 
     QPointer<AddAuth> guard(this);
-
-    QList<CalDAVDiscovery::CalendarInfo> found;
-    QString error;
+    QStringList errors;
 
     QAbstractButton *cancelButton = wizard->button(QWizard::CancelButton);
     if (cancelButton) {
         cancelButton->setEnabled(false);
     }
+
     QGuiApplication::setOverrideCursor(Qt::WaitCursor);
-    bool ok = false;
-    if (wizard->cloudService->id() == "Google Calendar") {
-#ifdef GC_WANT_GOOGLECAL
-        ok = GoogleCalendarDiscovery::listCalendars(wizard->cloudService, &found, &error);
-#else
-        error = tr("Google Calendar not enabled in this build");
-#endif
-    } else {
-        ok = CalDAVDiscovery::discoverCalendars(wizard->cloudService, &found, &error);
-    }
+    bool ok = wizard->cloudService->doCustomAuthAction(this, errors);
     QGuiApplication::restoreOverrideCursor();
+
     if (cancelButton) {
         cancelButton->setEnabled(true);
     }
@@ -452,33 +439,31 @@ AddAuth::discoverCalendars()
         return;
     }
 
-    if (! ok || found.isEmpty()) {
+    if (! ok) {
         QMessageBox err;
-        err.setText(tr("No Calendars Found"));
-        err.setDetailedText(error);
+        err.setText(tr("%1 failed").arg(wizard->cloudService->customAuthActionLabel()));
+        err.setDetailedText(errors.join("\n\n"));
         err.setIcon(QMessageBox::Warning);
         err.exec();
-        return;
     }
-
-    QStringList names;
-    for (const CalDAVDiscovery::CalendarInfo &c : found) {
-        names << c.displayName;
+    if (wizard->cloudService->type() & CloudService::Calendar) {
+        loadCalendarFields();
     }
+}
 
-    bool selected = false;
-    QString choice = QInputDialog::getItem(this, tr("Choose Calendar"), tr("Calendar:"), names, 0, false, &selected);
-    if (! selected) {
-        return;
+
+void
+AddAuth::loadCalendarFields
+()
+{
+    QString calKey = wizard->cloudService->settings.value(CloudService::CloudServiceSetting::Local2, "");
+    if (! calKey.isEmpty()) {
+        calendar->setText(wizard->cloudService->getSetting(calKey, "").toString());
     }
-
-    int index = names.indexOf(choice);
-    if (index < 0) {
-        return;
+    QString extKey = wizard->cloudService->settings.value(CloudService::CloudServiceSetting::Local1, "");
+    if (! extKey.isEmpty()) {
+        resolvedCalendarUrl = wizard->cloudService->getSetting(extKey, "").toString();
     }
-
-    calendar->setText(found.at(index).displayName);
-    resolvedCalendarUrl = found.at(index).url;
 }
 
 void
@@ -507,7 +492,7 @@ AddAuth::initializePage()
     tokenLabel->hide();
     calendarLabel->hide();
     calendar->hide();
-    discover->hide();
+    customAction->hide();
 
     // clone to do next few steps!
     setSubTitle(QString(tr("%1 Credentials and authorisation")).arg(wizard->cloudService->uiName()));
@@ -544,16 +529,15 @@ AddAuth::initializePage()
         url->setText(wizard->cloudService->getSetting(cname, "").toString());
     }
 
+    if (! wizard->cloudService->customAuthActionLabel().isEmpty()) {
+        customAction->setText(wizard->cloudService->customAuthActionLabel());
+        customAction->show();
+    }
+
     if (wizard->cloudService->type() & CloudService::Calendar) {
-
-        discover->show();
-
-        QString calKey = wizard->cloudService->settings.value(CloudService::CloudServiceSetting::Local2, "");
-        calendarLabel->show(); calendar->show();
-        if (calKey != "") calendar->setText(wizard->cloudService->getSetting(calKey, "").toString());
-
-        QString extKey = wizard->cloudService->settings.value(CloudService::CloudServiceSetting::Local1, "");
-        if (extKey != "") resolvedCalendarUrl = wizard->cloudService->getSetting(extKey, "").toString();
+        calendarLabel->show();
+        calendar->show();
+        loadCalendarFields();
     }
     if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::Key, "")) != "") {
         key->show(); keyLabel->show();
@@ -890,6 +874,8 @@ AddFinish::validatePage()
 {
     // save settings away
     CloudServiceFactory::instance().saveSettings(wizard->cloudService, wizard->context);
+
+    wizard->cloudService->doCustomAddServiceAction();
 
     // this service is now active, only way to set to non active would be to delete it
     // in the athlete preferences

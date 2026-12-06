@@ -42,6 +42,10 @@ class Withings : public CloudService {
         int type() const { return Measures; }
         int capabilities() const { return OAuth | Download; }
 
+        QStringList measuresGroups() const override;
+        bool canDownloadMeasures(const Context *context) const override;
+        std::unique_ptr<MeasuresImporter> createMeasuresImporter(Context *context) const override;
+
     public slots:
 
     private:

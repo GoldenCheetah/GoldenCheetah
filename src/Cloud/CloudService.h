@@ -39,6 +39,7 @@
 #include "Context.h"
 #include "Athlete.h"
 #include "Settings.h"
+#include "MeasuresImporter.h"
 
 // A CloudService is a base class for working with cloud services
 // and for historic reasons local file stores too
@@ -63,6 +64,7 @@ class CloudServiceAthlete
         QString desc;
         void *local;        // available for the service to use
 };
+
 
 class CloudService : public QObject {
 
@@ -106,9 +108,20 @@ class CloudService : public QObject {
         enum { Activities=0x01, Measures=0x02, Calendar=0x04 } type_;
         virtual int type() const { return Activities; }
 
+        // optional custom action for the Auth-Page (shown if actionLabel is non-empty)
+        virtual QString customAuthActionLabel() const { return QString(); }
+        virtual bool doCustomAuthAction(QWidget *parent, QStringList &errors) {
+            Q_UNUSED(parent)
+            Q_UNUSED(errors)
+            return true;
+        }
+
+        // optional custom action to be executed when adding the service
+        virtual void doCustomAddServiceAction() {}
+
         // open/connect and close/disconnect
-        virtual bool open(QStringList &errors) { Q_UNUSED(errors); return false; }
-        virtual bool close() { return false; }
+        virtual bool open(QStringList &errors) { Q_UNUSED(errors); return true; }
+        virtual bool close() { return true; }
 
         // what is the path to the home directory on this store
         virtual QString home() { return "/"; }
@@ -204,6 +217,17 @@ class CloudService : public QObject {
 
         QString message;
 
+        // MEASURE DOWNLOAD REGISTRY
+        virtual QStringList measuresGroups() const { return {}; }
+        virtual bool canDownloadMeasures(const Context *context) const {
+            Q_UNUSED(context)
+            return false;
+        }
+        virtual std::unique_ptr<MeasuresImporter> createMeasuresImporter(Context *context) const {
+            Q_UNUSED(context)
+            return nullptr;
+        }
+
     signals:
         void writeComplete(QString id, QString message);
         void readComplete(QByteArray *data, QString id, QString message);
@@ -219,7 +243,6 @@ class CloudService : public QObject {
         QList<CloudServiceEntry*> list_;
 
         Context *context;
-        
 };
 
 // UPLOADER dialog to upload a single rideitem to the file

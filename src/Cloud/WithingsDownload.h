@@ -25,18 +25,22 @@
 #include <QNetworkReply>
 
 #include "Context.h"
+#include "MeasuresImporter.h"
 #include "Settings.h"
 #include "Measures.h"
 #include "WithingsReading.h"
 
-class WithingsDownload : public QObject
+class WithingsDownload : public MeasuresImporter
 {
     Q_OBJECT
     G_OBJECT
 
-
 public:
     WithingsDownload(Context *context);
+
+    bool supportsGroup(const QString &group) const override;
+    std::optional<Function> importFunction(const QString &group) override;
+
     bool getBodyMeasures(QString &error, QDateTime from, QDateTime to, QList<Measure> &data);
 
 signals:

@@ -17,11 +17,15 @@
  */
 
 #include "Garmin.h"
+#include "CloudMeasures.h"
 #include "Athlete.h"
 #include "Secrets.h"
 #include "Settings.h"
 #include "GarminPersonalAPI.h"
+#include "GarminMeasuresDownload.h"
 #include <QByteArray>
+#include <QDesktopServices>
+#include <QMessageBox>
 
 Q_DECLARE_LOGGING_CATEGORY(gcGarmin)
 Q_LOGGING_CATEGORY(gcGarmin, "gc.garmin")
@@ -45,6 +49,30 @@ Garmin::Garmin(Context *context) : CloudService(context), context(context), root
 }
 
 Garmin::~Garmin() = default;
+
+
+QString
+Garmin::customAuthActionLabel
+() const
+{
+    return tr("Create a Garmin Personal API Key");
+}
+
+
+bool
+Garmin::doCustomAuthAction
+(QWidget *parent, QStringList &errors)
+{
+    Q_UNUSED(errors)
+
+    QUrl url(GarminPersonalAPI::garminCreateUrl);
+    if (! QDesktopServices::openUrl(url)) {
+        QMessageBox::information(parent,
+                                 tr("Failed to open Browser"),
+                                 tr("Visit %1, create a Personal API Key and copy it to the field above").arg(url.toString()));
+    }
+    return true;
+}
 
 bool
 Garmin::open(QStringList &errors)
@@ -155,6 +183,56 @@ Garmin::readFile(QByteArray *data, QString remotename, QString remoteid)
 
     return true;
 }
+
+
+void
+Garmin::doCustomAddServiceAction
+()
+{
+    if (context == nullptr || context->athlete == nullptr) {
+        return;
+    }
+    ::Measures *measures = context->athlete->measures;
+    bool added = false;
+    added |= CloudMeasures::createSleepGroup(measures);
+    added |= CloudMeasures::createEnergyGroup(measures);
+    added |= CloudMeasures::createStressGroup(measures);
+    added |= CloudMeasures::createMovementGroup(measures);
+    if (added) {
+        measures->saveConfig();
+    }
+}
+
+
+QStringList
+Garmin::measuresGroups
+() const
+{
+    return { "Body", "Hrv", "Sleep", "Stress", "Energy", "Movement" };
+}
+
+
+bool
+Garmin::canDownloadMeasures
+(const Context *context) const
+{
+    if (context == nullptr) {
+        context = this->context;
+    }
+    if (context == nullptr) {
+        return false;
+    }
+    return ! appsettings->cvalue(context->athlete->cyclist, GC_GARMIN_API_KEY, "").toString().isEmpty();
+}
+
+
+std::unique_ptr<MeasuresImporter>
+Garmin::createMeasuresImporter
+(Context *context) const
+{
+    return std::make_unique<GarminMeasuresDownload>(context);
+}
+
 
 static bool addGarmin() {
     CloudServiceFactory::instance().addService(new Garmin(nullptr));

@@ -36,6 +36,34 @@ MeasuresCsvImport::~MeasuresCsvImport()
 }
 
 bool
+MeasuresCsvImport::supportsGroup(const QString &group) const
+{
+    return true;
+}
+
+std::optional<MeasuresImporter::Function>
+MeasuresCsvImport::importFunction
+(const QString &group)
+{
+    if (context == nullptr || context->athlete == nullptr || context->athlete->measures == nullptr) {
+        return std::nullopt;
+    }
+    MeasuresGroup *measuresGroup = nullptr;
+    for (MeasuresGroup *mg : context->athlete->measures->getGroups()) {
+        if (mg->getSymbol() == group) {
+            measuresGroup = mg;
+            break;
+        }
+    }
+    if (measuresGroup == nullptr) {
+        return std::nullopt;
+    }
+    return std::optional<Function>([this, measuresGroup](QString& error, QDateTime from, QDateTime to, QList<Measure>& measures) {
+        return getMeasures(measuresGroup, error, from, to, measures);
+    });
+}
+
+bool
 MeasuresCsvImport::getMeasures(MeasuresGroup *measuresGroup, QString &error, QDateTime from, QDateTime to, QList<Measure> &data)
 {
 
@@ -56,7 +84,7 @@ MeasuresCsvImport::getMeasures(MeasuresGroup *measuresGroup, QString &error, QDa
       return false;
   };
 
-  emit downloadStarted(100);
+  emit importStarted(100);
 
   int fieldCount = std::min((int)measuresGroup->getFieldSymbols().count(), MAX_MEASURES);
 
@@ -94,7 +122,7 @@ MeasuresCsvImport::getMeasures(MeasuresGroup *measuresGroup, QString &error, QDa
   }
 
   // No duplicates and minimal "timestamp"/"date" and required field exist
-  emit downloadProgress(50);
+  emit importProgress(50);
   for (int lineNo = 1; lineNo<lines.count(); lineNo++) {
       CsvString itemLine = lines[lineNo];
       QStringList items = itemLine.split();
@@ -201,7 +229,7 @@ MeasuresCsvImport::getMeasures(MeasuresGroup *measuresGroup, QString &error, QDa
   }
   // all fine
   file.close();
-  emit downloadEnded(100);
+  emit importEnded(100);
   return true;
 
   // in case of errors - clean up and return

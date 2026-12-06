@@ -21,6 +21,7 @@
 
 #include "GoldenCheetah.h"
 #include "Context.h"
+#include "MeasuresImporter.h"
 #include "Measures.h"
 
 #include <QObject>
@@ -28,7 +29,7 @@
 
 class GarminPersonalAPI;
 
-class GarminMeasuresDownload : public QObject
+class GarminMeasuresDownload : public MeasuresImporter
 {
     Q_OBJECT
     G_OBJECT
@@ -37,13 +38,15 @@ public:
     explicit GarminMeasuresDownload(Context *context);
     ~GarminMeasuresDownload();
 
-    bool getBodyMeasures(QString &error, QDateTime from, QDateTime to, QList<Measure> &data);
-    bool getHrvMeasures(QString &error, QDateTime from, QDateTime to, QList<Measure> &data);
+    bool supportsGroup(const QString &group) const override;
+    std::optional<Function> importFunction(const QString &group) override;
 
-signals:
-    void downloadStarted(int);
-    void downloadProgress(int);
-    void downloadEnded(int);
+    bool getBodyMeasures(QString &error, QDateTime from, QDateTime to, QList<Measure> &data);
+    bool getSleepMeasures(QString &error, QDateTime from, QDateTime to, QList<Measure> &data);
+    bool getStressMeasures(QString &error, QDateTime from, QDateTime to, QList<Measure> &data);
+    bool getMovementMeasures(QString &error, QDateTime from, QDateTime to, QList<Measure> &data);
+    bool getEnergyMeasures(QString &error, QDateTime from, QDateTime to, QList<Measure> &data);
+    bool getHrvMeasures(QString &error, QDateTime from, QDateTime to, QList<Measure> &data);
 
 private:
     bool initializeApi(QString &error);

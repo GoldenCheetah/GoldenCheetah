@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2026 Joachim Kohlhammer (joachim.kohlhammer@gmx.de)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2026 Joachim Kohlhammer (joachim.kohlhammer@gmx.de)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef GARMINPERSONALAPI_H
@@ -173,7 +160,7 @@ public:
         double avgSleepStress = 0;
         double avgHR = 0;
 
-        int scoreOverall = 0;
+        int rating = 0;
     };
 
     struct SleepListing : public BasicReply {
@@ -223,6 +210,9 @@ public:
 
     explicit GarminPersonalAPI(const QString &key, const QString &token = QString(), const QDateTime &tokenLastRefresh = QDateTime(), QObject *parent = nullptr);
 
+    void setCacheAllowed(bool allowCache);
+    void flushCache();
+
     // Services
     ActivityListing activityListService(const QDate &startDate, const QDate &endDate, int page = 0);
     ActivityDownload downloadService(const QString &activityId);
@@ -238,11 +228,18 @@ public:
     QDateTime getTokenLastRefresh() const;
     QDateTime getTokenExpiry() const;
 
+    static constexpr char const *garminCreateUrl = "https://connect.garmin.com/app/settings/personalApiToken";
+
 private:
     struct HttpReply : public BasicReply {
         QString contentType;
         QByteArray data;
     };
+
+    HrvListing hrvServiceChunk(const QDate &startDate, const QDate &endDate);
+    UserSummaryListing userSummaryServiceChunk(const QDate &startDate, const QDate &endDate);
+    SleepListing sleepServiceChunk(const QDate &startDate, const QDate &endDate);
+    WeightListing weightServiceChunk(const QDate &startDate, const QDate &endDate);
 
     HttpReply getService(const QString &path, const QMap<QString, QString> &query, int timeoutMS, const QString &accept);
 
@@ -262,16 +259,22 @@ private:
 
     const QUrl baseUrl = QUrl("https://personal.connectapi.garmin.com");
     const QString userAgent = "GoldenCheetah";
-    const QString garminCreateUrl = "https://connect.garmin.com/app/settings/personalApiToken";
     static constexpr int accessTTL = 86400;
     static constexpr int refreshMarginSecs = 3600;
     static constexpr int listLimit = 99;
+
+    static constexpr int maxDaysHrv = 365;
+    static constexpr int maxDaysUserSummary = 365;
+    static constexpr int maxDaysSleep = 31;
+    static constexpr int maxDaysWeight = 364;
     static constexpr int tokenTimeoutMS = 15000;
     static constexpr int listTimeoutMS = 15000;
     static constexpr int downloadTimeoutMS = 60000;
     static constexpr int authFailureBlockSecs = 600;    // after the API key was rejected
     static constexpr int otherFailureBlockSecs = 30;    // after network / server errors
 
+    bool cacheAllowed = false;
+    QHash<std::pair<QDate, QDate>, UserSummaryListing> userSummaryCache;
     QString apiKey;
     QString accessToken;
     QDateTime lastAccessRefresh;
