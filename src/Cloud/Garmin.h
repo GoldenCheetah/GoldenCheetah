@@ -51,6 +51,7 @@ class Garmin : public CloudService {
 
         // read a file
         bool readFile(QByteArray *data, QString remotename, QString remoteid) override;
+        RideFile *uncompressRide(QByteArray *data, QString id, QStringList &errors) override;
 
         // dirent style api
         CloudServiceEntry *root() override { return root_; }
@@ -61,6 +62,8 @@ class Garmin : public CloudService {
         CloudServiceEntry *root_ = nullptr;
 
         std::unique_ptr<GarminPersonalAPI> garminPersonalAPI;
+
+        QHash<QString, QString> workoutLabelsByFilename;
 
 };
 #endif

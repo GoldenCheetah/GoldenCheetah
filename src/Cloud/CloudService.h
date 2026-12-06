@@ -152,7 +152,7 @@ class CloudService : public QObject {
         //
         // AthleteID can only be provided if the service implements the listAthletes and selectAthlete
         // entry points -- to list and accept the choice of athlete by the user
-        enum CloudServiceSetting { Username, Password, OAuthToken, Key, URL, DefaultURL, Folder, AthleteID,
+        enum CloudServiceSetting { Username, Password, OAuthToken, Key, PersonalAPIKey, URL, DefaultURL, Folder, AthleteID,
                                    Local1, Local2, Local3, Local4, Local5, Local6,
                                    Combo1, Metadata1, Consent } setting_;
         QHash<CloudServiceSetting, QString> settings;
@@ -184,7 +184,7 @@ class CloudService : public QObject {
         void mapReply(QNetworkReply *reply, QString name) { replymap_.insert(reply,name); }
         QString replyName(QNetworkReply *reply) { return replymap_.value(reply,""); }
         void compressRide(RideFile*ride, QByteArray &data, QString id);
-        RideFile *uncompressRide(QByteArray *data, QString id, QStringList &errors);
+        virtual RideFile *uncompressRide(QByteArray *data, QString id, QStringList &errors);
         QString uploadExtension();
         static void sslErrors(QWidget *parent, QNetworkReply* reply ,QList<QSslError> errors);
 
