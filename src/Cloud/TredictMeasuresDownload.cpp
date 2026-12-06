@@ -62,6 +62,28 @@ TredictMeasuresDownload::TredictMeasuresDownload(Context *context) : context(con
 }
 
 bool
+TredictMeasuresDownload::supportsGroup(const QString &group) const
+{
+    return    group == "Body"
+           || group == "Hrv";
+}
+
+std::optional<MeasuresImporter::Function>
+TredictMeasuresDownload::importFunction(const QString &group)
+{
+    if (group == "Body") {
+        return std::optional<Function>([this](QString& error, QDateTime from, QDateTime to, QList<Measure>& measures) {
+            return getBodyMeasures(error, from, to, measures);
+        });
+    } else if (group == "Hrv") {
+        return std::optional<Function>([this](QString& error, QDateTime from, QDateTime to, QList<Measure>& measures) {
+            return getBodyMeasures(error, from, to, measures);
+        });
+    }
+    return std::nullopt;
+}
+
+bool
 TredictMeasuresDownload::refreshToken(QString &error)
 {
     QString rt = appsettings->cvalue(context->athlete->cyclist, GC_TREDICT_REFRESH_TOKEN, "").toString();
@@ -126,16 +148,16 @@ TredictMeasuresDownload::getBodyMeasures(QString &error, QDateTime from, QDateTi
 {
     printd("TredictMeasuresDownload::getBodyMeasures\n");
 
-    emit downloadStarted(100);
+    emit importStarted(100);
 
     if (!refreshToken(error)) return false;
 
-    emit downloadProgress(30);
+    emit importProgress(30);
 
     QByteArray r = fetchEndpoint(TREDICT_URL + "/api/oauth/v2/bodyvalues", error);
     if (r.isEmpty()) return false;
 
-    emit downloadProgress(70);
+    emit importProgress(70);
 
     printd("response: %s\n", r.toStdString().c_str());
 
@@ -182,7 +204,7 @@ TredictMeasuresDownload::getBodyMeasures(QString &error, QDateTime from, QDateTi
         data.append(m);
     }
 
-    emit downloadEnded(100);
+    emit importEnded(100);
     return true;
 }
 
@@ -192,11 +214,11 @@ TredictMeasuresDownload::getHrvMeasures(QString &error, QDateTime from, QDateTim
 {
     printd("TredictMeasuresDownload::getHrvMeasures\n");
 
-    emit downloadStarted(100);
+    emit importStarted(100);
 
     if (!refreshToken(error)) return false;
 
-    emit downloadProgress(30);
+    emit importProgress(30);
 
     // startDate = newest, endDate = oldest (Tredict API convention)
     QString url = QString("%1/api/oauth/v2/hrv?startDate=%2&endDate=%3")
@@ -207,7 +229,7 @@ TredictMeasuresDownload::getHrvMeasures(QString &error, QDateTime from, QDateTim
     QByteArray r = fetchEndpoint(url, error);
     if (r.isEmpty()) return false;
 
-    emit downloadProgress(70);
+    emit importProgress(70);
 
     printd("response: %s\n", r.toStdString().c_str());
 
@@ -244,6 +266,6 @@ TredictMeasuresDownload::getHrvMeasures(QString &error, QDateTime from, QDateTim
         data.append(m);
     }
 
-    emit downloadEnded(100);
+    emit importEnded(100);
     return true;
 }

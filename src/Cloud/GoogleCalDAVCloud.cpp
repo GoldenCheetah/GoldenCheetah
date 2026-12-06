@@ -17,6 +17,7 @@
  */
 
 #include "GoogleCalDAVCloud.h"
+#include "GoogleCalendarDiscovery.h"
 #include "Athlete.h"
 #include "Settings.h"
 
@@ -92,6 +93,30 @@ GoogleCalDAVCloud::logo
 () const
 {
     return QImage(":images/services/google.png");
+}
+
+
+QString
+GoogleCalDAVCloud::customAuthActionLabel
+() const
+{
+    return tr("Discover Calendars");
+}
+
+
+bool
+GoogleCalDAVCloud::doCustomAuthAction
+(QWidget *parent, QStringList &errors)
+{
+    QList<CalDAVDiscovery::CalendarInfo> found;
+    QString error;
+    if (   ! GoogleCalendarDiscovery::listCalendars(this, &found, &error)
+        || found.isEmpty()) {
+        errors << (error.isEmpty() ? tr("No calendars found") : error);
+        return false;
+    }
+    CalDAVDiscovery::chooseCalendar(this, parent, found);
+    return true;
 }
 
 

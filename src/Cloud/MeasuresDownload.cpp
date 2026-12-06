@@ -26,6 +26,7 @@
 
 #include <QList>
 #include <QMutableListIterator>
+#include <QScopeGuard>
 #include <QGroupBox>
 #include <QMessageBox>
 
@@ -42,16 +43,49 @@ MeasuresDownload::MeasuresDownload(Context *context, MeasuresGroup *measuresGrou
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
 
     QGroupBox *groupBox1 = new QGroupBox(tr("Choose the download or import source"));
-    downloadWithings = new QRadioButton(tr("Withings"));
-    downloadTredict = new QRadioButton(tr("Tredict"));
-    downloadGarmin = new QRadioButton(tr("Garmin"));
-    downloadCSV = new QRadioButton(tr("Import CSV file"));
-    QVBoxLayout *vbox1 = new QVBoxLayout;
-    vbox1->addWidget(downloadWithings);
-    vbox1->addWidget(downloadTredict);
-    vbox1->addWidget(downloadGarmin);
-    vbox1->addWidget(downloadCSV);
+    QVBoxLayout *vbox1 = new QVBoxLayout();
     groupBox1->setLayout(vbox1);
+    serviceGroup = new QButtonGroup(this);
+    QString lastSelection = appsettings->cvalue(context->athlete->cyclist, GC_BM_LAST_TYPE, "").toString();
+    bool selectedService = false;
+    QList<CloudService*> services = CloudServiceFactory::instance().services();
+    std::sort(services.begin(), services.end(), [](CloudService const *a, CloudService const *b) {
+        return a->uiName() < b->uiName();
+    });
+    for (CloudService * service : services) {
+        if (! (service->type() & CloudService::Measures)) {
+            continue;
+        }
+        QRadioButton *serviceButton = new QRadioButton(service->uiName());
+        serviceButton->setProperty("serviceId", service->id());
+        bool enabled =    service->measuresGroups().contains(measuresGroup->getSymbol())
+                       && service->canDownloadMeasures(this->context);
+        serviceButton->setEnabled(enabled);
+        if (enabled && service->id() == lastSelection) {
+            serviceButton->setChecked(true);
+            selectedService = true;
+        }
+        vbox1->addWidget(serviceButton);
+        serviceGroup->addButton(serviceButton);
+        connect(serviceButton, &QRadioButton::toggled, this, [this, serviceId = service->id()](bool checked) {
+            if (checked) {
+                appsettings->setCValue(this->context->athlete->cyclist, GC_BM_LAST_TYPE, serviceId);
+            }
+        });
+    }
+
+    // CSV Import is not coming from a CloudService, add manually
+    QRadioButton *serviceButton = new QRadioButton(tr("Import CSV file"));
+    serviceButton->setEnabled(true);
+    serviceButton->setChecked(! selectedService);
+    vbox1->addWidget(serviceButton);
+    serviceGroup->addButton(serviceButton);
+    connect(serviceButton, &QRadioButton::toggled, this, [this](bool checked) {
+        if (checked) {
+            appsettings->setCValue(this->context->athlete->cyclist, GC_BM_LAST_TYPE, "");
+        }
+    });
+
     mainLayout->addWidget(groupBox1);
 
     QGroupBox *groupBox2 = new QGroupBox(tr("Choose date range for download"));
@@ -104,54 +138,11 @@ MeasuresDownload::MeasuresDownload(Context *context, MeasuresGroup *measuresGrou
     buttonLayout->addWidget(closeButton);
     mainLayout->addLayout(buttonLayout);
 
-
     connect(downloadButton, SIGNAL(clicked()), this, SLOT(download()));
     connect(closeButton, SIGNAL(clicked()), this, SLOT(close()));
     connect(dateRangeAll, SIGNAL(toggled(bool)), this, SLOT(dateRangeAllSettingChanged(bool)));
     connect(dateRangeLastMeasure, SIGNAL(toggled(bool)), this, SLOT(dateRangeLastSettingChanged(bool)));
     connect(dateRangeManual, SIGNAL(toggled(bool)), this, SLOT(dateRangeManualSettingChanged(bool)));
-
-    connect(downloadWithings, SIGNAL(toggled(bool)), this, SLOT(downloadWithingsSettingChanged(bool)));
-    connect(downloadTredict, SIGNAL(toggled(bool)), this, SLOT(downloadTredictSettingChanged(bool)));
-    connect(downloadGarmin, SIGNAL(toggled(bool)), this, SLOT(downloadGarminSettingChanged(bool)));
-    connect(downloadCSV, SIGNAL(toggled(bool)), this, SLOT(downloadCSVSettingChanged(bool)));
-
-    // don't allow options which are not authorized
-    downloadWithings->setEnabled((measuresGroup->getSymbol() == "Body") &&
-        (appsettings->cvalue(context->athlete->cyclist, GC_NOKIA_TOKEN, "").toString() !=""));
-
-    downloadTredict->setEnabled(
-        (measuresGroup->getSymbol() == "Body" || measuresGroup->getSymbol() == "Hrv") &&
-        (appsettings->cvalue(context->athlete->cyclist, GC_TREDICT_TOKEN, "").toString() != ""));
-
-    downloadGarmin->setEnabled(
-        (measuresGroup->getSymbol() == "Body" || measuresGroup->getSymbol() == "Hrv") &&
-        (appsettings->cvalue(context->athlete->cyclist, GC_GARMIN_API_KEY, "").toString() != ""));
-
-    // select the default checked / based on available properties and last selection
-    int last_selection = appsettings->cvalue(context->athlete->cyclist, GC_BM_LAST_TYPE, 0).toInt();
-    bool done = false;
-    if (downloadWithings->isEnabled()) {
-        if (last_selection == 0 || last_selection == WITHINGS) {
-            downloadWithings->setChecked(true);
-            done = true;
-        }
-    }
-    if (!done && downloadTredict->isEnabled()) {
-        if (last_selection == 0 || last_selection == TREDICT) {
-            downloadTredict->setChecked(true);
-            done = true;
-        }
-    }
-    if (!done && downloadGarmin->isEnabled()) {
-        if (last_selection == 0 || last_selection == GARMIN) {
-            downloadGarmin->setChecked(true);
-            done = true;
-        }
-    }
-    if (!done) {
-        downloadCSV->setChecked(true);
-    }
 
     // set the default from "last"
     int last_timeframe = appsettings->cvalue(context->athlete->cyclist, GC_BM_LAST_TIMEFRAME, ALL).toInt();
@@ -170,42 +161,18 @@ MeasuresDownload::MeasuresDownload(Context *context, MeasuresGroup *measuresGrou
     default:
         dateRangeAll->setChecked(true);
     }
-
-    // initialize the downloaders
-    withingsDownload = new WithingsDownload(context);
-    tredictDownload = new TredictMeasuresDownload(context);
-    garminDownload = new GarminMeasuresDownload(context);
-    csvFileImport = new MeasuresCsvImport(context, this);
-
-    // connect the progress bar
-    connect(withingsDownload, SIGNAL(downloadStarted(int)), this, SLOT(downloadProgressStart(int)));
-    connect(withingsDownload, SIGNAL(downloadProgress(int)), this, SLOT(downloadProgress(int)));
-    connect(withingsDownload, SIGNAL(downloadEnded(int)), this, SLOT(downloadProgressEnd(int)));
-
-    connect(tredictDownload, SIGNAL(downloadStarted(int)), this, SLOT(downloadProgressStart(int)));
-    connect(tredictDownload, SIGNAL(downloadProgress(int)), this, SLOT(downloadProgress(int)));
-    connect(tredictDownload, SIGNAL(downloadEnded(int)), this, SLOT(downloadProgressEnd(int)));
-
-    connect(garminDownload, SIGNAL(downloadStarted(int)), this, SLOT(downloadProgressStart(int)));
-    connect(garminDownload, SIGNAL(downloadProgress(int)), this, SLOT(downloadProgress(int)));
-    connect(garminDownload, SIGNAL(downloadEnded(int)), this, SLOT(downloadProgressEnd(int)));
-
-    connect(csvFileImport, SIGNAL(downloadStarted(int)), this, SLOT(downloadProgressStart(int)));
-    connect(csvFileImport, SIGNAL(downloadProgress(int)), this, SLOT(downloadProgress(int)));
-    connect(csvFileImport, SIGNAL(downloadEnded(int)), this, SLOT(downloadProgressEnd(int)));
 }
 
 MeasuresDownload::~MeasuresDownload() {
-
-    delete withingsDownload;
-    delete tredictDownload;
-    delete csvFileImport;
-
 }
 
 
 void
 MeasuresDownload::download() {
+    auto reenable = qScopeGuard([this]{
+        downloadButton->setEnabled(true);
+        closeButton->setEnabled(true);
+    });
 
    // de-activate the buttons
    downloadButton->setEnabled(false);
@@ -247,34 +214,43 @@ MeasuresDownload::download() {
    } else if (dateRangeManual->isChecked()) {
        if (manualFromDate->dateTime() > manualToDate->dateTime()) {
            QMessageBox::warning(this, tr("%1 Measures").arg(measuresGroup->getName()), tr("Invalid date range - please check your input"));
-           // re-activate the buttons
-           downloadButton->setEnabled(true);
-           closeButton->setEnabled(true);
            return;
        }
        fromDate.setDate(manualFromDate->date());
        fromDate.setTime(QTime(0,0));
        toDate.setDate(manualToDate->date());
-   } else return;
+   } else {
+       return;
+   }
    // to Time is always "end of the day"
    toDate.setTime(QTime(23,59));
 
-   // do the download
-   if (downloadWithings->isChecked()) {
-     downloadOk = withingsDownload->getBodyMeasures(err, fromDate, toDate, measures);
-   } else if (downloadTredict->isChecked()) {
-       if (measuresGroup->getSymbol() == "Hrv")
-           downloadOk = tredictDownload->getHrvMeasures(err, fromDate, toDate, measures);
-       else
-           downloadOk = tredictDownload->getBodyMeasures(err, fromDate, toDate, measures);
-   } else if (downloadGarmin->isChecked()) {
-       if (measuresGroup->getSymbol() == "Hrv")
-           downloadOk = garminDownload->getHrvMeasures(err, fromDate, toDate, measures);
-       else
-           downloadOk = garminDownload->getBodyMeasures(err, fromDate, toDate, measures);
-   } else if (downloadCSV->isChecked()) {
-       downloadOk = csvFileImport->getMeasures(measuresGroup, err, fromDate, toDate, measures);
-   } else return;
+    // do the download
+    CloudServiceFactory &factory = CloudServiceFactory::instance();
+    QString serviceId = serviceGroup->checkedButton()->property("serviceId").toString();
+    std::unique_ptr<MeasuresImporter> importer;
+    if (! serviceId.isEmpty()) {
+        const CloudService *s = factory.service(serviceId);
+        if (   s == nullptr
+            || ! (s->type() & CloudService::Measures)
+            || ! s->canDownloadMeasures(context)) {
+            return;
+        }
+        importer = s->createMeasuresImporter(context);
+    } else {
+        importer = std::make_unique<MeasuresCsvImport>(context, this);
+    }
+    if (importer == nullptr) {
+        return;
+    }
+    std::optional<MeasuresImporter::Function> measuresImport = importer->importFunction(measuresGroup->getSymbol());
+    if (measuresImport == std::nullopt) {
+        return;
+    }
+    connect(importer.get(), &MeasuresImporter::importStarted, this, &MeasuresDownload::downloadProgressStart);
+    connect(importer.get(), &MeasuresImporter::importProgress, this, &MeasuresDownload::downloadProgress);
+    connect(importer.get(), &MeasuresImporter::importEnded, this, &MeasuresDownload::downloadProgressEnd);
+    downloadOk = (*measuresImport)(err, fromDate, toDate, measures);
 
    if (downloadOk) {
 
@@ -298,15 +274,12 @@ MeasuresDownload::download() {
        msgBox.exec();
 #endif
 
-   } else {
+   } else if (! err.isEmpty()) {
        // handle error document in err String
        QMessageBox::warning(this, tr("%1 Measures").arg(measuresGroup->getName()), tr("Downloading of measures failed with error: %1").arg(err));
+   } else {
+       QMessageBox::warning(this, tr("%1 Measures").arg(measuresGroup->getName()), tr("Downloading of measures failed with unknown error"));
    }
-
-   // re-activate the buttons
-   downloadButton->setEnabled(true);
-   closeButton->setEnabled(true);
-
 }
 
 void
@@ -346,40 +319,6 @@ MeasuresDownload::dateRangeManualSettingChanged(bool checked) {
         appsettings->setCValue(context->athlete->cyclist, GC_BM_LAST_TIMEFRAME, MANUAL);
     }
 }
-
-void
-MeasuresDownload::downloadWithingsSettingChanged(bool checked) {
-
-    if (checked) {
-        appsettings->setCValue(context->athlete->cyclist, GC_BM_LAST_TYPE, WITHINGS);
-    }
-}
-
-
-void
-MeasuresDownload::downloadTredictSettingChanged(bool checked) {
-
-    if (checked) {
-        appsettings->setCValue(context->athlete->cyclist, GC_BM_LAST_TYPE, TREDICT);
-    }
-}
-
-void
-MeasuresDownload::downloadGarminSettingChanged(bool checked) {
-
-    if (checked) {
-        appsettings->setCValue(context->athlete->cyclist, GC_BM_LAST_TYPE, GARMIN);
-    }
-}
-
-void
-MeasuresDownload::downloadCSVSettingChanged(bool checked) {
-
-    if (checked) {
-        appsettings->setCValue(context->athlete->cyclist, GC_BM_LAST_TYPE, CSV);
-    }
-}
-
 
 void
 MeasuresDownload::downloadProgressStart(int total) {
@@ -446,25 +385,36 @@ void MeasuresDownload::autoDownload(Context *context) {
     CloudServiceFactory &factory = CloudServiceFactory::instance();
 
     // iterate over names, as they are sorted alphabetically
-    foreach(QString name, factory.serviceNames()) {
+    for (const QString &name : factory.serviceNames()) {
 
         // get the service
         const CloudService *s = factory.service(name);
+        if (s == nullptr) {
+            continue;
+        }
 
         // only ones with the capability we need.
         if (!(s->type() & CloudService::Measures)) continue;
         // only ones with Sync on Startup enabled
         if (appsettings->cvalue(context->athlete->cyclist, s->syncOnStartupSettingName(), "false").toString() != "true") continue;
-        // don't allow options which are not supported or authorized
-        if (!(name == "Withings" && appsettings->cvalue(context->athlete->cyclist, GC_NOKIA_TOKEN, "").toString() !="") ||
-             (name == "Tredict" && appsettings->cvalue(context->athlete->cyclist, GC_TREDICT_TOKEN, "").toString() != "")) continue;
 
+        if (! s->canDownloadMeasures(context)) {
+            continue;
+        }
+
+        std::unique_ptr<MeasuresImporter> importer = s->createMeasuresImporter(context);
+        if (importer == nullptr) {
+            continue;
+        }
         // iterate over measures groups
-        foreach(MeasuresGroup* measuresGroup, context->athlete->measures->getGroups()) {
-
+        context->notifyAutoImportMeasuresStarted(name);
+        for (MeasuresGroup *measuresGroup : context->athlete->measures->getGroups()) {
             QString group = measuresGroup->getSymbol();
-            // Only supported groups
-            if (group != "Body" && group != "Hrv") continue;
+
+            std::optional<MeasuresImporter::Function> measuresImport = importer->importFunction(group);
+            if (measuresImport == std::nullopt) {
+                continue;
+            }
 
             QList<Measure> current = measuresGroup->measures();
             QList<Measure> measures;
@@ -494,14 +444,7 @@ void MeasuresDownload::autoDownload(Context *context) {
             toDate.setTime(QTime(23,59));
 
             // do the download
-            if (name == "Withings" && group == "Body") {
-                downloadOk = WithingsDownload(context).getBodyMeasures(err, fromDate, toDate, measures);
-            } else if (name == "Tredict" && group == "Body") {
-                downloadOk = TredictMeasuresDownload(context).getBodyMeasures(err, fromDate, toDate, measures);
-            } else if (name == "Tredict" && group == "Hrv") {
-                downloadOk = TredictMeasuresDownload(context).getHrvMeasures(err, fromDate, toDate, measures);
-            }
-
+            downloadOk = (*measuresImport)(err, fromDate, toDate, measures);
             if (downloadOk) {
                 // selection from various source may not be 100% accurate w.r.t. the from/to date filtering
                 // so remove all measures which do not fit the selection from/to interval
@@ -521,5 +464,6 @@ void MeasuresDownload::autoDownload(Context *context) {
                 qDebug() << tr("%1 Measures").arg(measuresGroup->getName()) << tr("Downloading of measures failed with error: %1").arg(err);
             }
         }
+        context->notifyAutoImportMeasuresCompleted(name);
     }
 }

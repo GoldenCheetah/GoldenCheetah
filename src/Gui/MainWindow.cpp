@@ -164,6 +164,11 @@ MainWindow::MainWindow(const QDir &home)
     // then the context in those instances must be updated when the current athlete is changed.
 
     Context *context = new Context(this);
+    QMetaObject::Connection measCon = connect(context, &Context::autoImportMeasuresStarted, this, [this](QString service) {
+        if (splash != nullptr) {
+            splash->showMessage(tr("Auto-Importing Measures: %1...").arg(service));
+        }
+    });
     context->athlete = new Athlete(context, home);
 
     QString temp = const_cast<AthleteDirectoryStructure*>(context->athlete->directoryStructure())->temp().absolutePath();
@@ -786,6 +791,7 @@ MainWindow::MainWindow(const QDir &home)
 #endif
 
     // get rid of splash when currentTab is shown
+    disconnect(measCon);
     delete splash;
     splash = nullptr;
 }

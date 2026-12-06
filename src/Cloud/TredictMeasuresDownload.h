@@ -26,8 +26,9 @@
 
 #include "Context.h"
 #include "Measures.h"
+#include "MeasuresImporter.h"
 
-class TredictMeasuresDownload : public QObject
+class TredictMeasuresDownload : public MeasuresImporter
 {
     Q_OBJECT
     G_OBJECT
@@ -35,13 +36,11 @@ class TredictMeasuresDownload : public QObject
 public:
     TredictMeasuresDownload(Context *context);
 
+    bool supportsGroup(const QString &group) const override;
+    std::optional<Function> importFunction(const QString &group) override;
+
     bool getBodyMeasures(QString &error, QDateTime from, QDateTime to, QList<Measure> &data);
     bool getHrvMeasures(QString &error, QDateTime from, QDateTime to, QList<Measure> &data);
-
-signals:
-    void downloadStarted(int);
-    void downloadProgress(int);
-    void downloadEnded(int);
 
 private:
     bool refreshToken(QString &error);

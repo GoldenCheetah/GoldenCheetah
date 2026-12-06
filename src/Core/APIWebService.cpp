@@ -37,6 +37,15 @@
 void
 APIWebService::service(HttpRequest &request, HttpResponse &response)
 {
+    // let web apps from the origins listed in httpserver.ini read the responses
+    setCorsHeaders(request, response);
+
+    // CORS preflight, nothing else to send
+    if (request.getMethod() == "OPTIONS") {
+        response.setStatus(204, "No Content");
+        return;
+    }
+
     // remove trailing '/' from request, just to be consistent
     QString fullPath = request.getPath();
     while (fullPath.endsWith("/")) fullPath.chop(1);
@@ -157,6 +166,29 @@ APIWebService::athleteData(QStringList &paths, HttpRequest &request, HttpRespons
     response.setStatus(404); // malformed URL
     response.setHeader("Content-Type", "text; charset=ISO-8859-1");
     response.write("malformed url");
+}
+
+void
+APIWebService::setCorsHeaders(HttpRequest &request, HttpResponse &response)
+{
+    // nothing configured, no CORS headers (browsers block cross origin reads)
+    if (allowedOrigins.isEmpty()) return;
+
+    // the response depends on the Origin header
+    response.setHeader("Vary", "Origin");
+
+    // only echo back origins the user listed, never "*", since any web
+    // page could then read the athlete data from localhost
+    QByteArray origin = request.getHeader("Origin");
+    if (origin.isEmpty() || !allowedOrigins.contains(QString(origin))) return;
+
+    response.setHeader("Access-Control-Allow-Origin", origin);
+
+    if (request.getMethod() == "OPTIONS") {
+        response.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+        QByteArray headers = request.getHeader("Access-Control-Request-Headers");
+        if (!headers.isEmpty()) response.setHeader("Access-Control-Allow-Headers", headers);
+    }
 }
 
 void

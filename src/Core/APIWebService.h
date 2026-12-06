@@ -37,7 +37,7 @@ class APIWebService : public HttpRequestHandler
     public:
 
         // nothing to do in constructor
-        APIWebService(QDir home, QObject *parent=NULL) : HttpRequestHandler(parent), home(home) {}
+        APIWebService(QDir home, QStringList allowedOrigins, QObject *parent=NULL) : HttpRequestHandler(parent), home(home), allowedOrigins(allowedOrigins) {}
 
         // request despatchers
         void service(HttpRequest &request, HttpResponse &response);
@@ -53,9 +53,11 @@ class APIWebService : public HttpRequestHandler
 
         // utility
         void writeRideLine(RideItem &item, HttpRequest *request, HttpResponse *response);
+        void setCorsHeaders(HttpRequest &request, HttpResponse &response);
 
     private:
         QDir home;
+        QStringList allowedOrigins; // browser origins allowed to use the API (CORS)
 };
 
 #endif

@@ -775,14 +775,14 @@ Strava:: fixSmartRecording(RideFile* ret)
         RideFilePoint *point = ret->dataPoints()[position];
 
         if (NULL != last) {
-            double gap = point->secs - last->secs - ret->recIntSecs();
+            double gap = point->secs - last->secs;
 
             // if we have gps and we moved, then this isn't a stop
             bool stationary = ((last->lat || last->lon) && (point->lat || point->lon)) // gps is present
                          && last->lat == point->lat && last->lon == point->lon;
 
             // moved for less than GarminHWM seconds ... interpolate
-            if (!stationary && gap >= 1 && gap <= GarminHWM.toInt()) {
+            if (!stationary && gap > 1 && gap <= GarminHWM.toInt()) {
                 int count = gap/ret->recIntSecs();
                 double hrdelta = (point->hr - last->hr) / (double) count;
                 double pwrdelta = (point->watts - last->watts) / (double) count;
@@ -819,41 +819,41 @@ Strava:: fixSmartRecording(RideFile* ret)
                 double tcoredelta = (point->tcore - last->tcore) / (double) count;
 
                 // add the points
-                for(int i=0; i<count; i++) {
-                    RideFilePoint *add = new RideFilePoint(last->secs+((i+1)*ret->recIntSecs()),
-                                                           last->cad+((i+1)*caddelta),
-                                                           last->hr + ((i+1)*hrdelta),
-                                                           last->km + ((i+1)*kmdelta),
-                                                           last->kph + ((i+1)*kphdelta),
-                                                           last->nm + ((i+1)*nmdelta),
-                                                           last->watts + ((i+1)*pwrdelta),
-                                                           last->alt + ((i+1)*altdelta),
-                                                           last->lon + ((i+1)*londelta),
-                                                           last->lat + ((i+1)*latdelta),
-                                                           last->headwind + ((i+1)*hwdelta),
-                                                           last->slope + ((i+1)*slopedelta),
-                                                           last->temp + ((i+1)*temperaturedelta),
-                                                           last->lrbalance + ((i+1)*lrbalancedelta),
-                                                           last->lte + ((i+1)*ltedelta),
-                                                           last->rte + ((i+1)*rtedelta),
-                                                           last->lps + ((i+1)*lpsdelta),
-                                                           last->rps + ((i+1)*rpsdelta),
-                                                           last->lpco + ((i+1)*lpcodelta),
-                                                           last->rpco + ((i+1)*rpcodelta),
-                                                           last->lppb + ((i+1)*lppbdelta),
-                                                           last->rppb + ((i+1)*rppbdelta),
-                                                           last->lppe + ((i+1)*lppedelta),
-                                                           last->rppe + ((i+1)*rppedelta),
-                                                           last->lpppb + ((i+1)*lpppbdelta),
-                                                           last->rpppb + ((i+1)*rpppbdelta),
-                                                           last->lpppe + ((i+1)*lpppedelta),
-                                                           last->rpppe + ((i+1)*rpppedelta),
-                                                           last->smo2 + ((i+1)*smo2delta),
-                                                           last->thb + ((i+1)*thbdelta),
-                                                           last->rvert + ((i+1)*rvertdelta),
-                                                           last->rcad + ((i+1)*rcaddelta),
-                                                           last->rcontact + ((i+1)*rcontactdelta),
-                                                           last->tcore + ((i+1)*tcoredelta),
+                for(int i=1; i<count; i++) {
+                    RideFilePoint *add = new RideFilePoint(last->secs + i*ret->recIntSecs(),
+                                                           last->cad + i*caddelta,
+                                                           last->hr + i*hrdelta,
+                                                           last->km + i*kmdelta,
+                                                           last->kph + i*kphdelta,
+                                                           last->nm + i*nmdelta,
+                                                           last->watts + i*pwrdelta,
+                                                           last->alt + i*altdelta,
+                                                           last->lon + i*londelta,
+                                                           last->lat + i*latdelta,
+                                                           last->headwind + i*hwdelta,
+                                                           last->slope + i*slopedelta,
+                                                           last->temp + i*temperaturedelta,
+                                                           last->lrbalance + i*lrbalancedelta,
+                                                           last->lte + i*ltedelta,
+                                                           last->rte + i*rtedelta,
+                                                           last->lps + i*lpsdelta,
+                                                           last->rps + i*rpsdelta,
+                                                           last->lpco + i*lpcodelta,
+                                                           last->rpco + i*rpcodelta,
+                                                           last->lppb + i*lppbdelta,
+                                                           last->rppb + i*rppbdelta,
+                                                           last->lppe + i*lppedelta,
+                                                           last->rppe + i*rppedelta,
+                                                           last->lpppb + i*lpppbdelta,
+                                                           last->rpppb + i*rpppbdelta,
+                                                           last->lpppe + i*lpppedelta,
+                                                           last->rpppe + i*rpppedelta,
+                                                           last->smo2 + i*smo2delta,
+                                                           last->thb + i*thbdelta,
+                                                           last->rvert + i*rvertdelta,
+                                                           last->rcad + i*rcaddelta,
+                                                           last->rcontact + i*rcontactdelta,
+                                                           last->tcore + i*tcoredelta,
                                                            last->interval);
 
                     ret->insertPoint(position++, add);

@@ -24,16 +24,54 @@
 
 #include <QHBoxLayout>
 #include <QVBoxLayout>
+#include <QStackedLayout>
 #include <QUrl>
 #include <QPainter>
 #include <QLabel>
-#include <QResizeEvent>
-#include <QShowEvent>
 #include <QVideoFrame>
 #include <QWebEngineSettings>
+#include <QTimer>
+#include <QTableWidget>
+#include <QHeaderView>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QStringList>
 
 #include <QMediaMetaData>
 #include <QtMath>
+
+
+// HtmlChart pages are often written with an opaque page background. When the
+// same HTML is reused over the video surface, force html/body to be transparent
+// without changing the source that is stored in the perspective.
+static QString withTransparentBackground(const QString &html)
+{
+    static const QString style = QStringLiteral(
+        "<style id=\"gc-videohtml-transparency\">"
+        "html, body { background: transparent !important; }"
+        "</style>");
+
+    // Insert the rule as late as possible so it wins over the page's own
+    // stylesheets, regardless of their specificity for body/html.
+    qsizetype pos = html.lastIndexOf(QStringLiteral("</body>"), -1, Qt::CaseInsensitive);
+    if (pos < 0)
+        pos = html.lastIndexOf(QStringLiteral("</html>"), -1, Qt::CaseInsensitive);
+    if (pos < 0)
+        return html + style;
+    return html.left(pos) + style + html.mid(pos);
+}
+
+
+VideoHtmlChartBridge::VideoHtmlChartBridge(VideoHtmlWindow *chart, QObject *parent)
+    : QObject(parent), m_chart(chart)
+{
+}
+
+QString VideoHtmlChartBridge::getChartConfig() const
+{
+    if (m_chart) return m_chart->getChartConfig();
+    return QStringLiteral("{}");
+}
 
 
 // ---------------------------------------------------------------
@@ -210,6 +248,10 @@ VideoHtmlWindow::VideoHtmlWindow(Context *context)
     setHeightFactor(1.0);
     setResizable(true);
 
+    // Timer to render the HTML after the user stops typing
+    m_renderTimer = new QTimer(this);
+    m_renderTimer->setSingleShot(true);
+    connect(m_renderTimer, &QTimer::timeout, this, &VideoHtmlWindow::applyHtml);
 
     // ------------------------------------------------------------------
     // Chart Settings (controls panel)
@@ -220,6 +262,10 @@ VideoHtmlWindow::VideoHtmlWindow(Context *context)
     showEditorBtn = new QCheckBox(tr("Show Editor"), controls);
     showEditorBtn->setChecked(false);
     controlsLayout->addWidget(showEditorBtn);
+
+    showConfigBtn = new QCheckBox(tr("Show Config"), controls);
+    showConfigBtn->setChecked(false);
+    controlsLayout->addWidget(showConfigBtn);
 
     showTitleBtn = new QCheckBox(tr("Show Title"), controls);
     showTitleBtn->setChecked(true);
@@ -237,6 +283,7 @@ VideoHtmlWindow::VideoHtmlWindow(Context *context)
     setControls(controls);
 
     connect(showEditorBtn, &QCheckBox::checkStateChanged, this, &VideoHtmlWindow::showEditorChanged);
+    connect(showConfigBtn, &QCheckBox::checkStateChanged, this, &VideoHtmlWindow::showConfigChanged);
     connect(showTitleBtn,  &QCheckBox::checkStateChanged, this, &VideoHtmlWindow::showTitleChanged);
     connect(keepAspectRatioBtn, &QCheckBox::checkStateChanged, this, &VideoHtmlWindow::keepAspectRatioChanged);
 
@@ -244,7 +291,7 @@ VideoHtmlWindow::VideoHtmlWindow(Context *context)
     // Main layout – splitter (video area + optional editor)
     // ------------------------------------------------------------------
     QVBoxLayout *mainLayout = new QVBoxLayout();
-    mainLayout->setContentsMargins(0, 0, 0, 0);
+    mainLayout->setContentsMargins(4, 4, 4, 4);
     mainLayout->setSpacing(0);
     setChartLayout(mainLayout);
 
@@ -290,16 +337,18 @@ VideoHtmlWindow::VideoHtmlWindow(Context *context)
     htmlOverlay->settings()->setAttribute(QWebEngineSettings::LocalContentCanAccessFileUrls, true);
     htmlOverlay->settings()->setAttribute(QWebEngineSettings::LocalStorageEnabled, true);
 
-    videoSurface->setGeometry(container->rect());
-    htmlOverlay->setGeometry(container->rect());
-    videoSurface->lower();
-    htmlOverlay->raise();
-    htmlOverlay->show();
+    QStackedLayout *containerLayout = new QStackedLayout(container);
+    containerLayout->setStackingMode(QStackedLayout::StackAll);
+    containerLayout->setContentsMargins(0, 0, 0, 0);
+    containerLayout->addWidget(videoSurface);
+    containerLayout->addWidget(htmlOverlay);
+    containerLayout->setCurrentWidget(htmlOverlay);
 
     m_webChannel = new QWebChannel(this);
     if (context->getHtmlTrainingBridge()) {
         m_webChannel->registerObject(QStringLiteral("gc"), context->getHtmlTrainingBridge());
     }
+    m_webChannel->registerObject(QStringLiteral("chart"), new VideoHtmlChartBridge(this, this));
     htmlOverlay->page()->setWebChannel(m_webChannel);
 
     sourceEditor = new QPlainTextEdit(this);
@@ -308,9 +357,38 @@ VideoHtmlWindow::VideoHtmlWindow(Context *context)
     sourceEditor->setVisible(false);
     splitter->addWidget(sourceEditor);
 
+    connect(sourceEditor, &QPlainTextEdit::textChanged, this, [this]() {
+        if (m_renderTimer) m_renderTimer->start(1000);
+    });
+
+    configWidget = new QWidget(this);
+    QVBoxLayout *configLayout = new QVBoxLayout(configWidget);
+    configLayout->setContentsMargins(0, 0, 0, 0);
+
+    QHBoxLayout *configBtnLayout = new QHBoxLayout;
+    QPushButton *addBtn = new QPushButton(tr("Add"), this);
+    QPushButton *removeBtn = new QPushButton(tr("Remove"), this);
+    configBtnLayout->addWidget(addBtn);
+    configBtnLayout->addWidget(removeBtn);
+    configBtnLayout->addStretch();
+    configLayout->addLayout(configBtnLayout);
+
+    configTable = new QTableWidget(0, 2, this);
+    configTable->setHorizontalHeaderLabels(QStringList() << tr("Key") << tr("Value"));
+    configTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
+    configLayout->addWidget(configTable);
+
+    splitter->addWidget(configWidget);
+    configWidget->setVisible(false);
+
+    connect(addBtn, &QPushButton::clicked, this, &VideoHtmlWindow::addConfigRow);
+    connect(removeBtn, &QPushButton::clicked, this, &VideoHtmlWindow::removeConfigRow);
+    connect(configTable, &QTableWidget::itemChanged, this, &VideoHtmlWindow::configTableChanged);
+
     splitter->setStretchFactor(0, 1);
     splitter->setStretchFactor(1, 0);
-    splitter->setSizes({1000, 0});
+    splitter->setStretchFactor(2, 0);
+    splitter->setSizes({1000, 0, 0});
 
     htmlSource = R"(
 <!DOCTYPE html>
@@ -352,9 +430,10 @@ new QWebChannel(qt.webChannelTransport, function(channel) {
 )";
 
     sourceEditor->setPlainText(htmlSource);
-    htmlOverlay->page()->setHtml(htmlSource, QUrl("qrc:/"));
-    htmlOverlay->raise();
-    htmlOverlay->show();
+    applyHtml();
+
+    showEditorChanged(showEditorBtn->checkState());
+    showConfigChanged(showConfigBtn->checkState());
 
     init = true;
 
@@ -401,11 +480,46 @@ void VideoHtmlWindow::setHtml(const QString &text)
     applyHtml();
 }
 
+QString VideoHtmlWindow::getChartConfig() const
+{
+    return currentChartConfig.isEmpty() ? QStringLiteral("{}") : currentChartConfig;
+}
+
+QString VideoHtmlWindow::getChartConfigString() const
+{
+    return currentChartConfig;
+}
+
+void VideoHtmlWindow::setChartConfigString(const QString &config)
+{
+    currentChartConfig = config;
+
+    if (!configTable) return;
+
+    configTable->blockSignals(true);
+    configTable->setRowCount(0);
+    if (!config.isEmpty()) {
+        QJsonDocument doc = QJsonDocument::fromJson(config.toUtf8());
+        if (doc.isObject()) {
+            const QJsonObject obj = doc.object();
+            for (auto it = obj.constBegin(); it != obj.constEnd(); ++it) {
+                int row = configTable->rowCount();
+                configTable->insertRow(row);
+                configTable->setItem(row, 0, new QTableWidgetItem(it.key()));
+                configTable->setItem(row, 1, new QTableWidgetItem(it.value().toVariant().toString()));
+            }
+        }
+    }
+    configTable->blockSignals(false);
+}
+
 void VideoHtmlWindow::applyHtml()
 {
     if (!htmlOverlay) return;
+    if (m_renderTimer) m_renderTimer->stop();
     htmlSource = sourceEditor ? sourceEditor->toPlainText() : htmlSource;
-    htmlOverlay->page()->setHtml(htmlSource, QUrl("qrc:/"));
+    htmlOverlay->page()->setBackgroundColor(Qt::transparent);
+    htmlOverlay->page()->setHtml(withTransparentBackground(htmlSource), QUrl("qrc:/"));
 }
 
 bool VideoHtmlWindow::isEditorVisible() const
@@ -426,12 +540,73 @@ void VideoHtmlWindow::setEditorVisible(bool visible)
 void VideoHtmlWindow::showEditorChanged(Qt::CheckState state)
 {
     if (!sourceEditor || !splitter) return;
-    bool show = (state == Qt::Checked);
-    sourceEditor->setVisible(show);
-    if (show)
-        splitter->setSizes({700, 300});
+    sourceEditor->setVisible(state == Qt::Checked);
+    updateSplitterSizes();
+}
+
+void VideoHtmlWindow::showConfigChanged(Qt::CheckState state)
+{
+    if (!configWidget || !splitter) return;
+    configWidget->setVisible(state == Qt::Checked);
+    updateSplitterSizes();
+}
+
+void VideoHtmlWindow::updateSplitterSizes()
+{
+    if (!splitter) return;
+
+    const bool showEditor = showEditorBtn && showEditorBtn->isChecked();
+    const bool showConfig = showConfigBtn && showConfigBtn->isChecked();
+
+    if (showEditor && showConfig)
+        splitter->setSizes({600, 200, 200});
+    else if (showEditor)
+        splitter->setSizes({700, 300, 0});
+    else if (showConfig)
+        splitter->setSizes({700, 0, 300});
     else
-        splitter->setSizes({1000, 0});
+        splitter->setSizes({1000, 0, 0});
+}
+
+void VideoHtmlWindow::addConfigRow()
+{
+    if (!configTable) return;
+    configTable->blockSignals(true);
+    int row = configTable->rowCount();
+    configTable->insertRow(row);
+    configTable->setItem(row, 0, new QTableWidgetItem(QStringLiteral("new_key")));
+    configTable->setItem(row, 1, new QTableWidgetItem(QStringLiteral("value")));
+    configTable->blockSignals(false);
+    configTableChanged();
+}
+
+void VideoHtmlWindow::removeConfigRow()
+{
+    if (!configTable) return;
+    int row = configTable->currentRow();
+    if (row >= 0) {
+        configTable->removeRow(row);
+        configTableChanged();
+    }
+}
+
+void VideoHtmlWindow::configTableChanged()
+{
+    if (!configTable) return;
+
+    QJsonObject obj;
+    for (int i = 0; i < configTable->rowCount(); ++i) {
+        QTableWidgetItem *keyItem = configTable->item(i, 0);
+        QTableWidgetItem *valItem = configTable->item(i, 1);
+        if (keyItem && valItem) {
+            const QString key = keyItem->text().trimmed();
+            if (!key.isEmpty())
+                obj[key] = valItem->text();
+        }
+    }
+
+    currentChartConfig = QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+    applyHtml();
 }
 
 void VideoHtmlWindow::showTitleChanged(Qt::CheckState state)
@@ -483,40 +658,6 @@ VideoHtmlWindow::~VideoHtmlWindow()
 {
     if (mp)
         mp->stop();
-}
-
-
-// ---------------------------------------------------------------
-// Geometry helpers
-// ---------------------------------------------------------------
-void VideoHtmlWindow::resizeEvent(QResizeEvent *e)
-{
-    GcChartWindow::resizeEvent(e);
-
-    if (container) {
-        QRect r = container->rect();
-        if (videoSurface) videoSurface->setGeometry(r);
-        if (htmlOverlay) {
-            htmlOverlay->setGeometry(r);
-            videoSurface->lower();
-            htmlOverlay->raise();
-        }
-    }
-}
-
-void VideoHtmlWindow::showEvent(QShowEvent *e)
-{
-    GcChartWindow::showEvent(e);
-
-    if (container) {
-        QRect r = container->rect();
-        if (videoSurface) videoSurface->setGeometry(r);
-        if (htmlOverlay) {
-            htmlOverlay->setGeometry(r);
-            videoSurface->lower();
-            htmlOverlay->raise();
-        }
-    }
 }
 
 

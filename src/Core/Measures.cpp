@@ -60,6 +60,8 @@ Measure::getSourceDescription() const
         return tr("CSV Upload");
     case Measure::Tredict:
         return tr("Tredict");
+    case Measure::Garmin:
+        return tr("Garmin");
     default:
         return tr("Unknown");
     }
@@ -483,12 +485,14 @@ Measures::removeGroup(int group)
         groups.removeAt(group);
 }
 
-void
+bool
 Measures::addGroup(MeasuresGroup* measuresGroup)
 {
-    if (!getGroupSymbols().contains(measuresGroup->getSymbol()) &&
-        !getGroupNames().contains(measuresGroup->getName()))
-        groups.append(measuresGroup);
+    if (getGroupSymbols().contains(measuresGroup->getSymbol()) ||
+        getGroupNames().contains(measuresGroup->getName()))
+        return false;
+    groups.append(measuresGroup);
+    return true;
 }
 
 QStringList
