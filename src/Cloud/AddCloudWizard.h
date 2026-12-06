@@ -160,8 +160,6 @@ class AddAuth : public QWizardPage
         QLineEdit *url;
         QLabel *keyLabel;
         QLineEdit *key;
-        QLabel *personalApiKeyLabel;
-        QLineEdit *personalApiKey;
         QLabel *userLabel;
         QLineEdit *user;
         QLabel *passLabel;
