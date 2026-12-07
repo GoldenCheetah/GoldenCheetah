@@ -451,6 +451,18 @@ Measures::saveConfig()
     config.sync();
 }
 
+QDir
+Measures::getDir() const
+{
+    return dir;
+}
+
+bool
+Measures::getWithData() const
+{
+    return withData;
+}
+
 QStringList
 Measures::getGroupSymbols() const
 {
