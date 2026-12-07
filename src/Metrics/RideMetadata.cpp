@@ -958,7 +958,9 @@ FormField::FormField(Form *form, FieldDefinition field, RideMetadata *meta) : de
         widget = new QSpinBox(this);
         ((QSpinBox*)widget)->setMinimum(-9999999);
         ((QSpinBox*)widget)->setMaximum(9999999);
+#if QT_VERSION != QT_VERSION_CHECK(6, 12, 0)
         ((QSpinBox*)widget)->setButtonSymbols(QAbstractSpinBox::NoButtons);
+#endif
         connect (widget, SIGNAL(valueChanged(int)), this, SLOT(dataChanged()));
         connect (widget, SIGNAL(editingFinished()), this, SLOT(editFinished()));
         break;
@@ -966,7 +968,9 @@ FormField::FormField(Form *form, FieldDefinition field, RideMetadata *meta) : de
     case GcFieldType::FIELD_DOUBLE : // double
         widget = new QDoubleSpinBox(this);
         //widget->setFixedHeight(18);
+#if QT_VERSION != QT_VERSION_CHECK(6, 12, 0)
         ((QDoubleSpinBox*)widget)->setButtonSymbols(QAbstractSpinBox::NoButtons);
+#endif
         ((QDoubleSpinBox*)widget)->setMinimum(-9999999.99);
         ((QDoubleSpinBox*)widget)->setMaximum(9999999.99);
         if (SpecialFields::getInstance().isMetric(field.name)) {
@@ -993,7 +997,9 @@ FormField::FormField(Form *form, FieldDefinition field, RideMetadata *meta) : de
 
     case GcFieldType::FIELD_DATE : // date
         widget = new QDateEdit(this);
+#if QT_VERSION != QT_VERSION_CHECK(6, 12, 0)
         ((QDateEdit*)widget)->setButtonSymbols(QAbstractSpinBox::NoButtons);
+#endif
         ((QDateEdit*)widget)->setDisplayFormat("dd/MM/yyyy");
         //widget->setFixedHeight(18);
         connect (widget, SIGNAL(dateChanged(const QDate)), this, SLOT(dataChanged()));
@@ -1002,7 +1008,9 @@ FormField::FormField(Form *form, FieldDefinition field, RideMetadata *meta) : de
 
     case GcFieldType::FIELD_TIME : // time
         widget = new QTimeEdit(this);
+#if QT_VERSION != QT_VERSION_CHECK(6, 12, 0)
         ((QTimeEdit*)widget)->setButtonSymbols(QAbstractSpinBox::NoButtons);
+#endif
         //widget->setFixedHeight(18);
         ((QTimeEdit*)widget)->setDisplayFormat("hh:mm:ss");
         connect (widget, SIGNAL(timeChanged(const QTime)), this, SLOT(dataChanged()));
