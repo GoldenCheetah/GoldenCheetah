@@ -169,18 +169,18 @@ public:
     };
 
     struct WeightEntry {
-        QDateTime startTime;      // UTC
-        QDateTime startTimeLocal; // local Time
-        double weight = 0.0;      // kg
+        QDateTime startTime;       // UTC
+        QDateTime startTimeLocal;  // local Time
+        double weight = 0.0;       // kg
         double bmi = 0.0;
-        double bodyFat = 0.0;
-        double bodyWater = 0.0;
-        int boneMass = 0;
-        int muscleMass = 0;
+        double bodyFat = 0.0;      // %
+        double bodyWater = 0.0;    // %
+        double boneMass = 0;       // kg
+        double muscleMass = 0;     // kg
         int physiqueRating = 0;
         int visceralFat = 0;
         double metabolicAge = 0.0;
-        double weightDelta = 0.0;
+        double weightDelta = 0.0;  // kg
     };
 
     struct WeightListing : public BasicReply {
