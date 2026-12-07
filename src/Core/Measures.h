@@ -142,6 +142,9 @@ public:
     ~Measures();
     void saveConfig();
 
+    QDir getDir() const;
+    bool getWithData() const;
+
     QStringList getGroupSymbols() const;
     QStringList getGroupNames() const;
     QList<MeasuresGroup*> getGroups() { return groups; };

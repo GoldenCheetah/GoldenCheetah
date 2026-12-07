@@ -61,7 +61,9 @@ CloudMeasures::createSleepGroup
           { "AWAKE_COUNT" },
           { "AVG_SLEEP_STRESS" },
           { "AVG_HR" },
-          { "RATING" } });
+          { "RATING" } },
+        measures->getDir(),
+        measures->getWithData());
     if (! measures->addGroup(group)) {
         delete group;
         return false;
@@ -118,7 +120,9 @@ CloudMeasures::createEnergyGroup
           { "ENERGY_DRAINED" },
           { "ENERGY_EOD" },
           { "INT_MOD" },
-          { "INT_VIG" } });
+          { "INT_VIG" } },
+        measures->getDir(),
+        measures->getWithData());
     if (! measures->addGroup(group)) {
         delete group;
         return false;
@@ -160,7 +164,9 @@ CloudMeasures::createStressGroup
           { "ACTIVE_MIN" },
           { "LOW_MIN" },
           { "MEDIUM_MIN" },
-          { "HIGH_MIN" } });
+          { "HIGH_MIN" } },
+        measures->getDir(),
+        measures->getWithData());
     if (! measures->addGroup(group)) {
         delete group;
         return false;
@@ -199,7 +205,9 @@ CloudMeasures::createMovementGroup
           { "FLOORS_ASC" },
           { "FLOORS_ASC_M" },
           { "FLOORS_DESC" },
-          { "FLOORS_DESC_M" } });
+          { "FLOORS_DESC_M" } },
+        measures->getDir(),
+        measures->getWithData());
     if (! measures->addGroup(group)) {
         delete group;
         return false;
