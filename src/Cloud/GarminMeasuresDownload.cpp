@@ -135,40 +135,42 @@ GarminMeasuresDownload::getBodyMeasures(QString &error, QDateTime from, QDateTim
 
     for (auto [day, metrics] : listing.metrics.asKeyValueRange()) {
         GarminPersonalAPI::WeightEntry &weight = metrics.weight;
+        if (weight.weight <= 0.0) {
+            continue;
+        }
 
         Measure m;
 
         m.when = weight.startTimeLocal.isValid()
-                     ? weight.startTimeLocal
-                     : weight.startTime;
+               ? weight.startTimeLocal
+               : (  weight.startTime.isValid()
+                  ? weight.startTime
+                  : QDateTime(day, QTime(12, 0), QTimeZone::UTC));
+        m.source = Measure::Garmin;
+        m.originalSource = "Garmin";
 
-        if (m.when.isValid()) {
-            m.source = Measure::Garmin;
-            m.originalSource = "Garmin";
+        const double weightKg = weight.weight;
 
-            double weightKg = weight.weight/1000.0;
+        m.values[Measure::WeightKg] = weightKg;
+        printd("weight : %f", weightKg);
 
-            m.values[Measure::WeightKg] = weightKg;
-            printd("weight : %f", weightKg);
+        if (weight.bodyFat > 0.0) {
+            m.values[Measure::FatPercent] = weight.bodyFat;
+            m.values[Measure::FatKg] =
+                weightKg * weight.bodyFat / 100.0;
 
-            if (weight.bodyFat > 0.0) {
-                m.values[Measure::FatPercent] = weight.bodyFat;
-                m.values[Measure::FatKg] =
-                    weightKg * weight.bodyFat / 100.0;
-
-                m.values[Measure::LeanKg] =
-                    weightKg * (100.0 - weight.bodyFat) / 100.0;
-            }
-
-            if (weight.muscleMass > 0)
-                m.values[Measure::MuscleKg] = weight.muscleMass;
-
-            if (weight.boneMass > 0)
-                m.values[Measure::BonesKg] = weight.boneMass;
-
-
-            data.append(m);
+            m.values[Measure::LeanKg] =
+                weightKg * (100.0 - weight.bodyFat) / 100.0;
         }
+
+        if (weight.muscleMass > 0.0)
+            m.values[Measure::MuscleKg] = weight.muscleMass;
+
+        if (weight.boneMass > 0.0)
+            m.values[Measure::BonesKg] = weight.boneMass;
+
+
+        data.append(m);
     }
 
     emit importEnded(100);

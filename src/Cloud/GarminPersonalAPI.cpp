@@ -122,6 +122,26 @@ namespace {
     }
 
 
+    QDateTime
+    utcFromJson
+    (const QJsonValue &value)
+    {
+        if (value.isDouble()) {
+            const qint64 ms = static_cast<qint64>(value.toDouble());
+            return ms > 0 ? utcFromMSecs(ms) : QDateTime();
+        } else if (value.isString()) {
+            QDateTime dt = QDateTime::fromString(value.toString(), Qt::ISODateWithMs);
+            if (dt.isValid()) {
+                if (dt.timeSpec() == Qt::LocalTime) {
+                    dt.setTimeZone(QTimeZone::utc());
+                }
+                return dt;
+            }
+        }
+        return QDateTime();
+    }
+
+
     bool
     contentTypeIs
     (const QString &actual, const QString &expected)
@@ -724,18 +744,21 @@ GarminPersonalAPI::weightServiceChunk
         QDate day = dateFromString(dayObj.value("calendarDate").toString());
         WeightEntry entry;
 
-        entry.startTime = QDateTime::fromString(dayObj.value("timeStampGMT").toString(), Qt::ISODateWithMs);
-        entry.startTimeLocal = QDateTime::fromString(dayObj.value("date").toString(), Qt::ISODateWithMs);
-        entry.weight = dayObj.value("weight").toDouble();
+        entry.startTime = utcFromJson(dayObj.value("timestampGMT"));
+        const QDateTime wallClock = utcFromJson(dayObj.value("date"));
+        entry.startTimeLocal = wallClock.isValid()
+                             ? QDateTime(wallClock.date(), wallClock.time())
+                             : QDateTime();
+        entry.weight = dayObj.value("weight").toDouble() / 1000.0;
         entry.bmi = dayObj.value("bmi").toDouble();
         entry.bodyFat = dayObj.value("bodyFat").toDouble();
         entry.bodyWater = dayObj.value("bodyWater").toDouble();
-        entry.boneMass = dayObj.value("boneMass").toInt();
-        entry.muscleMass = dayObj.value("muscleMass").toInt();
+        entry.boneMass = dayObj.value("boneMass").toInt() / 1000.0;
+        entry.muscleMass = dayObj.value("muscleMass").toInt() / 1000.0;
         entry.physiqueRating = dayObj.value("physiqueRating").toInt();
         entry.visceralFat = dayObj.value("visceralFat").toInt();
         entry.metabolicAge = dayObj.value("metabolicAge").toDouble();
-        entry.weightDelta = dayObj.value("weightDelta").toDouble();
+        entry.weightDelta = dayObj.value("weightDelta").toDouble() / 1000.0;
 
         if (   day.isValid()
             && day >= startDate
