@@ -69,6 +69,15 @@ class RGraphicsDevice {
         static void Close(pDevDesc dev);
         static void OnExit(pDevDesc dd);
         static int HoldFlush(pDevDesc dd, int level);
+#if R_GE_version >= 13   // R 4.1.0+ (R_GE_definitions)
+        // R 4.1+ graphics engine: gradients/patterns, clipping paths, masks (stubs)
+        static SEXP SetPattern(SEXP pattern, pDevDesc dd);
+        static void ReleasePattern(SEXP ref, pDevDesc dd);
+        static SEXP SetClipPath(SEXP path, SEXP ref, pDevDesc dd);
+        static void ReleaseClipPath(SEXP ref, pDevDesc dd);
+        static SEXP SetMask(SEXP path, SEXP ref, pDevDesc dd);
+        static void ReleaseMask(SEXP ref, pDevDesc dd);
+#endif
 
         // event handling (?)
         void onBeforeExecute();

@@ -253,6 +253,19 @@ void RGraphicsDevice::OnExit(pDevDesc)
     // suggests you might want to do this!)
 }
 
+#if R_GE_version >= 13   // R 4.1.0+ (R_GE_definitions)
+// R 4.1 added gradient/pattern fills, clipping paths and masks to the
+// graphics engine. grid calls these unconditionally (grid.newpage() calls
+// releasePattern/releaseClipPath/releaseMask), so NULL callbacks crash. We do not support the
+// features: return R_NilValue so grid falls back to ordinary drawing.
+SEXP RGraphicsDevice::SetPattern(SEXP, pDevDesc) { return R_NilValue; }
+void RGraphicsDevice::ReleasePattern(SEXP, pDevDesc) {}
+SEXP RGraphicsDevice::SetClipPath(SEXP, SEXP, pDevDesc) { return R_NilValue; }
+void RGraphicsDevice::ReleaseClipPath(SEXP, pDevDesc) {}
+SEXP RGraphicsDevice::SetMask(SEXP, SEXP, pDevDesc) { return R_NilValue; }
+void RGraphicsDevice::ReleaseMask(SEXP, pDevDesc) {}
+#endif
+
 int RGraphicsDevice::HoldFlush(pDevDesc, int)
 {
     // NOTE: holdflush does not apply to bitmap devices since they are
@@ -372,10 +385,23 @@ SEXP RGraphicsDevice::createGD()
     pDev->eventHelper = NULL;
     pDev->holdflush = NULL;
 
+#if R_GE_version >= 13   // R 4.1.0+ (R_GE_definitions)
+    // R 4.1+ callbacks (stubs). Declaring deviceVersion 13 (R_GE_definitions) tells
+    // R >= 4.2 not to call the later group/stroke/fill/glyph callbacks.
+    pDev->setPattern = RGraphicsDevice::SetPattern;
+    pDev->releasePattern = RGraphicsDevice::ReleasePattern;
+    pDev->setClipPath = RGraphicsDevice::SetClipPath;
+    pDev->releaseClipPath = RGraphicsDevice::ReleaseClipPath;
+    pDev->setMask = RGraphicsDevice::SetMask;
+    pDev->releaseMask = RGraphicsDevice::ReleaseMask;
+    pDev->deviceVersion = R_GE_definitions;
+    pDev->deviceClip = FALSE;
+#endif
+
     // capabilities flags
     pDev->haveTransparency = 2;
     pDev->haveTransparentBg = 2;
-    pDev->haveRaster = 2;
+    pDev->haveRaster = 1;   // Raster() is not implemented: report no support
     pDev->haveCapture = 1;
     pDev->haveLocator = 0;
 
