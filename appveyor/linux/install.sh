@@ -18,8 +18,7 @@ R --version
 # D2XX - refresh cache if folder is empty
 if [ -z "$(ls -A D2XX)" ]; then
     mkdir -p D2XX
-    wget --no-verbose https://ftdichip.com/wp-content/uploads/2022/07/libftd2xx-x86_64-1.4.27.tgz
-    tar xf libftd2xx-x86_64-1.4.27.tgz -C D2XX
+    tar xf vendor/libftd2xx-x86_64-1.4.27.tgz -C D2XX
 fi
 
 # SRMIO

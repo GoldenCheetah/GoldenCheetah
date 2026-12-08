@@ -43,8 +43,7 @@ cd ..
 # D2XX - refresh cache if folder is empty
 if [ -z "$(ls -A D2XX)" ]; then
     mkdir -p D2XX
-    curl -O https://ftdichip.com/wp-content/uploads/2021/05/D2XX1.4.24.zip
-    unzip D2XX1.4.24.zip
+    unzip -d . vendor/D2XX1.4.24.zip
     hdiutil mount D2XX1.4.24.dmg
     cp /Volumes/dmg/release/build/libftd2xx.1.4.24.dylib D2XX
     cp /Volumes/dmg/release/build/libftd2xx.a D2XX
