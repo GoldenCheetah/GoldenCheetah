@@ -42,6 +42,7 @@ class HtmlChartBridge : public QObject
 public:
     explicit HtmlChartBridge(HtmlChart *chart, QObject *parent = nullptr);
     Q_INVOKABLE QString getChartConfig() const;
+    Q_INVOKABLE void setChartConfig(const QString &config);
 
 private:
     HtmlChart *m_chart;
@@ -52,7 +53,8 @@ class HtmlChart : public GcChartWindow
     Q_OBJECT
     G_OBJECT
 
-    // Properties for saving state in train-perspectives.xml
+    // Properties for saving state in train-perspectives.xml,
+    // analysis-perspectives.xml or other layout files. These are user-modifiable properties.
     Q_PROPERTY(QString html READ getHtml WRITE setHtml USER true)
     Q_PROPERTY(QByteArray splitterState READ getSplitterState WRITE setSplitterState USER true)
     Q_PROPERTY(bool showEditor READ isEditorVisible WRITE setEditorVisible USER true)
@@ -61,7 +63,7 @@ class HtmlChart : public GcChartWindow
 
 public:
     HtmlChart(Context *context);
-    ~HtmlChart();
+    virtual ~HtmlChart();
 
     QString getHtml() const;
     void setHtml(const QString &text);
@@ -82,6 +84,11 @@ public:
 protected:
     bool event(QEvent *e) override;
 
+    // Abstract hooks for subclasses
+    virtual void setupBridges(QWebChannel *channel) = 0;
+    virtual QString defaultHtml() const = 0;
+    virtual int backgroundColorIndex() const = 0;
+
 public slots:
     void applyHtml();
     void configChanged(qint32);
@@ -92,8 +99,13 @@ public slots:
     void removeConfigRow();
     void configTableChanged();
 
-private:
+protected:
     Context *context;
+    // Once the derived classes are fully constructed and initialized,
+    // this method allows them to set up their own bridges and specific initialization
+    void initHtmlChart();
+
+private:
     QSplitter *splitter;
     QTextEdit *editor;
     QCheckBox *showEditorBtn;
