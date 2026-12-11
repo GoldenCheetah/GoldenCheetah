@@ -1987,6 +1987,14 @@ CloudServiceAutoDownload::readComplete(QByteArray*data,QString name,QString)
         return;
     }
 
+    // filename.bak exists? -- this indicates the activity was deleted by the user, don't recreate on autosync
+    QFileInfo delfileinfo(filename+".bak");
+    if (delfileinfo.exists()) {
+        qDebug()<<"auto download skiped a deleted activity:"<<filename;
+        delete ride;
+        return;
+    }
+
     // process linked defaults
     GlobalContext::context()->rideMetadata->setLinkedDefaults(ride);
 
