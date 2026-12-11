@@ -1152,7 +1152,7 @@ RTool::dfForDateRange(bool all, DateRange range, SEXP filter)
     FilterSet fs;
     fs.addFilter(rtool->context->isfiltered, rtool->context->filters);
     fs.addFilter(rtool->context->ishomefiltered, rtool->context->homeFilters);
-    fs.addFilter(rtool->perspective->isFiltered(), rtool->perspective->filterlist(range));
+    if (rtool->perspective) fs.addFilter(rtool->perspective->isFiltered(), rtool->perspective->filterlist(range));
     specification.setFilterSet(fs);
 
     // did call contain any filters?
@@ -1379,7 +1379,7 @@ RTool::dfForDateRangeIntervals(bool all, DateRange range, QStringList types)
     FilterSet fs;
     fs.addFilter(rtool->context->isfiltered, rtool->context->filters);
     fs.addFilter(rtool->context->ishomefiltered, rtool->context->homeFilters);
-    fs.addFilter(rtool->perspective->isFiltered(), rtool->perspective->filterlist(range));
+    if (rtool->perspective) fs.addFilter(rtool->perspective->isFiltered(), rtool->perspective->filterlist(range));
     specification.setFilterSet(fs);
 
     // we need to count intervals that are in range...
@@ -2867,7 +2867,7 @@ RTool::dfForDateRangePeaks(bool all, DateRange range, SEXP filter, QList<RideFil
     FilterSet fs;
     fs.addFilter(rtool->context->isfiltered, rtool->context->filters);
     fs.addFilter(rtool->context->ishomefiltered, rtool->context->homeFilters);
-    fs.addFilter(rtool->perspective->isFiltered(), rtool->perspective->filterlist(range));
+    if (rtool->perspective) fs.addFilter(rtool->perspective->isFiltered(), rtool->perspective->filterlist(range));
     specification.setFilterSet(fs);
 
     // did call contain any filters?
