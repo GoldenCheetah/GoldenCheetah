@@ -1988,9 +1988,10 @@ CloudServiceAutoDownload::readComplete(QByteArray*data,QString name,QString)
     }
 
     // filename.bak exists? -- this indicates the activity was deleted by the user, don't recreate on autosync
-    QFileInfo delfileinfo(filename+".bak");
+    QString delfilename = (Context::isValid(context) ? context->athlete->home->fileBackup().canonicalPath() + "/" + targetnosuffix + ".json" : "") + ".bak";
+    QFileInfo delfileinfo(delfilename);
     if (delfileinfo.exists()) {
-        qDebug()<<"auto download skiped a deleted activity:"<<filename;
+        qDebug()<<"auto download skipped a deleted activity:"<<delfilename;
         delete ride;
         return;
     }
