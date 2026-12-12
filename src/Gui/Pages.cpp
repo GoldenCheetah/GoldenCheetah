@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2012 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2012 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "Athlete.h"
@@ -3643,7 +3630,9 @@ MeasuresConfigPage::MeasuresConfigPage(QWidget *parent, Context *context) :
     measuresTable->setItemDelegateForColumn(0, &meNameDelegate);
     measuresTable->setItemDelegateForColumn(1, &meSymbolDelegate);
 
-    ActionButtonBox *measuresActions = new ActionButtonBox(ActionButtonBox::AddDeleteGroup);
+    ActionButtonBox *measuresActions = new ActionButtonBox(ActionButtonBox::UpDownGroup | ActionButtonBox::AddDeleteGroup);
+    measuresActions->defaultConnect(ActionButtonBox::UpDownGroup, measuresTable);
+    measuresActions->defaultConnect(ActionButtonBox::AddDeleteGroup, measuresTable);
 
     meFiFactorDelegate.setDecimals(5);
     meFiFactorDelegate.setSingleStep(0.1);
@@ -3664,6 +3653,7 @@ MeasuresConfigPage::MeasuresConfigPage(QWidget *parent, Context *context) :
     measuresFieldsTable->setItemDelegateForColumn(5, &meFiHeaderDelegate);
 
     ActionButtonBox *measureFieldsActions = new ActionButtonBox(ActionButtonBox::AddDeleteGroup);
+    measureFieldsActions->defaultConnect(ActionButtonBox::AddDeleteGroup, measuresFieldsTable);
 
     QLabel *warningLabel = new QLabel(tr("Saved changes take effect after restart"));
     QHBoxLayout *xr = new QHBoxLayout();
@@ -3683,6 +3673,8 @@ MeasuresConfigPage::MeasuresConfigPage(QWidget *parent, Context *context) :
     connect(measuresTable, SIGNAL(currentItemChanged(QTreeWidgetItem*,QTreeWidgetItem*)), this, SLOT(measuresSelected()));
     connect(measuresActions, &ActionButtonBox::addRequested, this, &MeasuresConfigPage::addMeasuresClicked);
     connect(measuresActions, &ActionButtonBox::deleteRequested, this, &MeasuresConfigPage::removeMeasuresClicked);
+    connect(measuresActions, &ActionButtonBox::upRequested, this, &MeasuresConfigPage::upMeasuresClicked);
+    connect(measuresActions, &ActionButtonBox::downRequested, this, &MeasuresConfigPage::downMeasuresClicked);
     connect(measureFieldsActions, &ActionButtonBox::addRequested, this, &MeasuresConfigPage::addMeasuresFieldClicked);
     connect(measureFieldsActions, &ActionButtonBox::deleteRequested, this, &MeasuresConfigPage::removeMeasuresFieldClicked);
     QAbstractItemModel *model = measuresFieldsTable->model();
@@ -3711,6 +3703,27 @@ MeasuresConfigPage::saveClicked()
 {
     measures->saveConfig();
     return 0;
+}
+
+
+void
+MeasuresConfigPage::moveCurrentMeasuresGroup(int delta)
+{
+    QTreeWidgetItem *root = measuresTable->invisibleRootItem();
+    QTreeWidgetItem *current = measuresTable->currentItem();
+    if (current == nullptr) {
+        return;
+    }
+    int row = root->indexOfChild(current);
+    int target = row + delta;
+    if (   row < 0
+        || target < 0
+        || target >= root->childCount()) {
+        return;
+    }
+    measures->moveGroup(row, target);
+    refreshMeasuresTable();
+    measuresTable->setCurrentItem(root->child(target));
 }
 
 void
@@ -3814,6 +3827,22 @@ MeasuresConfigPage::removeMeasuresClicked
     }
     measures->removeGroup(row);
     refreshMeasuresTable();
+}
+
+
+void
+MeasuresConfigPage::upMeasuresClicked
+()
+{
+    moveCurrentMeasuresGroup(-1);
+}
+
+
+void
+MeasuresConfigPage::downMeasuresClicked
+()
+{
+    moveCurrentMeasuresGroup(1);
 }
 
 void
