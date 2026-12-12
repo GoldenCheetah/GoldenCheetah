@@ -2660,7 +2660,7 @@ RTool::dfForRideFileCache(RideFileCache *cache)
             // dates
             QVector<QDate> dates = cache->meanMaxDates(series);
             SEXP vector;
-            PROTECT(vector=Rf_allocVector(INTSXP, values.count()));
+            PROTECT(vector=Rf_allocVector(INTSXP, dates.count()));
             SEXP dclas;
             PROTECT(dclas=Rf_allocVector(STRSXP, 1));
             SET_STRING_ELT(dclas, 0, Rf_mkChar("Date"));
@@ -2669,7 +2669,7 @@ RTool::dfForRideFileCache(RideFileCache *cache)
             // will have different sizes e.g. when a daterange
             // since longest ride with e.g. power may be different
             // to longest ride with heartrate
-            for(int j=0; j<values.count(); j++) INTEGER(vector)[j] = d1970.daysTo(dates[j]);
+            for(int j=0; j<dates.count(); j++) INTEGER(vector)[j] = d1970.daysTo(dates[j]);
 
             // add to the list
             SET_VECTOR_ELT(ans, next, vector);
