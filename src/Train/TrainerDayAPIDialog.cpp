@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2024 Joachim Kohlhammer (joachim.kohlhammer@gmx.de)
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ */
+
 #include "TrainerDayAPIDialog.h"
 
 #include <QDebug>
