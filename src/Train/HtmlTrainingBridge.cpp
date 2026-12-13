@@ -373,9 +373,9 @@ void HtmlTrainingBridge::onErgFileSelected(ErgFile *file)
     route["workout"] = w;
 
 
-    // file is GPS based
+    const bool hasGPS = file->hasGPS();
 
-    if (file->hasGPS()) {
+    if (hasGPS || file->hasGradient()) {
 
         QJsonArray elevProfile;
         QJsonArray features;
@@ -387,7 +387,7 @@ void HtmlTrainingBridge::onErgFileSelected(ErgFile *file)
         points.reserve(file->Points.size());
         for (const ErgFilePoint &pt : std::as_const(file->Points)) {
             geolocation geo(pt.lat, pt.lon, pt.y);
-            if (geo.IsReasonableGeoLocation()) {
+            if (geo.IsReasonableGeoLocation() || geo.IsReasonableAltitude()) {
                 points.append(pt);
             }
         }
@@ -414,9 +414,6 @@ void HtmlTrainingBridge::onErgFileSelected(ErgFile *file)
         elevPoint.append(0.0);
         elevPoint.append(round1(p0.y));
         elevPoint.append(0.0);
-        elevPoint.append(p0.lon);
-        elevPoint.append(p0.lat);
-        elevProfile.append(elevPoint);
 
         // Aggregate small consecutive points into longer segments to avoid
         // huge slope spikes caused by near-zero distance pairs.
@@ -425,10 +422,15 @@ void HtmlTrainingBridge::onErgFileSelected(ErgFile *file)
         double segStartDist = points[0].x;
 
         QJsonArray currentLineCoords;
-        QJsonArray startCoord;
-        startCoord.append(points[0].lon);
-        startCoord.append(points[0].lat);
-        currentLineCoords.append(startCoord);
+        if (hasGPS) {
+            elevPoint.append(p0.lon);
+            elevPoint.append(p0.lat);
+            QJsonArray startCoord;
+            startCoord.append(points[0].lon);
+            startCoord.append(points[0].lat);
+            currentLineCoords.append(startCoord);
+        }
+        elevProfile.append(elevPoint);
 
 
         for (int i = 1; i < points.size(); ++i) {
@@ -439,9 +441,11 @@ void HtmlTrainingBridge::onErgFileSelected(ErgFile *file)
             double segAccumulatedM = (p2.x > segStartDist) ? (p2.x - segStartDist) : 0.0;
 
             QJsonArray pointCoord;
-            pointCoord.append(p2.lon);
-            pointCoord.append(p2.lat);
-            currentLineCoords.append(pointCoord);
+            if (hasGPS) {
+                pointCoord.append(p2.lon);
+                pointCoord.append(p2.lat);
+                currentLineCoords.append(pointCoord);
+            }
 
             const bool isLast = (i == points.size() - 1);
 
@@ -460,57 +464,61 @@ void HtmlTrainingBridge::onErgFileSelected(ErgFile *file)
                 elevPoint.append(kmActual);
                 elevPoint.append(eleActual);
                 elevPoint.append(slope);
-                elevPoint.append(p2.lon);
-                elevPoint.append(p2.lat);
+                if (hasGPS) {
+                    elevPoint.append(p2.lon);
+                    elevPoint.append(p2.lat);
+
+                    QJsonObject lineFeature;
+                    lineFeature["type"] = "Feature";
+
+                    QJsonObject lineProps;
+                    lineProps["slope"] = slope;
+                    lineFeature["properties"] = lineProps;
+
+                    QJsonObject lineGeom;
+                    lineGeom["type"] = "LineString";
+                    lineGeom["coordinates"] = currentLineCoords;
+                    lineFeature["geometry"] = lineGeom;
+                    features.append(lineFeature);
+
+                    currentLineCoords = QJsonArray();
+                    currentLineCoords.append(pointCoord);
+                }
                 elevProfile.append(elevPoint);
-
-                QJsonObject lineFeature;
-                lineFeature["type"] = "Feature";
-
-                QJsonObject lineProps;
-                lineProps["slope"] = slope;
-                lineFeature["properties"] = lineProps;
-
-                QJsonObject lineGeom;
-                lineGeom["type"] = "LineString";
-                lineGeom["coordinates"] = currentLineCoords;
-                lineFeature["geometry"] = lineGeom;
-                features.append(lineFeature);
 
                 segStartEle = p2.y;
                 segStartDist = p2.x;
-
-                currentLineCoords = QJsonArray();
-                currentLineCoords.append(pointCoord);
             }
 
-            while (cumulativeDistanceMeters >= nextMarkerMeters) {
-                double ratio = 1.0;
-                const double distM = p2.x - p1.x;
-                if (distM > 0.0) {
-                    ratio = (nextMarkerMeters - (cumulativeDistanceMeters - distM)) / distM;
+            if (hasGPS) {
+                while (cumulativeDistanceMeters >= nextMarkerMeters) {
+                    double ratio = 1.0;
+                    const double distM = p2.x - p1.x;
+                    if (distM > 0.0) {
+                        ratio = (nextMarkerMeters - (cumulativeDistanceMeters - distM)) / distM;
+                    }
+                    double markerLon = p1.lon + (p2.lon - p1.lon) * ratio;
+                    double markerLat = p1.lat + (p2.lat - p1.lat) * ratio;
+
+                    QJsonObject markerFeature;
+                    markerFeature["type"] = "Feature";
+
+                    QJsonObject markerProps;
+                    markerProps["km"] = static_cast<int>(nextMarkerMeters / 1000.0);
+                    markerProps["is_marker"] = true;
+                    markerFeature["properties"] = markerProps;
+
+                    QJsonObject markerGeom;
+                    markerGeom["type"] = "Point";
+                    QJsonArray markerCoord;
+                    markerCoord.append(markerLon);
+                    markerCoord.append(markerLat);
+                    markerGeom["coordinates"] = markerCoord;
+                    markerFeature["geometry"] = markerGeom;
+
+                    features.append(markerFeature);
+                    nextMarkerMeters += markerIntervalMeters;
                 }
-                double markerLon = p1.lon + (p2.lon - p1.lon) * ratio;
-                double markerLat = p1.lat + (p2.lat - p1.lat) * ratio;
-
-                QJsonObject markerFeature;
-                markerFeature["type"] = "Feature";
-
-                QJsonObject markerProps;
-                markerProps["km"] = static_cast<int>(nextMarkerMeters / 1000.0);
-                markerProps["is_marker"] = true;
-                markerFeature["properties"] = markerProps;
-
-                QJsonObject markerGeom;
-                markerGeom["type"] = "Point";
-                QJsonArray markerCoord;
-                markerCoord.append(markerLon);
-                markerCoord.append(markerLat);
-                markerGeom["coordinates"] = markerCoord;
-                markerFeature["geometry"] = markerGeom;
-
-                features.append(markerFeature);
-                nextMarkerMeters += markerIntervalMeters;
             }
         }
 
