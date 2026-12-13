@@ -10,12 +10,32 @@
 #include "Units.h"
 
 
+const QString CloudMeasures::SleepSymbol = QStringLiteral("Sleep");
+const QString CloudMeasures::EnergySymbol = QStringLiteral("Energy");
+const QString CloudMeasures::StressSymbol = QStringLiteral("Stress");
+const QString CloudMeasures::MovementSymbol = QStringLiteral("Movement");
+
+const QStringList CloudMeasures::CloudSymbols = {
+    CloudMeasures::SleepSymbol,
+    CloudMeasures::EnergySymbol,
+    CloudMeasures::StressSymbol,
+    CloudMeasures::MovementSymbol
+};
+
+bool
+CloudMeasures::isCloudSymbol
+(const QString &symbol)
+{
+    CloudSymbols.contains(symbol);
+}
+
+
 bool
 CloudMeasures::createSleepGroup
 (Measures *measures)
 {
     MeasuresGroup *group = new MeasuresGroup(
-        "Sleep",
+        SleepSymbol,
         QObject::tr("Sleep"),
         { "SLEEP_TIME",
           "NAP_TIME",
@@ -77,7 +97,7 @@ CloudMeasures::createEnergyGroup
 (Measures *measures)
 {
     MeasuresGroup *group = new MeasuresGroup(
-        "Energy",
+        EnergySymbol,
         QObject::tr("Energy"),
         { "HR_MIN",
           "HR_MAX",
@@ -136,7 +156,7 @@ CloudMeasures::createStressGroup
 (Measures *measures)
 {
     MeasuresGroup *group = new MeasuresGroup(
-        "Stress",
+        StressSymbol,
         QObject::tr("Stress"),
         { "AVG_LEVEL",
           "MAX_LEVEL",
@@ -180,7 +200,7 @@ CloudMeasures::createMovementGroup
 (Measures *measures)
 {
     MeasuresGroup *group = new MeasuresGroup(
-        "Movement",
+        MovementSymbol,
         QObject::tr("Movement"),
         { "STEPS",
           "STEPS_GOAL",

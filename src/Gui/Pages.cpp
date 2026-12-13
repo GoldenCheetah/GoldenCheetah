@@ -38,6 +38,7 @@
 #include "CloudDBUserMetric.h"
 #endif
 #include "MainWindow.h"
+#include "CloudMeasures.h"
 extern ConfigDialog *configdialog_ptr;
 
 #define HLO "<h4>"
@@ -3627,8 +3628,10 @@ MeasuresConfigPage::MeasuresConfigPage(QWidget *parent, Context *context) :
     measuresTable->headerItem()->setText(1, tr("Name"));
     measuresTable->setColumnCount(2);
     basicTreeWidgetStyle(measuresTable);
-    measuresTable->setItemDelegateForColumn(0, &meNameDelegate);
-    measuresTable->setItemDelegateForColumn(1, &meSymbolDelegate);
+    measuresTable->setItemDelegateForColumn(0, &meSymbolDelegate);
+    measuresTable->setItemDelegateForColumn(1, &meNameDelegate);
+    meSymbolDelegate.setNegativeList(Measures::SystemSymbols + CloudMeasures::CloudSymbols);
+    meSymbolDelegate.setReadOnlyList(Measures::SystemSymbols + CloudMeasures::CloudSymbols);
 
     ActionButtonBox *measuresActions = new ActionButtonBox(ActionButtonBox::UpDownGroup | ActionButtonBox::AddDeleteGroup);
     measuresActions->defaultConnect(ActionButtonBox::UpDownGroup, measuresTable);

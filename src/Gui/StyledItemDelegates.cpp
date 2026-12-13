@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2024 Joachim Kohlhammer (joachim.kohlhammer@gmx.de)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2024 Joachim Kohlhammer (joachim.kohlhammer@gmx.de)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "StyledItemDelegates.h"
@@ -124,6 +111,29 @@ UniqueLabelEditDelegate::setNegativeList
 (const QStringList &negativeList)
 {
     this->negativeList = negativeList;
+}
+
+
+void
+UniqueLabelEditDelegate::setReadOnlyList
+(const QStringList &readOnlyList)
+{
+    this->readOnlyList = readOnlyList;
+}
+
+
+QWidget*
+UniqueLabelEditDelegate::createEditor
+(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index) const
+{
+    if (readOnlyList.contains(index.data(Qt::EditRole).toString())) {
+        QMessageBox msgBox;
+        msgBox.setText(tr("The item \"%1\" cannot be changed").arg(index.data(Qt::EditRole).toString()));
+        msgBox.setIcon(QMessageBox::Warning);
+        msgBox.exec();
+        return nullptr;
+    }
+    return QStyledItemDelegate::createEditor(parent, option, index);
 }
 
 
@@ -453,7 +463,7 @@ DirectoryPathWidget::handleBrowseClicked
 ()
 {
     if (delegateMode) {
-        QTimer::singleShot(0, this, [=]() {
+        QTimer::singleShot(0, this, [this]() {
             openFileDialog();
         });
     } else {

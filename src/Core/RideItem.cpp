@@ -728,7 +728,7 @@ double
 RideItem::getWeight(int type)
 {
     // get any body measurements first
-    MeasuresGroup* pBodyMeasures = context->athlete->measures->getGroup(Measures::Body);
+    MeasuresGroup* pBodyMeasures = context->athlete->measures->getGroup(Measures::BodySymbol);
     double m = pBodyMeasures ? pBodyMeasures->getFieldValue(dateTime.date(), type) : 0.0;
 
     // return what was asked for!
@@ -756,7 +756,7 @@ double
 RideItem::getHrvMeasure(QString fieldSymbol)
 {
     // get HRV measure for the date of the ride
-    MeasuresGroup *pHrvMeasures = context->athlete->measures->getGroup(Measures::Hrv);
+    MeasuresGroup *pHrvMeasures = context->athlete->measures->getGroup(Measures::HrvSymbol);
     if (pHrvMeasures) {
         return pHrvMeasures->getFieldValue(dateTime.date(), pHrvMeasures->getFieldSymbols().indexOf(fieldSymbol));
     } else {
@@ -768,7 +768,7 @@ unsigned short
 RideItem::getHrvFingerprint()
 {
     // get HRV measure for the date of the ride
-    MeasuresGroup* pHrvMeasures = context->athlete->measures->getGroup(Measures::Hrv);
+    MeasuresGroup* pHrvMeasures = context->athlete->measures->getGroup(Measures::HrvSymbol);
     if (pHrvMeasures) {
         Measure hrvMeasure;
         pHrvMeasures->getMeasure(dateTime.date(), hrvMeasure);

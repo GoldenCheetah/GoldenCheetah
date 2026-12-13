@@ -115,7 +115,7 @@ MeasuresGroup::getMeasure(QDate date, Measure &here) const
     // loop
     foreach(Measure x, measures_) {
 
-        if (symbol == "Body" && x.when.date() < date) here = x;//TODO generalize
+        if (symbol == Measures::BodySymbol && x.when.date() < date) here = x;//TODO generalize
         if (x.when.date() == date) here = x;
         if (x.when.date() > date) break;
     }
@@ -298,6 +298,15 @@ MeasuresGroup::removeField(int field)
 
 ///////////////////////////// Measures class ////////////////////////////////
 
+const QString Measures::BodySymbol = QStringLiteral("Body");
+const QString Measures::HrvSymbol = QStringLiteral("Hrv");
+const QStringList Measures::SystemSymbols = { BodySymbol, HrvSymbol };
+
+bool Measures::isSystemSymbol(const QString &symbol)
+{
+    return SystemSymbols.contains(symbol);
+}
+
 Measures::Measures(QDir dir, bool withData) : dir(dir), withData(withData)
 {
     // load user defined measures from measures.ini
@@ -306,7 +315,7 @@ Measures::Measures(QDir dir, bool withData) : dir(dir), withData(withData)
     if (!QFile(filename).exists()) {
         // pre-load mandatory measures in MeasuresGroupType order
 
-        groups.append(new MeasuresGroup("Body", tr("Body"),
+        groups.append(new MeasuresGroup(BodySymbol, tr("Body"),
             QStringList()<<"WEIGHTKG"<<"FATKG"<<"MUSCLEKG"<<"BONESKG"<<"LEANKG"<<"FATPERCENT",
             QStringList()<<tr("Weight")<<tr("Fat Mass")<<tr("Muscle Mass")<<tr("Bone Mass")<<tr("Lean Mass")<<tr("Fat Percent"),
             QStringList()<<tr("kg")<<tr("kg")<<tr("kg")<<tr("kg")<<tr("kg")<<tr("%"),
@@ -321,7 +330,7 @@ Measures::Measures(QDir dir, bool withData) : dir(dir), withData(withData)
                 (QStringList()<<"fatpercent"),
             dir, withData));
 
-        groups.append(new MeasuresGroup("Hrv", tr("Hrv"),
+        groups.append(new MeasuresGroup(HrvSymbol, tr("Hrv"),
             QStringList()<<"RMSSD"<<"HR"<<"AVNN"<<"SDNN"<<"PNN50"<<"LF"<<"HF"<<"RECOVERY_POINTS",
             QStringList()<<tr("RMSSD")<<tr("HR")<<tr("AVNN")<<tr("SDNN")<<tr("PNN50")<<tr("LF")<<tr("HF")<<tr("Recovery Points"),
             QStringList()<<tr("msec")<<tr("bpm")<<tr("msec")<<tr("msec")<<tr("%")<<tr("msec^2")<<tr("msec^2")<<tr("Rec.Points"),
@@ -469,6 +478,30 @@ Measures::getGroupNames() const
 }
 
 MeasuresGroup*
+Measures::getGroup
+(const QString &symbol)
+{
+    for (MeasuresGroup *group : groups) {
+        if (group->getSymbol() == symbol) {
+            return group;
+        }
+    }
+    return nullptr;
+}
+
+MeasuresGroup const *
+Measures::getGroup
+(const QString &symbol) const
+{
+    for (MeasuresGroup *group : groups) {
+        if (group->getSymbol() == symbol) {
+            return group;
+        }
+    }
+    return nullptr;
+}
+
+MeasuresGroup*
 Measures::getGroup(int group)
 {
     if (group >= 0 && group < groups.count())
@@ -508,9 +541,23 @@ Measures::moveGroup(int from, int to)
 }
 
 QStringList
+Measures::getFieldSymbols(const QString &symbol) const
+{
+    MeasuresGroup const *group = getGroup(symbol);
+    return group != nullptr ? group->getFieldSymbols() : QStringList();
+}
+
+QStringList
 Measures::getFieldSymbols(int group) const
 {
     return groups.at(group) != NULL ? groups.at(group)->getFieldSymbols() : QStringList();
+}
+
+QStringList
+Measures::getFieldNames(const QString &symbol) const
+{
+    MeasuresGroup const *group = getGroup(symbol);
+    return group != nullptr ? group->getFieldNames() : QStringList();
 }
 
 QStringList

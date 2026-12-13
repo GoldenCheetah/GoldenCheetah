@@ -135,16 +135,22 @@ public:
     QStringList getGroupSymbols() const;
     QStringList getGroupNames() const;
     QList<MeasuresGroup*> getGroups() { return groups; };
+    MeasuresGroup* getGroup(const QString &symbol);
+    MeasuresGroup const * getGroup(const QString &symbol) const;
     MeasuresGroup* getGroup(int group);
     void removeGroup(int group);
     bool addGroup(MeasuresGroup* measuresGroup);
     void moveGroup(int from, int to);
 
-    enum measuresgrouptype { Body = 0, Hrv = 1 };
-    typedef enum measuresgrouptype MeasuresGroupType;
+    const static QString BodySymbol;
+    const static QString HrvSymbol;
+    const static QStringList SystemSymbols;
+    static bool isSystemSymbol(const QString &symbol);
 
     // Convenience methods to simplify client code
+    QStringList getFieldSymbols(const QString &symbol) const;
     QStringList getFieldSymbols(int group) const;
+    QStringList getFieldNames(const QString &symbol) const;
     QStringList getFieldNames(int group) const;
     QDate getStartDate(int group) const;
     QDate getEndDate(int group) const;
