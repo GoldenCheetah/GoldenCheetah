@@ -26,7 +26,7 @@ bool
 CloudMeasures::isCloudSymbol
 (const QString &symbol)
 {
-    CloudSymbols.contains(symbol);
+    return CloudSymbols.contains(symbol);
 }
 
 
