@@ -1703,6 +1703,9 @@ CloudServiceSyncDialog::saveRide(RideFile *ride, QStringList &errors)
     rideFiles<<targetnosuffix;
     context->athlete->addRide(fileinfo.fileName(), true);
 
+    // try autolinking to planned activity, like an import
+    context->athlete->rideCache->autoLink(context->athlete->rideCache->getRide(fileinfo.fileName(), false));
+
     return true;
 }
 
@@ -2013,7 +2016,12 @@ CloudServiceAutoDownload::readComplete(QByteArray*data,QString name,QString)
     delete ride;
 
     // add to the ride list -- but don't select it
-    if (Context::isValid(context)) context->athlete->addRide(fileinfo.fileName(), true, false);
+    if (Context::isValid(context)) {
+        context->athlete->addRide(fileinfo.fileName(), true, false);
+
+        // try autolinking to planned activity, like an import
+        context->athlete->rideCache->autoLink(context->athlete->rideCache->getRide(fileinfo.fileName(), false));
+    }
 
 }
 
