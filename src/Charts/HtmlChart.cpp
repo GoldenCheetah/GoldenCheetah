@@ -303,6 +303,18 @@ void HtmlChart::setEditorVisible(bool visible)
     }
 }
 
+bool HtmlChart::isConfigVisible() const
+{
+    return showConfigBtn ? showConfigBtn->isChecked() : false;
+}
+
+void HtmlChart::setConfigVisible(bool visible)
+{
+    if (showConfigBtn) {
+        showConfigBtn->setChecked(visible);
+    }
+}
+
 void HtmlChart::showConfigChanged(int state)
 {
     if (configWidget) configWidget->setVisible(state);

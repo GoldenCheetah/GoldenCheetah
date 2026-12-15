@@ -58,6 +58,7 @@ class HtmlChart : public GcChartWindow
     Q_PROPERTY(QString html READ getHtml WRITE setHtml USER true)
     Q_PROPERTY(QByteArray splitterState READ getSplitterState WRITE setSplitterState USER true)
     Q_PROPERTY(bool showEditor READ isEditorVisible WRITE setEditorVisible USER true)
+    Q_PROPERTY(bool showConfig READ isConfigVisible WRITE setConfigVisible USER true)
     Q_PROPERTY(QString chartConfig READ getChartConfigString WRITE setChartConfigString USER true)
     Q_PROPERTY(bool showTitleBar READ isTitleVisible WRITE setTitleVisible USER true)
 
@@ -73,6 +74,9 @@ public:
 
     bool isEditorVisible() const;
     void setEditorVisible(bool visible);
+
+    bool isConfigVisible() const;
+    void setConfigVisible(bool visible);
 
     bool isTitleVisible() const;
     void setTitleVisible(bool visible);
