@@ -30,6 +30,7 @@
 #include "PaceZones.h"
 #include "Zones.h"
 #include "HrZones.h"
+#include "Measures.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -431,6 +432,152 @@ QString HtmlActivitiesBridge::athleteZones(const QString &dateStr, const QString
     dict["zonescolor"] = zonescolor;
 
     return QString::fromUtf8(QJsonDocument(dict).toJson(QJsonDocument::Compact));
+}
+
+QString HtmlActivitiesBridge::seasonMeasures()
+{
+    return seasonMeasuresJson(false, "Body");
+}
+
+QString HtmlActivitiesBridge::seasonMeasures(bool all)
+{
+    return seasonMeasuresJson(all, "Body");
+}
+
+QString HtmlActivitiesBridge::seasonMeasures(bool all, const QString &group)
+{
+    return seasonMeasuresJson(all, group);
+}
+
+QString HtmlActivitiesBridge::seasonMeasuresJson(bool all, const QString &group)
+{
+    if (!m_context || !m_context->athlete || !m_context->athlete->measures) return "{}";
+
+    Measures *measures = m_context->athlete->measures;
+    QStringList groupSymbols = measures->getGroupSymbols();
+    if (groupSymbols.isEmpty()) return "{}";
+
+    // Python matches the group symbol exactly and falls back to index 0
+    // (normally Body). Also accept a case-insensitive symbol or group name.
+    int groupIdx = groupSymbols.indexOf(group);
+    if (groupIdx < 0) {
+        for (int i = 0; i < groupSymbols.count(); ++i) {
+            if (groupSymbols[i].compare(group, Qt::CaseInsensitive) == 0) {
+                groupIdx = i;
+                break;
+            }
+        }
+    }
+    if (groupIdx < 0) {
+        QStringList groupNames = measures->getGroupNames();
+        groupIdx = groupNames.indexOf(group);
+        if (groupIdx < 0) {
+            for (int i = 0; i < groupNames.count(); ++i) {
+                if (groupNames[i].compare(group, Qt::CaseInsensitive) == 0) {
+                    groupIdx = i;
+                    break;
+                }
+            }
+        }
+    }
+    if (groupIdx < 0) groupIdx = 0;
+
+    QDate from, to;
+    if (all) {
+        from = measures->getStartDate(groupIdx);
+        to = measures->getEndDate(groupIdx);
+    } else {
+        DateRange range = m_context->currentDateRange();
+        from = range.from;
+        to = range.to;
+    }
+
+    QStringList fields = measures->getFieldSymbols(groupIdx);
+    QList<QJsonArray> values;
+    for (int field = 0; field < fields.count(); ++field) {
+        values.append(QJsonArray());
+    }
+
+    QJsonArray dates;
+    if (from.isValid() && to.isValid() && from <= to) {
+        const int size = from.daysTo(to) + 1;
+        for (int day = 0; day < size; ++day) {
+            QDate date = from.addDays(day);
+            dates.append(date.toString(Qt::ISODate));
+            for (int field = 0; field < fields.count(); ++field) {
+                values[field].append(measures->getFieldValue(groupIdx, date, field));
+            }
+        }
+    }
+
+    // getFieldValue() carries the last Body measurement forward, so the daily
+    // series alone cannot distinguish a real measurement from a held value.
+    // Include the actual measurement dates so charts can mark them accurately.
+    QJsonArray measurementDates;
+    MeasuresGroup *measuresGroup = measures->getGroup(groupIdx);
+    if (measuresGroup && from.isValid() && to.isValid()) {
+        const QList<Measure> &measureList = measuresGroup->measures();
+        for (const Measure &measure : measureList) {
+            QDate date = measure.when.date();
+            if (date >= from && date <= to) {
+                measurementDates.append(date.toString(Qt::ISODate));
+            }
+        }
+    }
+
+    QJsonObject result;
+    result["date"] = dates;
+    for (int field = 0; field < fields.count(); ++field) {
+        result[fields[field]] = values[field];
+    }
+    result["measureDates"] = measurementDates;
+
+    return QString::fromUtf8(QJsonDocument(result).toJson(QJsonDocument::Compact));
+}
+
+QString HtmlActivitiesBridge::measuresGroups()
+{
+    if (!m_context || !m_context->athlete || !m_context->athlete->measures) return "[]";
+
+    Measures *measures = m_context->athlete->measures;
+    QJsonArray groups;
+
+    const QList<MeasuresGroup *> groupList = measures->getGroups();
+    for (MeasuresGroup *group : groupList) {
+        if (!group) continue;
+
+        QJsonObject groupObject;
+        groupObject["symbol"] = group->getSymbol();
+        groupObject["name"] = group->getName();
+
+        QDate start = group->getStartDate();
+        QDate end = group->getEndDate();
+        groupObject["startDate"] = start.isValid() ? start.toString(Qt::ISODate) : QString();
+        groupObject["endDate"] = end.isValid() ? end.toString(Qt::ISODate) : QString();
+        groupObject["count"] = group->measures().count();
+
+        QJsonArray fields;
+        QStringList symbols = group->getFieldSymbols();
+        QStringList names = group->getFieldNames();
+        QStringList metricUnits = group->getFieldMetricUnits();
+        QStringList imperialUnits = group->getFieldImperialUnits();
+        QList<double> unitsFactors = group->getFieldUnitsFactors();
+
+        for (int fieldIdx = 0; fieldIdx < symbols.count(); ++fieldIdx) {
+            QJsonObject fieldObject;
+            fieldObject["symbol"] = symbols[fieldIdx];
+            fieldObject["name"] = names.value(fieldIdx);
+            fieldObject["metricUnits"] = metricUnits.value(fieldIdx);
+            fieldObject["imperialUnits"] = imperialUnits.value(fieldIdx);
+            fieldObject["unitsFactor"] = unitsFactors.value(fieldIdx, 1.0);
+            fields.append(fieldObject);
+        }
+
+        groupObject["fields"] = fields;
+        groups.append(groupObject);
+    }
+
+    return QString::fromUtf8(QJsonDocument(groups).toJson(QJsonDocument::Compact));
 }
 
 QString HtmlActivitiesBridge::athlete()

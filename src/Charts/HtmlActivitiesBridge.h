@@ -60,6 +60,22 @@ public:
     /// Get athlete zones as a JSON object of arrays (same fields as the Python API)
     Q_INVOKABLE QString athleteZones(const QString &dateStr = "", const QString &sport = "");
 
+    // QWebChannel resolves methods by exact argument count, so Python's
+    // defaults (all=false, group="Body") must be explicit overloads.
+    /// Get Measures data for the current date range in Trends, for the Body group, as JSON.
+    Q_INVOKABLE QString seasonMeasures();
+
+    /// Get Measures data for the current date range, for a group, as JSON.
+    /// all=true uses the group's own first/last measure dates instead.
+    Q_INVOKABLE QString seasonMeasures(bool all);
+
+    /// Get Measures data for the current date range (or all data), for a group,
+    /// as JSON. The group may be a symbol ("Body", "Hrv", ...) or a name.
+    Q_INVOKABLE QString seasonMeasures(bool all, const QString &group);
+
+    /// Get metadata for all configured Measures groups as a JSON array.
+    Q_INVOKABLE QString measuresGroups();
+
 signals:
     /// Emitted when the selected activity changes
     void activityChanged();
@@ -68,6 +84,8 @@ private slots:
     void onRideSelected(RideItem *ride);
 
 private:
+    QString seasonMeasuresJson(bool all, const QString &group);
+
     Context *m_context;
 };
 
