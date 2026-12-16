@@ -19,12 +19,31 @@
 #include "PerspectiveDialog.h"
 #include "AbstractView.h"
 #include "ActionButtonBox.h"
+#include "DataFilter.h"
 #include "Perspective.h"
 
 #include <QFormLayout>
 #include <QLabel>
 #include <QMessageBox>
 #include <QFileDialog>
+#include <QStyledItemDelegate>
+
+namespace {
+// Qt normally replaces the text color of selected cells with HighlightedText.
+class PerspectiveExpressionDelegate : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+protected:
+    void initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const override
+    {
+        QStyledItemDelegate::initStyleOption(option, index);
+        if (index.data(Qt::ForegroundRole).isValid())
+            option->palette.setBrush(QPalette::HighlightedText, option->palette.brush(QPalette::Text));
+    }
+};
+}
 
 ///
 /// PerspectiveDialog
@@ -57,6 +76,7 @@ PerspectiveDialog::PerspectiveDialog(QWidget *parent, AbstractView *tabView) : Q
     }
 
     perspectiveTable->setColumnCount(2);
+    perspectiveTable->setItemDelegateForColumn(1, new PerspectiveExpressionDelegate(perspectiveTable));
     QStringList headers = (QStringList() << tr(" Name ") << typedesc);
     perspectiveTable->setHorizontalHeaderLabels(headers);
     perspectiveTable->horizontalHeader()->setHighlightSections(false);
@@ -171,6 +191,10 @@ void PerspectiveDialog::setTables()
         // and the perspective's rule (for information)
         QTableWidgetItem *perspectiveInfo = new QTableWidgetItem(description, 0);
         perspectiveInfo->setFlags(add->flags() | Qt::ItemIsDropEnabled);
+        if (perspective->df && !perspective->df->errorList().isEmpty()) {
+            perspectiveInfo->setForeground(Qt::red);
+            perspectiveInfo->setToolTip(perspective->df->errorList().join("\n"));
+        }
 
         // and the perspective we represent, so we can avoid dropping on ourselves
         perspectiveInfo->setData(Qt::UserRole, QVariant::fromValue(static_cast<void*>(perspective)));
@@ -244,7 +268,7 @@ PerspectiveDialog::editPerspectiveClicked()
 
         Perspective *editing = tabView->perspectives_[index];
         QString expression=editing->expression();
-        AddPerspectiveDialog *dialog= new AddPerspectiveDialog(this, tabView->context, editing->title_, expression, tabView->type, editing->trainswitch, true);
+        AddPerspectiveDialog *dialog= new AddPerspectiveDialog(this, tabView->context, editing->title_, expression, tabView->type, editing->trainswitch, true, editing->df);
         int ret= dialog->exec();
         delete dialog;
         if (ret == QDialog::Accepted) {

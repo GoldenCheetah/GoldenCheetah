@@ -31,6 +31,7 @@
 #include "ChartBar.h"
 #include "Utils.h"
 #include "SearchBox.h"
+#include "DataFilter.h"
 
 #define PERSPECTIVE_DEBUG false
 
@@ -1871,7 +1872,7 @@ ImportChartDialog::cancelClicked()
     accept();
 }
 
-AddPerspectiveDialog::AddPerspectiveDialog(QWidget *parent, Context *context, QString &name, QString &expression, int type, Perspective::switchenum &trainswitch, bool edit) :
+AddPerspectiveDialog::AddPerspectiveDialog(QWidget *parent, Context *context, QString &name, QString &expression, int type, Perspective::switchenum &trainswitch, bool edit, DataFilter *savedFilter) :
     QDialog(parent), context(context), name(name), expression(expression), trainswitch(trainswitch), type(type)
 {
     SSS;
@@ -1894,6 +1895,8 @@ AddPerspectiveDialog::AddPerspectiveDialog(QWidget *parent, Context *context, QS
         filterEdit->setFixedMode(true);
         filterEdit->setMode(SearchBox::Filter);
         filterEdit->setText(expression);
+        if (savedFilter && !savedFilter->errorList().isEmpty())
+            filterEdit->setBad(savedFilter->errorList());
         if (type == VIEW_ANALYSIS) form->addRow(new QLabel(tr("Switch expression")), filterEdit);
         if (type == VIEW_TRENDS) form->addRow(new QLabel(tr("Activities filter")), filterEdit);
     }
