@@ -108,6 +108,7 @@ SearchBox::configChanged(qint32)
                       "    border: 1px solid rgba(127,127,127,127);"
                       "    padding: 0px %1px;"
                       "}"
+                      "QLineEdit#SearchBox[filterError=\"true\"] { color: red; }"
                       "QLineEdit#SearchBox:focus {"
                       "    border-radius: 3px; "
 #ifdef WIN32
@@ -294,19 +295,20 @@ void SearchBox::runMenu(QAction *x)
 
 void SearchBox::setBad(QStringList errors)
 {
-    QPalette pal;
-    pal.setColor(QPalette::Text, Qt::red);
-    setPalette(pal);
-
+    // Re-evaluate the style selector only when the error state changes.
+    if (!property("filterError").toBool()) {
+        setProperty("filterError", true);
+        setStyleSheet(styleSheet());
+    }
     setToolTip(errors.join(tr(" and ")));
 }
 
 void SearchBox::setGood()
 {
-    QPalette pal;
-    pal.setColor(QPalette::Text, Qt::black);
-    setPalette(pal);
-
+    if (property("filterError").toBool()) {
+        setProperty("filterError", false);
+        setStyleSheet(styleSheet());
+    }
     setToolTip("");
 }
 
