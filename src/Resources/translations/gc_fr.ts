@@ -35263,7 +35263,7 @@ Devons-nous le faire?
     <message>
         <location filename="../../Core/Seasons.cpp" line="96"/>
         <source>Last 6 weeks</source>
-        <translation>Derniers 6 jours</translation>
+        <translation>Derniers 6 semaines</translation>
     </message>
     <message>
         <location filename="../../Core/Seasons.cpp" line="101"/>
