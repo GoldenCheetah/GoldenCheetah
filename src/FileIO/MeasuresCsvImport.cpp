@@ -48,13 +48,7 @@ MeasuresCsvImport::importFunction
     if (context == nullptr || context->athlete == nullptr || context->athlete->measures == nullptr) {
         return std::nullopt;
     }
-    MeasuresGroup *measuresGroup = nullptr;
-    for (MeasuresGroup *mg : context->athlete->measures->getGroups()) {
-        if (mg->getSymbol() == group) {
-            measuresGroup = mg;
-            break;
-        }
-    }
+    MeasuresGroup *measuresGroup = context->athlete->measures->getGroup(group);
     if (measuresGroup == nullptr) {
         return std::nullopt;
     }

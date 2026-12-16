@@ -287,7 +287,7 @@ FilterHrvOutliers::postProcess(RideFile *ride, DataProcessorConfig *config=0, QS
 
         // Set HRV Measures according to user request if present in RideCache
         if (setRestHrv && rideItem) {
-            QStringList fieldSymbols = ride->context->athlete->measures->getFieldSymbols(Measures::Hrv);
+            QStringList fieldSymbols = ride->context->athlete->measures->getFieldSymbols(Measures::HrvSymbol);
 
             double avnn = rideItem->getForSymbol("AVNN");
 
@@ -310,7 +310,7 @@ FilterHrvOutliers::postProcess(RideFile *ride, DataProcessorConfig *config=0, QS
             hrvMeasures.append(hrvMeasure);
 
             MeasuresDownload::updateMeasures(ride->context,
-                                             ride->context->athlete->measures->getGroup(Measures::Hrv),
+                                             ride->context->athlete->measures->getGroup(Measures::HrvSymbol),
                                              hrvMeasures);
         }
 

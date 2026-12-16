@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2012 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2012 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <QtGui>
@@ -60,6 +47,12 @@ AthleteConfigDialog::AthleteConfigDialog(QDir _home, Context *context) :
 AthleteConfigDialog::~AthleteConfigDialog()
 {
     // hack for raise event
+}
+
+
+void AthleteConfigDialog::setPage(AthletePage page)
+{
+    athlete->setPage(page);
 }
 
 void AthleteConfigDialog::closeClicked()
@@ -204,16 +197,20 @@ AthleteConfig::AthleteConfig(QDir home, Context *context) :
     measuresTab->setStyleSheet(styling);
 #endif
 
-    QTabWidget *tabs = new QTabWidget(this);
-    tabs->addTab(athletePage, tr("About"));
-    tabs->addTab(credentialsPage, tr("Accounts"));
-    tabs->addTab(zc, tr("Zones"));
-    tabs->addTab(mc, tr("Measures"));
-    tabs->addTab(modelPage, tr("Model"));
-    tabs->addTab(autoImportPage, tr("Auto Import"));
-    tabs->addTab(backupPage, tr("Backup"));
+    pagesTabs = new QTabWidget(this);
+    pagesTabs->addTab(athletePage, tr("About"));
+    pagesTabs->addTab(credentialsPage, tr("Accounts"));
+    pagesTabs->addTab(zc, tr("Zones"));
+    pagesTabs->addTab(mc, tr("Measures"));
+    pagesTabs->addTab(modelPage, tr("Model"));
+    pagesTabs->addTab(autoImportPage, tr("Auto Import"));
+    pagesTabs->addTab(backupPage, tr("Backup"));
 
-    mainLayout->addWidget(tabs);
+    mainLayout->addWidget(pagesTabs);
+}
+
+void AthleteConfig::setPage(AthletePage page) {
+    pagesTabs->setCurrentIndex(std::clamp(static_cast<int>(page), 0, pagesTabs->count() - 1));
 }
 
 qint32 AthleteConfig::saveClicked()

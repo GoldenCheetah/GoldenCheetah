@@ -10,6 +10,10 @@
 
 namespace CloudMeasures {
 
+    extern const QStringList CloudSymbols;
+    bool isCloudSymbol(const QString &symbol);
+
+    extern const QString SleepSymbol;
     enum SleepFields {
         SleepTime = 0,
         NapTime,
@@ -28,6 +32,7 @@ namespace CloudMeasures {
     };
     bool createSleepGroup(Measures *measures);
 
+    extern const QString EnergySymbol;
     enum EnergyFields {
         HrMin = 0,
         HrMax,
@@ -45,6 +50,7 @@ namespace CloudMeasures {
     };
     bool createEnergyGroup(Measures *measures);
 
+    extern const QString StressSymbol;
     enum StressFields {
         AvgLevel = 0,
         MaxLevel,
@@ -57,6 +63,7 @@ namespace CloudMeasures {
     };
     bool createStressGroup(Measures *measures);
 
+    extern const QString MovementSymbol;
     enum MovementFields {
         Steps = 0,
         StepsGoal,
