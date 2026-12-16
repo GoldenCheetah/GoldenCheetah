@@ -52,6 +52,10 @@ public:
     bool isFiltered() const { return filtered; }
     void setContext(Context *c) { context = c; }
 
+public slots:
+    void setBad(QStringList errors);
+    void setGood();
+
 protected:
     void resizeEvent(QResizeEvent *);
     void checkMenu(); // only show menu drop down when there is something to show
@@ -77,10 +81,6 @@ private slots:
     // drop column headings from column chooser
     void dragEnterEvent(QDragEnterEvent *event);
     void dropEvent(QDropEvent *event);
-
-    // highlight errors etc
-    void setBad(QStringList errors);
-    void setGood();
 
     // run etc
     void runMenu(QAction*);
