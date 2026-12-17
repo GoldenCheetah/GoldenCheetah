@@ -46,6 +46,11 @@ UserChart::UserChart(QWidget *parent, Context *context, bool rangemode, QString 
     HelpWhatsThis *helpContents = new HelpWhatsThis(this);
     this->setWhatsThis(helpContents->getWhatsThisText(HelpWhatsThis::Chart_User));
 
+    // set the default before the settings dialog creates its color button
+    if (bg != "") chartinfo.bgcolor = bg;
+    else if (rangemode) chartinfo.bgcolor = StandardColor(CTRENDPLOTBACKGROUND).name();
+    else chartinfo.bgcolor = StandardColor(CPLOTBACKGROUND).name();
+
     // the config
     settingsTool_ = new UserChartSettings(context, rangemode, chartinfo, seriesinfo, axisinfo);
     settingsTool_->hide();
@@ -71,11 +76,6 @@ UserChart::UserChart(QWidget *parent, Context *context, bool rangemode, QString 
     connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
     connect(context, SIGNAL(intervalSelected()), this, SLOT(intervalRefresh()));
     connect(context, SIGNAL(intervalsChanged()), this, SLOT(intervalRefresh()));
-
-    // defaults, can be overriden via setBackgroundColor()
-    if (bg != "") chartinfo.bgcolor = bg;
-    else if (rangemode) chartinfo.bgcolor = StandardColor(CTRENDPLOTBACKGROUND).name();
-    else chartinfo.bgcolor = StandardColor(CPLOTBACKGROUND).name();
 
     // set default background color
     configChanged(0);
