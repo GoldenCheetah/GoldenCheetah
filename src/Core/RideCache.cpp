@@ -1875,6 +1875,28 @@ RideCache::findSuggestion
     return closest;
 }
 
+// Links a new activity to its planned counterpart (findSuggestion), as long as
+// neither is linked yet and neither has unsaved changes; saves both on success
+bool
+RideCache::autoLink
+(RideItem *rideItem)
+{
+    if (rideItem == nullptr) {
+        return false;
+    }
+    RideItem *other = findSuggestion(rideItem);
+    OperationPreCheck check = checkLinkActivities(rideItem, other);
+    if (! check.canProceed || check.requiresUserDecision) {
+        return false;
+    }
+    OperationResult result = linkActivities(rideItem, other);
+    if (! result.success) {
+        return false;
+    }
+    QString error;
+    return saveActivities(check.affectedItems, error);
+}
+
 
 bool
 RideCache::updateFromWorkout
