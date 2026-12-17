@@ -1335,6 +1335,7 @@ AllPlotWindow::compareChanged()
             ap->setShadeZones(showPower->currentIndex() == 0);
 
             // user data series needs setting up
+            ap->standard->grid->setVisible(showGrid->isChecked());
             ap->setDataFromObject(compareIntervalCurves[i], fullPlot);
 
             // simpler to keep the indexes aligned
@@ -1532,6 +1533,9 @@ AllPlotWindow::compareChanged()
 
             // update the one already there
             compare->standard->setVisible(false);
+            // Hiding the standard curves also detaches the grid.
+            compare->standard->grid->attach(compare);
+            compare->standard->grid->setVisible(showGrid->isChecked());
             compare->setDataFromPlots(allComparePlots);
 
             // format it for our purposes
@@ -3276,8 +3280,11 @@ AllPlotWindow::setShowGrid(int value)
 
     if (isCompare()) {
 
-        // XXX 
-        return;
+        const bool visible = showGrid->isChecked();
+        foreach (AllPlot *plot, allComparePlots)
+            plot->setShowGrid(visible);
+        foreach (AllPlot *plot, seriesPlots)
+            plot->setShowGrid(visible);
 
     } else {
 
