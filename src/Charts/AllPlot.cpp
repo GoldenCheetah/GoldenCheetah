@@ -5366,9 +5366,6 @@ AllPlot::setDataFromObject(AllPlotObject *object, AllPlot *reference)
         standard->rpppCurve->setVisible(true);
     }
 
-    // to the max / min
-    standard->grid->detach();
-
     // honour user preferences
     standard->wCurve->setVisible(referencePlot->showW);
     standard->mCurve->setVisible(referencePlot->showW);
