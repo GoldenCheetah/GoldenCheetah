@@ -148,42 +148,42 @@ class Context : public QObject
 
         // current selections and widgetry
         MainWindow * const mainWindow;
-        RideNavigator *rideNavigator;
-        AthleteTab *tab;
-        Athlete *athlete;
-        RideItem *ride;  // the currently selected ride
+        RideNavigator *rideNavigator = nullptr;
+        AthleteTab *tab = nullptr;
+        Athlete *athlete = nullptr;
+        RideItem *ride = nullptr;  // the currently selected ride
         DateRange dr_;
         Season const *season = nullptr;
-        ErgFile *workout; // the currently selected workout file
-        VideoSyncFile *videosync; // the currently selected videosync file
+        ErgFile *workout = nullptr; // the currently selected workout file
+        VideoSyncFile *videosync = nullptr; // the currently selected videosync file
         QString videoFilename;
         long now; // point in time during train session
 
         // search filter
-        bool isfiltered;
-        bool ishomefiltered;
+        bool isfiltered = false;
+        bool ishomefiltered = false;
         QStringList filters; // searchBox filters
         QStringList homeFilters; // homewindow sidebar filters
 
         // train mode state
-        bool isRunning;
-        bool isPaused;
+        bool isRunning = false;
+        bool isPaused = false;
 
         // comparing things
-        bool isCompareIntervals;
+        bool isCompareIntervals = false;
         QList<CompareInterval> compareIntervals;
 
-        bool isCompareDateRanges;
+        bool isCompareDateRanges = false;
         QList<CompareDateRange> compareDateRanges;
 
 #ifdef GC_HAS_CLOUD_DB
         // CloudDB - common data
-        CloudDBChartListDialog *cdbChartListDialog;
-        CloudDBUserMetricListDialog *cdbUserMetricListDialog;
+        CloudDBChartListDialog *cdbChartListDialog = nullptr;
+        CloudDBUserMetricListDialog *cdbUserMetricListDialog = nullptr;
 #endif
 
         // WebEngineProfile for this user
-        QWebEngineProfile* webEngineProfile;
+        QWebEngineProfile* webEngineProfile = nullptr;
 
     public slots:
 
@@ -300,7 +300,7 @@ class Context : public QObject
         void userMetricsConfigChanged();
 
     private:
-        HtmlTrainingBridge *m_HtmlTrainingBridge;
+        HtmlTrainingBridge *m_HtmlTrainingBridge = nullptr;
 
     signals:
 

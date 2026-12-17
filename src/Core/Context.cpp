@@ -143,20 +143,7 @@ bool Context::isValid(Context *p) { return p != NULL &&_contexts.contains(p); }
 
 Context::Context(MainWindow *mainWindow): mainWindow(mainWindow)
 {
-    ride = NULL;
-    workout = NULL;
-    videosync = NULL;
-    isfiltered = ishomefiltered = false;
-    isCompareIntervals = isCompareDateRanges = false;
-    isRunning = isPaused = false;
-    m_HtmlTrainingBridge = nullptr;
-
     connect(this, SIGNAL(loadProgress(QString, double)), mainWindow, SLOT(loadProgress(QString, double)));
-
-#ifdef GC_HAS_CLOUD_DB
-    cdbChartListDialog = NULL;
-    cdbUserMetricListDialog = NULL;
-#endif
 
     // WebEngineProfile - cookies and storage
     webEngineProfile = new QWebEngineProfile("Default", this);
