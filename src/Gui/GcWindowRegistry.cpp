@@ -56,6 +56,8 @@
 #ifdef GC_HAVE_OVERVIEW
 #include "Overview.h"
 #endif
+#include "HtmlActivitiesChart.h"
+#include "HtmlTrainingChart.h"
 #include "UserChartWindow.h"
 #include "HtmlChart.h"
 #include "VideoHtmlWindow.h"
@@ -111,8 +113,9 @@ GcWindowRegistry::initialize()
     { VIEW_TRAIN, tr("Video Player"),GcWindowTypes::VideoPlayer },
     { VIEW_TRAIN, tr("Workout Editor"),GcWindowTypes::WorkoutWindow },
     { VIEW_TRAIN, tr("Live Map"),GcWindowTypes::LiveMapWebPageWindow },
-    { VIEW_TRAIN, tr("HTML Chart"),GcWindowTypes::HtmlTraining },
     { VIEW_TRAIN, tr("Video + HTML"),GcWindowTypes::VideoHtml },
+    { VIEW_TRAIN, tr("HTML Training Chart"),GcWindowTypes::HtmlTraining },
+    { VIEW_ANALYSIS, tr("HTML Activities Chart"),GcWindowTypes::HtmlActivities },
     { VIEW_TRAIN, tr("Elevation Chart"),GcWindowTypes::ElevationChart },
     { VIEW_ANALYSIS|VIEW_TRENDS|VIEW_PLAN|VIEW_TRAIN, tr("Web page"),GcWindowTypes::WebPageWindow },
     { VIEW_TRENDS|VIEW_PLAN, tr("Calendar"),GcWindowTypes::Calendar },
@@ -129,7 +132,7 @@ GcWindowRegistry::windowsForType(int type)
     QStringList returning;
 
     for(int i=0; GcWindows[i].relevance; i++) {
-        if (GcWindows[i].relevance & type) 
+        if (GcWindows[i].relevance & type)
             returning << GcWindows[i].name;
     }
     return returning;
@@ -151,7 +154,7 @@ GcWindowRegistry::idsForType(int type)
     QList<GcWinID> returning;
 
     for(int i=0; GcWindows[i].relevance; i++) {
-        if (GcWindows[i].relevance & type) 
+        if (GcWindows[i].relevance & type)
             returning << GcWindows[i].id;
     }
     return returning;
@@ -194,7 +197,7 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
     case GcWindowTypes::Python: returning = new GcChartWindow(context); break;
 #endif
     case GcWindowTypes::Distribution: returning = new HistogramWindow(context, true); break;
-    case GcWindowTypes::PerformanceManager: 
+    case GcWindowTypes::PerformanceManager:
             {
                 // the old PMC is deprecated so we return an LTM with PMC curves and default settings
                 returning = new LTMWindow(context);
@@ -240,8 +243,9 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
 
     case GcWindowTypes::WebPageWindow: returning = new WebPageWindow(context); break;
     case GcWindowTypes::LiveMapWebPageWindow: returning = new LiveMapWebPageWindow(context); break;
-    case GcWindowTypes::HtmlTraining: returning = new HtmlChart(context); break;
     case GcWindowTypes::VideoHtml: returning = new VideoHtmlWindow(context); break;
+    case GcWindowTypes::HtmlTraining: returning = new HtmlTrainingChart(context); break;
+    case GcWindowTypes::HtmlActivities: returning = new HtmlActivitiesChart(context); break;
     case GcWindowTypes::ElevationChart: returning = new ElevationChartWindow(context); break;
     case GcWindowTypes::RouteSegment: returning = new GcChartWindow(context); break; // Deprecated
 
