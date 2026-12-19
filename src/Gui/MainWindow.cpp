@@ -2751,8 +2751,16 @@ void MainWindow::onEditMenuAboutToShow()
     QList<DataProcessor*> processors = factory.getProcessorsSorted();
     toolMapper = std::make_unique<QSignalMapper>(); // maps each option
     connect(toolMapper.get(), &QSignalMapper::mappedString, this, &MainWindow::manualProcess);
-    for (const auto& iter : processors) {
-        if (!iter->isAutomatedOnly()) {
+    for (bool coreProcessor : {true, false}) {
+        bool first = true;
+        for (const auto& iter : processors) {
+            if (iter->isCoreProcessor() != coreProcessor || iter->isAutomatedOnly()) continue;
+
+            if (first && !coreProcessor && !editMenu->isEmpty()) {
+                editMenu->addSeparator();
+            }
+            first = false;
+
             // The localized processor name is shown in menu
             auto* action = new QAction(QString("%1...").arg(iter->name()), toolMapper.get());
             connect(action, &QAction::triggered, toolMapper.get(), static_cast<void(QSignalMapper::*)()>(&QSignalMapper::map));
