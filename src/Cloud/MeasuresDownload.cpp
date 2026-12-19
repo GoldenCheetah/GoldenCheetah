@@ -199,35 +199,38 @@ MeasuresDownload::download() {
        firstRideDate = QDateTime::fromMSecsSinceEpoch(0);
    };
 
-   // determine the date range
-   if (dateRangeAll->isChecked()) {
-       fromDate = firstRideDate;
-       toDate = QDateTime::currentDateTimeUtc();
-   } else if (dateRangeLastMeasure->isChecked()) {
-       if (current.count() > 0) {
-           fromDate = current.last().when.addSecs(1);
-       } else {
-           // use a reasonable default
-           fromDate = firstRideDate;
-       }
-       toDate = QDateTime::currentDateTimeUtc();
-   } else if (dateRangeManual->isChecked()) {
-       if (manualFromDate->dateTime() > manualToDate->dateTime()) {
-           QMessageBox::warning(this, tr("%1 Measures").arg(measuresGroup->getName()), tr("Invalid date range - please check your input"));
-           return;
-       }
-       fromDate.setDate(manualFromDate->date());
-       fromDate.setTime(QTime(0,0));
-       toDate.setDate(manualToDate->date());
-   } else {
-       return;
-   }
-   // to Time is always "end of the day"
-   toDate.setTime(QTime(23,59));
+    QString serviceId = serviceGroup->checkedButton()->property("serviceId").toString();
+
+    // determine the date range
+    if (dateRangeAll->isChecked()) {
+        fromDate = firstRideDate;
+        toDate = QDateTime::currentDateTime();
+    } else if (dateRangeLastMeasure->isChecked()) {
+        if (serviceId.isEmpty()) {   // CSV
+            fromDate = current.isEmpty() ? firstRideDate : current.last().when.addSecs(1);
+        } else {
+            fromDate = QDateTime(measuresGroup->getLastFullSync().addDays(1), QTime(0, 0), QTimeZone::UTC);
+            if (! fromDate.isValid()) {
+                fromDate = QDateTime(QDate::currentDate().addYears(-1), QTime(0, 0), QTimeZone::UTC);
+            }
+        }
+        toDate = QDateTime::currentDateTime();
+    } else if (dateRangeManual->isChecked()) {
+        if (manualFromDate->dateTime() > manualToDate->dateTime()) {
+            QMessageBox::warning(this, tr("%1 Measures").arg(measuresGroup->getName()), tr("Invalid date range - please check your input"));
+            return;
+        }
+        fromDate.setDate(manualFromDate->date());
+        fromDate.setTime(QTime(0,0));
+        toDate.setDate(manualToDate->date());
+    } else {
+        return;
+    }
+    // to Time is always "end of the day"
+    toDate.setTime(QTime(23,59));
 
     // do the download
     CloudServiceFactory &factory = CloudServiceFactory::instance();
-    QString serviceId = serviceGroup->checkedButton()->property("serviceId").toString();
     std::unique_ptr<MeasuresImporter> importer;
     if (! serviceId.isEmpty()) {
         const CloudService *s = factory.service(serviceId);
@@ -260,12 +263,23 @@ MeasuresDownload::download() {
        Measure c;
        while (i.hasNext()) {
            c = i.next();
-           if (c.when <= fromDate || c.when >= toDate) {
+           if (c.when < fromDate || c.when >= toDate) {
                i.remove();
            }
        }
-
-       updateMeasures(context, measuresGroup, measures, discardExistingMeasures->isChecked());
+        if (discardExistingMeasures->isChecked()) {
+            measuresGroup->setLastFullSync(QDate());
+        }
+        const bool coversUpToNow =    dateRangeAll->isChecked()
+                                   || (   dateRangeLastMeasure->isChecked()
+                                       && ! discardExistingMeasures->isChecked());
+        if (! serviceId.isEmpty() && coversUpToNow) {
+            const QDate yesterday = QDate::currentDate().addDays(-1);
+            if (! measuresGroup->getLastFullSync().isValid() || yesterday > measuresGroup->getLastFullSync()) {
+                measuresGroup->setLastFullSync(yesterday);
+            }
+        }
+        updateMeasures(context, measuresGroup, measures, discardExistingMeasures->isChecked());
 
 #ifdef Q_MAC_OS
        // since progressBar on MacOS does not show the % values
@@ -416,49 +430,31 @@ void MeasuresDownload::autoDownload(Context *context) {
                 continue;
             }
 
-            QList<Measure> current = measuresGroup->measures();
             QList<Measure> measures;
             QDateTime fromDate;
             QDateTime toDate;
-            QDateTime firstRideDate;
             QString err = "";
             bool downloadOk = false;
 
-            // get the date of first ride as potential "from" value
-            QList<QDateTime> rideDates = context->athlete->rideCache->getAllDates();
-            if (rideDates.count() > 0) {
-                firstRideDate = rideDates.at(0);
-            }  else {
-                firstRideDate = QDateTime::fromMSecsSinceEpoch(0);
-            }
-
             // determine the date range
-            if (current.count() > 0) {
-                fromDate = current.last().when.addSecs(1);
-            } else {
-                // use a reasonable default
-                fromDate = firstRideDate;
+            fromDate = QDateTime(measuresGroup->getLastFullSync().addDays(1), QTime(0, 0), QTimeZone::UTC);
+            if (! fromDate.isValid()) {
+                fromDate = QDateTime(QDate::currentDate().addYears(-1), QTime(0, 0), QTimeZone::UTC);
             }
-            toDate = QDateTime::currentDateTimeUtc();
-            // to Time is always "end of the day"
-            toDate.setTime(QTime(23,59));
+            toDate = QDateTime::currentDateTime();
+            toDate.setTime(QTime(23, 59));
 
-            // do the download
             downloadOk = (*measuresImport)(err, fromDate, toDate, measures);
             if (downloadOk) {
-                // selection from various source may not be 100% accurate w.r.t. the from/to date filtering
-                // so remove all measures which do not fit the selection from/to interval
                 QMutableListIterator<Measure> i(measures);
-                Measure c;
                 while (i.hasNext()) {
-                    c = i.next();
-                    if (c.when <= fromDate || c.when >= toDate) {
+                    const Measure &c = i.next();
+                    if (c.when < fromDate || c.when >= toDate) {
                         i.remove();
                     }
                 }
-
+                measuresGroup->setLastFullSync(toDate.date().addDays(-1));
                 updateMeasures(context, measuresGroup, measures, false);
-
             } else if (!err.isEmpty()){
                 // handle error document in err String
                 qDebug() << tr("%1 Measures").arg(measuresGroup->getName()) << tr("Downloading of measures failed with error: %1").arg(err);

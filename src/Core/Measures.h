@@ -105,6 +105,9 @@ public:
     void setField(int field, MeasuresField &fieldSettings);
     void removeField(int field);
 
+    QDate getLastFullSync() const;
+    void setLastFullSync(const QDate &when);
+
 protected:
     const QDir dir;
     const bool withData;
@@ -115,6 +118,7 @@ private:
     QList<double> unitsFactors;
     QList<QStringList> headers;
     QList<Measure> measures_;
+    QDate lastFullSync;
 
     bool serialize(QString, QList<Measure> &);
     bool unserialize(QFile &, QList<Measure> &);

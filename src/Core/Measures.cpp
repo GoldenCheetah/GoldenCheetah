@@ -175,6 +175,9 @@ MeasuresGroup::serialize(QString filename, QList<Measure> &data)
     // add a version in case of format changes
     jsonObject.insert("version", 1);
     jsonObject.insert("measures",  QJsonValue(measures));
+    if (lastFullSync.isValid()) {
+        jsonObject.insert("lastFullSync", lastFullSync.toString(Qt::ISODate));
+    }
 
     QJsonDocument json;
     json.setObject(jsonObject);
@@ -232,6 +235,11 @@ MeasuresGroup::unserialize(QFile &file, QList<Measure> &data)
         m.source = static_cast<Measure::MeasureSource>(measure["source"].toInt());
         m.originalSource = measure["originalsource"].toString();
         data.append(m);
+    }
+
+    lastFullSync = QDate();
+    if (object.contains("lastFullSync") && object["lastFullSync"].isString()) {
+        lastFullSync = QDate::fromString(object["lastFullSync"].toString(), Qt::ISODate);
     }
 
     return true;
@@ -294,6 +302,20 @@ MeasuresGroup::removeField(int field)
         unitsFactors.removeAt(field);
         headers.removeAt(field);
     }
+}
+
+
+QDate
+MeasuresGroup::getLastFullSync() const
+{
+    return lastFullSync;
+}
+
+
+void
+MeasuresGroup::setLastFullSync(const QDate &when)
+{
+    lastFullSync = when;
 }
 
 ///////////////////////////// Measures class ////////////////////////////////
