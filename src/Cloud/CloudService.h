@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2015 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2015 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef GC_CloudService_h
@@ -203,6 +190,7 @@ class CloudService : public QObject {
         // APPSETTINGS SYMBOLS - SERVICE SPECIFIC
         QString syncOnImportSettingName() const { return QString("%1/%2/syncimport").arg(GC_QSETTINGS_ATHLETE_PRIVATE).arg(id()); }
         QString syncOnStartupSettingName() const { return QString("%1/%2/syncstartup").arg(GC_QSETTINGS_ATHLETE_PRIVATE).arg(id()); }
+        QString syncMeasuresSettingName() const { return QString("%1/%2/syncstartupmeasures").arg(GC_QSETTINGS_ATHLETE_PRIVATE).arg(id()); }
         QString activeSettingName() const { return QString("%1/%2/active").arg(GC_QSETTINGS_ATHLETE_PRIVATE).arg(id()); }
 
         // PUBLIC INTERFACES. DO NOT REIMPLEMENT
@@ -581,7 +569,19 @@ class CloudServiceFactory {
 
         // generic settings
         QString syncstartup = service->getSetting(service->syncOnStartupSettingName(), "").toString();
-        if (syncstartup != "")  appsettings->setCValue(context->athlete->cyclist, service->syncOnStartupSettingName(), syncstartup);
+        if (syncstartup != "") {
+            appsettings->setCValue(context->athlete->cyclist, service->syncOnStartupSettingName(), syncstartup);
+        }
+
+        QVariant m = service->getSetting(service->syncMeasuresSettingName());
+        if (m.isValid()) {
+            QStringList groups = m.toStringList();
+            if (groups.isEmpty()) {
+                // HACK: Without this, empty list becomes @Invalid()
+                groups << QString();
+            }
+            appsettings->setCValue(context->athlete->cyclist, service->syncMeasuresSettingName(), groups);
+        }
 
         QString syncimport = service->getSetting(service->syncOnImportSettingName(), "").toString();
         if (syncimport != "")  appsettings->setCValue(context->athlete->cyclist, service->syncOnImportSettingName(), syncimport);
@@ -635,6 +635,13 @@ class CloudServiceFactory {
         returning->configuration.insert(returning->syncOnStartupSettingName(), value);
         value = appsettings->cvalue(context->athlete->cyclist, returning->activeSettingName(), "false").toString();
         returning->configuration.insert(returning->activeSettingName(), value);
+        value = appsettings->cvalue(context->athlete->cyclist, returning->syncMeasuresSettingName(), QVariant());
+        QStringList groups = value.isValid() ? value.toStringList() : returning->measuresGroups();
+        if (groups.size() == 1 && groups.first().isEmpty()) {
+            // HACK: Remove the empty string that saved the list from being serialized as @Invalid()
+            groups.clear();
+        }
+        returning->configuration.insert(returning->syncMeasuresSettingName(), groups);
 
         // DONE
         return returning;
