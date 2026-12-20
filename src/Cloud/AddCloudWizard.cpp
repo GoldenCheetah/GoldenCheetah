@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2017 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2017 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "AddCloudWizard.h"
@@ -674,9 +661,8 @@ AddSettings::AddSettings(AddCloudWizard *parent) : QWizardPage(parent), wizard(p
 {
     setSubTitle(tr("Cloud Service Settings"));
 
-    QFormLayout *layout = new QFormLayout(this);
-    layout->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
-    setLayout(layout);
+    formLayout = newQFormLayout(this);
+    formLayout->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
 
     metaLabel = new QLabel("none", this);
     metaCombo = new QComboBox(this);
@@ -700,13 +686,18 @@ AddSettings::AddSettings(AddCloudWizard *parent) : QWizardPage(parent), wizard(p
     flayout->addWidget(folderLabel);
     flayout->addWidget(folder);
     flayout->addWidget(browse);
-    layout->addRow(flayout);
-    layout->addRow(metaLabel, metaCombo);
+    formLayout->addRow(flayout);
+    formLayout->addRow(metaLabel, metaCombo);
 
-    layout->addRow(syncStartup); // only makes sense if the service has a query api
-    layout->addRow(syncImport); // only makes sense if the service has an upload api
+    formLayout->addRow("", syncStartup); // only makes sense if the service has a query api
+    formLayout->addRow("", syncImport); // only makes sense if the service has an upload api
 
     connect(browse, SIGNAL(clicked()), this, SLOT(browseFolder()));
+    connect(syncStartup, &QCheckBox::toggled, this, [this](bool checked) {
+        for (auto [symbol, check] : measureChecks.asKeyValueRange()) {
+            check->setEnabled(checked);
+        }
+    });
 }
 
 void
@@ -744,6 +735,22 @@ AddSettings::initializePage()
         QString value = wizard->cloudService->getSetting(wizard->cloudService->syncOnStartupSettingName(), "false").toString();
         syncStartup->setChecked(value == "true");
         syncStartup->show();
+
+        // Measures
+        for (auto [symbol, check] : measureChecks.asKeyValueRange()) {
+            formLayout->removeRow(check);
+        }
+        measureChecks.clear();
+        QStringList groups = wizard->cloudService->getSetting(wizard->cloudService->syncMeasuresSettingName(), wizard->cloudService->measuresGroups()).toStringList();
+        bool first = true;
+        for (const QString &measuresGroup : wizard->cloudService->measuresGroups()) {
+            MeasuresGroup *mg = wizard->context->athlete->measures->getGroup(measuresGroup);
+            QCheckBox *measuresBox = new QCheckBox(mg != nullptr ? mg->getName() : measuresGroup);
+            measuresBox->setChecked(groups.contains(measuresGroup));
+            measureChecks.insert(measuresGroup, measuresBox);
+            formLayout->addRow(first ? tr("Autosync measures") : "", measuresBox);
+            first = false;
+        }
     }
     if (wizard->cloudService->capabilities() & CloudService::Upload) {
         QString value = wizard->cloudService->getSetting(wizard->cloudService->syncOnImportSettingName(), "false").toString();
@@ -769,6 +776,13 @@ AddSettings::validatePage()
     // generic settings, but applied on a per service basis
     wizard->cloudService->setSetting(wizard->cloudService->syncOnImportSettingName(), syncImport->isChecked() ? "true" : "false");
     wizard->cloudService->setSetting(wizard->cloudService->syncOnStartupSettingName(), syncStartup->isChecked() ? "true" : "false");
+    QStringList groupSymbols;
+    for (auto [symbol, check] : measureChecks.asKeyValueRange()) {
+        if (check->isChecked()) {
+            groupSymbols << symbol;
+        }
+    }
+    wizard->cloudService->setSetting(wizard->cloudService->syncMeasuresSettingName(), groupSymbols);
     return true;
 }
 
@@ -867,6 +881,21 @@ AddFinish::initializePage()
     if (syncstartup != "") layout->addRow(new QLabel(tr("Sync on start")), new QLabel (syncstartup));
     QString syncimport = wizard->cloudService->getSetting(wizard->cloudService->syncOnImportSettingName(), "").toString();
     if (syncimport != "") layout->addRow(new QLabel(tr("Sync on import")), new QLabel (syncimport));
+    if (wizard->cloudService->type() & CloudService::Measures) {
+        bool syncOnStartup = (syncstartup == "true");
+        QString noAutosync = "<span style='font-weight: 200;'> &middot; " + tr("no autosync") + "</span>";
+        QString desc = tr("Supported measures");
+        QStringList selectedMeasures = wizard->cloudService->getSetting(wizard->cloudService->syncMeasuresSettingName()).toStringList();
+        for (const QString &groupName : wizard->cloudService->measuresGroups()) {
+            MeasuresGroup *mg = wizard->context->athlete->measures->getGroup(groupName);
+            QString value = mg != nullptr ? mg->getName() : groupName;
+            if (! syncOnStartup || ! selectedMeasures.contains(groupName)) {
+                value += noAutosync;
+            }
+            layout->addRow(desc, new QLabel(value));
+            desc.clear();
+        }
+    }
 }
 
 bool

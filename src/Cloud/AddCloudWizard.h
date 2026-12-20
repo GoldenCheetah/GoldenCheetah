@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2017 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2017 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #ifndef _AddCloudWizard_h
@@ -22,8 +9,6 @@
 #include "GoldenCheetah.h"
 #include "Context.h"
 #include "CloudService.h"
-#include "Serial.h"
-#include "Settings.h"
 
 #include <QWizard>
 #include <QFormLayout>
@@ -43,7 +28,7 @@ class AddCloudWizard : public QWizard
 
 public:
     AddCloudWizard(Context *context, QString sname="", bool sync=false);
-    QSize sizeHint() const { return QSize(600,650); }
+    QSize sizeHint() const override { return QSize(600,650); }
 
     void reject() override;
 
@@ -214,12 +199,14 @@ class AddSettings : public QWizardPage
 
     private:
         AddCloudWizard *wizard;
+        QFormLayout *formLayout;
         QLabel *metaLabel;
         QComboBox *metaCombo;
         QLabel *folderLabel;
         QLineEdit *folder;
         QPushButton *browse;
         QCheckBox *syncStartup, *syncImport;
+        QMap<QString, QCheckBox*> measureChecks;
 };
 
 class AddFinish : public QWizardPage
