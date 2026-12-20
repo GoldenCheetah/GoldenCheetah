@@ -30,81 +30,6 @@
 #include <zlib.h>
 #endif
 
-
-namespace {
-
-    struct KnownRide {
-        QDateTime start;
-        long secs;
-    };
-
-    constexpr qint64 kStartToleranceSecs = 120;
-    constexpr double kDurationTolerance = 0.10;
-    constexpr long kDurationMinSlack = 60;
-
-
-    long
-    rideDurationSecs
-    (const RideFile *ride)
-    {
-        if (ride->metricOverrides.contains("workout_time")) {
-            long v = ride->metricOverrides.value("workout_time").value("value").toDouble();
-            if (v > 0) {
-                return v;
-            }
-        }
-        if (! ride->dataPoints().isEmpty()) {
-            return ride->dataPoints().last()->secs;
-        }
-        return 0;
-    }
-
-
-    QList<KnownRide>
-    getKnownRides
-    (Context *context, const QDate &from, const QDate &to)
-    {
-        QList<KnownRide> knownRides;
-        for (RideItem *item : context->athlete->rideCache->rides()) {
-            if (item == nullptr || item->planned) {
-                continue;
-            }
-            const QDate d = item->dateTime.date();
-            if (d < from || d > to) {
-                continue;
-            }
-            knownRides.append({ item->dateTime, long(item->getForSymbol("workout_time")) });
-        }
-        return knownRides;
-    }
-
-
-    bool
-    nearDuplicate
-    (const QList<KnownRide> &knownRides, const QDateTime &start, long secs)
-    {
-        for (const KnownRide &knownRide : knownRides) {
-            qint64 diff = std::abs(knownRide.start.secsTo(start));
-            if (diff > kStartToleranceSecs) {
-                continue;
-            }
-            if (secs <= 0 || knownRide.secs <= 0) {
-                if (diff <= 30) {
-                    return true;
-                }
-                continue;
-            }
-            long slack = std::max(kDurationMinSlack, long(kDurationTolerance * std::max(secs, knownRide.secs)));
-            if (std::abs(secs - knownRide.secs) <= slack) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-}
-
-
 //
 // CLOUDSERVICE BASE CLASS
 //
@@ -1886,14 +1811,8 @@ CloudServiceAutoDownload::run()
 
                 QVector<RideItem*> rides = (Context::isValid(context)) ? context->athlete->rideCache->rides() : QVector<RideItem*> {};
                 foreach(RideItem *item, rides) {
-                    if (! item->planned && specification.pass(item))
+                    if (specification.pass(item))
                         rideFiles << QFileInfo(item->fileName).baseName().mid(0,16);
-                }
-
-                // completed rides we already have (start + duration) for near-duplicate matching
-                QList<KnownRide> known;
-                if (Context::isValid(context)) {
-                    known = getKnownRides(context, now.addDays(-31).date(), now.addDays(1).date());
                 }
 
                 // eliminate matches
@@ -1914,24 +1833,9 @@ CloudServiceAutoDownload::run()
                         if (entry->name.startsWith(name))
                             got=true;
 
-                    // skip near duplicates (same activity from another source, shifted start time...)
-                    if (! got && nearDuplicate(known, ridedatetime, long(entry->duration))) {
-                        got = true;
-                    }
-
-                    // skip activities the user deleted (<name>.json.bak), don't download them again
-                    if (! got && Context::isValid(context)) {
-                        QString base = QFileInfo(entry->name).completeBaseName();
-                        QString bak = context->athlete->home->fileBackup().canonicalPath() + "/" + base + ".json.bak";
-                        if (QFileInfo::exists(bak)) {
-                            got = true;
-                        }
-                    }
-
                     // we want it !
                     if (!got) {
                         need = true; // need to download, so don't zap the service
-                        known.append({ ridedatetime, long(entry->duration) });
 
                         CloudServiceDownloadEntry add;
                         add.state = CloudServiceDownloadEntry::Pending;
@@ -2080,16 +1984,6 @@ CloudServiceAutoDownload::readComplete(QByteArray*data,QString name,QString)
         qDebug()<<"auto download skipped a deleted activity:"<<delfilename;
         delete ride;
         return;
-    }
-
-    // near duplicate of a ride we already have? (other source, shifted start time...)
-    if (Context::isValid(context)) {
-        QList<KnownRide> known = getKnownRides(context, ridedatetime.date().addDays(-1), ridedatetime.date().addDays(1));
-        if (nearDuplicate(known, ridedatetime, rideDurationSecs(ride))) {
-            qDebug()<<"auto download skipped a near-duplicate:"<<filename;
-            delete ride;
-            return;
-        }
     }
 
     // process linked defaults
