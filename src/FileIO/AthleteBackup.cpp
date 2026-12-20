@@ -40,6 +40,7 @@ AthleteBackup::AthleteBackup(QDir athleteHome)
     // set the directories to be backed up
     // for a FULL backup basically all data folders
     sourceFolderList.append(athleteDirs->activities());
+    sourceFolderList.append(athleteDirs->planned());
     sourceFolderList.append(athleteDirs->imports());
     sourceFolderList.append(athleteDirs->records());
     sourceFolderList.append(athleteDirs->downloads());
