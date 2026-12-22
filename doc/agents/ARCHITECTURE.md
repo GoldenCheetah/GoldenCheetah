@@ -265,7 +265,8 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   There is no separate Diary view: the calendar is a chart. The left
   `NewSideBar` switches views; "reflect" and "apps" are placeholders.
 - **Perspectives** (`Gui/Perspective.h`): each view holds a set of
-  perspectives; a perspective is a set of charts with a style (tabbed / tiled),
+  perspectives; a perspective is a set of charts with a style (tabbed / tiled,
+  plus a legacy single-column list, style 1, that the code still handles),
   an optional DataFilter expression (Analysis auto-switches to the first
   perspective whose expression matches the ride, e.g. `isRun`, `isSwim`;
   Trends uses it to filter), and a train-switch mode.
@@ -283,11 +284,15 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   widget shown in the per-tab Chart Settings dialog.
 - **Rendering stacks** — four are in use:
   - **qwt**: Activity (`AllPlot`), Trends (`LTMPlot`), Power Duration (`CPPlot`),
-    histograms, scatter, Aerolab
+    histograms, scatter, Aerolab, several Train plots and wizards. qwt is also used
+    outside charts: `PDModel` (Metrics), W'bal smoothing (`WPrime`) and
+    `RideFile::resample`
   - **QtCharts**: User Chart (`GenericChart`/`GenericPlot`), some Overview tiles
   - **QGraphicsView/QPainter**: Overview (`ChartSpace` tiles), TreeMap, R canvas
   - **QtWebEngine**: maps (Leaflet + OSM, QWebChannel bridge), LTM data summary,
     Web/HTML/Video charts, web-mode Python charts
+
+  `doc/agents/CHARTING.md` is the proposed strategy for unifying these.
 - **Overview** (`Charts/Overview.h`) is a configurable tile dashboard; built-in
   layouts are `.gchart` files in `Resources/charts/`.
 - **Theming** (`Gui/Colors.h`): a global table of ~110 numbered colour slots
@@ -375,6 +380,11 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   files from the `src` build. Coverage: Wahoo client (mocked network), seasons
   and season parsing, phases/mesocycles, units, utils, spline lookup, calendar
   data, and a signal-safety suite that runs the util checks.
+- `unittests/Charts/baseline/baseline.py` records an image and the data of every
+  shipped chart, off screen, and compares two recordings. With `--test` it checks
+  how User Charts answer the mouse, and that saved charts and layouts survive
+  loading and saving. It is not part of the unit test build, nor run in CI (see
+  `CHARTING.md` §11.4).
 - There are no unit tests for Metrics or FileIO; `test/` holds data files only.
 - `util/check_unsafe_connects.py` flags `connect(sender, signal, [lambda])`
   without a context object. `util/check_unsafe_tree_child.py` flags
@@ -417,6 +427,8 @@ not bug reports.
 - **Planned and actual activities share `RideCache`**: code that looks up or
   iterates rides must consider `RideItem::planned`; `RideCache::find` matches on
   start time only, and `rideDB.json` does not record whether an item is planned.
+- **Compare mode is implemented separately in each chart** that supports it, and
+  User Chart and the Overview ignore it (see `CHARTING.md` §9).
 - **Four rendering stacks and two JSON stacks** (vendored MVJSON and
   `QJsonDocument`, plus hand-built JSON strings with two escaping helpers in
   Overview/User Chart). Chart settings nest JSON inside XML attributes.
