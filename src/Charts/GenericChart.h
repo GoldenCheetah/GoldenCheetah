@@ -281,6 +281,7 @@ class GenericPlotInfo {
 // The chart. It collects what a User Chart or a script says, describes it as a ChartSpec
 // for each plot, and has them drawn. See doc/agents/CHARTING.md section 5.
 class ChartSpace;
+class ChartWidget;
 class GenericChart : public QWidget {
 
     Q_OBJECT
@@ -324,6 +325,7 @@ class GenericChart : public QWidget {
 
         // go to the ride a sample came from, if we were told
         void sampleClicked(QString series, int sample);
+        void sampleClicked(int plot, QString series, int sample);
 
     protected:
 
@@ -362,5 +364,9 @@ class GenericChart : public QWidget {
         QScrollArea *stackFrame;
         QGraphicsItem *item;
         bool blocked;
+
+        // when they are drawn by the engine
+        bool useEngine() const;
+        ChartWidget *engine;
 };
 #endif

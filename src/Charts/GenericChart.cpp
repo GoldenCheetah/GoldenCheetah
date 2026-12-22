@@ -24,9 +24,11 @@
 #include "Utils.h"
 #include "RideCache.h"
 #include "ChartHost.h"
+#include "ChartWidget.h"
 #include "GenericPlot.h"
 #include "Voronoi.h"
 
+#include <algorithm>
 #include <limits>
 #include <QScrollArea>
 
@@ -48,8 +50,15 @@ using namespace ChartEngine;
 // honoured too, since multiple series stacked can get
 // cramped, so these are placed into a scroll area
 //
-GenericChart::GenericChart(QWidget *parent, Context *context) : QWidget(parent), context(context), item(NULL), blocked(false)
+GenericChart::GenericChart(QWidget *parent, Context *context) : QWidget(parent), context(context), item(NULL), blocked(false), engine(NULL)
 {
+    // a script may never say
+    type = GC_CHART_LINE;
+    animate = stack = false;
+    legendpos = 2;
+    orientation = Qt::Vertical;
+    scale = 1;
+
     // for scrollarea, since we see a little of it.
     QPalette palette;
     palette.setBrush(QPalette::Window, QBrush(GColor(CRIDEPLOTBACKGROUND)));
@@ -108,6 +117,7 @@ GenericChart::configChanged(qint32)
 #ifndef Q_OS_MACOS
     stackFrame->setStyleSheet(AbstractView::ourStyleSheet());
 #endif
+    if (engine) engine->setTheme(ChartHost::theme(bgcolor, scale));
     setUpdatesEnabled(true);
 }
 
@@ -194,13 +204,18 @@ GenericChart::arrange() const
     return plots;
 }
 
-// The samples of a series are copied into columns here, and from then on only referred to
-static Dataset::Handle samples(const GenericSeriesInfo &series, bool onlyy, const QStringList &keys)
+// The samples of a series are copied into columns here, and from then on only referred to.
+// Those with the same x values, as all those of a ride have, share one column of them
+static Dataset::Handle samples(const GenericSeriesInfo &series, bool onlyy, const QStringList &keys, QVector<Column::Handle> &shared)
 {
     auto column = [](const QVector<double> &from, qsizetype count) { return Column::make(std::vector<double>(from.constBegin(), from.constBegin() + count)); };
     if (onlyy) return Dataset::make({ column(series.yseries, series.yseries.count()) }, keys, series.fseries);
     const qsizetype count = qMin(series.xseries.count(), series.yseries.count());
-    return Dataset::make({ column(series.xseries, count), column(series.yseries, count) }, keys, series.fseries);
+    Column::Handle x;
+    for (const Column::Handle &c : shared)
+        if (c->count() == count && std::equal(c->values().begin(), c->values().end(), series.xseries.constBegin())) { x = c; break; }
+    if (!x) shared << (x = column(series.xseries, count));
+    return Dataset::make({ x, column(series.yseries, count) }, keys, series.fseries);
 }
 
 // what a program had to say about a series with annotate()
@@ -267,6 +282,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
         return NULL;
     };
 
+    QVector<Column::Handle> shared;
     foreach (const GenericSeriesInfo &info, all) {
 
         // standard colors are encoded 1,1,x - where x is the index into the colorset
@@ -285,6 +301,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
             axis.opposite = before % 2;
             axis.color = axis.labels = axis.vertical ? color : spec.theme.marker;
             axis.zero = true;
+            axis.margin = 0;
             spec.axes << axis;
         }
         if (bars) {
@@ -322,11 +339,12 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
             if (info.fill) {
                 series.type = SeriesSpec::Area;
                 series.fill = 64 / 255.0;
+                series.fades = false;
                 series.width = int(info.size); // has never been scaled
             }
         }
         const bool onlyy = bars || type == GC_CHART_PIE;
-        series.data = samples(info, onlyy, keys);
+        series.data = samples(info, onlyy, keys, shared);
         if (onlyy) series.x = series.y = 0;
 
         // Two bars may have the same name. Otherwise the last to be added wins
@@ -372,16 +390,31 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
 void
 GenericChart::sampleClicked(QString series, int sample)
 {
-    foreach (const GenericPlotInfo &info, currentPlots) {
-        if (info.plot != sender()) continue;
-        const SeriesSpec *s = info.spec.find(series);
-        if (!s || sample >= s->data->origins().count()) return;
+    for (int i=0; i<currentPlots.count(); i++)
+        if (currentPlots[i].plot == sender()) { sampleClicked(i, series, sample); return; }
+}
 
-        // click thru. We may be told to draw something else before this returns
-        RideItem *ride = context->athlete->rideCache->getRide(s->data->origins().at(sample));
-        if (ride) context->notifyRideSelected(ride);
-        return;
-    }
+void
+GenericChart::sampleClicked(int plot, QString series, int sample)
+{
+    if (plot >= currentPlots.count()) return;
+    const SeriesSpec *s = currentPlots[plot].spec.find(series);
+    if (!s || sample >= s->data->origins().count()) return;
+
+    // click thru. We may be told to draw something else before this returns
+    RideItem *ride = context->athlete->rideCache->getRide(s->data->origins().at(sample));
+    if (ride) context->notifyRideSelected(ride);
+}
+
+// The engine draws charts in a window, and QtCharts those on an Overview, for now. To
+// compare the two, a chart with "(old)" in its title is drawn by QtCharts too. The
+// setting is for other text to look for, and * is every chart
+bool
+GenericChart::useEngine() const
+{
+    if (item) return false;
+    const QString old = appsettings->value(NULL, GC_OLDCHARTS, "(old)").toString();
+    return old != "*" && (old.isEmpty() || !title.contains(old));
 }
 
 // everything has been set, so describe it and draw it
@@ -397,6 +430,34 @@ GenericChart::finaliseChart()
     // one plot for each series if stacked, or otherwise for each x axis
     QList<GenericPlotInfo> newPlots;
     foreach (const QList<GenericSeriesInfo> &together, arrange()) newPlots << GenericPlotInfo(describe(together));
+
+    if (useEngine() && (engine || newPlots.count())) {
+        if (!engine) {
+            engine = new ChartWidget(this);
+            layout()->addWidget(engine);
+            connect(engine, SIGNAL(clicked(int,QString,int)), this, SLOT(sampleClicked(int,QString,int)));
+        }
+        foreach (const GenericPlotInfo &info, currentPlots) delete info.plot;
+        QList<ChartSpec> specs;
+        foreach (const GenericPlotInfo &info, newPlots) specs << info.spec;
+        engine->setSpecs(specs, orientation != Qt::Vertical);
+        stackFrame->hide();
+        engine->show();
+
+        currentPlots = newPlots;
+        newAxes.clear();
+        newSeries.clear();
+        setUpdatesEnabled(true);
+        blocked = false;
+        return;
+    }
+    if (engine) {
+        // it was renamed, or the setting changed
+        currentPlots.clear();
+        delete engine;
+        engine = NULL;
+        stackFrame->show();
+    }
 
     // lets find existing plots or create new ones
     // first we mark all existing plots as deleteme

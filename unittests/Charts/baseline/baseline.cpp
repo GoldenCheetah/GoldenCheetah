@@ -19,6 +19,7 @@
 #include "RideCache.h"
 #include "Estimator.h"
 #include "ComparePane.h"
+#include "ChartView.h"
 
 #include <QDropEvent>
 #include <QMimeData>
@@ -59,6 +60,9 @@
 static const QDateTime frozen(QDate(2026,12,21), QTime(18,0,0));
 QDate QDate::currentDate() { return frozen.date(); }
 QDateTime QDateTime::currentDateTime() { return frozen; }
+
+// how long the last chart that the engine drew waited for the GPU, from canvas.cpp
+extern double canvasWaited;
 
 // And the mouse. Overview tiles ask where the pointer is while they paint
 static QPoint pointer(-10000,-10000);
@@ -165,6 +169,24 @@ void dump(QTextStream &s, const QChart *chart)
     }
 }
 
+// drawn by the engine
+void dump(QTextStream &s, const ChartEngine::ChartView *view)
+{
+    using namespace ChartEngine;
+    for (int i=0; i<view->count(); i++) {
+        const ChartScene *scene = view->scene(i);
+        s << "engine " << (view->renderer() == ChartView::Gpu ? "gpu" : "qpainter") << " \"" << scene->spec().title << "\"\n";
+        for (const AxisSpec &a : scene->spec().axes)
+            s << " axis " << (a.vertical ? "y" : "x") << (a.opposite ? " opposite" : "") << " \"" << a.name << "\" kind " << int(a.kind) << (a.log ? " log" : "")
+              << " " << num(scene->range(a.id).from) << " " << num(scene->range(a.id).to) << "\n";
+        for (const SeriesSpec &c : scene->spec().series) {
+            const Column &x = *c.data->column(c.x), &y = *c.data->column(c.y);
+            s << " series " << int(c.type) << " \"" << c.name << "\" colour " << c.color.name(QColor::HexArgb) << " points " << y.count() << "\n";
+            for (int k=0; k<y.count(); k++) s << "  " << (c.x == c.y ? QString::number(k) : num(x[k])) << " " << num(y[k]) << "\n";
+        }
+    }
+}
+
 // grab until it stops changing, since some charts animate or finish later
 QImage picture(QWidget *w, bool &steady)
 {
@@ -206,7 +228,8 @@ void record(QTextStream &index, QString name, GcChartWindow *chart)
 #ifdef GC_WANT_PYTHON
     foreach (PythonConsole *console, chart->findChildren<PythonConsole*>()) s << console->toPlainText().replace(QRegularExpression("0x[0-9a-f]+|[0-9.]+ seconds"), "...") << "\n";
 #endif
-    int plots = 0, charts = 0;
+    int plots = 0, charts = 0, engines = 0;
+    foreach (ChartEngine::ChartView *view, chart->findChildren<ChartEngine::ChartView*>()) if (view->isVisible()) { dump(s, view); engines++; }
     foreach (QwtPlot *plot, chart->findChildren<QwtPlot*>()) if (plot->isVisible()) { dump(s, plot); plots++; }
     foreach (QChartView *view, chart->findChildren<QChartView*>()) if (view->isVisible()) { dump(s, view->chart()); charts++; }
     // charts in an Overview tile sit in a scene, inside a proxy
@@ -222,7 +245,7 @@ void record(QTextStream &index, QString name, GcChartWindow *chart)
 
     index << name << "\t" << int(chart->type()) << "\t" << chart->metaObject()->className() << "\t"
           << chart->title() << "\t" << image.width() << "x" << image.height() << "\t"
-          << "qwt=" << plots << " qtcharts=" << charts << (web ? " web" : "") << (steady ? "" : " unsteady") << "\n";
+          << "qwt=" << plots << " qtcharts=" << charts << (engines ? " engine=1" : "") << (web ? " web" : "") << (steady ? "" : " unsteady") << "\n";
     index.flush();
 }
 
@@ -260,6 +283,7 @@ QString median(QWidget *window, std::function<void(int)> what)
 void redraw(GcChartWindow *chart, int i)
 {
     foreach (QwtPlot *plot, chart->findChildren<QwtPlot*>()) if (plot->isVisible()) plot->replot();
+    foreach (ChartEngine::ChartView *view, chart->findChildren<ChartEngine::ChartView*>()) if (view->isVisible()) view->redraw(ChartEngine::ChartScene::Everything);
     foreach (QGraphicsView *view, chart->findChildren<QGraphicsView*>()) {
         if (!view->isVisible()) continue;
         QList<QChart*> charts;
@@ -311,6 +335,7 @@ QString hovering(QWidget *window, QWidget *target)
 QWidget *hoverTarget(GcChartWindow *chart)
 {
     foreach (QwtPlot *plot, chart->findChildren<QwtPlot*>()) if (plot->isVisible()) return plot->canvas();
+    foreach (ChartEngine::ChartView *view, chart->findChildren<ChartEngine::ChartView*>()) if (view->isVisible()) return view;
     foreach (QGraphicsView *view, chart->findChildren<QGraphicsView*>()) if (view->isVisible()) return view->viewport();
     return NULL;
 }
@@ -339,13 +364,24 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
             settle(1);
         }
         std::sort(times.begin(), times.end());
+        // or it was not the chart that was timed
+        foreach (ChartEngine::ChartView *view, chart->findChildren<ChartEngine::ChartView*>()) if (view->isVisible()) {
+            const int before = view->frames();
+            const auto data = view->scene()->spec().series.value(0).data;
+            busy(window, [&]() { choose(context, chart, other); });
+            const bool drawn = view->frames() > before && (!data || view->scene()->spec().series.value(0).data != data);
+            busy(window, [&]() { choose(context, chart, here); });
+            if (!drawn && !name.contains("bars")) qFatal("%s was not drawn again when something else was selected", name.toLocal8Bit().constData());
+        }
         settle(300);
         QString drawn = median(window, [&](int i) { redraw(chart, i); });
         QWidget *target = hoverTarget(chart);
         QString hovered = target ? hovering(window, target) : "-";
         if (target) { pointer = QPoint(-10000,-10000); QEvent leave(QEvent::Leave); QCoreApplication::sendEvent(target, &leave); }
         index << name << "\t" << chart->metaObject()->className() << "\t" << subjects[s].first << "\t"
-              << QString::number(times[times.count()/2], 'f', 2) << "\t" << drawn << "\t" << hovered << "\n";
+              << QString::number(times[times.count()/2], 'f', 2) << "\t" << drawn << "\t" << hovered;
+        if (qobject_cast<ChartEngine::ChartView*>(target)) index << "\t" << QString::number(canvasWaited, 'f', 2);
+        index << "\n";
         index.flush();
     }
 }
@@ -353,6 +389,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 }
 
 #include "interaction.h"
+#include "engine.h"
 #include "definitions.h"
 #include "host.h"
 
@@ -460,7 +497,7 @@ void run(MainWindow *window, Context *context)
                                    .arg(chart->title().replace(QRegularExpression("[^A-Za-z0-9]+"), "_"));
                     if (!only.isEmpty() && !QRegularExpression(only).match(name).hasMatch()) continue;
                     fprintf(stderr, "%s\n", name.toLocal8Bit().constData());
-                    if (testing) test(name, chart, context);
+                    if (testing) { if (!testEngine(name, chart, context)) test(name, chart, context); }
                     else if (!timing) record(index, name, chart);
                     else if (v.view == 1) timings(index, context, window, name, chart, {
                         { "typical", { "ride", QVariant::fromValue<RideItem*>(ride) } }, { "stress", { "ride", QVariant::fromValue<RideItem*>(stress) } } });
@@ -479,6 +516,7 @@ void run(MainWindow *window, Context *context)
         }
     }
     if (testing) testVisibility(context);
+    if (testing) testWizard(context);
     // last, as it leaves charts behind
     if (testing) testDefinitions(context);
     file.close();

@@ -13,7 +13,12 @@ namespace {
 QPen pen(const QColor &color, double width, const Dash &dash)
 {
     QPen p(color, width, Qt::SolidLine, dash.off > 0 ? Qt::FlatCap : Qt::RoundCap, Qt::RoundJoin);
-    if (dash.off > 0) p.setDashPattern({ dash.on / width, dash.off / width });
+    if (dash.off > 0) {
+        QList<qreal> pattern { dash.on / width };
+        double gap = dash.off;
+        if (dash.dot > 0) for (; gap > dash.dot * 2.5; gap -= dash.dot * 3) pattern << dash.dot * 2 / width << dash.dot / width;
+        p.setDashPattern(pattern << gap / width);
+    }
     return p;
 }
 
@@ -140,6 +145,21 @@ void paint(QPainter &p, const DrawList &list, double ratio, bool everything)
             const QRectF r(c->a, c->b);
             p.setPen(Qt::NoPen);
             p.setBrush(c->color);
+            if (c->kind == Shape::Slice) {
+                // Qt goes the other way round, in degrees
+                const double from = -c->start * 180 / M_PI, by = -c->sweep * 180 / M_PI;
+                const QRectF in(r.center() - QPointF(c->hole, c->hole), QSizeF(2 * c->hole, 2 * c->hole));
+                QPainterPath path;
+                if (c->sweep >= 2 * M_PI - 1e-4) { path.addEllipse(r); path.addEllipse(in); }
+                else {
+                    path.arcMoveTo(r, from);
+                    path.arcTo(r, from, by);
+                    path.arcTo(in, from + by, -by);
+                    path.closeSubpath();
+                }
+                p.drawPath(path);
+                continue;
+            }
             if (c->bottom.isValid() && c->bottom != c->color) {
                 QLinearGradient g(r.topLeft(), r.bottomLeft());
                 g.setColorAt(0, c->color);

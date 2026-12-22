@@ -305,6 +305,7 @@ public:
 public Q_SLOTS:
     void hideRevealControls();
     void saveImage();
+    void saveImage(QString fileName);
     void saveChart();
 #ifdef GC_HAS_CLOUD_DB
     void exportChartToCloudDB();

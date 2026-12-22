@@ -10,7 +10,8 @@
 
 // One chart on a surface: where everything goes, what the mouse does, and what is
 // moving. It knows nothing of widgets or of who draws it. Positions are in the
-// surface's logical pixels.
+// surface's logical pixels. Ranges are in the units of the axis, or powers of ten on
+// one that is logarithmic, so that zooming and moving are the same for both.
 namespace ChartEngine {
 
 struct Range
@@ -46,12 +47,14 @@ public:
         int count = 0;
         double minx = 0, maxx = 0, meanx = 0, miny = 0, maxy = 0, meany = 0;
         double slope = 0, intercept = 0, r2 = 0, see = 0;
+        bool operator==(const Stats &) const = default;
     };
 
     // a sample, for whoever wants to follow a click to a ride
     struct Pick { QString series; int sample = -1; double x = 0, y = 0; };
 
     void setSpec(const ChartSpec &spec, bool animate);
+    void setTheme(const Theme &theme); // only how it looks, so nothing that was zoomed or selected is lost
     const ChartSpec &spec() const { return spec_; }
     void setRect(const QRectF &rect);
     QRectF rect() const { return rect_; }
@@ -93,12 +96,14 @@ public:
     Pick clicked() const { return click_; } // by the last press and release
     QRectF legendRect(const QString &series) const;
     QRectF axisRect(const QString &axis) const;
-    QPointF position(const QString &series, int sample) const;
+    QPointF position(const QString &series, int sample) const; // of a slice, its middle
 
 private:
     struct AxisState { Moving from, to; Range full; QRectF rect; };
     struct Leaving { SeriesSpec series; Moving opacity; }; // on its way out
-    struct LegendItem { QString series; QRectF rect; double valueAt; };
+    // an entry for a series or for the x axis, or some text when it has a note
+    struct LegendItem { QString series, name, note; QColor color; QRectF rect; double valueAt = 0; bool x = false; };
+    struct Logged { Column::Handle from, to; };
     enum Mouse { Idle, Pressed, Sizing, Shifting, Panning };
 
     void layout();
@@ -108,6 +113,21 @@ private:
     void drawAxis(DrawList &list, const AxisSpec &axis) const;
     void drawSeries(DrawList &list, const SeriesSpec &series, double opacity) const;
     void drawBars(DrawList &list, const SeriesSpec &series, double opacity) const;
+    void drawPie(DrawList &list, const SeriesSpec &series, double opacity) const;
+    void drawValues(DrawList &list, const SeriesSpec &series, double opacity) const;
+    void drawMarker(DrawList &list, const MarkerSpec &marker) const;
+    void drawFit(DrawList &list, const SeriesSpec &series, const Stats &fit, Range x, QColor color, double width, Dash dash) const;
+    void layoutLegend(QRectF &space);
+    Stats measure(const SeriesSpec &series, Range x, Range y) const;
+    void useLogs();
+    const Column::Handle &column(const SeriesSpec &series, int i, const QString &axis) const; // as it is drawn on that axis
+    static double toScale(const AxisSpec &axis, double value);
+    static double fromScale(const AxisSpec &axis, double at);
+    QString category(const AxisSpec &axis, int i) const;
+    int categories(const AxisSpec &axis) const;
+    Range barEnds(const SeriesSpec &series, int i, bool settled) const;
+    struct Wedge { double start = 0, sweep = 0; QPointF centre; double radius = 0; };
+    Wedge wedge(const SeriesSpec &series, int i) const;
     void drawSelection(DrawList &list) const;
     QVector<double> ticks(const AxisSpec &axis, Range range) const;
     QString format(const AxisSpec &axis, double value) const;
@@ -118,8 +138,9 @@ private:
     const AxisSpec *xAxis() const;
     bool scatter() const;
     bool bars() const;
+    bool pie() const;
     bool visible(const SeriesSpec &s) const { return !hidden_.contains(s.id) && (isolated_.isEmpty() || s.yaxis == isolated_); }
-    double barValue(const SeriesSpec &s, int i) const;
+    double morphed(const SeriesSpec &s, int i) const; // the value of a bar or slice, on its way from what it was
     double time(double ms) const { return animated_ ? ms : 0; }
 
     ChartSpec spec_;
@@ -129,6 +150,8 @@ private:
     QHash<QString, QHash<QString, double>> before_; // bars, by series and key, as they were
     Moving morph_ = 1;
     std::vector<Leaving> leaving_;
+    QHash<const Column*, Logged> logs_; // what is drawn on a log axis, made once
+    QHash<QString, Stats> trends_;      // by marker
     QVector<LegendItem> legend_;
     QSet<QString> hidden_;
     QString isolated_;
@@ -144,6 +167,7 @@ private:
     std::optional<Selection> asSelection(QRectF pixels) const;
 
     QHash<QString, int> hovered_;       // the sample of each series
+    QString nearest_;                   // the one whose sample is nearest to the pointer
     Pick pick_, click_;
     QString underLegend_;
 };

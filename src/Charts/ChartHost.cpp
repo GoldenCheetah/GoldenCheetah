@@ -159,6 +159,7 @@ ChartHost::theme(QColor background, double scale)
 
     ChartEngine::Theme theme = known;
     theme.background = background;
+    theme.text = GCColor::invertColor(background); // black or white
     theme.labels.setPointSizeF(size * scale);
     theme.legend.setPointSizeF(theme.legend.pointSizeF() * scale);
     return theme;
