@@ -61,7 +61,7 @@ class Dataset
 public:
     using Handle = std::shared_ptr<const Dataset>;
 
-    static Handle make(std::vector<Column::Handle> columns, QStringList keys = QStringList());
+    static Handle make(std::vector<Column::Handle> columns, QStringList keys = QStringList(), QStringList origins = QStringList());
     Handle with(Column::Handle extra) const;
 
     Dataset(const Dataset &) = delete;
@@ -70,12 +70,14 @@ public:
     const Column::Handle &column(int i) const { return columns_[size_t(i)]; }
     int columns() const { return int(columns_.size()); }
     const QStringList &keys() const { return keys_; } // what each sample stands for, when it is a zone or a week
+    const QStringList &origins() const { return origins_; } // the activity each sample came from, when there are many
 
 private:
-    Dataset(std::vector<Column::Handle> &&columns, QStringList &&keys) : columns_(std::move(columns)), keys_(std::move(keys)) {}
+    Dataset(std::vector<Column::Handle> &&columns, QStringList &&keys, QStringList &&origins) :
+        columns_(std::move(columns)), keys_(std::move(keys)), origins_(std::move(origins)) {}
 
     const std::vector<Column::Handle> columns_;
-    const QStringList keys_;
+    const QStringList keys_, origins_;
 };
 
 // The bucket to use with this many samples to a pixel, or 1 to draw them all

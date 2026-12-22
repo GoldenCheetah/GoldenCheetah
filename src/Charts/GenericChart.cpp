@@ -22,9 +22,15 @@
 #include "AbstractView.h"
 #include "RideFileCommand.h"
 #include "Utils.h"
+#include "RideCache.h"
+#include "ChartHost.h"
+#include "GenericPlot.h"
+#include "Voronoi.h"
 
 #include <limits>
 #include <QScrollArea>
+
+using namespace ChartEngine;
 
 //
 // The generic chart manages collections of genericplots
@@ -173,86 +179,212 @@ GenericChart::configureAxis(QString name, bool visible, int align, double min, d
     return true;
 }
 
-// preprocess data before updating the qt charts
-void
-GenericChart::preprocessData()
+// if we stack we have a plot for each series, otherwise for each x axis
+QList<QList<GenericSeriesInfo>>
+GenericChart::arrange() const
 {
-    // any series on an axis that is time based
-    // will need to have the values scaled from
-    // seconds to MSSinceEpoch
-    QDateTime midnight(QDate::currentDate(), QTime(0,0,0), QTimeZone::LocalTime); // we always use LocalTime due to qt-bug 62285
-    QDateTime earliest(QDate(1900,01,01), QTime(0,0,0), QTimeZone::LocalTime);
-
-    // QDateTime looks up the time zone each time it is used, far too slow for every sample
-    const qint64 midnightMSecs = midnight.toMSecsSinceEpoch();
-
-    for(int ai=0; ai<newAxes.count(); ai++) {
-        GenericAxisInfo &axis=newAxes[ai];
-
-        if (axis.type == GenericAxisInfo::TIME) {
-
-            // it's time based, so update series
-            // associated with this axies
-            bool usey = (axis.orientation == Qt::Vertical);
-
-            // adjust the min/max set by the user to MS since epoch
-            if (usey) {
-                if (axis.miny != -1) axis.miny=midnight.addSecs(axis.miny).toMSecsSinceEpoch();
-                if (axis.maxy != -1) axis.maxy=midnight.addSecs(axis.maxy).toMSecsSinceEpoch();
-            } else {
-                if (axis.minx != -1) axis.minx=midnight.addSecs(axis.minx).toMSecsSinceEpoch();
-                if (axis.maxx != -1) axis.maxx=midnight.addSecs(axis.maxx).toMSecsSinceEpoch();
-            }
-
-            for(int si=0; si<newSeries.count(); si++) {
-                GenericSeriesInfo &series=newSeries[si];
-                if (!usey && series.xname == axis.name) {
-                    // adjust x values
-                    for(int i=0; i<series.xseries.count(); i++)
-                        series.xseries[i] = midnightMSecs + qint64(series.xseries[i]) * 1000;
-                }
-                if (usey && series.yname == axis.name) {
-                    // adjust y values
-                    for(int i=0; i<series.yseries.count(); i++)
-                        series.yseries[i] = midnightMSecs + qint64(series.yseries[i]) * 1000;
-                }
-            }
-
-        } else if (axis.type == GenericAxisInfo::DATERANGE) {
-
-            // it's time based, so update series
-            // associated with this axies
-            bool usey = (axis.orientation == Qt::Vertical);
-
-            // adjust the min/max set by the user to MS since epoch
-            if (usey) {
-                if (axis.miny != -1) axis.miny=earliest.addDays(axis.miny).toMSecsSinceEpoch();
-                if (axis.maxy != -1) axis.maxy=earliest.addDays(axis.maxy).toMSecsSinceEpoch();
-            } else {
-                if (axis.minx != -1) axis.minx=earliest.addDays(axis.minx).toMSecsSinceEpoch();
-                if (axis.maxx != -1) axis.maxx=earliest.addDays(axis.maxx).toMSecsSinceEpoch();
-            }
-
-            for(int si=0; si<newSeries.count(); si++) {
-                GenericSeriesInfo &series=newSeries[si];
-                if (!usey && series.xname == axis.name) {
-                    // adjust x values
-                    for(int i=0; i<series.xseries.count(); i++)
-                        series.xseries[i] = earliest.addDays(series.xseries[i]).toMSecsSinceEpoch();
-                }
-                if (usey && series.yname == axis.name) {
-                    // adjust y values
-                    for(int i=0; i<series.yseries.count(); i++)
-                        series.yseries[i] = earliest.addDays(series.yseries[i]).toMSecsSinceEpoch();
-                }
-            }
-
-        }
+    QList<QList<GenericSeriesInfo>> plots;
+    foreach (const GenericSeriesInfo &series, newSeries) {
+        int index = -1;
+        for(int i=0; !stack && index<0 && i<plots.count(); i++)
+            if (plots[i][0].xname == series.xname) index = i;
+        if (index < 0) plots << QList<GenericSeriesInfo>{ series };
+        else plots[index] << series;
     }
-
+    return plots;
 }
 
-// post processing clean up / add decorations / helpers etc
+// The samples of a series are copied into columns here, and from then on only referred to
+static Dataset::Handle samples(const GenericSeriesInfo &series, bool onlyy, const QStringList &keys)
+{
+    auto column = [](const QVector<double> &from, qsizetype count) { return Column::make(std::vector<double>(from.constBegin(), from.constBegin() + count)); };
+    if (onlyy) return Dataset::make({ column(series.yseries, series.yseries.count()) }, keys, series.fseries);
+    const qsizetype count = qMin(series.xseries.count(), series.yseries.count());
+    return Dataset::make({ column(series.xseries, count), column(series.yseries, count) }, keys, series.fseries);
+}
+
+// what a program had to say about a series with annotate()
+static QVector<MarkerSpec> markers(const GenericSeriesInfo &series, const QString &id, const QColor &plain)
+{
+    QVector<MarkerSpec> list;
+    foreach (const GenericAnnotationInfo &annotation, series.annotations) {
+        MarkerSpec marker;
+        marker.id = QString("%1 %2").arg(id).arg(list.count());
+        marker.series = id;
+        switch (annotation.type) {
+        case GenericAnnotationInfo::Label:
+            marker.kind = MarkerSpec::Note;
+            marker.label = annotation.labels.join(" ");
+            marker.color = RGBColor(QColor(series.color));
+            break;
+        case GenericAnnotationInfo::LR:
+            marker.kind = MarkerSpec::Trend;
+            marker.color = QColor(annotation.color);
+            marker.line = annotation.linestyle;
+            break;
+        case GenericAnnotationInfo::Voronoi:
+        {
+            if (annotation.vx.count() < 2) return list;
+            Voronoi v;
+            for(int i=0; i<annotation.vx.count(); i++) v.addSite(QPointF(annotation.vx[i],annotation.vy[i]));
+            v.run(QRectF());
+            marker.kind = MarkerSpec::Segments;
+            marker.color = Qt::lightGray;
+            marker.segments = v.lines();
+            break;
+        }
+        case GenericAnnotationInfo::VLine:
+        case GenericAnnotationInfo::HLine:
+            marker.axis = annotation.type == GenericAnnotationInfo::VLine ? series.xname : series.yname;
+            marker.at = annotation.value;
+            marker.label = annotation.text;
+            marker.color = plain;
+            marker.line = annotation.linestyle;
+            break;
+        default: continue;
+        }
+        list << marker;
+    }
+    return list;
+}
+
+// Everything we were told about these series and their axes, as a spec
+ChartSpec
+GenericChart::describe(const QList<GenericSeriesInfo> &all) const
+{
+    const bool bars = type == GC_CHART_BAR || type == GC_CHART_STACK || type == GC_CHART_PERCENT;
+
+    ChartSpec spec;
+    spec.title = title;
+    spec.theme = ChartHost::theme(bgcolor, scale);
+    spec.scale = scale;
+    spec.animate = animate;
+    spec.legend = legendpos < 0 || legendpos > 4 ? ChartSpec::Nowhere : static_cast<ChartSpec::Legend>(legendpos);
+    spec.bars = type == GC_CHART_STACK ? ChartSpec::Stacked : type == GC_CHART_PERCENT ? ChartSpec::Percent : ChartSpec::Grouped;
+
+    auto find = [&](const QString &name) -> AxisSpec* {
+        for (AxisSpec &a : spec.axes) if (a.id == name) return &a;
+        return NULL;
+    };
+
+    foreach (const GenericSeriesInfo &info, all) {
+
+        // standard colors are encoded 1,1,x - where x is the index into the colorset
+        const QColor color = RGBColor(QColor(info.color));
+
+        // axes alternate from side to side as we see them. Each y axis has the colour
+        // of the first series on it, and all x axes the same one
+        foreach (const QString &name, QStringList({ info.xname, info.yname })) {
+            if (find(name)) continue;
+            AxisSpec axis;
+            axis.id = name;
+            axis.name = name == "x" || name == "y" ? "" : name; // equivalent to being blank
+            axis.vertical = name != info.xname;
+            int before = 0;
+            for (const AxisSpec &a : spec.axes) if (a.vertical == axis.vertical) before++;
+            axis.opposite = before % 2;
+            axis.color = axis.labels = axis.vertical ? color : spec.theme.marker;
+            axis.zero = true;
+            spec.axes << axis;
+        }
+        if (bars) {
+            // we are very particular regarding axis
+            find(info.xname)->kind = AxisSpec::Category;
+            find(info.yname)->kind = AxisSpec::Linear;
+        }
+
+        SeriesSpec series;
+        series.id = series.name = info.name;
+        series.xaxis = info.xname;
+        series.yaxis = info.yname;
+        series.color = color;
+        series.opacity = double(info.opacity) / 100.0; // 0-100% to 0.0-1.0 values
+        series.line = static_cast<Qt::PenStyle>(info.line);
+        series.symbol = info.symbol <= 0 ? Symbol::None : info.symbol == 2 ? Symbol::Square : Symbol::Circle;
+        series.width = int(info.size * scale); // whole pixels
+        series.size = info.size * scale;
+        series.legend = info.legend;
+        series.values = info.datalabels;
+
+        QStringList keys;
+        if (bars) {
+            series.type = SeriesSpec::Bar;
+        } else if (type == GC_CHART_PIE) {
+            series.type = SeriesSpec::Pie;
+            for (int i=0; i<info.yseries.count(); i++) {
+                keys << (i >= info.labels.count() ? QString("%1").arg(i) : info.labels.at(i) == "" ? "(blank)" : info.labels.at(i));
+                if (i < info.colors.count()) series.colors << QColor(info.colors.at(i));
+            }
+        } else if (type == GC_CHART_SCATTER) {
+            series.type = SeriesSpec::Scatter;
+        } else {
+            series.size *= 6; // of the symbols on a line
+            if (info.fill) {
+                series.type = SeriesSpec::Area;
+                series.fill = 64 / 255.0;
+                series.width = int(info.size); // has never been scaled
+            }
+        }
+        const bool onlyy = bars || type == GC_CHART_PIE;
+        series.data = samples(info, onlyy, keys);
+        if (onlyy) series.x = series.y = 0;
+
+        // Two bars may have the same name. Otherwise the last to be added wins
+        if (spec.find(series.id)) {
+            if (bars) series.id += QString("#%1").arg(spec.series.count());
+            else spec.series.removeIf([&](const SeriesSpec &s) { return s.id == series.id; });
+        }
+        spec.series << series;
+        spec.markers << markers(info, series.id, spec.theme.marker);
+    }
+
+    // now what was said about the axes, if anything was. The first to be set wins
+    for (AxisSpec &axis : spec.axes) {
+        const int index = GenericAxisInfo::findAxis(newAxes, axis.id);
+        if (index < 0) continue;
+        const GenericAxisInfo &info = newAxes[index];
+
+        // -1 if not passed, for all of these
+        axis.zero = false;
+        if (info.minx != -1) axis.from = info.minx;
+        if (info.maxx != -1) axis.to = info.maxx;
+        if (axis.vertical && (info.align == 1 || info.align == 3)) axis.opposite = info.align == 3;
+        if (!axis.vertical && (info.align == 0 || info.align == 2)) axis.opposite = info.align == 2;
+        switch (static_cast<int>(info.type)) {
+        case GenericAxisInfo::CONTINUOUS: axis.kind = AxisSpec::Linear; break;
+        case GenericAxisInfo::DATERANGE: axis.kind = AxisSpec::Date; break;
+        case GenericAxisInfo::TIME: axis.kind = AxisSpec::Time; break;
+        case GenericAxisInfo::CATEGORY: axis.kind = AxisSpec::Category; break;
+        default:
+            // infer x-axis type from name, helps a little...
+            if (!axis.vertical && !axis.id.compare(GenericPlot::tr("date"), Qt::CaseInsensitive)) axis.kind = AxisSpec::Date;
+            if (!axis.vertical && !axis.id.compare(GenericPlot::tr("time"), Qt::CaseInsensitive)) axis.kind = AxisSpec::Time;
+            break;
+        }
+        if (info.labelcolorstring != "") axis.labels = RGBColor(QColor(info.labelcolorstring));
+        if (info.axiscolorstring != "") axis.color = RGBColor(QColor(info.axiscolorstring));
+        axis.log = info.log;
+        axis.categories = info.categories;
+    }
+    return spec;
+}
+
+void
+GenericChart::sampleClicked(QString series, int sample)
+{
+    foreach (const GenericPlotInfo &info, currentPlots) {
+        if (info.plot != sender()) continue;
+        const SeriesSpec *s = info.spec.find(series);
+        if (!s || sample >= s->data->origins().count()) return;
+
+        // click thru. We may be told to draw something else before this returns
+        RideItem *ride = context->athlete->rideCache->getRide(s->data->origins().at(sample));
+        if (ride) context->notifyRideSelected(ride);
+        return;
+    }
+}
+
+// everything has been set, so describe it and draw it
 void
 GenericChart::finaliseChart()
 {
@@ -262,71 +394,9 @@ GenericChart::finaliseChart()
 
     setUpdatesEnabled(false); // lets not open our kimono here
 
-    // now we know the axis/series and relationships we can
-    // adapt the data provided, prior to updating the qt charts
-    // the most obvious thing here is converting seconds to
-    // qdatetime MS since midnight. But later we may also need
-    // to perform scaling or filtering.
-    preprocessData();
-
-    // ok, so lets work out what we need, run through the curves
-    // and allocate to a plot, where we have separate plots if
-    // we have stacked set -or- for each xaxis, remembering to
-    // add the axisinfo each time too.
+    // one plot for each series if stacked, or otherwise for each x axis
     QList<GenericPlotInfo> newPlots;
-    QStringList xaxes;
-    for(int i=0; i<newSeries.count(); i++) {
-
-        if (stack) {
-
-            // super easy we just have a new plot for each series
-            GenericPlotInfo add(newSeries[i].xname);
-            add.series << newSeries[i];
-
-            // xaxis info
-            int ax=GenericAxisInfo::findAxis(newAxes, newSeries[i].xname);
-            if (ax>=0) add.axes << newAxes[ax];
-
-            // yaxis info
-            ax=GenericAxisInfo::findAxis(newAxes, newSeries[i].yname);
-            if (ax>=0) add.axes << newAxes[ax];
-
-            // add to list
-            newPlots << add;
-            xaxes << newSeries[i].xname;
-
-        } else {
-
-            // otherwise add all series to the same plot
-            // with a common x axis
-            int index = xaxes.indexOf(newSeries[i].xname);
-            if (index >=0) {
-                // woop, we already got this xaxis
-                newPlots[index].series << newSeries[i];
-
-                // yaxis info
-                int ax=GenericAxisInfo::findAxis(newAxes, newSeries[i].yname);
-                if (ax>=0) newPlots[index].axes << newAxes[ax];
-
-            } else {
-
-                GenericPlotInfo add(newSeries[i].xname);
-                add.series << newSeries[i];
-
-                // xaxis info
-                int ax=GenericAxisInfo::findAxis(newAxes, newSeries[i].xname);
-                if (ax>=0) add.axes << newAxes[ax];
-
-                // yaxis info
-                ax=GenericAxisInfo::findAxis(newAxes, newSeries[i].yname);
-                if (ax>=0) add.axes << newAxes[ax];
-
-                // add to list
-                newPlots << add;
-                xaxes << newSeries[i].xname;
-            }
-        }
-    }
+    foreach (const QList<GenericSeriesInfo> &together, arrange()) newPlots << GenericPlotInfo(describe(together));
 
     // lets find existing plots or create new ones
     // first we mark all existing plots as deleteme
@@ -352,6 +422,7 @@ GenericChart::finaliseChart()
         if (index <0) {
             // new one required
             newPlots[i].plot = new GenericPlot(this, context, item);
+            connect(newPlots[i].plot, SIGNAL(clicked(QString,int)), this, SLOT(sampleClicked(QString,int)));
 
             target->addWidget(newPlots[i].plot);
             target->setStretchFactor(newPlots[i].plot, 10);// make them all the same
@@ -391,33 +462,9 @@ GenericChart::finaliseChart()
     // remove for now.
     //QApplication::processEvents();
 
-    // now initialise all the newPlots
+    // now draw all the newPlots
     for(int i=0; i<newPlots.count(); i++) {
-
-        // set initial parameters
-        newPlots[i].plot->setBackgroundColor(bgcolor);
-        newPlots[i].plot->initialiseChart(title, type, animate, legendpos, scale);
-
-        // add curves
-        QListIterator<GenericSeriesInfo>s(newPlots[i].series);
-        while(s.hasNext()) {
-
-            GenericSeriesInfo p=s.next();
-
-            // add curve-- with additional axis info in advance since it finally is added to an actual chart
-            newPlots[i].plot->addCurve(p.name, p.xseries, p.yseries, p.fseries, p.xname, p.yname, p.labels, p.colors, p.line,
-                                       p.symbol, p.size, p.color, p.opacity, p.opengl, p.legend, p.datalabels, p.fill, p.annotations);
-
-        }
-
-        // set axis
-        QListIterator<GenericAxisInfo>a(newPlots[i].axes);
-        while(a.hasNext()) {
-            GenericAxisInfo p=a.next();
-            newPlots[i].plot->configureAxis(p.name, p.visible, p.align,p.minx, p.maxx, p.type, p.labelcolorstring, p.axiscolorstring, p.log, p.categories);
-        }
-
-        newPlots[i].plot->finaliseChart();
+        newPlots[i].plot->setSpec(newPlots[i].spec);
         newPlots[i].state = GenericPlotInfo::active;
     }
 

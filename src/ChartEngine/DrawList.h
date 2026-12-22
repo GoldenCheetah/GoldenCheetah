@@ -45,7 +45,7 @@ struct Curve
     int bucket = 0;                 // how much to thin it, or 0 to choose. For tests
 };
 
-enum class Symbol { Circle, Square, Triangle, Diamond, Cross };
+enum class Symbol { Circle, Square, Triangle, Diamond, Cross, None };
 
 struct Points
 {

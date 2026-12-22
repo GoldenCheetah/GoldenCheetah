@@ -46,6 +46,7 @@
 #include "GenericLegend.h"
 #include "GenericAnnotations.h"
 #include "GenericChart.h"
+#include "ChartSpec.h"
 
 // keep aligned to library.py
 #define GC_CHART_LINE      1
@@ -58,11 +59,9 @@
 class GenericPlot;
 class GenericLegend;
 class GenericSelectTool;
-class GenericSeriesInfo;
-class GenericAxisInfo;
-class GenericAnnotationInfo;
 
-// the chart
+// Draws a ChartSpec with QtCharts. It is one of the two adapters in section 5 of
+// doc/agents/CHARTING.md, and goes when User, Python and R charts use the engine.
 class ChartSpace;
 class GenericPlot : public QWidget {
 
@@ -103,24 +102,12 @@ class GenericPlot : public QWidget {
         QColor backgroundColor() { return bgcolor_; }
         void setBackgroundColor(QColor bgcolor);
 
-        // set chart settings
-        bool initialiseChart(QString title, int type, bool animate, int legendpos, double scale=1.0f);
+        // show this instead of what is there now
+        void setSpec(const ChartEngine::ChartSpec &spec);
+        const ChartEngine::ChartSpec &spec() const { return spec_; }
 
-        // add a curve, associating an axis
-        bool addCurve(QString name, QVector<double> xseries, QVector<double> yseries, QVector<QString> fseries, QString xname, QString yname,
-                      QStringList labels, QStringList colors,
-                      int line, int symbol, int size, QString color, int opacity, bool opengl, bool legend, bool datalabels, bool fill, QList<GenericAnnotationInfo>annotations);
-
-        // configure axis, after curves added
-        bool configureAxis(QString name, bool visible, int align, double min, double max,
-                      int type, QString labelcolor, QString color, bool log, QStringList categories);
-
-        // post processing clean up / add decorations / helpers etc
-        void finaliseChart();
-
-        // add and remove annotations (annotations are always associated with a curve)
+        // annotations go before the plot is used again
         void clearAnnotations();
-        void plotAnnotations(GenericSeriesInfo &info);
 
         // do we want to see this series?
         void setSeriesVisible(QString name, bool visible);
@@ -134,6 +121,11 @@ class GenericPlot : public QWidget {
 
         // access structures
         QAbstractSeries *curve(QString name) { return curves.value(name, NULL); }
+
+    Q_SIGNALS:
+
+        // a sample was clicked, where sample is an index into the columns of the series
+        void clicked(QString series, int sample);
 
     protected:
 
@@ -166,7 +158,6 @@ class GenericPlot : public QWidget {
         // labels and other annotations
         QList<QLabel *> labels;
         QList<GenericAnnotation*> annotations;
-        QList<GenericSeriesInfo> annotationinfos;
 
     private:
         Context *context;
@@ -176,14 +167,26 @@ class GenericPlot : public QWidget {
         // curves
         QMap<QString, QAbstractSeries *>curves;
 
-        // filenames
-        QMap<QAbstractSeries*, QVector<QString> > filenames;
-
         // decorations (symbols for line charts, lines for scatter)
         QMap<QAbstractSeries*, QAbstractSeries *>decorations;
 
-        // axes
-        QMap<QString, GenericAxisInfo *>axisinfos;
+        // what is being shown
+        ChartEngine::ChartSpec spec_;
+
+        // each axis, with the range it was given or the one its samples need
+        struct PlotAxis {
+            ChartEngine::AxisSpec spec;
+            double min = 0, max = 0;
+            QList<QAbstractSeries*> series, decorations;
+        };
+        QMap<QString, PlotAxis> axes;
+
+        // the steps of setSpec
+        void beginChart();
+        void addSeries(const ChartEngine::SeriesSpec &series);
+        void fitAxis(PlotAxis &axis);
+        void finaliseChart();
+        void plotMarkers();
 
         // barsets
         QList<QBarSet*> barsets;
@@ -192,9 +195,6 @@ class GenericPlot : public QWidget {
         QPercentBarSeries *percentbarseries;
         QList<QString> categories;
 
-        // axis placement (before user interacts)
-        // alternates as axis added
-        bool left, bottom;
         double scale_;
         QColor bgcolor_;
 };

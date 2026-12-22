@@ -44,27 +44,16 @@ class UserChartWindow : public GcChartWindow {
 
     public slots:
 
-        // runtime - ride item changed
-        void setRide(RideItem*);
-
-        // runtime - date range was selected
-        void setDateRange(DateRange);
-
         // watch color changes
         void configChanged();
 
-        // redraw
-        void refresh();
+        // redraw, see ChartHost::Change
+        void refresh(int what);
 
     private:
 
         Context *context;
         bool rangemode;
-        bool stale;
-        RideItem *last; // the last ride we plotted
-
-        RideItem *ride;
-        DateRange dr;
 
         UserChart *chart;
         UserChartSettings *settingsTool_;

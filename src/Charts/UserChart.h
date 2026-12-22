@@ -67,6 +67,9 @@ class UserChart : public QWidget {
         void setBackgroundColor(QColor bgcolor);
         void setGraphicsItem(QGraphicsItem *);
 
+        // draw again next time a ride is set, even if it is the same one
+        void setStale() { stale = true; }
+
     signals:
         void userChartConfigChanged();
 

@@ -43,6 +43,16 @@ QString number(double v, int decimals) // with no zeros on the end
     return s == "-0" ? "0" : s;
 }
 
+Dash dash(Qt::PenStyle style, double width)
+{
+    switch (style) {
+    case Qt::DashLine: return { 4 * width, 2 * width };
+    case Qt::DotLine: return { width, 2 * width };
+    case Qt::DashDotLine: case Qt::DashDotDotLine: return { 4 * width, 4 * width }; // (M3)
+    default: return {};
+    }
+}
+
 QColor faded(QColor c, double by) { c.setAlphaF(c.alphaF() * by); return c; }
 
 double part(const Range &full, double v) { return full.span() ? (v - full.from) / full.span() : 0; }
@@ -138,8 +148,8 @@ void ChartScene::setSpec(const ChartSpec &spec, bool animate)
 void ChartScene::fit()
 {
     for (const AxisSpec &a : spec_.axes) {
-        Range r { a.from, a.to };
-        if (a.from == a.to) {
+        Range r;
+        if (!a.from || !a.to) {
             bool any = false;
             auto include = [&](double v) {
                 r = any ? Range { std::min(r.from, v), std::max(r.to, v) } : Range { v, v };
@@ -165,6 +175,8 @@ void ChartScene::fit()
             const double more = r.span() * pad;
             r = { r.from == 0 ? 0 : r.from - more, r.to == 0 ? 0 : r.to + more };
         }
+        if (a.from) r.from = *a.from;
+        if (a.to) r.to = *a.to;
         axes_[a.id].full = r;
     }
 }
@@ -192,7 +204,7 @@ void ChartScene::layout()
 
     // the legend, with room kept for each value so that nothing shifts
     legend_.clear();
-    if (spec_.legend) {
+    if (spec_.legend != ChartSpec::Nowhere) {
         const double h = names.height() + 6;
         QPointF p = r.topLeft();
         auto add = [&](const QString &id, const QString &name, const QString &widest) {
@@ -682,9 +694,11 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
 {
     if (!s.data || opacity <= 0) return;
     if (s.type == SeriesSpec::Bar) { drawBars(list, s, opacity); return; }
+    if (s.type == SeriesSpec::Pie) return; // (M3)
 
     const QRectF chosen = selection().normalized();
     if (s.type == SeriesSpec::Scatter) {
+        if (s.symbol == Symbol::None) return;
         Points p;
         p.x = s.data->column(s.x);
         p.y = s.data->column(s.y);
@@ -708,7 +722,7 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
     c.sy = scale(s.yaxis);
     c.clip = plot_;
     c.width = s.width > 0 ? s.width : spec_.theme.lineWidth;
-    c.dash = s.dash;
+    c.dash = dash(s.line, c.width);
     c.opacity = opacity;
     c.color = s.color;
     c.selecting = selecting();
@@ -718,12 +732,12 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
     if (s.type == SeriesSpec::Area) {
         Curve f = c;
         f.fill = true;
-        f.color = faded(s.color, s.opacity);
+        f.color = faded(s.color, s.fill);
         if (s.low >= 0) f.low = s.data->column(s.low);
-        else { f.bottom = faded(s.color, s.opacity * 0.15); f.base = f.sy.map(0); }
+        else { f.bottom = faded(s.color, s.fill * 0.15); f.base = f.sy.map(0); }
         list.push_back(f);
     }
-    list.push_back(c);
+    if (s.line != Qt::NoPen) list.push_back(c);
 }
 
 void ChartScene::drawSelection(DrawList &list) const
@@ -800,7 +814,7 @@ void ChartScene::draw(DrawList &list) const
     for (const SeriesSpec &s : spec_.series) drawSeries(list, s, opacity(s.id));
     for (const MarkerSpec &m : spec_.markers) {
         const AxisSpec *a = spec_.axis(m.axis);
-        if (!a) continue;
+        if (!a || m.kind != MarkerSpec::Level) continue;
         const double p = scale(a->id).map(m.at);
         list.push_back(Shape { Shape::Line, a->vertical ? QPointF(plot_.left(), p) : QPointF(p, plot_.top()), a->vertical ? QPointF(plot_.right(), p) : QPointF(p, plot_.bottom()),
                                m.color, QColor(), 1, { 6, 4 } });

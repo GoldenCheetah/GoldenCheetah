@@ -25,6 +25,8 @@
 #include "Utils.h"
 #include "mvjson.h"
 #include "LTMSettings.h"
+#include "ChartHost.h"
+#include "ChartProperties.h"
 #include "Perspective.h"
 
 #ifdef GC_HAS_CLOUD_DB
@@ -760,6 +762,8 @@ GcChartWindow::GcChartWindow(Context *context) : GcWindow(context), context(cont
     _blank->setLayout(_defaultBlankLayout);
 
     overlayWidget = NULL;
+
+    _host = new ChartHost(this, context);
 }
 
 void
@@ -944,9 +948,6 @@ GcChartWindow::saveChart()
 void
 GcChartWindow::serializeChartToQTextStream(QTextStream& out) {
 
-    // iterate over chart properties
-    const QMetaObject *m = metaObject();
-
     out <<"{\n\t\"CHART\":{\n";
     out <<"\t\t\"VERSION\":\"" << QString("%1").arg(gcChartVersion) << "\",\n";
     out <<"\t\t\"VIEW\":\"" << property("view").toString()<<"\",\n";
@@ -955,24 +956,8 @@ GcChartWindow::serializeChartToQTextStream(QTextStream& out) {
     // PROPERTIES
     out <<"\t\t\"PROPERTIES\":{\n";
 
-    for (int i=0; i<m->propertyCount(); i++) {
-        QMetaProperty p = m->property(i);
-        if (p.isUser()) {
-            if (QString(p.typeName()) == "int")      out<<"\t\t\t\""<<p.name()<<"\":\""<<p.read(this).toInt()<<"\",\n";
-            if (QString(p.typeName()) == "double")   out<<"\t\t\t\""<<p.name()<<"\":\""<<p.read(this).toDouble()<<"\",\n";
-            if (QString(p.typeName()) == "QDate")    out<<"\t\t\t\""<<p.name()<<"\":\""<<p.read(this).toDate().toString()<<"\",\n";
-            if (QString(p.typeName()) == "QTime")    out<<"\t\t\t\""<<p.name()<<"\":\""<<p.read(this).toTime().toString("hh:mm:ss")<<"\",\n";
-            if (QString(p.typeName()) == "QString")  out<<"\t\t\t\""<<p.name()<<"\":\""<<Utils::jsonprotect(p.read(this).toString())<<"\",\n";
-            if (QString(p.typeName()) == "bool")     out<<"\t\t\t\""<<p.name()<<"\":\""<<p.read(this).toBool()<<"\",\n";
-            if (QString(p.typeName()) == "LTMSettings") {
-                QByteArray marshall;
-                QDataStream s(&marshall, QIODevice::WriteOnly);
-                LTMSettings x = p.read(this).value<LTMSettings>();
-                s << x;
-                out<<"\t\t\t\""<<p.name()<<"\":\""<<marshall.toBase64()<<"\",\n";
-            }
-        }
-    }
+    foreach (const ChartProperty &p, ChartProperty::read(this))
+        if (p.known) out<<"\t\t\t\""<<p.name<<"\":\""<<(p.type == "QString" ? Utils::jsonprotect(p.value) : p.value)<<"\",\n";
 
     // a last unused property, just to make it well formed json
     // regardless of how many properties we ever have

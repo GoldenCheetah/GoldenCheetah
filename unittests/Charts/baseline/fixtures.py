@@ -2,7 +2,7 @@
 """Charts the shipped layouts do not cover: every kind of User Chart, in a chart
 window and on an Overview, Aerolab, and Python and R. The shipped layouts have
 no R chart, and their Python charts are web pages. baseline.py adds them as one more
-perspective in Activities and one in Trends."""
+perspective in Trends and two in Activities."""
 import json
 from xml.sax.saxutils import quoteattr
 
@@ -58,6 +58,22 @@ rides = chart('Rides', SCATTER, # that a click on a point can go to
     [series(0, 'Rides', 'Distance', 'Watts', '{ f { filename(); } x { metrics(Distance); } y { metrics(Average_Power); } }', line=0, symbol=1, size=10)],
     [axis('Distance', orientation=1), axis('Watts')])
 
+# everything else annotate() can draw
+annotated = chart('Annotated', SCATTER,
+    [series(0, 'Power', 'Power', 'HR', ('{ finalise { annotate(hline, "Threshold", dash, 160); annotate(vline, "CP", dot, 250); '
+                                        'annotate(voronoi, c(120,200,280,350,130,150,165,180)); annotate(lr, dash, "blue"); annotate(label, "A", "B"); } '
+                                        'x { samples(POWER); } y { samples(HEARTRATE); } }').replace('"', ':qu:'), line=0, symbol=1, size=6, opacity=30),
+     series(1, 'Cadence', 'Power', 'HR', '{ finalise { annotate(lr, solid, "red"); } x { samples(CADENCE); } y { samples(HEARTRATE); } }'.replace('"', ':qu:'),
+            line=3, symbol=0, size=2)],
+    [axis('Power', orientation=1), axis('HR')], legendpos=1)
+marked = chart('Marked times', LINE,
+    [series(0, 'Power', 'Time', 'Watts', '{ finalise { annotate(vline, "Half way", solid, 3600); annotate(hline, "CP", dash, 250); annotate(lr, dot, "red"); } '
+                                         'x { samples(SECS); } y { samples(POWER); } }'.replace('"', ':qu:')),
+     # nothing is fitted to a line that is not there, or drawn after that
+     series(1, 'Points', 'Time', 'Watts', '{ finalise { annotate(hline, "Before", dash, 100); annotate(lr, solid, "red"); annotate(hline, "After", dash, 300); } '
+                                          'x { c(600,1800,3000,4200); } y { c(120,150,130,160); } }'.replace('"', ':qu:'), line=0, symbol=2, size=5, datalabels=True)],
+    [axis('Time', TIME, 1), axis('Watts')], legendpos=0, scale=1.5)
+
 def window(type_, title, **properties):
     out = f'\t<chart id="{type_}" name="" title={quoteattr(title)} >\n'
     base = dict(title=title, subtitle='', widthFactor=2.0, heightFactor=2.0, style=0, resizable=False)
@@ -77,6 +93,35 @@ GC.addCurve(name="HR", x=secs, y=GC.series(GC.SERIES_HR), xaxis="Time", yaxis="B
 GC.setAxis("Time", type=GC.AXIS_TIME, align=0)
 GC.setAxis("BPM", align=3, min=40, max=220)
 GC.annotate(type="label", series="Power", label="Annotation")
+'''
+# axes set in part, or not at all, or that a script is unlikely to mean
+python_axes = '''
+x = list(range(0, 7200, 60))
+GC.setChart(title="Python axes", type=GC.CHART_LINE, legpos=4)
+GC.addCurve(name="Log", x=x, y=[1 + i * i for i in range(120)], xaxis="time", yaxis="Log", color="#ffaa00", symbol=0, size=2, opacity=100)
+GC.addCurve(name="From", x=x, y=[100 + i for i in range(120)], xaxis="time", yaxis="From", color="#ff0000", symbol=1, size=1, opacity=50)
+GC.addCurve(name="To", x=x, y=[i - 60 for i in range(120)], xaxis="time", yaxis="To", color="#008000", symbol=0, size=2, line=3, opacity=100)
+GC.addCurve(name="Unset", x=x, y=[100 + i % 7 for i in range(120)], xaxis="time", yaxis="Unset", color="#00cccc", symbol=0, size=2, opacity=100)
+GC.addCurve(name="Duration", x=x, y=[3600 + i for i in range(120)], xaxis="time", yaxis="Duration", color="#aa00ff", symbol=0, size=2, opacity=100)
+GC.setAxis("Log", log=True)
+GC.setAxis("From", min=50, align=3)
+GC.setAxis("To", max=80, align=1)
+GC.setAxis("Duration", type=GC.AXIS_TIME)
+'''
+# an axis known only by its name, one of dates, and one with a panel of its own
+python_dates = '''
+GC.setChart(title="Python dates", type=GC.CHART_SCATTER, legpos=1)
+days = list(range(46100, 46200, 5))
+GC.addCurve(name="First", x=days, y=[1] * 20, xaxis="Day", yaxis="y", color="#ffaa00", symbol=1, size=8, opacity=100)
+GC.addCurve(name="Second", x=days, y=[i % 5 for i in range(20)], xaxis="Day", yaxis="y", color="#ff0000", symbol=2, size=8, line=1, opacity=100)
+GC.addCurve(name="Other", x=[1, 2, 3], y=[4, 0, 6], xaxis="x", yaxis="y", color="#008000", symbol=1, size=8, opacity=100)
+GC.setAxis("Day", type=GC.AXIS_DATE, min=46090, max=46210)
+'''
+# which names must not be, though nothing stops a script. The last one wins
+python_same = '''
+GC.setChart(title="Python same name", type=GC.CHART_LINE, legpos=2)
+GC.addCurve(name="Same", x=[0, 1, 2], y=[1, 2, 3], xaxis="X", yaxis="Y", color="#ffaa00", symbol=1, size=2, opacity=100)
+GC.addCurve(name="Same", x=[0, 1, 2], y=[3, 1, 2], xaxis="X", yaxis="Y", color="#ff0000", symbol=1, size=2, opacity=100)
 '''
 python_bars = '''
 zones = ["Z1", "Z2", "Z3", "Z4"]
@@ -148,8 +193,8 @@ def overview(type_, title, charts):
              for i, c in enumerate(charts)]
     return window(type_, title, config=json.dumps(dict(version='2.0', widths=[1200] * 10, CHARTS=tiles)))
 
-def perspective(kind, charts):
-    return f'<layout name="Baseline" style="0" type="{kind}" expression="" trainswitch="0">\n' + ''.join(charts) + '</layout>\n'
+def perspective(kind, charts, name='Baseline'):
+    return f'<layout name="{name}" style="0" type="{kind}" expression="" trainswitch="0">\n' + ''.join(charts) + '</layout>\n'
 
 stacked, percent = bars('Stacked bars', STACK), bars('Percent bars', PERCENT)
 extra = {
@@ -159,6 +204,9 @@ extra = {
                                   python('Python lines', python_lines), python('Python bars', python_bars),
                                   r('R lines', r_lines, True), r('R base', r_base, False),
                                   r('R text', r_text, False), r('R raster', r_raster, False), r('R grid', r_grid, False),
-                                  python('Python compare', python_compare), r('R compare', r_compare, True)]),
+                                  python('Python compare', python_compare), r('R compare', r_compare, True)])
+    # apart from the rest, as those are laid out a little differently when there is another tab
+                + perspective(2, [user(46, annotated), user(46, marked), user(46, pie | dict(title='Large pie', scale=1.5)),
+                                  python('Python axes', python_axes), python('Python dates', python_dates), python('Python same name', python_same)], 'Details'),
     'home': perspective(8, [user(45, weekly), overview(47, 'User Charts on Overview', [weekly, pie]), user(45, rides)]),
 }

@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 and M1 signed off, M2 next**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 to M2 signed off, M3 next**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -704,7 +704,7 @@ places, some while painting. That is a larger clean-up and goes with `ChartPage`
 ## 11. Delivery plan
 
 **One issue (#4984), one branch, one PR.** Documents, baselines, tests, the engine, chart moves and removal of the old code all go in it.
-The branch stays local for now. Milestones are checkpoints on the branch, not releases, and users see nothing until the merge.
+The branch is pushed as commits are added, to a draft PR marked WIP, which is also its backup. Milestones are checkpoints on the branch, not releases, and users see nothing until the merge.
 
 This section is a **live record**. It is updated in the same commit as the work, with evidence and results at every milestone.
 
@@ -714,7 +714,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 |---|---|---|---|---|---|
 | **M0** | Baselines | Images, data and timings of today's charts. Unit tests running | M | Signed off | 22 December 2026 |
 | **M1** | Engine demo | A standalone window drawing the 2 h and 5 h rides on the GPU. **Go or no-go** | L | Signed off: go | 22 December 2026 |
-| **M2** | Shim | User Chart, Python and R through `ChartSpec`, still drawn by QtCharts | L | Not started | |
+| **M2** | Shim | User Chart, Python and R through `ChartSpec`, still drawn by QtCharts | L | Signed off | 22 December 2026 |
 | **M3** | User Chart in a window | Drawn by the engine | L | Not started | |
 | **M4** | User Chart on the Overview | Drawn by the engine, with proper mouse handling | M | Not started | |
 | **M5** | Compare in User Chart | Subjects, legend table, DataFilter context | L | Not started | |
@@ -773,7 +773,8 @@ If the number of parts changes, every title is renumbered in one go before the P
 
 - The message says what changed, why, how it was tested, and where to start reading.
 - Code is moved unchanged where possible, and the message lists the moves, so a reviewer can skip them.
-- Before squashing, the working commits are kept under a local tag, `charting-m0-work` and so on. They are never pushed.
+- Before squashing, the working commits are kept under a local tag, `charting-m0-work` and so on. The tags are never pushed.
+- Squashing commits that have been pushed needs a force push of this branch (`--force-with-lease`), with Mark's approval each time.
 - After squashing, the files must be identical to those that were signed off, apart from changes that came in from `master`.
 - A signed-off commit is not reopened. A later fix to it goes in the current milestone, and the message says so.
 - Working commits need not follow the title format, because they disappear in the squash.
@@ -790,10 +791,12 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 
 > **Handover, 22 December 2026**
 >
-> - **Where we are:** M0 and M1 are signed off and squashed. The decision on QRhi is go. M2 is not started. See 11.4.
-> - **Next:** M2, the shim.
-> - **Waiting on Mark:** nothing. Open decisions are in section 14.
+> - **Where we are:** M0, M1 and M2 are signed off and squashed. M3 is not started. See 11.4.
+> - **Next:** M3, User Chart in a window, drawn by the engine. Push working commits to the draft PR as they are made.
+> - **Waiting on Mark:** nothing that stops M3. He has not said whether lazy construction can wait for M6, or whether lists such as Calendar
+>   should have the compare notice (11.4, M2).
 > - **Not on the branch:** the recorded M0 baselines (about 140 MB), kept locally. `baseline.py` makes them again from the M0 commit.
+>   To compare M3, use a second set made from the M1 commit with the fixtures from M2 (without `Python same name`, which stops it).
 > - **Running tests:** off screen, with the one ChartTest athlete. Ask Mark before a test that needs the real screen.
 > - **To start:** read `ARCHITECTURE.md`, then sections 1, 4, 7 and 11 here. Check the branch with `git log master..`. The engine is in
 >   `src/ChartEngine/`, and its demo, tests and timings in `unittests/Charts/engine/`. `main.cpp` there says how to run them. To run the
@@ -1077,8 +1080,8 @@ bad enough to need fixing (M4). He then looked at the finished M0 build with Cha
 
 #### M1 results: signed off 22 December 2026
 
-**Started 22 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3. The application is not changed: the
-engine is not in `src.pro` until M3.
+**Started 22 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3. The application is not changed. M2
+adds the description of a chart and its samples to `src.pro`, and M3 the rest of the engine.
 
 | Exit test | Result | Evidence |
 |---|---|---|
@@ -1163,6 +1166,71 @@ The target is 16.7 ms.
 - Qt 6.8.3, our minimum. Only 6.11.3 is installed here. The shaders are written in Qt 6.5's format, which 6.8 reads.
 - Morphing a line, and panels, pies, stacked bars, log axes and legend positions. They come with the shim (4.2).
 
+#### M2 results: signed off 22 December 2026
+
+**Started 22 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3.
+
+| Exit test | Result | Evidence |
+|---|---|---|
+| Three producers run through the shim | Pass | `GenericChart` still takes the same four calls from User Chart, Python and R. `finaliseChart()` now describes each plot as a `ChartSpec`, and `GenericPlot` draws it with QtCharts. There is no other way in |
+| Data matches M0 | Pass | All 176 charts, the same to the byte |
+| Images match M0 | Pass, but for the notice | One subject: all 90 charts match, to the pixel. Compare mode: 32 charts have the notice and differ nowhere else. Another, `R compare`, is laid out a pixel differently because the fixtures now have a perspective after it. The M1 commit draws it the same way with the same fixtures |
+| Things M0 did not cover | Pass, after one fix | Five new fixtures: every kind of `annotate()`, log axes, ranges with one end given, times on a y axis, dates, a chart at 1.5 times the size, and each place for the legend. Compared with the M1 commit |
+| Saved layouts round-trip | Pass | 67 checks. All 39 definitions they save are the same to the byte as before |
+| Interaction | Pass, 59 checks | As in M0 |
+| Host services | Pass, 18 checks | Subjects against the compare pane, the notice, and that a hidden chart is told of changes once, when it is shown |
+| Engine | Pass, 76 checks | Its description of a chart changed. One check from M1 failed unless it was run by itself, because it counted what earlier tests had sent to the GPU. The check is fixed. The engine was right |
+| Unit tests and `util/` checks | Pass | The 10 programs that build, and both static checks |
+
+**Timings.** The median chart takes the same time as the M1 commit, within 1%, for each of select, draw again and mouse move. The worst is 3% slower,
+and charts that this does not touch vary by 4%.
+
+**What there is now:**
+
+- `src/ChartEngine/ChartSpec.h`: the description. What only the adapter draws so far is marked (M3).
+- `src/Charts/GenericChart.cpp`, `describe()`: makes one from what a User Chart or script said.
+- `src/Charts/GenericPlot.cpp`, `setSpec()`: the QtCharts adapter.
+- `src/Charts/ChartHost`: subjects, theme, one notification with flags, visibility, and the notice. Every chart window has one. User Chart, Python and R
+  windows use it, and the others only have the notice. No chart uses `SubjectSet` until M5.
+- `src/Charts/ChartProperties`: the one serialiser, in place of four copies.
+
+**Faults found:**
+
+- **Two curves with the same name crashed GoldenCheetah**, from a Python or R script. The last one is now drawn.
+- The first version of the adapter was 12% slower to select a range on the Trends Overview, because it converted dates more than once.
+- The first version drew the text of an annotation at its normal size whatever the scale of the chart. M0 had no chart to show that.
+
+**Decisions and changes to the plan:**
+
+- **Lazy construction is not done, and needs a decision.** Until a chart is first shown its properties would have to be held as text, and saving
+  a layout would have to write that text back. A mistake loses someone's settings. The recommendation is M6, where `ChartPage` decides when a chart is made.
+- **Hover and selection are not events yet.** Only a click leaves the adapter. Nothing would listen to the others before M3.
+- **Oddities are kept**, so that the images could be compared. To be settled in M3, where the engine draws these charts:
+  - Times and dates on a y axis are not converted, though the axis is labelled as if they were.
+  - -1 as the end of an axis means that it was not given, so an axis cannot start or end there.
+  - An axis fitted to its data takes no notice of filled series. One that was never configured always includes zero.
+  - A log axis that would start at 0 is not moved to 1, though the old code meant to.
+  - A regression line on a hidden series stops the rest of that series' annotations.
+  - An axis's `visible` setting does nothing, and `GC.setAxis` in R ignores alignment, colours and categories.
+
+**Checklist for user testing**, with ChartTest open and the charts of `unittests/Charts/baseline/fixtures.py` imported:
+
+1. Use your own User, Python and R charts. They look and behave as before, in a window and on an Overview.
+2. Select rides and date ranges, change a filter, and switch between perspectives. Charts keep up, and none shows the last ride.
+3. Change the colours and fonts in preferences with a chart on another tab. It has them when you go to it.
+4. Compare intervals, then date ranges. Charts that take no notice say "Compare not applied" in the bottom right corner, and stop when compare is
+   turned off. Is it in the right place, and is it wanted on lists such as Calendar, Agenda and Navigator?
+5. Change a chart's settings, restart, and check that they were kept. Export a chart and import it again.
+
+**User testing:** Mark ran the build with ChartTest on 22 December 2026: "no issues so far". He did not say which parts of the checklist he tried.
+
+**Not checked:**
+
+- The notice on a real screen, or in a perspective of tiles, where it is large beside a small chart.
+- The notice on Navigator, Calendar, Agenda and Plan Adherence. No recorded layout compares with them in it.
+- A change of colours or fonts while running. It is in the checklist.
+- What M0 lists, other than the fixtures above. Linux and Windows. CI had not finished a build of this when it was signed off.
+
 ### 11.5 If we stop early
 
 M2 delivers no GPU drawing, so it is not a finishing point. M6 is the earliest one.
@@ -1207,7 +1275,7 @@ their scaling because an index is compared with an axis enum [V].
 |---|---|
 | Two systems for a long time, and the move stalls | Each step deletes code. M6 leaves a usable result that could be merged |
 | A long-lived branch drifts from `master` | Rebase on `master` at least at the end of every milestone. Take baselines again if `master` changed a chart |
-| A local branch has no CI and no second copy | Back it up |
+| The recorded baselines and private notes have no second copy | Back them up. The branch itself is on GitHub, in the draft PR |
 | One very large PR is hard to review | One or two commits per milestone, in order, with old code removed separately (11.2) |
 | Rebasing after the branch is pushed rewrites its history | Needs a force push of this branch only, never `master`, and Mark's approval each time |
 | QRhi changes in a Qt release | One directory, both ends of the version range in CI, replaceable back-end |

@@ -111,6 +111,7 @@ void paintPoints(QPainter &p, const Points &c)
             p.drawPath(path);
             break;
         }
+        case Symbol::None: break;
         }
     }
     p.restore();

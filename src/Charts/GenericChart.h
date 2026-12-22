@@ -27,6 +27,7 @@
 #include "RCanvas.h"
 #include "RideMetric.h"
 
+#include "ChartSpec.h"
 #include "GenericSelectTool.h"
 #include "GenericLegend.h"
 
@@ -253,49 +254,32 @@ class GenericPlotInfo {
         // when working out what to do with existing plots
         enum { init, active, matched, deleteme } state;
 
-        // initial
-        GenericPlotInfo(QString xaxis) : state(init), plot(NULL), xaxis(xaxis) {}
+        GenericPlotInfo(const ChartEngine::ChartSpec &spec) : state(init), plot(NULL), spec(spec) {}
 
+        // the same series on the same axes, so the plot can be used again
         bool matches(const GenericPlotInfo &other) const {
-            // we need to have same series and same xaxis
-            if (other.xaxis != xaxis) return false;
-
-            // same number of series
-            if (other.series.count() != series.count()) return false;
-
-            // all my series are in their series?
-            foreach(GenericSeriesInfo info, series) {
-                bool found=false;
-                // is in other?
-                foreach(GenericSeriesInfo oinfo, other.series) {
-                    if (oinfo.name == info.name && oinfo.yname == info.yname && oinfo.xname == info.xname)
-                        found=true;
-                }
-                if (found == false) return false;
+            if (other.spec.series.count() != spec.series.count()) return false;
+            for (const ChartEngine::SeriesSpec &s : spec.series) {
+                const ChartEngine::SeriesSpec *o = other.spec.find(s.id);
+                if (!o || o->xaxis != s.xaxis || o->yaxis != s.yaxis) return false;
             }
             return true;
         }
 
-        static int findPlot(const QList<GenericPlotInfo>list, const GenericPlotInfo findme) {
-            for(int i=0; i<list.count(); i++) {
-                // find a plot with same xaxis and series
-                if (list[i].matches(findme))
-                    return i;
-            }
+        static int findPlot(const QList<GenericPlotInfo> &list, const GenericPlotInfo &findme) {
+            for(int i=0; i<list.count(); i++) if (list[i].matches(findme)) return i;
             return -1;
         }
 
         // the plot object created- and then matched against
         GenericPlot *plot;
 
-        // axes
-        QString xaxis;
-
-        QList<GenericSeriesInfo> series;
-        QList<GenericAxisInfo> axes;
+        // what it shows
+        ChartEngine::ChartSpec spec;
 };
 
-// the chart
+// The chart. It collects what a User Chart or a script says, describes it as a ChartSpec
+// for each plot, and has them drawn. See doc/agents/CHARTING.md section 5.
 class ChartSpace;
 class GenericChart : public QWidget {
 
@@ -338,6 +322,9 @@ class GenericChart : public QWidget {
         // config changed?
         void configChanged(qint32);
 
+        // go to the ride a sample came from, if we were told
+        void sampleClicked(QString series, int sample);
+
     protected:
 
         // legend and selector need acces to these
@@ -353,13 +340,10 @@ class GenericChart : public QWidget {
         int orientation; // layout horizontal or vertical
         double scale;
         QColor bgcolor;
-        double smooth;
-        GenericAxisInfo::AxisGroupBy groupby;
 
-        // once series, axis etc have all been
-        // cached, we need to pre-process the data
-        // before setting up plots.
-        void preprocessData();
+        // which series share a plot, and what that plot is to show
+        QList<QList<GenericSeriesInfo>> arrange() const;
+        ChartEngine::ChartSpec describe(const QList<GenericSeriesInfo> &series) const;
 
         // when we get new settings/calls we
         // collect together to prepare before

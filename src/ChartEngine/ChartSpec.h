@@ -4,67 +4,103 @@
 
 #include "DrawList.h"
 
+#include <QLineF>
 #include <QVector>
+#include <optional>
 
 // A chart, described. It says what to draw and nothing about what is on screen
 // now: that is ViewState. It holds handles to samples, so copying it is cheap.
 //
-// This is what the engine demo needs (M1). Section 4.2 of doc/agents/CHARTING.md
-// lists the rest, which comes with the shim (M2).
+// It has what the engine demo and the User, Python and R charts need. Section 4.2
+// of doc/agents/CHARTING.md lists the rest, which comes with the charts that use it.
+// What is marked (M3) is described here and drawn by QtCharts, and not yet by the engine.
 namespace ChartEngine {
 
 struct Theme
 {
     QColor background = Qt::white, text = Qt::black, marker = Qt::black, grid = QColor(0, 0, 0, 30), unselected = Qt::gray;
-    QFont labels, legend;
+    QFont labels, legend;                   // of the axes, and of the legend and other text
     double lineWidth = 1;
 };
 
 struct AxisSpec
 {
-    enum Kind { Linear, Time, Category };   // Time is elapsed, in seconds
+    enum Kind { Linear, Time, Category, Date }; // Time is elapsed, in seconds. Date is days since 1 January 1900
     QString id, name;
     Kind kind = Linear;
-    bool vertical = true, opposite = false; // opposite is the right hand side
+    bool vertical = true, opposite = false; // opposite is the right hand side, or the top
     QColor color = Qt::gray;
-    double from = 0, to = 0;                // both 0 to fit the data
+    std::optional<double> from, to;         // the end that is not given fits the data
     int decimals = 2;                       // of a value read from it
+    bool zero = false;                      // what fits the data also has zero in it (M3)
+    bool log = false;                       // (M3)
+    QColor labels;                          // when not the colour of the axis (M3)
+    QStringList categories;                 // the names along it (M3: the engine uses the keys of the samples)
 };
 
 struct SeriesSpec
 {
-    enum Type { Line, Area, Scatter, Bar };
+    enum Type { Line, Area, Scatter, Bar, Pie };  // Pie is (M3)
     enum Change { Crossfade, Morph, None };
     QString id, name;
     Type type = Line;
     QString xaxis, yaxis;
     Dataset::Handle data;
-    int x = 0, y = 1, low = -1;             // columns
+    int x = 0, y = 1, low = -1;             // columns. Bars and slices have only y
     QColor color;
     double width = 0;                       // 0 for the theme's
-    double opacity = 1;                     // of the area or the points
-    Dash dash;
-    Symbol symbol = Symbol::Circle;
+    double opacity = 1;                     // of the points, and of the line where that is all there is (M3)
+    double fill = 0.25;                     // opacity of the area under a line
+    Qt::PenStyle line = Qt::SolidLine;      // NoPen for none. A scatter chart joins its points with it (M3)
+    Symbol symbol = Symbol::None;           // on a line, at each sample (M3)
     double size = 4;
     Change change = Crossfade;              // Morph needs keys in the dataset
+    QVector<QColor> colors;                 // of each slice (M3)
+    bool legend = true;                     // has an entry there (M3)
+    bool values = false;                    // written beside each sample (M3)
 };
 
 struct BandSpec { QString id, axis; double from = 0, to = 0; QColor color; QString label; };
-struct MarkerSpec { QString id, axis; double at = 0; QColor color; QString label; };
+
+struct MarkerSpec
+{
+    enum Kind { Level,                      // a line across the chart at a value on an axis
+                Trend,                      // the straight line that fits a series, and its equation (M3)
+                Segments,                   // lines between points on a series' axes (M3)
+                Note };                     // text beside the legend (M3)
+    QString id, axis;
+    double at = 0;
+    QColor color;
+    QString label;
+    Kind kind = Level;
+    QString series;                         // hidden when this is
+    Qt::PenStyle line = Qt::DashLine;
+    QVector<QLineF> segments;
+};
 
 struct ChartSpec
 {
+    enum Bars { Grouped, Stacked, Percent };                    // (M3 for the last two)
+    enum Legend { Bottom, Left, Top, Right, Nowhere };          // (M3 for all but the top)
     QString title;
     Theme theme;
     QVector<AxisSpec> axes;
     QVector<SeriesSpec> series;
     QVector<BandSpec> bands;
     QVector<MarkerSpec> markers;
-    bool legend = true;
+    Legend legend = Top;
+    Bars bars = Grouped;
+    double scale = 1;                       // the user's, of text and symbols. Everything above already has it
+    bool animate = false;                   // the user asked for this chart to be animated as it appears
 
     const AxisSpec *axis(const QString &id) const
     {
         for (const AxisSpec &a : axes) if (a.id == id) return &a;
+        return nullptr;
+    }
+    const SeriesSpec *find(const QString &id) const
+    {
+        for (const SeriesSpec &s : series) if (s.id == id) return &s;
         return nullptr;
     }
 };

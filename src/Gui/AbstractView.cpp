@@ -17,6 +17,7 @@
  */
 
 #include "AbstractView.h"
+#include "ChartProperties.h"
 #include "AthleteTab.h"
 #include "Context.h"
 #include "Athlete.h"
@@ -1037,23 +1038,8 @@ bool ViewParser::startElement( const QString&, const QString&, const QString &na
         }
 
         // set the chart property
-        if (type == "int" && chart) chart->setProperty(name.toLatin1(), QVariant(value.toInt()));
-        if (type == "double" && chart) chart->setProperty(name.toLatin1(), QVariant(value.toDouble()));
-
         // deprecate dateRange asa chart property THAT IS DSAVED IN STATE
-        if (type == "QString" && name != "dateRange" && chart) chart->setProperty(name.toLatin1(), QVariant(QString(value)));
-        if (type == "QDate" && chart) chart->setProperty(name.toLatin1(), QVariant(QDate::fromString(value)));
-        if (type == "QTime" && chart) chart->setProperty(name.toLatin1(), QVariant(QTime::fromString(value, "hh:mm:ss")));
-        if (type == "bool" && chart) chart->setProperty(name.toLatin1(), QVariant(value.toInt() ? true : false));
-        if (type == "LTMSettings" && chart) {
-            QByteArray base64(value.toLatin1());
-            QByteArray unmarshall = QByteArray::fromBase64(base64);
-            QDataStream s(&unmarshall, QIODevice::ReadOnly);
-            LTMSettings x;
-            s >> x;
-            chart->setProperty(name.toLatin1(), QVariant().fromValue<LTMSettings>(x));
-        }
-
+        if (chart && !(type == "QString" && name == "dateRange")) ChartProperty::write(chart, name, type, value);
     }
     return true;
 }
