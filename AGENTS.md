@@ -41,8 +41,8 @@ should read `CONTRIBUTING.md`.
   on macOS, or the equivalent binary elsewhere.
 
 ## Verifying a change
-- CI (GitHub Actions, macOS) only proves that the app builds and starts. It does not
-  run tests.
+- CI (GitHub Actions on macOS, AppVeyor on Windows, Linux and macOS) only proves
+  that the app builds, and on GitHub Actions that it starts. It does not run tests.
 - Unit tests (QtTest) are opt-in: copy `unittests/unittests.pri.in` to
   `unittests/unittests.pri`, rebuild, and run the test binaries. Add a test
   under `unittests/` when a change is testable without the GUI.
