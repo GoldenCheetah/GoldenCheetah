@@ -133,11 +133,11 @@ class MetricDetail {
     bool hidden; // should this be hidden ? (toggled via clicking on legend)
 
     QString model; // short code for model selected
-    int estimate; // 0-4 for W', CP, FTP, PMAX
-    int estimateDuration;       // n x units below for seconds
-    int estimateDuration_units; // 1=secs, 60=mins, 3600=hours
-    bool wpk; // absolute or wpk 
-    bool run; // cycling or running
+    int estimate = 0; // 0-4 for W', CP, FTP, PMAX
+    int estimateDuration = 0;       // n x units below for seconds
+    int estimateDuration_units = 1; // 1=secs, 60=mins, 3600=hours
+    bool wpk = false; // absolute or wpk 
+    bool run = false; // cycling or running
 
     // for FORMULAs
     QString formula;
@@ -150,9 +150,9 @@ class MetricDetail {
     const RideMetric *metric;
 
     // for BESTS
-    int duration;       // n x units below for seconds
-    int duration_units; // 1=secs, 60=mins, 3600=hours
-    RideFile::SeriesType series; // what series are we doing the peak for
+    int duration = 0;       // n x units below for seconds
+    int duration_units = 1; // 1=secs, 60=mins, 3600=hours
+    RideFile::SeriesType series = RideFile::watts; // what series are we doing the peak for
 
     // for STRESS
     int stressType;     // 0-STS 1-LTS 2-SB 3-RR (see STRESS_* defines above)
@@ -164,7 +164,7 @@ class MetricDetail {
     // for PERFORMANCES
     bool tests;
     bool perfs;
-    bool submax;
+    bool submax = false;
 
     // for Banister
     QString perfSymbol;
@@ -181,9 +181,9 @@ class MetricDetail {
     double baseline;     // baseline for chart
 
     // filter
-    bool showOnPlot;
-    int filter;         // 0 no filter, 1 = include, 2 = exclude
-    double from, to;
+    bool showOnPlot = false;
+    int filter = 0;         // 0 no filter, 1 = include, 2 = exclude
+    double from = 0, to = 0;
 
     QString datafilter;
 
@@ -238,13 +238,13 @@ class LTMSettings {
         QString title;
         QDateTime start;
         QDateTime end;
-        int groupBy;
-        bool shadeZones;
-        bool showData;
-        bool legend;
-        bool events;
-        bool stack;
-        int stackWidth;
+        int groupBy = LTM_DAY;
+        bool shadeZones = false;
+        bool showData = false;
+        bool legend = false;
+        bool events = false;
+        bool stack = false;
+        int stackWidth = 3;
 
         Specification specification;
         QList<MetricDetail> metrics;
