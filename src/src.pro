@@ -476,8 +476,6 @@ equals(CloudDB, active) {
 
 SOURCES += Cloud/Dropbox.cpp
 HEADERS += Cloud/Dropbox.h
-SOURCES += Cloud/OpenData.cpp
-HEADERS += Cloud/OpenData.h
 
 SOURCES += Cloud/SixCycle.cpp
 HEADERS += Cloud/SixCycle.h

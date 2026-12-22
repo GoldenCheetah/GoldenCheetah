@@ -25,7 +25,6 @@ GoldenCheetah supports community sharing via the Cloud
 * Upload and download user developed metrics
 * Upload and download user, Python or R charts
 * Import indoor workouts from the TrainerDay
-* Share anonymised data with researchers via the OpenData initiative
 
 GoldenCheetah is free for everyone to use and modify, released under the GPL v3 open source license with pre-built binaries for Mac, Windows and Linux. Files marked "GPL v2 or later" are distributed under GPL v3 as part of GoldenCheetah.
 

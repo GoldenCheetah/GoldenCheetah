@@ -62,7 +62,6 @@
 #include "AddDeviceWizard.h"
 #include "Dropbox.h"
 #include "SixCycle.h"
-#include "OpenData.h"
 #include "AddCloudWizard.h"
 #include "LocalFileStore.h"
 #include "CloudService.h"
@@ -753,13 +752,6 @@ MainWindow::MainWindow(const QDir &home)
     /*----------------------------------------------------------------------
      * Lets ask for telemetry and check for updates
      *--------------------------------------------------------------------*/
-
-#if !defined(OPENDATA_DISABLE)
-    splash->showMessage(tr("Checking for udates..."));
-    OpenData::check(currentAthleteTab->context);
-#else
-    fprintf(stderr, "OpenData disabled, secret not defined.\n"); fflush(stderr);
-#endif
 
 #ifdef GC_HAS_CLOUD_DB
     splash->showMessage(tr("Asking for telemetry..."));

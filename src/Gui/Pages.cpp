@@ -215,11 +215,6 @@ GeneralPage::GeneralPage(Context *context) : context(context)
     embedPython->setChecked(appsettings->value(NULL, GC_EMBED_PYTHON, true).toBool());
 #endif
 
-    opendata = new QCheckBox(tr("Share to the OpenData project"), this);
-    QString grant = appsettings->cvalue(context->athlete->cyclist, GC_OPENDATA_GRANTED, "X").toString();
-    opendata->setChecked(grant == "Y");
-    if (grant == "X") opendata->hide();
-
     //
     // Athlete directory (home of athletes)
     //
@@ -258,7 +253,6 @@ GeneralPage::GeneralPage(Context *context) : context(context)
     form->addRow(tr("Startup View"), startupView);
     form->addRow("", warnOnExit);
     form->addRow("", openLastAthlete);
-    form->addRow("", opendata);
 
     form->addItem(new QSpacerItem(0, 15 * dpiYFactor));
     form->addRow(new QLabel(HLO + tr("Recording and Calculation") + HLC));
@@ -331,10 +325,6 @@ GeneralPage::saveClicked()
 #ifdef GC_WANT_PYTHON
     appsettings->setValue(GC_PYTHON_HOME, pythonDirectory->text());
 #endif
-
-    // update to reflect the state - if hidden user hasn't been asked yet to
-    // its neither set or unset !
-    if (!opendata->isHidden()) appsettings->setCValue(context->athlete->cyclist, GC_OPENDATA_GRANTED, opendata->isChecked() ? "Y" : "N");
 
     // Elevation
     appsettings->setValue(GC_ELEVATION_HYSTERESIS, hystedit->value());

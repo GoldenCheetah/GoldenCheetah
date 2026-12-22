@@ -2,8 +2,6 @@
 param(
   [Parameter(Position=0)] [string]$f = "src/Core/Secrets.h"
 )
-(Get-Content $f) -replace 'OPENDATA_DISABLE', 'OPENDATA_ENABLE' | Set-Content $f
-(Get-Content $f) -replace '__GC_CLOUD_OPENDATA_SECRET__', $env:GC_CLOUD_OPENDATA_SECRET | Set-Content $f
 (Get-Content $f) -replace '__GC_NOKIA_CLIENT_SECRET__', $env:GC_NOKIA_CLIENT_SECRET | Set-Content $f
 (Get-Content $f) -replace '__GC_DROPBOX_CLIENT_SECRET__', $env:GC_DROPBOX_CLIENT_SECRET | Set-Content $f
 (Get-Content $f) -replace '__GC_STRAVA_CLIENT_SECRET__', $env:GC_STRAVA_CLIENT_SECRET | Set-Content $f

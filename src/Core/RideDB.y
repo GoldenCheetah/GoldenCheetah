@@ -463,22 +463,13 @@ QString ConstructNameNumberNumberString(QString s0, QString name, QString s1, do
 
 // save cache to disk
 //
-// if opendata is true then save in format for sending to the GC OpenData project
-// the filename may be supplied if exporting for other purposes, if empty then save
-// to ~athlete/cache/rideDB.json
-//
-// When writing for opendata the file this doesn't (and must not) contain PII or
-// metadata, but does include some distributions for Heartrate, Power, Cadence
-// and Speed along with MMP data. We need to consider what athlete info to add
-// possibly only gender and year of birth.
-//
 // it must be valid json and can be parse with python using
 //      import json
 //      with open('rideDB.json') as json_data:
 //          d = json.load(json_data)
 //      print(len(d["RIDES"])
 //
-void RideCache::save(bool opendata, QString filename)
+void RideCache::save(QString filename)
 {
 
     // now save data away - use passed filename if set
@@ -492,20 +483,10 @@ void RideCache::save(bool opendata, QString filename)
         // ok, lets write out the cache
         QTextStream stream(&rideDB);
 
-        // no BOM needed for opendata as it doesn't contain textual data
-        if (!opendata) stream.setGenerateByteOrderMark(true);
+        stream.setGenerateByteOrderMark(true);
 
         stream << "{" ;
         stream << QString("\n  \"VERSION\":\"%1\",").arg(RIDEDB_VERSION);
-
-        // send very basic athlete info with no PII
-        // year of birth, gender, uuid
-        if (opendata) {
-            stream << QString("\n  \"ATHLETE\":{ \"gender\":\"%1\", \"yob\":\"%2\", \"id\":\"%3\" },")
-                        .arg(appsettings->cvalue(context->athlete->cyclist, GC_SEX).toInt() == 0 ? "M" : "F")
-                        .arg(appsettings->cvalue(context->athlete->cyclist, GC_DOB).toDate().year())
-                        .arg(context->athlete->id.toString());
-        }
 
         stream << "\n  \"RIDES\":[\n";
 
@@ -527,35 +508,27 @@ void RideCache::save(bool opendata, QString filename)
             stream << "\t{\n";
             stream << "\t\t\"date\":\"" <<item->dateTime.toUTC().toString(DATETIME_FORMAT) << "\",\n";
 
-            if (!opendata) {
-                // we don't send this info when sharing as opendata
-                stream << "\t\t\"filename\":\"" <<item->fileName <<"\",\n";
-                stream << "\t\t\"fingerprint\":\"" <<item->fingerprint <<"\",\n";
-                stream << "\t\t\"crc\":\"" <<item->crc <<"\",\n";
-                stream << "\t\t\"metacrc\":\"" <<item->metacrc <<"\",\n";
-                stream << "\t\t\"timestamp\":\"" <<item->timestamp <<"\",\n";
-                stream << "\t\t\"dbversion\":\"" <<item->dbversion <<"\",\n";
-                stream << "\t\t\"udbversion\":\"" <<item->udbversion <<"\",\n";
-                stream << "\t\t\"color\":\"" <<item->color.name() <<"\",\n";
-                stream << "\t\t\"present\":\"" <<item->present <<"\",\n";
-                stream << "\t\t\"sport\":\"" <<item->sport <<"\",\n";
-                stream << "\t\t\"aero\":\"" << (item->isAero ? "1" : "0") <<"\",\n";
-                stream << "\t\t\"weight\":\"" <<item->weight <<"\",\n";
+            stream << "\t\t\"filename\":\"" <<item->fileName <<"\",\n";
+            stream << "\t\t\"fingerprint\":\"" <<item->fingerprint <<"\",\n";
+            stream << "\t\t\"crc\":\"" <<item->crc <<"\",\n";
+            stream << "\t\t\"metacrc\":\"" <<item->metacrc <<"\",\n";
+            stream << "\t\t\"timestamp\":\"" <<item->timestamp <<"\",\n";
+            stream << "\t\t\"dbversion\":\"" <<item->dbversion <<"\",\n";
+            stream << "\t\t\"udbversion\":\"" <<item->udbversion <<"\",\n";
+            stream << "\t\t\"color\":\"" <<item->color.name() <<"\",\n";
+            stream << "\t\t\"present\":\"" <<item->present <<"\",\n";
+            stream << "\t\t\"sport\":\"" <<item->sport <<"\",\n";
+            stream << "\t\t\"aero\":\"" << (item->isAero ? "1" : "0") <<"\",\n";
+            stream << "\t\t\"weight\":\"" <<item->weight <<"\",\n";
 
-                if (item->zoneRange >= 0) stream << "\t\t\"zonerange\":\"" <<item->zoneRange <<"\",\n";
-                if (item->hrZoneRange >= 0) stream << "\t\t\"hrzonerange\":\"" <<item->hrZoneRange <<"\",\n";
-                if (item->paceZoneRange >= 0) stream << "\t\t\"pacezonerange\":\"" <<item->paceZoneRange <<"\",\n";
+            if (item->zoneRange >= 0) stream << "\t\t\"zonerange\":\"" <<item->zoneRange <<"\",\n";
+            if (item->hrZoneRange >= 0) stream << "\t\t\"hrzonerange\":\"" <<item->hrZoneRange <<"\",\n";
+            if (item->paceZoneRange >= 0) stream << "\t\t\"pacezonerange\":\"" <<item->paceZoneRange <<"\",\n";
 
-                // if there are overrides, do share them
-                if (item->overrides_.count()) stream << "\t\t\"overrides\":\"" <<item->overrides_.join(",") <<"\",\n";
+            // if there are overrides, do share them
+            if (item->overrides_.count()) stream << "\t\t\"overrides\":\"" <<item->overrides_.join(",") <<"\",\n";
 
-                stream << "\t\t\"samples\":\"" <<(item->samples ? "1" : "0") <<"\",\n";
-            } else {
-
-                // need to know what data was collected
-                stream << "\t\t\"data\":\"" <<item->getText("Data","") <<"\",\n";
-                stream << "\t\t\"sport\":\"" <<item->getText("Sport","") <<"\",\n";
-            }
+            stream << "\t\t\"samples\":\"" <<(item->samples ? "1" : "0") <<"\",\n";
 
             // pre-computed metrics
             stream << "\n\t\t\"METRICS\":{\n";
@@ -593,125 +566,10 @@ void RideCache::save(bool opendata, QString filename)
                 }
             }
 
-            // if opendata lets put in the distributions for power, hr, cadence and speed
-            if (opendata) {
-
-                QString data = item->getText("Data","");
-
-                if (data.contains("P") || data.contains("H") || data.contains("S") || data.contains("C")) {
-
-                    // get the cache -- may refresh if its out of data, so this might take a while ....
-                    RideFileCache *cache =  new RideFileCache(context, item->fileName, item->weight, NULL, false, true);
-
-                    QList<RideFile::SeriesType> list;
-                    if (data.contains("P")) list <<RideFile::watts;
-                    if (data.contains("H")) list <<RideFile::hr;
-                    if (data.contains("S")) list <<RideFile::kph;
-                    if (data.contains("C")) list <<RideFile::cad;
-
-                    // output distribution for each series
-                    foreach(RideFile::SeriesType x, list) {
-
-                        QVector<double> &array = cache->distributionArray(x);
-                        int split= x==RideFile::cad ? 5 : 10; // set bin size to use
-                        int div=   x==RideFile::kph ? 10 : 1; // speed needs to be divided by 10 to get kph
-
-                        // distribution arrays:
-                        // power_dist_bins:[ n1, n2, n3 ... ],
-                        // power_dist:[ p1, p2, p3 ... ]
-                        //
-                        // the bins are always 10w wide, so we aggregate the data from
-                        // the ridefilecache before outputting the bin starts and values
-                        QVector<int> bins, totals;
-
-                        // lets aggregates
-                        int count=0;
-                        double total=0;
-                        for(int i=0; i< array.count(); i++) {
-
-                            // save value away
-                            if (count==split) {
-                                if (total > 0) { // need a value !
-                                    bins << i-split;
-                                    totals << total;
-                                }
-                                count=0;
-                                total=0;
-                            }
-
-                            total += array[i];
-                            count++;
-                        }
-
-                        // add last partial bin
-                        if (total > 0 && count > 0) {
-                            bins << array.count()-count;
-                            totals << total;
-                        }
-
-                        // series name
-                        QString type=RideFile::seriesName(x, true).toLower();
-
-                        // now write the distribution and the bins
-                        if (bins.count()) {
-
-                            // totals
-                            stream << ",\n\t\t\t\""<<type<<"_dist\":[" ;
-                            for(int i=0; i < totals.count(); i++) {
-                                stream<< QString("%1").arg(totals[i]);
-                                if (i+1 != bins.count()) stream<<", ";
-                            }
-                            stream << " ]";
-
-                            // bins
-                            stream << ",\n\t\t\t\""<<type<<"_dist_bins\":[" ;
-                            for(int i=0; i < bins.count(); i++) {
-                                stream<< QString("%1").arg(bins[i] > 0 ? bins[i] / div : 0);
-                                if (i+1 != bins.count()) stream<<", ";
-                            }
-                            stream << " ]";
-
-                        }
-                    }
-
-                    // MMP - We want to try and keep some of the resolution as this is likely to be filtered
-                    //       and/or aggregated in some fashion by the user. So we choose to keep resolution
-                    //       high at short durations and low at long durations with the points at which the
-                    //       resolution degrades at some point after a physiological boundary.
-                    //
-                    // power_mmp - the mean max values
-                    // power_mmp_secs - the mean max durations
-                    if (data.contains("P")) {
-
-                        QVector<double> &array = cache->meanMaxArray(RideFile::watts);
-
-                        if (array.count() > 0) {
-
-                            // power_mmp
-                            stream << ",\n\t\t\t\"power_mmp\":[" ;
-                            for (int i=0; i<mmp_durations.count() && mmp_durations[i] < array.count(); i++) {
-                                if (i>0) stream << ", "; // for all but first value add comma
-                                stream<< QString("%1").arg(array[mmp_durations[i]], 0, 'f', 0);
-                            }
-                            stream << " ]";
-
-                            // power_mmp_secs
-                            stream << ",\n\t\t\t\"power_mmp_secs\":[" ;
-                            for (int i=0; i<mmp_durations.count() && mmp_durations[i] < array.count(); i++) {
-                                if (i>0) stream << ", "; // for all but first value add comma
-                                stream<< QString("%1").arg(mmp_durations[i]);
-                            }
-                            stream << " ]";
-                        }
-                    }
-                    delete cache;
-                }
-
-            }
             stream << "\n\t\t}";
 
-            // pre-loaded metadata - don't send to OpenData
-            if (!opendata && item->metadata().count()) {
+            // pre-loaded metadata
+            if (item->metadata().count()) {
 
                 stream << ",\n\t\t\"TAGS\":{\n";
 
@@ -753,8 +611,8 @@ void RideCache::save(bool opendata, QString filename)
                 stream << "\n\t\t}";
             }
 
-            // intervals - but not for opendata
-            if (!opendata && item->intervals().count()) {
+            // intervals
+            if (item->intervals().count()) {
 
                 stream << ",\n\t\t\"INTERVALS\":[\n";
                 bool firstInterval = true;
