@@ -9,7 +9,7 @@ include Makefile
 
 BASELINE_SRC = ../unittests/Charts/baseline/baseline.cpp
 
-$(OUT)/baseline.o: $(BASELINE_SRC) ../unittests/Charts/baseline/interaction.h ../unittests/Charts/baseline/definitions.h Core/main.cpp
+$(OUT)/baseline.o: $(BASELINE_SRC) ../unittests/Charts/baseline/interaction.h ../unittests/Charts/baseline/definitions.h ../unittests/Charts/baseline/host.h Core/main.cpp
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o $@ $(BASELINE_SRC)
 
 chart-baseline: $(OUT)/baseline.o $(OBJECTS)

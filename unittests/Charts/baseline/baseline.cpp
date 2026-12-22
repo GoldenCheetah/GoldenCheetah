@@ -354,6 +354,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 
 #include "interaction.h"
 #include "definitions.h"
+#include "host.h"
 
 namespace {
 
@@ -471,7 +472,13 @@ void run(MainWindow *window, Context *context)
         }
         context->notifyCompareIntervals(false);
         context->notifyCompareDateRanges(false);
+        if (testing && v.view != 2) {
+            view->perspectiveSelected(perspectives-1);
+            settle(200);
+            testSubjects(view->page(), context, v.view == 0, [&]() { if (v.view == 1) compareIntervals(view, context, ride, stress); else compareDateRanges(view, context); });
+        }
     }
+    if (testing) testVisibility(context);
     // last, as it leaves charts behind
     if (testing) testDefinitions(context);
     file.close();

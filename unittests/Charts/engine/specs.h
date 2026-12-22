@@ -46,7 +46,7 @@ inline ChartSpec rideSpec(const Ride &ride, int most = 10, bool filled = false)
         c.axes << AxisSpec { l.column, l.name, AxisSpec::Linear, true, n % 2 == 1, color };
         SeriesSpec s { l.column, l.name, SeriesSpec::Line, "time", l.column, ride.data, 0, column };
         s.color = color;
-        if (filled && n == 0) { s.type = SeriesSpec::Area; s.opacity = 0.5; }
+        if (filled && n == 0) { s.type = SeriesSpec::Area; s.fill = 0.5; }
         c.series << s;
         n++;
     }
@@ -61,6 +61,7 @@ inline ChartSpec scatterSpec(const Ride &ride)
     SeriesSpec power { "power", "Power", SeriesSpec::Scatter, "power", "hr", ride.data, ride.column("WATTS"), ride.column("HR"), -1, QColor("#ffaa00") };
     power.opacity = 0.3;
     power.size = 6;
+    power.symbol = Symbol::Circle;
     SeriesSpec cadence { "cadence", "Cadence", SeriesSpec::Scatter, "power", "hr", ride.data, ride.column("CAD"), ride.column("HR"), -1, QColor("#ff4040") };
     cadence.opacity = 0.3;
     cadence.size = 6;
@@ -124,11 +125,11 @@ inline ChartSpec shapesSpec()
         c.series << s;
         return c.series.last();
     };
-    add("Area", SeriesSpec::Area, 6, "#40a0ff", 1).opacity = 0.7;
+    add("Area", SeriesSpec::Area, 6, "#40a0ff", 1).fill = 0.7;
     SeriesSpec &band = add("Band", SeriesSpec::Area, 3, "#50c878", 1);
     band.low = 2;
-    band.opacity = 0.4;
-    add("Dashed", SeriesSpec::Line, 1, "#ffaa00", 3).dash = { 12, 8 };
+    band.fill = 0.4;
+    add("Dashed", SeriesSpec::Line, 1, "#ffaa00", 3).line = Qt::DashLine;
     add("Joins", SeriesSpec::Line, 4, "#ff5050", 8);
     add("Gaps", SeriesSpec::Line, 5, "#e0e0e0", 2);
     const Symbol symbols[] = { Symbol::Circle, Symbol::Square, Symbol::Triangle, Symbol::Diamond, Symbol::Cross };

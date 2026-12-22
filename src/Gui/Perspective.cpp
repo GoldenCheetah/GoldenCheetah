@@ -21,6 +21,7 @@
 #include "AthleteTab.h"
 #include "AbstractView.h"
 #include "Perspective.h"
+#include "ChartProperties.h"
 #include "LTMTool.h"
 #include "LTMSettings.h"
 #include "LTMWindow.h"
@@ -270,9 +271,6 @@ Perspective::importChart(QMap<QString,QString>properties, bool select)
     // hide it before doing anything!
     chart->hide();
 
-    // metaobject describes properties
-    const QMetaObject *m = chart->metaObject();
-
     // set all the properties
     chart->setProperty("view", view);
     chart->setProperty("perspective", QVariant::fromValue<Perspective*>(this));
@@ -284,28 +282,8 @@ Perspective::importChart(QMap<QString,QString>properties, bool select)
         prop.next();
         if (prop.key() == "VIEW" || prop.key()=="TYPE") continue;
 
-        // ok, we have a property
-        for (int i=0; i<m->propertyCount(); i++) {
-            QMetaProperty p = m->property(i);
-            if (p.name() == prop.key()) {
-
-                // ok we have a winner, how to format it?
-                if (QString(p.typeName()) == "int") chart->setProperty(prop.key().toLatin1(), prop.value().toInt());
-                if (QString(p.typeName()) == "double") chart->setProperty(prop.key().toLatin1(), prop.value().toDouble());
-                if (QString(p.typeName()) == "QDate") chart->setProperty(prop.key().toLatin1(), QDate::fromString(prop.value()));
-                if (QString(p.typeName()) == "QTime") chart->setProperty(prop.key().toLatin1(), QTime::fromString(prop.value(), "hh:mm:ss"));
-                if (QString(p.typeName()) == "QString") chart->setProperty(prop.key().toLatin1(), Utils::jsonunprotect(prop.value()));
-                if (QString(p.typeName()) == "bool") chart->setProperty(prop.key().toLatin1(), prop.value().toInt());
-                if (QString(p.typeName()) == "LTMSettings") {
-                    QByteArray base64(prop.value().toLatin1());
-                    QByteArray unmarshall = QByteArray::fromBase64(base64);
-                    QDataStream s(&unmarshall, QIODevice::ReadOnly);
-                    LTMSettings x;
-                    s >> x;
-                    chart->setProperty(prop.key().toLatin1(), QVariant().fromValue<LTMSettings>(x));
-                }
-            }
-        }
+        const QString type = ChartProperty::typeOf(chart, prop.key());
+        ChartProperty::write(chart, prop.key(), type, type == "QString" ? Utils::jsonunprotect(prop.value()) : prop.value());
     }
 
     // now set managed properties etc
@@ -1624,32 +1602,10 @@ Perspective::toXml(QTextStream &out)
            <<"name=\""<<Utils::xmlprotect(chart->property("instanceName").toString())<<"\" "
            <<"title=\""<<Utils::xmlprotect(chart->property("title").toString())<<"\" >\n";
 
-        // iterate over chart properties
-        const QMetaObject *m = chart->metaObject();
-        for (int i=0; i<m->propertyCount(); i++) {
-            QMetaProperty p = m->property(i);
-            if (p.isUser()) {
-               out<<"\t\t<property name=\""<<Utils::xmlprotect(p.name())<<"\" "
-                  <<"type=\""<<p.typeName()<<"\" "
-                  <<"value=\"";
-
-                if (QString(p.typeName()) == "int") out<<p.read(chart).toInt();
-                if (QString(p.typeName()) == "double") out<<p.read(chart).toDouble();
-                if (QString(p.typeName()) == "QDate") out<<p.read(chart).toDate().toString();
-                if (QString(p.typeName()) == "QTime") out<<p.read(chart).toTime().toString("hh:mm:ss");
-                if (QString(p.typeName()) == "QString") out<<Utils::xmlprotect(p.read(chart).toString());
-                if (QString(p.typeName()) == "bool") out<<p.read(chart).toBool();
-                if (QString(p.typeName()) == "LTMSettings") {
-                    QByteArray marshall;
-                    QDataStream s(&marshall, QIODevice::WriteOnly);
-                    LTMSettings x = p.read(chart).value<LTMSettings>();
-                    s << x;
-                    out<<marshall.toBase64();
-                }
-
-                out<<"\" />\n";
-            }
-        }
+        foreach (const ChartProperty &p, ChartProperty::read(chart))
+            out<<"\t\t<property name=\""<<Utils::xmlprotect(p.name)<<"\" "
+               <<"type=\""<<p.type<<"\" "
+               <<"value=\""<<(p.type == "QString" ? Utils::xmlprotect(p.value) : p.value)<<"\" />\n";
         out<<"\t</chart>\n";
     }
     out<<"</layout>\n";

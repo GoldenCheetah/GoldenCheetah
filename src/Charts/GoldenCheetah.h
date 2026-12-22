@@ -240,6 +240,7 @@ public:
     QList<QAction*>actions;
 };
 
+class ChartHost;
 class GcChartWindow : public GcWindow
 {
 private:
@@ -264,6 +265,7 @@ private:
                        *_unrevealAnim;
     QTimer *_unrevealTimer;
     Context *context;
+    ChartHost *_host;
 
 public:
 
@@ -281,6 +283,9 @@ public:
 
 
     GcChartWindow(Context *context);
+
+    // what the program does for a chart
+    ChartHost *host() const { return _host; }
 
     // parse a .gchart file / or string and return a list of charts expressed
     // as a property list in a QMap1

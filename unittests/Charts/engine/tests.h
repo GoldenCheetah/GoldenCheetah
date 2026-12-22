@@ -130,11 +130,12 @@ inline void testCopies(const Rides &rides)
     ChartScene s;
     s.setRect(QRectF(0, 0, 1000, 500));
     s.setSpec(rideSpec(rides.stress), false);
+    const qint64 start = RhiRenderer::sampleBytesSent(); // by the tests before this one
     gpu.draw(drawn(s), over(s), gl_ground);
     const qint64 first = RhiRenderer::sampleBytesSent();
     const int made = Column::created();
     const qint64 samples = rides.stress.data->column(0)->count();
-    check(first <= samples * 4 * 11, QString("the stress ride is sent once: %1 KB for 10 series and their times").arg(first / 1024));
+    check(first - start <= samples * 4 * 11, QString("the stress ride is sent once: %1 KB for 10 series and their times").arg((first - start) / 1024));
 
     auto use = [&]() {
         for (int i = 0; i < 30; i++) { s.move(QPointF(100 + i * 25, 250)); gpu.draw({}, over(s), gl_ground, false); }

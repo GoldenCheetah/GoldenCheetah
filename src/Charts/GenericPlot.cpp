@@ -28,11 +28,12 @@
 #include "ChartSpace.h"
 #include "UserChartOverviewItem.h"
 
-#include "Voronoi.h"
 #include "GenericAnnotations.h"
 
 #include "gsl/gsl_fit.h"
 #include <limits>
+
+using namespace ChartEngine;
 
 // used to format dates/times on axes
 QString GenericPlot::gl_dateformat = QString("dd MMM yy");
@@ -51,7 +52,6 @@ GenericPlot::GenericPlot(QWidget *parent, Context *context, QGraphicsItem *item)
     barseries=NULL;
     stackbarseries=NULL;
     percentbarseries=NULL;
-    bottom=left=true;
 
     mainLayout = new QVBoxLayout(this);
     mainLayout->setSpacing(0);
@@ -119,13 +119,7 @@ GenericPlot::GenericPlot(QWidget *parent, Context *context, QGraphicsItem *item)
 void
 GenericPlot::seriesClicked(QAbstractSeries*series, GPointF point)
 {
-    // user clicked on a point, do we need to click thru?
-    QVector<QString> fseries = filenames.value(series, QVector<QString>());
-    if (point.index >= 0 && point.index < fseries.count()) {
-        // click thru
-        RideItem *item = context->athlete->rideCache->getRide(fseries.at(point.index));
-        if (item) context->notifyRideSelected(item);
-    }
+    if (point.index >= 0) emit clicked(curves.key(series), point.index);
 }
 
 // we can intercept events from the QT Chart's chartview or a chartspace
@@ -430,36 +424,93 @@ GenericPlot::plotAreaChanged()
     }
 }
 
-bool
-GenericPlot::initialiseChart(QString title, int type, bool animate, int legpos, double scale)
+// QtCharts wants a time as a time today and a date as midnight at its start, both in ms
+// since 1970, where a spec has seconds and days
+static double toPlot(AxisSpec::Kind kind, double value)
+{
+    switch (kind) {
+    case AxisSpec::Time: return QDateTime(QDate::currentDate(), QTime(0,0,0), QTimeZone::LocalTime).addSecs(value).toMSecsSinceEpoch(); // we always use LocalTime due to qt-bug 62285
+    case AxisSpec::Date: return QDateTime(QDate(1900,01,01), QTime(0,0,0), QTimeZone::LocalTime).addDays(value).toMSecsSinceEpoch();
+    default: return value;
+    }
+}
+
+// The samples of a series as QtCharts wants them, one at a time. Only dates are copied:
+// QDateTime looks up the time zone each time it is used, too slow to do more than once
+class PlotSamples
+{
+    public:
+        PlotSamples(const ChartSpec &spec, const SeriesSpec &series) :
+            x(series.data->column(series.x)->values()), y(series.data->column(series.y)->values()), midnight(0)
+        {
+            // times on a y axis have never been converted, so that they are drawn as they always were
+            const AxisSpec::Kind kind = spec.axis(series.xaxis)->kind;
+            time = kind == AxisSpec::Time;
+            if (time) midnight = toPlot(kind, 0);
+            if (kind == AxisSpec::Date) {
+                const QDateTime earliest(QDate(1900,01,01), QTime(0,0,0), QTimeZone::LocalTime);
+                dates.reserve(x.size());
+                for (double day : x) dates.push_back(earliest.addDays(day).toMSecsSinceEpoch());
+                x = dates;
+            }
+        }
+        PlotSamples(const PlotSamples &) = delete;
+
+        int count() const { return int(x.size()); }
+        QPointF at(int i) const { return QPointF(time ? midnight + qint64(x[i]) * 1000 : x[i], y[i]); }
+
+    private:
+        std::span<const double> x, y;
+        std::vector<double> dates;
+        double midnight;
+        bool time;
+};
+
+static int chartType(const ChartSpec &spec)
+{
+    switch (spec.series.isEmpty() ? SeriesSpec::Line : spec.series[0].type) {
+    case SeriesSpec::Scatter: return GC_CHART_SCATTER;
+    case SeriesSpec::Pie: return GC_CHART_PIE;
+    case SeriesSpec::Bar: return spec.bars == ChartSpec::Stacked ? GC_CHART_STACK : spec.bars == ChartSpec::Percent ? GC_CHART_PERCENT : GC_CHART_BAR;
+    default: return GC_CHART_LINE;
+    }
+}
+
+void
+GenericPlot::setSpec(const ChartSpec &spec)
+{
+    spec_ = spec;
+    setBackgroundColor(spec.theme.background);
+    beginChart();
+    for (const SeriesSpec &series : spec_.series) addSeries(series);
+    for (PlotAxis &axis : axes) fitAxis(axis);
+    finaliseChart();
+}
+
+void
+GenericPlot::beginChart()
 {
     clearAnnotations();
 
     // if we changed the type, all series must go
+    const int type = chartType(spec_);
     if (charttype != type) {
         qchart->removeAllSeries();
         curves.clear();
-        filenames.clear();
         barseries=NULL;
         stackbarseries=NULL;
         percentbarseries=NULL;
     }
 
-
-    foreach(QLabel *label, labels) delete label;
-    labels.clear();
-
     foreach(Quadtree *tree, quadtrees) delete tree;
     quadtrees.clear();
 
-    foreach(GenericAxisInfo *axisinfo, axisinfos) delete axisinfo;
-    axisinfos.clear();
+    axes.clear();
+    for (const AxisSpec &a : spec_.axes) axes[a.id].spec = a;
 
-    left=true;
-    bottom=true;
     barsets.clear();
     havelegend.clear();
-    this->scale_ = scale;
+    scale_ = spec_.scale;
 
     // reset selections etc
     selector->reset();
@@ -468,71 +519,40 @@ GenericPlot::initialiseChart(QString title, int type, bool animate, int legpos, 
     charttype=type;
 
     // title is allowed to be blank
-    qchart->setTitle(title);
+    qchart->setTitle(spec_.title);
 
     // would avoid animations as they get very tiresome and are not
     // generally transition animations, so add very little value
     // by default they are disabled anyway
-    qchart->setAnimationOptions(animate ? QChart::SeriesAnimations : QChart::NoAnimation);
+    qchart->setAnimationOptions(spec_.animate ? QChart::SeriesAnimations : QChart::NoAnimation);
 
-    // lets move the legend, only support top or bottom for now
+    // lets move the legend
     holder->removeWidget(legend);
-    switch (legpos) {
-    case 0: // bottom
-        legend->setOrientation(Qt::Horizontal);
-        mainLayout->insertWidget(-1, legend); // at end
-        holder=mainLayout;
+    const bool beside = spec_.legend == ChartSpec::Left || spec_.legend == ChartSpec::Right;
+    const bool before = spec_.legend == ChartSpec::Left || spec_.legend == ChartSpec::Top;
+    if (spec_.legend == ChartSpec::Nowhere) legend->hide();
+    else {
+        legend->setOrientation(beside ? Qt::Vertical : Qt::Horizontal);
+        holder = beside ? static_cast<QBoxLayout*>(leftLayout) : mainLayout;
+        holder->insertWidget(before ? 0 : -1, legend);
         legend->show();
-        break;
-    case 1: // left
-        legend->setOrientation(Qt::Vertical);
-        leftLayout->insertWidget(0, legend); // at beginning
-        holder=leftLayout;
-        legend->show();
-        break;
-    case 2: // top
-        legend->setOrientation(Qt::Horizontal);
-        mainLayout->insertWidget(0, legend); // at front
-        holder=mainLayout;
-        legend->show();
-        break;
-    case 3: // right
-        legend->setOrientation(Qt::Vertical);
-        leftLayout->insertWidget(-1, legend); // at end
-        holder=leftLayout;
-        legend->show();
-        break;
-    case 4: // none
-        legend->hide();
-        break;
     }
 
     // what kind of selector do we use?
     if (charttype==GC_CHART_LINE) selector->setMode(GenericSelectTool::XRANGE);
     else selector->setMode(GenericSelectTool::RECTANGLE);
-
-    return true;
 }
 
 // rendering to qt chart
-bool
-GenericPlot::addCurve(QString name, QVector<double> xseries, QVector<double> yseries, QVector<QString> fseries, QString xname, QString yname,
-                      QStringList labels, QStringList colors,
-                      int linestyle, int symbol, int size, QString color, int opacity, bool opengl, bool legend, bool datalabels, bool fill,
-                      QList<GenericAnnotationInfo> annotations)
+void
+GenericPlot::addSeries(const SeriesSpec &series)
 {
-
     // a curve can have a decoration associated with it
     // on a line chart the decoration is the symbols
     // on a scatter chart the decoration is the line
-    QString dname = QString("d_%1").arg(name);
-
-    // standard colors are encoded 1,1,x - where x is the index into the colorset
-    QColor applyColor = RGBColor(QColor(color));
-
-    // labels font
-    QFont labelsfont;
-    labelsfont.setPointSizeF(labelsfont.pointSize() * scale_);
+    const QString name = series.id, dname = QString("d_%1").arg(name);
+    const QColor applyColor = series.color;
+    const bool line = series.line != Qt::NoPen;
 
     // if curve already exists, remove it
     if (charttype==GC_CHART_LINE || charttype==GC_CHART_SCATTER || charttype==GC_CHART_PIE) {
@@ -552,68 +572,49 @@ GenericPlot::addCurve(QString name, QVector<double> xseries, QVector<double> yse
     }
 
     // want a legend?
-    if (legend) havelegend << name;
+    if (series.legend) havelegend << name;
 
-    // lets find that axis - even blank ones
-    GenericAxisInfo *xaxis, *yaxis;
-    xaxis=axisinfos.value(xname);
-    yaxis=axisinfos.value(yname);
-    if (xaxis==NULL) {
-        xaxis=new GenericAxisInfo(Qt::Horizontal, xname);
+    PlotAxis *xaxis = axes.contains(series.xaxis) ? &axes[series.xaxis] : NULL;
+    PlotAxis *yaxis = axes.contains(series.yaxis) ? &axes[series.yaxis] : NULL;
+    if (!series.data || !xaxis || !yaxis) return;
 
-        // default alignment toggles
-        xaxis->align = bottom ? Qt::AlignBottom : Qt::AlignTop;
-        bottom = !bottom;
-
-        // use marker color for x axes
-        xaxis->labelcolor = xaxis->axiscolor = GColor(CPLOTMARKER);
-
-        // add to list
-        axisinfos.insert(xname, xaxis);
-
-    }
-    if (yaxis==NULL) {
-        yaxis=new GenericAxisInfo(Qt::Vertical, yname);
-
-        // default alignment toggles
-        yaxis->align = left ? Qt::AlignLeft : Qt::AlignRight;
-        left = !left;
-
-        // yaxis color matches, but not done for xaxis above
-        yaxis->labelcolor = yaxis->axiscolor = applyColor;
-
-        // add to list
-        axisinfos.insert(yname, yaxis);
-    }
+    // an axis with nothing said about it runs from zero to whatever we see
+    auto include = [](PlotAxis *axis, double value) {
+        if (!axis->spec.zero) return;
+        if (value > axis->max) axis->max = value;
+        if (value < axis->min) axis->min = value;
+    };
 
     switch (charttype) {
     default:
 
     case GC_CHART_LINE:
         {
+            const PlotSamples samples(spec_, series);
+
             // set up the curves
             QLineSeries *add = new QLineSeries();
             add->setName(name);
 
             // get setup for click thru
             connect(add, SIGNAL(clicked(QPointF)), selector, SLOT(seriesClicked())); // catch series clicks
-            filenames.insert(add, fseries);
 
             // aesthetics
             add->setBrush(Qt::NoBrush);
             QPen pen(applyColor);
-            pen.setStyle(static_cast<Qt::PenStyle>(linestyle));
-            pen.setWidth(size * scale_);
+            pen.setStyle(series.line);
+            pen.setWidth(series.width);
             add->setPen(pen);
-            add->setOpacity(double(opacity) / 100.0); // 0-100% to 0.0-1.0 values
+            add->setOpacity(series.opacity); // which an area does not show
 
             // data
-            for (int i=0; i<xseries.size() && i<yseries.size(); i++) {
-                add->append(xseries.at(i), yseries.at(i));
+            for (int i=0; i<samples.count(); i++) {
+                const QPointF p = samples.at(i);
+                add->append(p);
 
                 // tell axis about the data
-                xaxis->point(xseries.at(i), yseries.at(i));
-                yaxis->point(xseries.at(i), yseries.at(i));
+                include(xaxis, p.x());
+                include(yaxis, p.y());
             }
 
             // hardware support?
@@ -621,30 +622,25 @@ GenericPlot::addCurve(QString name, QVector<double> xseries, QVector<double> yse
             qchart->setDropShadowEnabled(false);
 
             // no line, we are invisible
-            if (linestyle == 0) add->setVisible(false);
+            if (!line) add->setVisible(false);
             else {
-                if (datalabels) {
-                    add->setPointLabelsFont(labelsfont);
+                if (series.values) {
+                    add->setPointLabelsFont(spec_.theme.legend);
                     add->setPointLabelsVisible(true);    // is false by default
                     add->setPointLabelsColor(applyColor);
                     add->setPointLabelsFormat("@yPoint");
                 }
-                // fill curve?
             }
 
-            if (fill) {
+            if (series.type == SeriesSpec::Area) {
 
                 // for fill effect we create an area series
                 QAreaSeries *area = new QAreaSeries(add);
                 area->setName(name);
-
-                QPen pen(applyColor);
-                pen.setStyle(static_cast<Qt::PenStyle>(linestyle));
-                pen.setWidth(size);
                 area->setPen(pen);
 
                 QColor col(applyColor);
-                col.setAlpha(64);
+                col.setAlphaF(series.fill);
                 QBrush brush(col, Qt::SolidPattern);
                 area->setBrush(brush);
 
@@ -664,33 +660,31 @@ GenericPlot::addCurve(QString name, QVector<double> xseries, QVector<double> yse
 
 
             // so do we need to decorate with a symbol?
-            if (symbol > 0) {
+            if (series.symbol != Symbol::None) {
 
                 // set up the curves
                 QScatterSeries *dec = new QScatterSeries();
                 dec->setName(dname);
 
                 // data
-                for (int i=0; i<xseries.size() && i<yseries.size(); i++)
-                    dec->append(xseries.at(i), yseries.at(i));
+                for (int i=0; i<samples.count(); i++) dec->append(samples.at(i));
 
                 // if no line, but we still want labels then show
                 // for our data points
-                if (linestyle == 0 && datalabels) {
-                    add->setPointLabelsFont(labelsfont);
+                if (!line && series.values) {
+                    add->setPointLabelsFont(spec_.theme.legend);
                     dec->setPointLabelsVisible(true);    // is false by default
                     dec->setPointLabelsColor(applyColor);
                     dec->setPointLabelsFormat("@yPoint");
                 }
 
                 // aesthetics
-                if (symbol == 1) dec->setMarkerShape(QScatterSeries::MarkerShapeCircle);
-                else if (symbol == 2)  dec->setMarkerShape(QScatterSeries::MarkerShapeRectangle);
-                dec->setMarkerSize(size*6*scale_);
-                QColor col=applyColor;
-                dec->setBrush(QBrush(col));
+                if (series.symbol == Symbol::Circle) dec->setMarkerShape(QScatterSeries::MarkerShapeCircle);
+                else if (series.symbol == Symbol::Square)  dec->setMarkerShape(QScatterSeries::MarkerShapeRectangle);
+                dec->setMarkerSize(series.size);
+                dec->setBrush(QBrush(applyColor));
                 dec->setPen(Qt::NoPen);
-                dec->setOpacity(double(opacity) / 100.0); // 0-100% to 0.0-1.0 values
+                dec->setOpacity(series.opacity);
 
                 // hardware support?
                 chartview->setRenderHint(QPainter::Antialiasing);
@@ -709,40 +703,40 @@ GenericPlot::addCurve(QString name, QVector<double> xseries, QVector<double> yse
 
     case GC_CHART_SCATTER:
         {
+            const PlotSamples samples(spec_, series);
+
             // set up the curves
             QScatterSeries *add = new QScatterSeries();
             add->setName(name);
 
             // handle click thru
             connect(add, SIGNAL(clicked(QPointF)), selector, SLOT(seriesClicked())); // catch series clicks
-            filenames.insert(add, fseries);
 
             // aesthetics
-            if (symbol == 0) add->setVisible(false); // no marker !
-            else if (symbol == 1) add->setMarkerShape(QScatterSeries::MarkerShapeCircle);
-            else if (symbol == 2)  add->setMarkerShape(QScatterSeries::MarkerShapeRectangle);
-            add->setMarkerSize(size*scale_);
-            QColor col=applyColor;
-            add->setBrush(QBrush(col));
+            if (series.symbol == Symbol::None) add->setVisible(false); // no marker !
+            else if (series.symbol == Symbol::Circle) add->setMarkerShape(QScatterSeries::MarkerShapeCircle);
+            else if (series.symbol == Symbol::Square)  add->setMarkerShape(QScatterSeries::MarkerShapeRectangle);
+            add->setMarkerSize(series.size);
+            add->setBrush(QBrush(applyColor));
             add->setPen(Qt::NoPen);
-            add->setOpacity(double(opacity) / 100.0); // 0-100% to 0.0-1.0 values
+            add->setOpacity(series.opacity);
 
             // data
             GenericCalculator calc; // watching as we add
-            for (int i=0; i<xseries.size() && i<yseries.size(); i++) {
-                add->append(xseries.at(i), yseries.at(i));
+            for (int i=0; i<samples.count(); i++) {
+                const QPointF p = samples.at(i);
+                add->append(p);
 
                 // tell axis about the data
-                xaxis->point(xseries.at(i), yseries.at(i));
-                yaxis->point(xseries.at(i), yseries.at(i));
+                include(xaxis, p.x());
+                include(yaxis, p.y());
 
                 // calculate stuff
-                calc.addPoint(QPointF(xseries.at(i), yseries.at(i)));
-
+                calc.addPoint(p);
             }
 
-            if (datalabels) {
-                add->setPointLabelsFont(labelsfont);
+            if (series.values) {
+                add->setPointLabelsFont(spec_.theme.legend);
                 add->setPointLabelsVisible(true);    // is false by default
                 add->setPointLabelsColor(applyColor);
                 add->setPointLabelsFormat("@yPoint");
@@ -750,9 +744,11 @@ GenericPlot::addCurve(QString name, QVector<double> xseries, QVector<double> yse
 
             // set the quadtree up - now we know the ranges...
             Quadtree *tree = new Quadtree(QPointF(calc.x.min, calc.y.min), QPointF(calc.x.max, calc.y.max));
-            for (int i=0; i<xseries.size() && i<yseries.size(); i++)
-                if (xseries.at(i) != 0 && yseries.at(i) != 0) // 0,0 is common and lets ignore (usually means no data)
-                    tree->insert(GPointF(xseries.at(i), yseries.at(i), i));
+            for (int i=0; i<samples.count(); i++) {
+                const QPointF p = samples.at(i);
+                if (p.x() != 0 && p.y() != 0) // 0,0 is common and lets ignore (usually means no data)
+                    tree->insert(GPointF(p.x(), p.y(), i));
+            }
 
             if (tree->nodes.count() || tree->root->contents.count()) quadtrees.insert(add, tree);
 
@@ -768,7 +764,7 @@ GenericPlot::addCurve(QString name, QVector<double> xseries, QVector<double> yse
             xaxis->series.append(add);
             yaxis->series.append(add);
 
-            if (linestyle > 0) {
+            if (line) {
                 // set up the curves
                 QLineSeries *dec = new QLineSeries();
                 dec->setName(dname);
@@ -776,14 +772,13 @@ GenericPlot::addCurve(QString name, QVector<double> xseries, QVector<double> yse
                 // aesthetics
                 dec->setBrush(Qt::NoBrush);
                 QPen pen(applyColor);
-                pen.setStyle(static_cast<Qt::PenStyle>(linestyle));
-                pen.setWidth(size*scale_);
+                pen.setStyle(series.line);
+                pen.setWidth(series.width);
                 dec->setPen(pen);
-                dec->setOpacity(double(opacity) / 100.0); // 0-100% to 0.0-1.0 values
+                dec->setOpacity(series.opacity);
 
                 // data
-                for (int i=0; i<xseries.size() && i<yseries.size(); i++)
-                    dec->append(xseries.at(i), yseries.at(i));
+                for (int i=0; i<samples.count(); i++) dec->append(samples.at(i));
 
                 // hardware support?
                 chartview->setRenderHint(QPainter::Antialiasing);
@@ -805,7 +800,7 @@ GenericPlot::addCurve(QString name, QVector<double> xseries, QVector<double> yse
     case GC_CHART_PERCENT:
         {
             // set up the barsets
-            QBarSet *add= new QBarSet(name);
+            QBarSet *add= new QBarSet(series.name);
 
             // aesthetics
             add->setBrush(QBrush(applyColor));
@@ -820,19 +815,15 @@ GenericPlot::addCurve(QString name, QVector<double> xseries, QVector<double> yse
             // data and min/max values- works fine for bar chart
             // but for stacked bar we need to get max of sum so
             // we do that in the finaliseChart section
-            for (int i=0; i<yseries.size(); i++) {
-                double value = yseries.at(i);
+            int i=0;
+            for (double value : series.data->column(series.y)->values()) {
                 *add << value;
 
                 // don't try and calculate here in a stack chart- we need
                 // all the barsets to have been defined first
-                if (charttype != GC_CHART_STACK && charttype != GC_CHART_PERCENT) yaxis->point(i,value);
-                xaxis->point(i,value);
+                if (charttype != GC_CHART_STACK && charttype != GC_CHART_PERCENT) include(yaxis, value);
+                include(xaxis, i++);
             }
-
-            // we are very particular regarding axis
-            yaxis->type = GenericAxisInfo::CONTINUOUS;
-            xaxis->type = GenericAxisInfo::CATEGORY;
 
             // shadows on bar charts
             qchart->setDropShadowEnabled(false);
@@ -846,34 +837,21 @@ GenericPlot::addCurve(QString name, QVector<double> xseries, QVector<double> yse
         {
             // set up the curves
             QPieSeries *add = new QPieSeries();
-            havelegend << name.append(" %");
+            havelegend << name + " %";
             connect(add, SIGNAL(hovered(QPieSlice*,bool)), this, SLOT(pieHover(QPieSlice*,bool)));
             add->setPieSize(0.7);
             add->setHoleSize(0.5);
 
             // setup the slices
-            for(int i=0; i<yseries.size(); i++) {
-                // get label?
-                if (i>=labels.size())
-                    add->append(QString("%1").arg(i), yseries.at(i));
-                else {
-                    if (labels.at(i) == "")add->append("(blank)", yseries.at(i));
-                    else add->append(labels.at(i), yseries.at(i));
-                }
-            }
-
-            // now do the colors
-            int i=0;
-            foreach(QPieSlice *slice, add->slices()) {
-
+            const Column &values = *series.data->column(series.y);
+            for(int i=0; i<values.count(); i++) {
+                QPieSlice *slice = add->append(series.data->keys().value(i), values[i]);
                 slice->setExploded();
                 slice->setLabelVisible();
-                slice->setLabelBrush(QBrush(GColor(CPLOTMARKER)));
+                slice->setLabelBrush(QBrush(spec_.theme.marker));
                 slice->setPen(Qt::NoPen);
-                slice->setLabelFont(labelsfont);
-                if (i <colors.size()) slice->setBrush(QColor(colors.at(i)));
-                else slice->setBrush(Qt::red);
-                i++;
+                slice->setLabelFont(spec_.theme.legend);
+                slice->setBrush(series.colors.value(i, Qt::red));
             }
 
             // shadows on pie
@@ -888,22 +866,9 @@ GenericPlot::addCurve(QString name, QVector<double> xseries, QVector<double> yse
         break;
 
     }
-
-    // add all the annotations via a genericseriesinfo structure, which is a bit crap since we get
-    // passed the individual parts from one of these, they we create one down here. Its because
-    // the R and Python charts don't have this and we want to isolate annotations right at the top
-    // in UserChart and then pass them all the way down to here
-    if (annotations.count()) {
-
-        // we keep a record of them, they get added in finalise (after the axes are all resolved)
-        annotationinfos << GenericSeriesInfo(name, xseries, yseries, fseries, xname, yname, labels, colors,
-                          linestyle, symbol, size, color, opacity, opengl, legend, datalabels, fill, RideMetric::Average, annotations);
-    }
-
-    return true;
 }
 
-// once python script has run polish the chart, fixup axes/ranges and so on.
+// the axes and the legend, once every series is there
 void
 GenericPlot::finaliseChart()
 {
@@ -951,50 +916,50 @@ GenericPlot::finaliseChart()
     // Create axes - for everyone except pie charts that don't have any
     if (charttype != GC_CHART_PIE) {
         // create desired axis
-        foreach(GenericAxisInfo *axisinfo, axisinfos) {
-//fprintf(stderr, "Axis: %s, orient:%s, type:%d\n",axisinfo->name.toStdString().c_str(),axisinfo->orientation==Qt::Vertical?"vertical":"horizontal",(int)axisinfo->type);
-//fflush(stderr);
+        for (PlotAxis &axis : axes) {
+            const AxisSpec &a = axis.spec;
+            const Qt::Alignment side = a.vertical ? (a.opposite ? Qt::AlignRight : Qt::AlignLeft) : (a.opposite ? Qt::AlignTop : Qt::AlignBottom);
             QAbstractAxis *add=NULL;
-            switch (axisinfo->type) {
-            case GenericAxisInfo::DATERANGE:
+            switch (a.kind) {
+            case AxisSpec::Date:
                 {
 
                     QDateTimeAxis *vaxis = new QDateTimeAxis(qchart);
                     add=vaxis; // gets added later
 
-                    vaxis->setMin(QDateTime::fromMSecsSinceEpoch(axisinfo->min()));
-                    vaxis->setMax(QDateTime::fromMSecsSinceEpoch(axisinfo->max()));
+                    vaxis->setMin(QDateTime::fromMSecsSinceEpoch(axis.min));
+                    vaxis->setMax(QDateTime::fromMSecsSinceEpoch(axis.max));
 
                     // attach to the chart
-                    qchart->addAxis(add, axisinfo->locate());
+                    qchart->addAxis(add, side);
                     vaxis->setFormat(GenericPlot::gl_dateformat);
                 }
                 break;
-            case GenericAxisInfo::TIME:
+            case AxisSpec::Time:
                 {
                     QDateTimeAxis *vaxis = new QDateTimeAxis(qchart);
                     add=vaxis; // gets added later
 
-                    vaxis->setMin(QDateTime::fromMSecsSinceEpoch(axisinfo->min()));
-                    vaxis->setMax(QDateTime::fromMSecsSinceEpoch(axisinfo->max()));
+                    vaxis->setMin(QDateTime::fromMSecsSinceEpoch(axis.min));
+                    vaxis->setMax(QDateTime::fromMSecsSinceEpoch(axis.max));
 
                     // attach to the chart
-                    qchart->addAxis(add, axisinfo->locate());
+                    qchart->addAxis(add, side);
                     vaxis->setFormat(GenericPlot::gl_timeformat);
                 }
                 break;
-            case GenericAxisInfo::CONTINUOUS:
+            case AxisSpec::Linear:
                 {
                     QAbstractAxis *vaxis=NULL;
-                    if (axisinfo->log) vaxis= new QLogValueAxis(qchart);
+                    if (a.log) vaxis= new QLogValueAxis(qchart);
                     else vaxis= new QValueAxis(qchart);
                     add=vaxis; // gets added later
 
                     // we finally get to set the max value for stacked charts
                     // but only of not already passed by user
-                    if (charttype == GC_CHART_STACK && axisinfo->max() <maxystack) vaxis->setMax(maxystack);
-                    else vaxis->setMax(axisinfo->max());
-                    vaxis->setMin(axisinfo->min());
+                    if (charttype == GC_CHART_STACK && axis.max <maxystack) vaxis->setMax(maxystack);
+                    else vaxis->setMax(axis.max);
+                    vaxis->setMin(axis.min);
 
                     if (charttype == GC_CHART_PERCENT) {
                         vaxis->setMax(100);
@@ -1002,10 +967,10 @@ GenericPlot::finaliseChart()
                     }
 
                     // attach to the chart
-                    qchart->addAxis(add, axisinfo->locate());
+                    qchart->addAxis(add, side);
                 }
                 break;
-            case GenericAxisInfo::CATEGORY:
+            case AxisSpec::Category:
                 {
                     if (!donecategory) {
 
@@ -1031,7 +996,7 @@ GenericPlot::finaliseChart()
                                 stackbarseries->append(bs);
 
                             // attach before addig barseries
-                            qchart->addAxis(add, axisinfo->locate());
+                            qchart->addAxis(add, side);
 
                             // attach to category axis
                             stackbarseries->attachAxis(caxis);
@@ -1052,7 +1017,7 @@ GenericPlot::finaliseChart()
                                 percentbarseries->append(bs);
 
                             // attach before addig barseries
-                            qchart->addAxis(add, axisinfo->locate());
+                            qchart->addAxis(add, side);
 
                             // attach to category axis
                             percentbarseries->attachAxis(caxis);
@@ -1074,20 +1039,20 @@ GenericPlot::finaliseChart()
                                 barseries->append(bs);
 
                             // attach before addig barseries
-                            qchart->addAxis(add, axisinfo->locate());
+                            qchart->addAxis(add, side);
 
                             // attach to category axis
                             barseries->attachAxis(caxis);
                         }
 
                         // category labels
-                        for(int i=axisinfo->categories.count(); i<=axisinfo->maxx; i++)
-                            axisinfo->categories << QString("%1").arg(i+1);
+                        categories = a.categories;
+                        for(int i=categories.count(); i<=axis.max; i++)
+                            categories << QString("%1").arg(i+1);
                         // set blank to "(blank)"
-                        for(int i=0; i<axisinfo->categories.count(); i++)
-                            if (axisinfo->categories.at(i) == "") axisinfo->categories[i]="(blank)";
-                        caxis->setCategories(axisinfo->categories);
-                        categories = axisinfo->categories;
+                        for(int i=0; i<categories.count(); i++)
+                            if (categories.at(i) == "") categories[i]="(blank)";
+                        caxis->setCategories(categories);
                     }
                 }
                 break;
@@ -1098,28 +1063,24 @@ GenericPlot::finaliseChart()
             if (add) {
 
                 // once we've done the basics, lets do the aesthetics
-                QFont stGiles; // hoho - Chart Font St. Giles ... ok you have to be British to get this joke
-                stGiles.fromString(appsettings->value(this, GC_FONT_CHARTLABELS, QFont().toString()).toString());
-                stGiles.setPointSizeF(appsettings->value(NULL, GC_FONT_CHARTLABELS_SIZE, 8).toInt() * scale_);
-                add->setTitleFont(stGiles);
-                add->setLabelsFont(stGiles);
+                add->setTitleFont(spec_.theme.labels);
+                add->setLabelsFont(spec_.theme.labels);
 
-                if (axisinfo->name != "x" && axisinfo->name != "y")  // equivalent to being blank
-                    add->setTitleText(axisinfo->name);
-                add->setLinePenColor(axisinfo->axiscolor);
-                if (axisinfo->orientation == Qt::Vertical) // we never have y axis lines
+                if (a.name != "") add->setTitleText(a.name);
+                add->setLinePenColor(a.color);
+                if (a.vertical) // we never have y axis lines
                     add->setLineVisible(false);
-                add->setLabelsColor(axisinfo->labelcolor);
-                add->setTitleBrush(QBrush(axisinfo->labelcolor));
+                add->setLabelsColor(a.labels);
+                add->setTitleBrush(QBrush(a.labels));
 
                 // grid lines, just color for now xxx todo: ticks (sigh)
-                add->setGridLineColor(GColor(CPLOTGRID));
+                add->setGridLineColor(spec_.theme.grid);
                 if (charttype != GC_CHART_SCATTER && add->orientation()==Qt::Horizontal) // no x grids unless a scatter
                     add->setGridLineVisible(false);
 
-                foreach(QAbstractSeries *series, axisinfo->series)
+                foreach(QAbstractSeries *series, axis.series)
                     series->attachAxis(add);
-                foreach(QAbstractSeries *series, axisinfo->decorations)
+                foreach(QAbstractSeries *series, axis.decorations)
                     series->attachAxis(add);
             }
         }
@@ -1234,111 +1195,35 @@ GenericPlot::finaliseChart()
     }
 
     // now finally we can add annotations to the top
-    foreach(GenericSeriesInfo series, annotationinfos) plotAnnotations(series);
+    plotMarkers();
 
     plotAreaChanged(); // make sure get updated before paint
 }
 
-bool
-GenericPlot::configureAxis(QString name, bool visible, int align, double min, double max,
-                      int type, QString labelcolor, QString color, bool log, QStringList categories)
+// an end of the axis that was not given is the lowest or highest of the series on it
+void
+GenericPlot::fitAxis(PlotAxis &axis)
 {
-    GenericAxisInfo *axis = axisinfos.value(name);
-    if (axis == NULL) return false;
+    const AxisSpec &a = axis.spec;
+    if (a.zero) return; // done as the samples were added
 
-    // lets update the settings then
-    axis->visible = visible;
-
-    // -1 if not passed
-    if (align == 0) axis->align = Qt::AlignBottom;
-    if (align == 1) axis->align = Qt::AlignLeft;
-    if (align == 2) axis->align = Qt::AlignTop;
-    if (align == 3) axis->align = Qt::AlignRight;
-
-    // -1 if not passed
-    if (min == -1) {
-
-        // automatically set the start/stop values for this axis- based upon
-        // the data in all the series attached to the axis
-        bool usey = axis->orientation == Qt::Vertical;
-        min=0;
-        bool setmin=false;
-        // min should be minimum value for all attached series
-        foreach(QAbstractSeries *series, axis->series) {
-            if (series->type() == QAbstractSeries::SeriesType::SeriesTypeScatter ||
-                series->type() == QAbstractSeries::SeriesType::SeriesTypeBar ||
-                series->type() == QAbstractSeries::SeriesType::SeriesTypeLine) {
-                QXYSeries *s = static_cast<QXYSeries*>(series);
-                for(int i=0; i<s->count(); i++) {
-                    QPointF point = s->at(i);
-                    if (usey) {
-                        if (setmin && point.y() < min) min=point.y();
-                        else if (!setmin) { min=point.y(); setmin=true; }
-                    } else {
-                        if (setmin && point.x() < min) min=point.x();
-                        else if (!setmin) { min=point.x(); setmin=true; }
-                    }
-                }
+    // bars are not among an axis's series, and nor does an area count
+    double lowest=0, highest=0;
+    bool any=false;
+    if (!a.from || !a.to) {
+        foreach(QAbstractSeries *series, axis.series) {
+            if (series->type() != QAbstractSeries::SeriesTypeScatter && series->type() != QAbstractSeries::SeriesTypeLine) continue;
+            QXYSeries *s = static_cast<QXYSeries*>(series);
+            for(int i=0; i<s->count(); i++) {
+                const double value = a.vertical ? s->at(i).y() : s->at(i).x();
+                if (!any || value < lowest) lowest=value;
+                if (!any || value > highest) highest=value;
+                any=true;
             }
         }
     }
-    axis->minx = axis->miny = min;
-
-    if (max == -1) {
-
-        // automatically set the start/stop values for this axis- based upon
-        // the data in all the series attached to the axis
-        bool usey = axis->orientation == Qt::Vertical;
-        max=0;
-        bool setmax=false;
-
-        if (charttype != GC_CHART_STACK && charttype != GC_CHART_PERCENT) { // we insist on stacked being oriented this way
-
-            // min should be minimum value for all attached series
-            foreach(QAbstractSeries *series, axis->series) {
-                if (series->type() == QAbstractSeries::SeriesType::SeriesTypeScatter ||
-                    series->type() == QAbstractSeries::SeriesType::SeriesTypeBar ||
-                    series->type() == QAbstractSeries::SeriesType::SeriesTypeLine) {
-                    QXYSeries *s = static_cast<QXYSeries*>(series);
-                    for(int i=0; i<s->count(); i++) {
-                        QPointF point = s->at(i);
-                        if (usey) {
-                            if (setmax && point.y() > max) max=point.y();
-                            else if (!setmax) { max=point.y(); setmax=true; }
-                        } else {
-                            if (setmax && point.x() > max) max=point.x();
-                            else if (!setmax) { max=point.x(); setmax=true; }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    axis->maxx = axis->maxy = max;
-
-    // type
-    if (type != -1) axis->type = static_cast<GenericAxisInfo::AxisInfoType>(type);
-    else {
-        if (axis->orientation == Qt::Horizontal) {
-            // infer x-axis type from name, helps a little...
-            if (!axis->name.compare(tr("date"), Qt::CaseInsensitive)) axis->type = GenericAxisInfo::DATERANGE;
-            if (!axis->name.compare(tr("time"), Qt::CaseInsensitive)) axis->type = GenericAxisInfo::TIME;
-        }
-    }
-
-    // color
-    if (labelcolor != "") axis->labelcolor=RGBColor(QColor(labelcolor));
-    if (color != "") axis->axiscolor=RGBColor(QColor(color));
-
-    // log ..
-    axis->log = log;
-    if (min==0 && log) min = 1; // 0 are no-no on log axes
-    if (max==0 && log) max = 1; // 0 are no-no on log axes
-
-    // categories
-    if (categories.count()) axis->categories = categories;
-
-    return true;
+    axis.min = a.from ? toPlot(a.kind, *a.from) : lowest;
+    axis.max = a.to ? toPlot(a.kind, *a.to) : highest;
 }
 
 QColor
@@ -1352,174 +1237,104 @@ GenericPlot::seriesColor(QAbstractSeries* series)
     }
 }
 
-// when we plot annotations we need the curve context, so we get that as a genericseriesinfo...
 void
-GenericPlot::plotAnnotations(GenericSeriesInfo &seriesinfo)
+GenericPlot::plotMarkers()
 {
+    // text goes with the legend, in the colour of its series
+    auto addLabel = [this](const QString &text, const QColor &color) {
+        QFontMetrics fm(spec_.theme.legend);
+        QLabel *add = new QLabel(this);
+        add->setFont(spec_.theme.legend);
+        add->setText(text);
+        add->setStyleSheet(QString("color: %1").arg(color.name()));
+        add->setFixedWidth(fm.boundingRect(text).width() + (25*dpiXFactor));
+        add->setAlignment(Qt::AlignCenter);
+        legend->addLabel(add);
+        labels << add;
+    };
 
-    foreach(GenericAnnotationInfo annotation, seriesinfo.annotations) {
+    QString skip; // a series that has no more of its markers drawn
+    for (const MarkerSpec &marker : spec_.markers) {
 
-        switch(annotation.type) {
+        if (skip != "" && marker.series == skip) continue;
+        const SeriesSpec *series = spec_.find(marker.series);
+        QAbstractSeries *curve = curves.value(marker.series, NULL);
 
-        case GenericAnnotationInfo::Label:
+        switch(marker.kind) {
+
+        case MarkerSpec::Note:
+            addLabel(marker.label, marker.color);
+            break;
+
+        case MarkerSpec::Trend:
         {
-            QFont std;
-            std.setPointSizeF(std.pointSizeF() * scale_);
-            QFontMetrics fm(std);
-
-            QLabel *add = new QLabel(this);
-            QString string = annotation.labels.join(" ");
-            add->setFont(std);
-            add->setText(string);
-            add->setStyleSheet(QString("color: %1").arg(RGBColor(QColor(seriesinfo.color)).name()));
-            add->setFixedWidth(fm.boundingRect(string).width() + (25*dpiXFactor));
-            add->setAlignment(Qt::AlignCenter);
-            legend->addLabel(add);
-            labels << add;
-        }
-        break;
-
-        case GenericAnnotationInfo::LR:
-        {
-            QAbstractSeries *curve=curves.value(seriesinfo.name,NULL);
-
-            if (curve == NULL || !curve->isVisible()) return; // big nope
+            if (!series || curve == NULL || !curve->isVisible()) { skip = marker.series; break; } // big nope
 
             // what can we see?
             double minx=0, maxx=0, miny=0,maxy=0;
-            if (curve) {
-                foreach(QAbstractAxis *axis, curve->attachedAxes()) {
-                    if (axis->orientation() == Qt::Horizontal) { minx = qtchartaxismin(axis); maxx = qtchartaxismax(axis); }
-                    else { miny = qtchartaxismin(axis); maxy = qtchartaxismax(axis); }
+            QAbstractAxis *xaxis=NULL, *yaxis=NULL;
+            foreach(QAbstractAxis *axis, curve->attachedAxes()) {
+                if (axis->orientation() == Qt::Horizontal) { xaxis = axis; minx = qtchartaxismin(axis); maxx = qtchartaxismax(axis); }
+                else { yaxis = axis; miny = qtchartaxismin(axis); maxy = qtchartaxismax(axis); }
+            }
+
+            // fit, first to the points as they are on the plot, and then
+            // converting from the chart "units", which calc does if it has the axes
+            GenericCalculator fit, calc;
+            calc.xaxis = xaxis;
+            calc.yaxis = yaxis;
+            if (series->type != SeriesSpec::Pie) {
+                const PlotSamples samples(spec_, *series);
+                for (int i=0; i<samples.count(); i++) {
+                    const QPointF p = samples.at(i);
+                    if (p.x() < minx || p.x() > maxx || p.y() < miny || p.y() > maxy) continue;
+                    fit.addPoint(p);
+                    calc.addPoint(p);
                 }
             }
-
-            // fit
-            GenericCalculator calc;
-            calc.initialise();
-
-            // pass all the points- as they are on the plot
-            for (int i=0; i< seriesinfo.xseries.count() && i < seriesinfo.yseries.count(); i++) {
-                QPointF p(seriesinfo.xseries.at(i), seriesinfo.yseries.at(i));
-                if (p.x() < minx || p.x() > maxx || p.y() < miny || p.y() > maxy) continue;
-                calc.addPoint(p);
-            }
-            calc.finalise();
-
-            double slope = calc.m;
-            double intercept = calc.b;
-
-            // now again, but converting from the chart "units"
-            // calc is smart and can work back from the axis type
-            calc.initialise();
-            if (curve) {
-                foreach(QAbstractAxis *axis, curve->attachedAxes()) {
-                    if (axis->orientation() == Qt::Horizontal) calc.xaxis=axis;
-                    else calc.yaxis=axis;
-                }
-            }
-
-            // pass all the points- but now they are converted according to axis
-            for (int i=0; i< seriesinfo.xseries.count() && i < seriesinfo.yseries.count(); i++) {
-                QPointF p(seriesinfo.xseries.at(i), seriesinfo.yseries.at(i));
-                if (p.x() < minx || p.x() > maxx || p.y() < miny || p.y() > maxy) continue;
-                calc.addPoint(p);
-            }
+            fit.finalise();
             calc.finalise();
 
             // find the x-axis
             GenericLR *lr = new GenericLR(this->annotationController);
             annotationController->addAnnotation(lr);
-            lr->setColor(QColor(annotation.color));
-            lr->setStyle(annotation.linestyle);
-            lr->setParms(slope, intercept); // in chart "units" from first pass
+            lr->setColor(marker.color);
+            lr->setStyle(marker.line);
+            lr->setParms(fit.m, fit.b); // in chart "units" from first pass
             lr->setText(QString("y= %2x + %1 R2= %3").arg(calc.b, 0, 'f', 3).arg(calc.m, 0, 'f', 3).arg(calc.r2, 0, 'f', 3));
-            lr->setCurve(curves.value(seriesinfo.name,NULL));
-
+            lr->setCurve(curve);
             annotations << lr;
 
             // add a label for the stats
-            QFont std;
-            std.setPointSizeF(std.pointSizeF() * scale_);
-            QFontMetrics fm(std);
-
-            QLabel *add = new QLabel(this);
-            add->setFont(std);
-            add->setText(lr->text());
-            add->setStyleSheet(QString("color: %1").arg(RGBColor(QColor(seriesinfo.color)).name()));
-            add->setFixedWidth(fm.boundingRect(lr->text()).width() + (25*dpiXFactor));
-            add->setAlignment(Qt::AlignCenter);
-            legend->addLabel(add);
-            labels << add;
+            addLabel(lr->text(), series->color);
         }
         break;
 
-        case GenericAnnotationInfo::Voronoi:
+        case MarkerSpec::Segments:
         {
-            if (annotation.vx.count() < 2) return;
-
-            Voronoi v;
-            for(int i=0; i<annotation.vx.count(); i++)  {
-                QPointF point(annotation.vx[i],annotation.vy[i]);
-                v.addSite(point);
-            }
-            v.run(QRectF());
-#if 0
-    // how many lines?
-    fprintf(stderr, "voronoi diagram curve '%s' has %d lines\n", annotation.vname.toStdString().c_str(),v.lines().count()); fflush(stderr);
-
-    foreach(QLineF line, v.lines()) {
-        fprintf(stderr, "from %f,%f to %f,%f\n", line.p1().x(), line.p1().y(), line.p2().x(), line.p2().y());
-    }
-#endif
-
-            // create a new diagram
-            GenericLines *voronoidiagram = new GenericLines(this->annotationController);
-            annotationController->addAnnotation(voronoidiagram);
-            voronoidiagram->setCurve(curves.value(seriesinfo.name,NULL));
-            voronoidiagram->setLines(v.lines());
-
-            annotations << voronoidiagram;
+            GenericLines *lines = new GenericLines(this->annotationController);
+            annotationController->addAnnotation(lines);
+            lines->setCurve(curve);
+            lines->setLines(marker.segments);
+            annotations << lines;
         }
         break;
 
-
-        case GenericAnnotationInfo::VLine:
-        case GenericAnnotationInfo::HLine:
+        case MarkerSpec::Level:
         {
+            const AxisSpec *axis = spec_.axis(marker.axis);
+            if (!axis) break;
+
             StraightLine *line = new StraightLine(this->annotationController);
             annotationController->addAnnotation(line);
-            line->setCurve(curves.value(seriesinfo.name,NULL));
-            // value may need unit conversion, lets check the corresponding axis
-            foreach (GenericAxisInfo *axis, axisinfos) {
-                if ((annotation.type == GenericAnnotationInfo::VLine && axis->name == seriesinfo.xname) ||
-                    (annotation.type == GenericAnnotationInfo::HLine && axis->name == seriesinfo.yname)) {
-                    // TIME values are seconds from midnight
-                    QDateTime midnight(QDate::currentDate(), QTime(0,0,0), QTimeZone::LocalTime); // we always use LocalTime due to qt-bug 62285
-                    // DATERANGE values are days from 01-01-1900
-                    QDateTime earliest(QDate(1900,01,01), QTime(0,0,0), QTimeZone::LocalTime);
-                    switch (axis->type) {
-                        case GenericAxisInfo::TIME:
-                            line->setValue(midnight.addSecs(annotation.value).toMSecsSinceEpoch());
-                            break;
-                        case GenericAxisInfo::DATERANGE:
-                            line->setValue(earliest.addDays(annotation.value).toMSecsSinceEpoch());
-                            break;
-                        default:
-                            line->setValue(annotation.value);
-                            break;
-                    }
-                }
-            }
-            line->setText(annotation.text);
-            line->setOrientation(annotation.type == GenericAnnotationInfo::VLine ? Qt::Vertical : Qt::Horizontal);
-            line->setStyle(annotation.linestyle);
-
+            line->setCurve(curve);
+            line->setValue(toPlot(axis->kind, marker.at));
+            line->setText(marker.label);
+            line->setOrientation(axis->vertical ? Qt::Horizontal : Qt::Vertical);
+            line->setStyle(marker.line);
             annotations << line;
         }
         break;
-
-        default: break;
         }
     }
 }
@@ -1542,5 +1357,4 @@ GenericPlot::clearAnnotations()
         delete annotation;
     }
     annotations.clear();
-    annotationinfos.clear();
 }

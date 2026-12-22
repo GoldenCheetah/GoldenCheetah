@@ -67,6 +67,9 @@ class UserChart : public QWidget {
         void setBackgroundColor(QColor bgcolor);
         void setGraphicsItem(QGraphicsItem *);
 
+        // draw again next time a ride is set, even if it is the same one
+        void setStale() { stale = true; }
+
         // groupBy day, week, month etc where x is dates and y is values
         void groupBy(int groupby, int aggregateby, QVector<double> &xseries, QVector<double> &yseries, bool fillzero);
         long groupForDate(int groupby, QDate date);

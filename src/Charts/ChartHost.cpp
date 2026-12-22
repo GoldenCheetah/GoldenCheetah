@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "ChartHost.h"
+
+#include "Athlete.h"
+#include "Colors.h"
+#include "Context.h"
+#include "GcWindowRegistry.h"
+#include "GoldenCheetah.h"
+#include "RideItem.h"
+#include "Settings.h"
+
+#include <QEvent>
+#include <QLabel>
+#include <QTimer>
+
+ChartHost::ChartHost(GcChartWindow *window, Context *context) : QObject(window), window(window), context(context)
+{
+    window->installEventFilter(this);
+
+    connect(window, &GcWindow::rideItemChanged, this, [this]() { tell(Ride); });
+    connect(window, &GcWindow::dateRangeChanged, this, [this]() { tell(Dates); });
+    connect(window, &GcWindow::perspectiveFilterChanged, this, [this]() { tell(PerspectiveFilter); });
+    connect(window, &GcWindow::perspectiveChanged, this, [this]() { tell(PerspectiveChanged); });
+
+    connect(context, &Context::rideChanged, this, [this]() { tell(Samples); });
+    connect(context, &Context::intervalSelected, this, [this]() { tell(Intervals); });
+    connect(context, &Context::filterChanged, this, [this]() { tell(Filters); });
+    connect(context, &Context::homeFilterChanged, this, [this]() { tell(Filters); });
+
+    connect(context, &Context::compareIntervalsStateChanged, this, [this]() { showNotice(); tell(CompareIntervals); });
+    connect(context, &Context::compareIntervalsChanged, this, [this]() { tell(CompareIntervals); });
+    connect(context, &Context::compareDateRangesStateChanged, this, [this]() { showNotice(); tell(CompareDates); });
+    connect(context, &Context::compareDateRangesChanged, this, [this]() { tell(CompareDates); });
+
+    connect(context, &Context::configChanged, this, [this](qint32 state) {
+        emit configChanged(state);
+        tell((state & CONFIG_APPEARANCE ? Theme : 0) | (state & CONFIG_UNITS ? Units : 0) | (state & ~(CONFIG_APPEARANCE | CONFIG_UNITS) || !state ? Settings : 0));
+    });
+}
+
+void
+ChartHost::tell(int what)
+{
+    if (what & (Ride | Dates | Samples | CompareIntervals | CompareDates)) generation++;
+    if (!(what & watching)) return;
+
+    pending |= what & watching;
+    if (window->isVisible()) deliver();
+    else pending |= Stale;
+}
+
+void
+ChartHost::deliver()
+{
+    // the chart may well do something that comes back here
+    const int what = pending;
+    pending = 0;
+    if (what) emit changed(what);
+}
+
+bool
+ChartHost::eventFilter(QObject *object, QEvent *event)
+{
+    if (object == window && event->type() == QEvent::Show) {
+        showNotice();
+
+        // The view is about to tell us which ride or dates to show, which will bring
+        // the chart up to date. If it does not then we do.
+        if (pending) QTimer::singleShot(0, this, [this]() { if (window->isVisible()) deliver(); });
+    }
+    if (object == window && event->type() == QEvent::Resize) placeNotice();
+    return false;
+}
+
+SubjectSet
+ChartHost::subjects(bool dates) const
+{
+    SubjectSet set;
+    set.generation = generation;
+    set.comparing = dates ? context->isCompareDateRanges : context->isCompareIntervals;
+
+    // the same thing may be in the list more than once
+    auto add = [&](ChartSubject subject) {
+        const QString id = subject.id;
+        auto used = [&]() { for (const ChartSubject &s : set.subjects) if (s.id == subject.id) return true; return false; };
+        for (int n = 2; used(); n++) subject.id = QString("%1 #%2").arg(id).arg(n);
+        set.subjects << subject;
+    };
+    auto dateRange = [](Context *athlete, QString label, QDate from, QDate to) {
+        ChartSubject s;
+        s.kind = ChartSubject::DateRange;
+        s.athlete = athlete;
+        s.id = QString("%1/%2/%3/%4").arg(athlete && athlete->athlete ? athlete->athlete->cyclist : "", from.toString(Qt::ISODate), to.toString(Qt::ISODate), label);
+        s.label = label;
+        s.from = from;
+        s.to = to;
+        return s;
+    };
+
+    if (set.comparing && dates) {
+        for (int i=0; i<context->compareDateRanges.count(); i++) {
+            const CompareDateRange &range = context->compareDateRanges[i];
+            if (!range.isChecked()) continue;
+            ChartSubject s = dateRange(range.sourceContext, range.name, range.start, range.end);
+            s.color = range.color;
+            s.specification = range.specification;
+            s.row = i;
+            add(s);
+        }
+    } else if (set.comparing) {
+        for (int i=0; i<context->compareIntervals.count(); i++) {
+            const CompareInterval &interval = context->compareIntervals[i];
+            if (!interval.isChecked()) continue;
+            ChartSubject s;
+            s.kind = ChartSubject::Interval;
+            s.athlete = interval.sourceContext;
+            s.id = QString("%1/%2").arg(s.athlete && s.athlete->athlete ? s.athlete->athlete->cyclist : "", interval.name);
+            s.label = interval.name;
+            s.color = interval.color;
+            s.row = i;
+            add(s);
+        }
+    } else if (dates) {
+        const DateRange range = window->dateRange();
+        ChartSubject s = dateRange(context, range.name, range.from, range.to);
+        s.specification.setDateRange(range);
+        add(s);
+    } else if (RideItem *ride = window->rideItem()) {
+        ChartSubject s;
+        s.athlete = context;
+        s.id = ride->fileName;
+        s.label = ride->dateTime.toString();
+        s.color = ride->color;
+        add(s);
+    }
+
+    // as the charts that compare do now
+    if (!set.subjects.isEmpty()) set.baseline = set.subjects[0].id;
+    return set;
+}
+
+ChartEngine::Theme
+ChartHost::theme(QColor background, double scale)
+{
+    static ChartEngine::Theme known;
+    static double size = 0; // of the labels, and 0 when they need to be looked up again
+
+    static const auto watch = connect(GlobalContext::context(), &GlobalContext::configChanged, GlobalContext::context(), []() { size = 0; });
+    Q_UNUSED(watch)
+
+    if (size <= 0) {
+        known.text = known.marker = GColor(CPLOTMARKER);
+        known.grid = GColor(CPLOTGRID);
+        known.lineWidth = appsettings->value(NULL, GC_LINEWIDTH, 0.5*dpiXFactor).toDouble();
+        known.legend = QFont();
+        known.labels.fromString(appsettings->value(NULL, GC_FONT_CHARTLABELS, QFont().toString()).toString());
+        size = qMax(1, appsettings->value(NULL, GC_FONT_CHARTLABELS_SIZE, 8).toInt());
+    }
+
+    ChartEngine::Theme theme = known;
+    theme.background = background;
+    theme.labels.setPointSizeF(size * scale);
+    theme.legend.setPointSizeF(theme.legend.pointSizeF() * scale);
+    return theme;
+}
+
+ChartHost::Compares
+ChartHost::compares(int type)
+{
+    switch (type) {
+
+    case GcWindowTypes::Overview:
+    case GcWindowTypes::UserAnalysis:
+    case GcWindowTypes::MetadataWindow:
+    case GcWindowTypes::HrPw:
+    case GcWindowTypes::Aerolab:
+        return IgnoresIntervals;
+
+    case GcWindowTypes::OverviewTrends:
+    case GcWindowTypes::OverviewPlan:
+    case GcWindowTypes::UserTrends:
+    case GcWindowTypes::UserPlan:
+    case GcWindowTypes::TreeMap:
+    case GcWindowTypes::ActivityNavigator:
+    case GcWindowTypes::Calendar:
+    case GcWindowTypes::Agenda:
+    case GcWindowTypes::PlanAdherence:
+        return IgnoresDates;
+
+    // it is up to the script
+    case GcWindowTypes::RConsole:
+    case GcWindowTypes::RConsoleSeason:
+    case GcWindowTypes::Python:
+    case GcWindowTypes::PythonSeason:
+
+    case GcWindowTypes::AllPlot:
+    case GcWindowTypes::CriticalPower:
+    case GcWindowTypes::CriticalPowerSummary:
+    case GcWindowTypes::Histogram:
+    case GcWindowTypes::Distribution:
+    case GcWindowTypes::LTM:
+    case GcWindowTypes::PerformanceManager:
+    case GcWindowTypes::PfPv:
+    case GcWindowTypes::Scatter:
+    case GcWindowTypes::RideMapWindow:
+        return Itself;
+
+    // web pages and training
+    default: return Never;
+    }
+}
+
+void
+ChartHost::showNotice()
+{
+    const Compares how = compares(static_cast<int>(window->type()));
+    const bool show = (how == IgnoresIntervals && context->isCompareIntervals) || (how == IgnoresDates && context->isCompareDateRanges);
+
+    if (!show) {
+        if (notice) notice->hide();
+        return;
+    }
+    if (!notice) {
+        // it sits on top of the chart, which neither moves nor misses a click because of it
+        notice = new QLabel(tr("Compare not applied"), window);
+        notice->setObjectName("compareNotice");
+        notice->setAttribute(Qt::WA_TransparentForMouseEvents);
+        notice->setStyleSheet(QString("QLabel { color: white; background-color: rgba(60, 60, 60, 220); border-radius: %1px; padding: %1px %2px; }")
+                              .arg(int(4*dpiXFactor)).arg(int(8*dpiXFactor)));
+    }
+    placeNotice();
+    notice->show();
+    notice->raise();
+}
+
+void
+ChartHost::placeNotice()
+{
+    if (!notice) return;
+    notice->adjustSize();
+    const int margin = 16*dpiXFactor;
+    notice->move(window->width() - notice->width() - margin, window->height() - notice->height() - margin);
+}

@@ -258,6 +258,15 @@ QStringList lost(const Properties &from, const Properties &to)
     return list;
 }
 
+// what was saved, kept in the results so that two builds can be compared to the byte
+void keep(QString text)
+{
+    static int count = 0;
+    QFile file(out.filePath(QString("definition-%1.txt").arg(++count, 3, 10, QChar('0'))));
+    if (!file.open(QFile::WriteOnly)) qFatal("cannot write to the output folder");
+    file.write((results.chart + "\n" + text).toUtf8());
+}
+
 QStringList saveAgain(Context *context, QString xml, int type, QString folder)
 {
     QString error, original = folder + "/original", first = folder + "/first", second = folder + "/second";
@@ -269,6 +278,7 @@ QStringList saveAgain(Context *context, QString xml, int type, QString folder)
     Perspective *loaded = Perspective::fromFile(context, original, type);
     if (!loaded) return { "does not load" };
     loaded->toFile(first);
+    keep(textOf(first));
     QStringList problems;
     QList<Properties> was = readLayout(xml, error), now = readLayout(textOf(first), error);
     if (error != "") problems << "once saved " + error;
@@ -347,6 +357,8 @@ void testDefinitions(Context *context)
             QString text;
             QTextStream s(&text);
             chart->serializeChartToQTextStream(s);
+            s.flush();
+            keep(text);
             QMap<QString,QString> now = GcChartWindow::chartPropertiesFromString(text).value(0);
             const QMetaObject *meta = chart->metaObject();
             Properties a, b;

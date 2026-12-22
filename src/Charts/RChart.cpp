@@ -18,6 +18,7 @@
 
 #include "RTool.h"
 #include "RChart.h"
+#include "ChartHost.h"
 #include "RSyntax.h"
 
 #include "Colors.h"
@@ -361,31 +362,12 @@ RChart::RChart(Context *context, bool ridesummary) : GcChartWindow(context), con
         sizes << 300 << 500;
         splitter->setSizes(sizes);
 
-        if (ridesummary) {
-            connect(this, SIGNAL(rideItemChanged(RideItem*)), this, SLOT(runScript()));
-
-            // refresh when comparing
-            connect(context, SIGNAL(compareIntervalsStateChanged(bool)), this, SLOT(runScript()));
-            connect(context, SIGNAL(compareIntervalsChanged()), this, SLOT(runScript()));
-
-            // refresh when intervals are selected
-            connect(context, SIGNAL(intervalSelected()), this, SLOT(runScript()));
-
-        } else {
-            connect(this, SIGNAL(dateRangeChanged(DateRange)), this, SLOT(runScript()));
-
-            // refresh when comparing
-            connect(context, SIGNAL(compareDateRangesStateChanged(bool)), this, SLOT(runScript()));
-            connect(context, SIGNAL(compareDateRangesChanged()), this, SLOT(runScript()));
-
-            // perspective or perspective filter changed
-            connect(this, SIGNAL(perspectiveFilterChanged(QString)), this, SLOT(runScript()));
-            connect(this, SIGNAL(perspectiveChanged(Perspective *)), this, SLOT(runScript()));
-        }
-
+        // when a ride or date range is selected, or what is being compared changes
         // we apply BOTH filters, so update when either change
-        connect(context, SIGNAL(filterChanged()), this, SLOT(runScript()));
-        connect(context, SIGNAL(homeFilterChanged()), this, SLOT(runScript()));
+        host()->watch((ridesummary ? ChartHost::Ride | ChartHost::Intervals | ChartHost::CompareIntervals
+                                   : ChartHost::Dates | ChartHost::CompareDates | ChartHost::PerspectiveFilter | ChartHost::PerspectiveChanged)
+                      | ChartHost::Filters | ChartHost::Theme | ChartHost::Units | ChartHost::Settings);
+        connect(host(), SIGNAL(changed(int)), this, SLOT(runScript()));
 
         // draw the page again at its new size, but not while it is being dragged
         resizeTimer.setSingleShot(true);
@@ -400,7 +382,7 @@ RChart::RChart(Context *context, bool ridesummary) : GcChartWindow(context), con
         connect(plotOnChartSetting, SIGNAL(stateChanged(int)), this, SLOT(plotOnChartChanged()));
 
         // config changes
-        connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
+        connect(host(), SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
         configChanged(CONFIG_APPEARANCE);
 
         // filter ESC so we can stop scripts
@@ -484,8 +466,6 @@ RChart::configChanged(qint32)
     setPalette(palette);
     script->setPalette(palette);
     script->setStyleSheet(AbstractView::ourStyleSheet());
-
-    runScript(); // to update
 
     // refresh highlighter
     if (syntax) delete syntax;

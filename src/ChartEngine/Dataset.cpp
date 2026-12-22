@@ -59,16 +59,16 @@ std::span<const uint32_t> Column::thinned(int bucket) const
     return keep;
 }
 
-Dataset::Handle Dataset::make(std::vector<Column::Handle> columns, QStringList keys)
+Dataset::Handle Dataset::make(std::vector<Column::Handle> columns, QStringList keys, QStringList origins)
 {
-    return Handle(new Dataset(std::move(columns), std::move(keys)));
+    return Handle(new Dataset(std::move(columns), std::move(keys), std::move(origins)));
 }
 
 Dataset::Handle Dataset::with(Column::Handle extra) const
 {
     std::vector<Column::Handle> columns = columns_;
     columns.push_back(std::move(extra));
-    return make(std::move(columns), keys_);
+    return make(std::move(columns), keys_, origins_);
 }
 
 int thinningBucket(double samplesPerPixel)

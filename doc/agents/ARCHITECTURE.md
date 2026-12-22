@@ -280,7 +280,8 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   retired ids to their replacements).
   **Chart settings persist via Qt reflection**: every `Q_PROPERTY(... USER true)`
   is written to and restored from the layout XML (int, double, bool, QString,
-  QDate, QTime, and `LTMSettings` as base64). Each chart supplies a `controls`
+  QDate, QTime, and `LTMSettings` as base64), by `Charts/ChartProperties`, as are
+  `.gchart` files. Each chart supplies a `controls`
   widget shown in the per-tab Chart Settings dialog.
 - **Rendering stacks** — four are in use:
   - **qwt**: Activity (`AllPlot`), Trends (`LTMPlot`), Power Duration (`CPPlot`),
@@ -292,7 +293,11 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   - **QtWebEngine**: maps (Leaflet + OSM, QWebChannel bridge), LTM data summary,
     Web/HTML/Video charts, web-mode Python charts
 
-  `doc/agents/CHARTING.md` is the proposed strategy for unifying these.
+  `doc/agents/CHARTING.md` is the strategy for unifying these, which is under way.
+  User, Python and R charts are described by a `ChartSpec` (`ChartEngine/ChartSpec.h`),
+  which `GenericChart` makes and `GenericPlot` draws. Every `GcChartWindow` has a
+  `ChartHost` (`Charts/ChartHost`): one notification of what changed, held back while
+  the chart is hidden, plus the theme and what is being compared.
 - **Overview** (`Charts/Overview.h`) is a configurable tile dashboard; built-in
   layouts are `.gchart` files in `Resources/charts/`.
 - **Theming** (`Gui/Colors.h`): a global table of ~110 numbered colour slots
@@ -387,7 +392,8 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   `CHARTING.md` §11.4).
 - `unittests/Charts/engine` is a program to try, test and time the new chart engine
   (`src/ChartEngine/`), apart from the application. It is built by hand, and is not
-  part of the unit test build. The engine is not yet built into GoldenCheetah.
+  part of the unit test build. Only its description of a chart, `ChartSpec` and
+  `Dataset`, is built into GoldenCheetah so far.
 - There are no unit tests for Metrics or FileIO; `test/` holds data files only.
 - `util/check_unsafe_connects.py` flags `connect(sender, signal, [lambda])`
   without a context object. `util/check_unsafe_tree_child.py` flags
