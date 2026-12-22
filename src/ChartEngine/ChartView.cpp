@@ -50,16 +50,17 @@ void ChartView::use(Renderer renderer)
 {
     renderer_ = renderer;
     if (canvas_) canvas_->deleteLater();
-    canvas_ = renderer == Gpu ? newRhiCanvas(this, [this]() {
+    auto failed = [this]() {
         if (renderer_ == Painter) return; // it may say so more than once
         use(Painter);
         emit rendererFailed();
-    }) : new PainterCanvas(this);
+    };
+    canvas_ = renderer == Gpu ? newRhiCanvas(this, failed) : renderer == Image ? newImageCanvas(this, failed) : new PainterCanvas(this);
     canvas_->setAttribute(Qt::WA_TransparentForMouseEvents);
     canvas_->setGeometry(rect());
     canvas_->lower(); // below any widgets that share the page
     canvas_->show();
-    for (auto &s : scenes_) s->setAnimated(renderer == Gpu);
+    for (auto &s : scenes_) s->setAnimated(renderer != Painter);
     redraw(ChartScene::Everything);
 }
 
@@ -67,7 +68,8 @@ ChartScene *ChartView::add()
 {
     scenes_.push_back(std::make_unique<ChartScene>());
     ChartScene *s = scenes_.back().get();
-    s->setAnimated(renderer_ == Gpu);
+    s->setAnimated(renderer_ != Painter);
+    s->setGrain(grain_);
     if (scenes_.size() == 1 && !placed_) s->setRect(QRectF(rect()));
     return s;
 }
@@ -81,6 +83,12 @@ void ChartView::setCount(int count)
     over_ = pressed_ = nullptr;
     scenes_.resize(size_t(count));
     redraw(ChartScene::Everything);
+}
+
+void ChartView::setGrain(double grain)
+{
+    grain_ = grain;
+    for (auto &s : scenes_) s->setGrain(grain);
 }
 
 void ChartView::redraw(ChartScene::Redraw what)

@@ -188,6 +188,7 @@ void ChartScene::setSpec(const ChartSpec &spec, bool animate)
     for (SeriesSpec &s : spec_.series) if (const SeriesSpec *was = old.find(s.id)) if (s.data && same(s.data, was->data)) s.data = was->data;
     isolated_.clear();
     selection_.reset();
+    cleared_.reset();
     hovered_.clear();
     pick_ = Pick();
     mouse_ = Idle;
@@ -621,7 +622,7 @@ void ChartScene::hover()
         for (const SeriesSpec &s : spec_.series) if (visible(s) && s.data && i >= 0 && i < s.data->column(s.y)->count()) { hovered_[s.id] = i; nearest_ = s.id; }
 
     } else if (scatter()) {
-        double best = gl_near * gl_near;
+        double best = gl_near * grain_ * gl_near * grain_;
         for (const SeriesSpec &s : spec_.series) {
             if (!visible(s) || !s.data) continue;
             const Scale sx = scale(s.xaxis), sy = scale(s.yaxis);
@@ -654,7 +655,7 @@ void ChartScene::hover()
             }
             if (best < 0 || !std::isfinite(ys[best])) continue;
             const double away = std::abs(sx.map(xs[best]) - pointer_.x());
-            if (away > gl_near && !(before && after)) continue;
+            if (away > gl_near * grain_ && !(before && after)) continue;
             hovered_[s.id] = best;
             if (away < closest) { closest = away; nearest_ = s.id; }
         }
@@ -669,7 +670,7 @@ ChartScene::Redraw ChartScene::move(QPointF p)
 
     switch (mouse_) {
     case Pressed:
-        if (std::abs(p.x() - pressed_.x()) < 3 && std::abs(p.y() - pressed_.y()) < 3) return Overlay;
+        if (std::abs(p.x() - pressed_.x()) < 3 * grain_ && std::abs(p.y() - pressed_.y()) < 3 * grain_) return Overlay;
         mouse_ = selection_ && selectionStart_.contains(pressed_) ? Shifting : Sizing;
         [[fallthrough]];
     case Sizing:
@@ -714,6 +715,7 @@ ChartScene::Redraw ChartScene::move(QPointF p)
 bool ChartScene::press(QPointF p)
 {
     move(p);
+    cleared_.reset();
     if (!underLegend_.isEmpty()) { setHidden(underLegend_, !hidden(underLegend_)); return true; }
     if (!plot_.contains(p) || bars() || pie()) return false;
     mouse_ = Pressed;
@@ -739,6 +741,7 @@ ChartScene::Redraw ChartScene::release(QPointF p)
     if (was == Pressed) { // a click. On a point it is for the owner to follow
         if (pick_.sample >= 0) return Overlay;
         if (!selection_) return Overlay;
+        cleared_ = selection_;
         selection_.reset();
         return Everything;
     }
@@ -784,7 +787,11 @@ ChartScene::Redraw ChartScene::doubleClick(QPointF p)
 {
     mouse_ = Idle;
     if (!plot_.contains(p) || pie()) return Nothing;
-    return selection_ && selection().contains(p) ? zoomToSelection() : resetZoom();
+    if (!selection_) selection_ = cleared_;
+    cleared_.reset();
+    if (selection_ && selection().contains(p)) return zoomToSelection();
+    selection_.reset();
+    return resetZoom();
 }
 
 ChartScene::Redraw ChartScene::zoomTo(const QString &id, Range r, bool animate)

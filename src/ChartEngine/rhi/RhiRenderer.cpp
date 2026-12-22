@@ -343,7 +343,7 @@ bool RhiRenderer::compile(Layer &l, const DrawList &list, QRhiResourceUpdateBatc
                     l.covers.push_back({ false, keep(e), ch / 4, x, low, nullptr, offset, count, where });
                 }
             } else {
-                set(u.line, c->width * k / 2, 0, 1, 0);
+                set(u.line, std::max(c->width * k, 1.0) / 2, 0, 1, 0); // data is never thinner than a pixel, or it would fade on a small tile
                 qint64 along = -1;
                 if (c->dash.off > 0) {
                     set(u.dash, c->dash.on * k, c->dash.off * k, 0, c->dash.dot * k);

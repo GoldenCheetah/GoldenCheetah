@@ -406,13 +406,11 @@ GenericChart::sampleClicked(int plot, QString series, int sample)
     if (ride) context->notifyRideSelected(ride);
 }
 
-// The engine draws charts in a window, and QtCharts those on an Overview, for now. To
-// compare the two, a chart with "(old)" in its title is drawn by QtCharts too. The
-// setting is for other text to look for, and * is every chart
+// The engine draws them. To compare it with what there was before, a chart with "(old)"
+// in its title is drawn by QtCharts. The setting is for other text to look for, and * is every chart
 bool
 GenericChart::useEngine() const
 {
-    if (item) return false;
     const QString old = appsettings->value(NULL, GC_OLDCHARTS, "(old)").toString();
     return old != "*" && (old.isEmpty() || !title.contains(old));
 }
@@ -433,7 +431,7 @@ GenericChart::finaliseChart()
 
     if (useEngine() && (engine || newPlots.count())) {
         if (!engine) {
-            engine = new ChartWidget(this);
+            engine = new ChartWidget(this, item);
             layout()->addWidget(engine);
             connect(engine, SIGNAL(clicked(int,QString,int)), this, SLOT(sampleClicked(int,QString,int)));
         }

@@ -541,7 +541,7 @@ QT += gui-private widgets-private
 HEADERS += ChartEngine/ChartSpec.h ChartEngine/Dataset.h ChartEngine/DrawList.h ChartEngine/ChartScene.h ChartEngine/ChartView.h \
            ChartEngine/PainterRenderer.h ChartEngine/rhi/RhiCanvas.h ChartEngine/rhi/RhiRenderer.h
 SOURCES += ChartEngine/Dataset.cpp ChartEngine/DrawList.cpp ChartEngine/ChartScene.cpp ChartEngine/ChartView.cpp \
-           ChartEngine/PainterRenderer.cpp ChartEngine/rhi/RhiCanvas.cpp ChartEngine/rhi/RhiRenderer.cpp
+           ChartEngine/PainterRenderer.cpp ChartEngine/rhi/RhiCanvas.cpp ChartEngine/rhi/ImageCanvas.cpp ChartEngine/rhi/RhiRenderer.cpp
 RESOURCES += ChartEngine/rhi/shaders.qrc
 
 ###=====================

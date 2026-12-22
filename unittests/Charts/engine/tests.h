@@ -32,7 +32,7 @@ inline const QColor gl_ground(30, 30, 30);
 inline void testText()
 {
     Offscreen gpu;
-    for (double ratio : { 1.0, 1.5, 2.0 }) {
+    for (double ratio : { 0.45, 0.6, 1.0, 1.3, 1.5, 2.0 }) {
         gpu.size(QSize(700, 220), ratio);
         DrawList list;
         int i = 0;
@@ -42,6 +42,7 @@ inline void testText()
             list.push_back(Text { "Power 1234.5 Wÿ", f, i % 2 ? QColor("#ffaa00") : QColor(Qt::white), QPointF(40.3 + i * 66, 110.7), Qt::AlignLeft | Qt::AlignVCenter, angle });
             i++;
         }
+        // less than 1 is a tile on an Overview, drawn smaller than it is
         const Difference d = difference(gpu.reference(list, gl_ground), gpu.image(list, gl_ground), gl_ground);
         check(d.worst <= 3, QString("text is as QPainter draws it, at pixel ratio %1: no pixel is more than %2 of 255 apart").arg(ratio).arg(d.worst));
     }
@@ -181,6 +182,24 @@ inline void testShapes()
         // dashes are measured along x by one and along the line by the other
         check(d.visible < 6 && near(d.ink, 1, 0.03), QString("shapes look as QPainter draws them at pixel ratio %1: %2% of drawn pixels differ, weight %3").arg(ratio).arg(d.visible, 0, 'f', 2).arg(d.ink, 0, 'f', 3));
     }
+    // On a tile a line may be thinner than a pixel. Those of the grid fade, as with QPainter, but data does not
+    gpu.size(QSize(1000, 600), 0.25);
+    DrawList thin;
+    for (int i = 0; i < 8; i++) thin.push_back(Shape { Shape::Line, QPointF(20, 30 + 60 * i), QPointF(980, 75 + 60 * i), Qt::white, {}, 1 + i * 0.25 });
+    const Difference t = difference(gpu.reference(thin, gl_ground), gpu.image(thin, gl_ground), gl_ground);
+    check(near(t.ink, 1, 0.05), QString("lines thinner than a pixel fade as with QPainter: weight %1").arg(t.ink, 0, 'f', 3));
+    Curve slope;
+    slope.x = Column::make({ 0, 1 });
+    slope.y = Column::make({ 0, 1 });
+    slope.clip = QRectF(0, 0, 1000, 600);
+    slope.sx = { 0, 960, 20 };
+    slope.sy = { 0, 45, 300 };
+    slope.color = Qt::white;
+    auto ink = [&](double width) { slope.width = width; const QImage none = gpu.image({}, Qt::black), seen = gpu.image({ slope }, Qt::black); double sum = 0;
+                                   for (int y = 0; y < seen.height(); y++) for (int x = 0; x < seen.width(); x++) sum += qRed(seen.pixel(x, y)) - qRed(none.pixel(x, y)); return sum; };
+    const double hair = ink(1), pixel = ink(4);
+    check(near(hair, pixel, pixel * 0.01) && pixel > 0, QString("but data is never thinner than one: weight %1").arg(hair / pixel, 0, 'f', 3));
+
     // half an hour at a tenth of a pixel, far from the start of a long series
     std::vector<double> x, y;
     for (int i = 0; i < 2000; i++) { x.push_back(1.7e12 + i * 1000.0); y.push_back(i % 2); }
@@ -264,7 +283,9 @@ inline void testMouse(const Rides &rides)
     s.move(mid + QPointF(p.width() * 0.25, 0));
     s.release(mid + QPointF(p.width() * 0.25, 0));
     check(near(s.stats("WATTS").minx, 3600, 3) && near(s.stats("WATTS").maxx, 5400, 3), "select: dragging the selection moves it");
-    s.doubleClick(s.selection().center());
+    // the first press and release of a double click are an ordinary click
+    auto twice = [&](QPointF at) { s.press(at); s.release(at); s.doubleClick(at); s.release(at); };
+    twice(s.selection().center());
     finish(s);
     check(near(s.range("time").from, 3600, 3) && near(s.range("time").to, 5400, 3), "zoom: a double click on the selection zooms to it");
 
@@ -279,7 +300,7 @@ inline void testMouse(const Rides &rides)
     s.wheel(p.topLeft() + QPointF(p.width() * 0.25, 10), 2, true);
     finish(s);
     check(near(s.range("time").span(), 1800 * 0.64, 5) && near(s.range("time").from + s.range("time").span() * 0.25, under, 5), "wheel: with a modifier it zooms about the pointer");
-    s.doubleClick(p.center());
+    twice(p.center());
     finish(s);
     check(s.range("time") == Range { 0, 7200 }, "zoom: a double click elsewhere shows everything");
     s.press(a); s.move(b); s.release(b);

@@ -59,6 +59,7 @@ public:
     void setRect(const QRectF &rect);
     QRectF rect() const { return rect_; }
     QRectF plot() const { return plot_; }
+    void setGrain(double grain) { grain_ = grain; } // pixels of ours to one that the mouse moves by
     void setAnimated(bool on) { animated_ = on; }
 
     // The mouse. A press that returns true was wanted, and so are the moves and release after it
@@ -157,13 +158,14 @@ private:
     QString isolated_;
     bool animated_ = true, moving_ = false;
 
+    double grain_ = 1;
     Mouse mouse_ = Idle;
     QPointF pressed_, pointer_;
     bool inside_ = false;
     QRectF selectionStart_;
     QHash<QString, Range> panStart_;
     struct Selection { Range x, y; };   // as parts of each axis's full range, 0 to 1, so that it moves with the data
-    std::optional<Selection> selection_;
+    std::optional<Selection> selection_, cleared_; // cleared by the last click, which may be the first of a double click
     std::optional<Selection> asSelection(QRectF pixels) const;
 
     QHash<QString, int> hovered_;       // the sample of each series
