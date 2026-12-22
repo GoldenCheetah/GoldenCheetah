@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#ifndef GC_ChartEngine_ChartView_h
+#define GC_ChartEngine_ChartView_h
+
+#include "ChartScene.h"
+
+#include <QElapsedTimer>
+#include <QTimer>
+#include <QWidget>
+#include <functional>
+
+// A widget showing one chart, or a page of them on one surface. It passes the
+// mouse to the chart under it, and draws only when there is something new to draw.
+namespace ChartEngine {
+
+class ChartView : public QWidget
+{
+    Q_OBJECT
+
+public:
+    enum Renderer { Gpu, Painter };
+
+    explicit ChartView(QWidget *parent = nullptr, Renderer renderer = Gpu);
+
+    // The first fills the widget. When there are more, whoever adds them says where they go
+    ChartScene *add();
+    ChartScene *scene(int i = 0) const { return scenes_[size_t(i)].get(); }
+    int count() const { return int(scenes_.size()); }
+
+    void setBackground(const QColor &c) { background_ = c; }
+    void redraw(ChartScene::Redraw what);
+    Renderer renderer() const { return renderer_; }
+
+    // called before each frame with the time since the last, to move things. True if it has more to do
+    std::function<bool(double)> beforeFrame;
+
+    void saveSvg(const QString &file); // every sample, as lines and text
+
+    int frames() const { return frames_; }
+
+    // for the canvas
+    struct Frame { const DrawList &base; quint64 revision; const DrawList &overlay; QColor background; };
+    Frame frame();      // moves everything on, and says what to draw
+    void drawn();       // and asks for the next, if there is one
+
+signals:
+    void clicked(ChartEngine::ChartScene *scene, QString series, int sample); // on a point
+    void rendererFailed(); // the GPU could not be used, so QPainter is used and nothing is animated
+
+protected:
+    void resizeEvent(QResizeEvent *) override;
+    void mouseMoveEvent(QMouseEvent *) override;
+    void mousePressEvent(QMouseEvent *) override;
+    void mouseReleaseEvent(QMouseEvent *) override;
+    void mouseDoubleClickEvent(QMouseEvent *) override;
+    void wheelEvent(QWheelEvent *) override;
+    void leaveEvent(QEvent *) override;
+
+private:
+    void use(Renderer renderer);
+    ChartScene *under(QPointF at) const;
+
+    Renderer renderer_ = Gpu;
+    QWidget *canvas_ = nullptr;
+    std::vector<std::unique_ptr<ChartScene>> scenes_;
+    ChartScene *over_ = nullptr, *pressed_ = nullptr;
+    DrawList base_, overlay_;
+    quint64 revision_ = 0;
+    int dirty_ = ChartScene::Everything, frames_ = 0;
+    bool more_ = false;
+    QColor background_ = Qt::white;
+    QElapsedTimer clock_;
+    QTimer hold_;
+};
+
+}
+#endif

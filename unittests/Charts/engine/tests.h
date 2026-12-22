@@ -1,0 +1,508 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#ifndef GC_engine_tests_h
+#define GC_engine_tests_h
+
+#include "ChartView.h"
+#include "offscreen.h"
+#include "specs.h"
+
+#include <QDir>
+#include <QSvgRenderer>
+#include <QTemporaryDir>
+#include <QtTest/qtestmouse.h>
+
+struct Rides { Ride typical, stress; };
+
+inline int gl_failed = 0, gl_checked = 0;
+inline void check(bool ok, const QString &what)
+{
+    gl_checked++;
+    if (!ok) gl_failed++;
+    printf("%s\t%s\n", ok ? "pass" : "FAIL", qPrintable(what));
+    fflush(stdout);
+}
+inline bool near(double a, double b, double by = 1e-6) { return std::abs(a - b) <= by; }
+inline void finish(ChartScene &s) { for (int i = 0; i < 100 && s.advance(16); i++) {} }
+inline DrawList drawn(const ChartScene &s) { DrawList l; s.draw(l); return l; }
+inline DrawList over(const ChartScene &s) { DrawList l; s.drawOverlay(l); return l; }
+inline const QColor gl_ground(30, 30, 30);
+
+inline void testText()
+{
+    Offscreen gpu;
+    for (double ratio : { 1.0, 1.5, 2.0 }) {
+        gpu.size(QSize(700, 220), ratio);
+        DrawList list;
+        int i = 0;
+        for (double angle : { 0.0, -90.0, 90.0, -45.0, 30.0 }) for (double size : { 8.0, 12.0 }) {
+            QFont f = QApplication::font();
+            f.setPointSizeF(size);
+            list.push_back(Text { "Power 1234.5 Wÿ", f, i % 2 ? QColor("#ffaa00") : QColor(Qt::white), QPointF(40.3 + i * 66, 110.7), Qt::AlignLeft | Qt::AlignVCenter, angle });
+            i++;
+        }
+        const Difference d = difference(gpu.reference(list, gl_ground), gpu.image(list, gl_ground), gl_ground);
+        check(d.worst <= 3, QString("text is as QPainter draws it, at pixel ratio %1: no pixel is more than %2 of 255 apart").arg(ratio).arg(d.worst));
+    }
+
+    // more than the texture it starts with can hold, and then a pointer moving for a long time
+    gpu.size(QSize(1200, 900), 2);
+    DrawList many;
+    for (int i = 0; i < 1200; i++) many.push_back(Text { QString("Text %1").arg(i * 7919), QApplication::font(), Qt::white, QPointF(i % 15 * 80 + 2, i / 15 * 11 + 2) });
+    int worst = difference(gpu.reference(many, gl_ground), gpu.image(many, gl_ground), gl_ground).worst;
+    for (int i = 0; i < 4000; i++) gpu.draw({}, { Text { QString::number(i * 1.37), QApplication::font(), Qt::white, QPointF(5, 5) } }, gl_ground, false);
+    worst = std::max(worst, difference(gpu.reference(many, gl_ground), gpu.image(many, gl_ground), gl_ground).worst);
+    check(worst <= 3, QString("it still is when there is a lot of it: no pixel is more than %1 of 255 apart").arg(worst));
+}
+
+inline Curve line(const Ride &r, const char *name, QSize size, double from, double to)
+{
+    Curve c;
+    c.x = r.data->column(0);
+    c.y = r.data->column(r.column(name));
+    c.clip = QRectF(QPointF(0, 0), size);
+    c.sx = { from, size.width() / (to - from), 0 };
+    c.sy = { c.y->lowest(), -size.height() * 0.9 / (c.y->highest() - c.y->lowest()), size.height() * 0.95 };
+    c.color = QColor("#ffaa00");
+    return c;
+}
+
+inline void testThinning(const Rides &rides)
+{
+    Offscreen gpu;
+    double worst = 0, ink = 0;
+    int thinned = 0;
+    QString which;
+    for (const Ride *r : { &rides.typical, &rides.stress }) for (QSize size : { QSize(200, 150), QSize(400, 200) }) for (double ratio : { 1.0, 2.0 }) {
+        gpu.size(size, ratio);
+        for (const char *name : { "WATTS", "HR", "ALT", "KPH", "SLOPE", "CAD", "NM" }) {
+            Curve c = line(*r, name, size, 0, r->data->column(0)->highest());
+            if (curveSamples(c, ratio).bucket == 1) continue;
+            thinned++;
+            const QImage few = gpu.image({ c }, gl_ground);
+            c.bucket = 1;
+            const Difference d = difference(gpu.image({ c }, gl_ground), few, gl_ground);
+            if (d.visible > worst) which = QString("%1 at %2 wide, ratio %3, bucket %4").arg(name).arg(size.width()).arg(ratio).arg(curveSamples(line(*r, name, size, 0, r->data->column(0)->highest()), ratio).bucket);
+            worst = std::max(worst, d.visible);
+            ink = std::max(ink, std::abs(1 - d.ink));
+        }
+    }
+    check(thinned > 10 && worst < 2, QString("%1 thinned lines look like the full ones: at most %2% of drawn pixels differ (%3)").arg(thinned).arg(worst, 0, 'f', 2).arg(which));
+    check(ink < 0.02, QString("and are as heavy, to %1%").arg(ink * 100, 0, 'f', 2));
+
+    // zoom in until every sample is drawn. Where the bucket changes, draw that view both ways
+    gpu.size(QSize(400, 200), 2);
+    int changes = 0, last = 0;
+    double jump = 0;
+    for (double span = 18000; span > 600; span *= 0.97) {
+        Curve c = line(rides.stress, "WATTS", QSize(400, 200), 0, span);
+        const int bucket = curveSamples(c, 2).bucket;
+        if (last && bucket != last) {
+            changes++;
+            c.bucket = last;
+            const QImage before = gpu.image({ c }, gl_ground);
+            c.bucket = bucket;
+            jump = std::max(jump, difference(before, gpu.image({ c }, gl_ground), gl_ground).visible);
+        }
+        last = bucket;
+    }
+    check(changes >= 1 && last == 1 && jump < 1, QString("zooming in changes level %1 times, by at most %2% of drawn pixels").arg(changes).arg(jump, 0, 'f', 2));
+
+    // one sample in a hundred thousand
+    std::vector<double> x, y;
+    for (int i = 0; i < 100000; i++) { x.push_back(i); y.push_back(i == 54321 ? 1000 : i == 77777 ? -1000 : i % 7); }
+    for (int i = 30000; i < 33000; i++) y[size_t(i)] = std::nan("");
+    const auto cy = Column::make(std::move(y));
+    bool kept = true, gaps = true;
+    for (int bucket = 4; bucket <= 4096; bucket *= 2) {
+        bool high = false, low = false, gap = false;
+        for (uint32_t i : cy->thinned(bucket)) { high |= i == 54321; low |= i == 77777; gap |= std::isnan((*cy)[int(i)]); }
+        kept &= high && low;
+        gaps &= gap;
+    }
+    check(kept, "a peak and a trough of one sample survive every bucket from 4 to 4096");
+    check(gaps, "and so does a gap");
+}
+
+inline void testCopies(const Rides &rides)
+{
+    Offscreen gpu;
+    gpu.size(QSize(1000, 500), 2);
+    ChartScene s;
+    s.setRect(QRectF(0, 0, 1000, 500));
+    s.setSpec(rideSpec(rides.stress), false);
+    gpu.draw(drawn(s), over(s), gl_ground);
+    const qint64 first = RhiRenderer::sampleBytesSent();
+    const int made = Column::created();
+    const qint64 samples = rides.stress.data->column(0)->count();
+    check(first <= samples * 4 * 11, QString("the stress ride is sent once: %1 KB for 10 series and their times").arg(first / 1024));
+
+    auto use = [&]() {
+        for (int i = 0; i < 30; i++) { s.move(QPointF(100 + i * 25, 250)); gpu.draw({}, over(s), gl_ground, false); }
+        s.zoomTo("time", { 3000, 4000 });
+        while (s.advance(16)) gpu.draw(drawn(s), over(s), gl_ground);
+        s.press(QPointF(400, 250));
+        for (int i = 0; i < 20; i++) { s.move(QPointF(400 + i * 5, 250)); gpu.draw(drawn(s), over(s), gl_ground); }
+        s.release(QPointF(500, 250));
+        s.resetZoom();
+        while (s.advance(16)) gpu.draw(drawn(s), over(s), gl_ground);
+        for (int w = 1000; w > 300; w -= 50) { s.setRect(QRectF(0, 0, w, 300)); gpu.draw(drawn(s), over(s), gl_ground); }
+        s.setRect(QRectF(0, 0, 1000, 500));
+    };
+    use();
+    const qint64 levels = RhiRenderer::sampleBytesSent() - first;
+    // a bucket of 4 leaves half the samples, each with its time, and every larger one half as many again
+    check(levels <= samples * 4 * 10 * 2, QString("thinned levels are sent when first needed, %1 KB in all").arg(levels / 1024));
+    const qint64 before = RhiRenderer::sampleBytesSent();
+    use();
+    check(RhiRenderer::sampleBytesSent() == before, "after that hover, zoom, selection and resizing send nothing");
+
+    ChartScene other;
+    other.setRect(QRectF(500, 0, 500, 500));
+    other.setSpec(rideSpec(rides.stress), false);
+    DrawList both = drawn(s);
+    other.draw(both);
+    gpu.draw(both, {}, gl_ground);
+    check(RhiRenderer::sampleBytesSent() == before, "nor does a second chart of the same ride");
+    check(Column::created() == made, "and no column of samples was made");
+}
+
+inline void testShapes()
+{
+    Offscreen gpu;
+    for (double ratio : { 1.0, 2.0 }) {
+        gpu.size(QSize(1000, 600), ratio);
+        ChartScene s;
+        s.setRect(QRectF(0, 0, 1000, 600));
+        s.setSpec(shapesSpec(), false);
+        const Difference d = difference(gpu.reference(drawn(s), gl_ground), gpu.image(drawn(s), gl_ground), s.spec().theme.background);
+        // dashes are measured along x by one and along the line by the other
+        check(d.visible < 6 && near(d.ink, 1, 0.03), QString("shapes look as QPainter draws them at pixel ratio %1: %2% of drawn pixels differ, weight %3").arg(ratio).arg(d.visible, 0, 'f', 2).arg(d.ink, 0, 'f', 3));
+    }
+    // half an hour at a tenth of a pixel, far from the start of a long series
+    std::vector<double> x, y;
+    for (int i = 0; i < 2000; i++) { x.push_back(1.7e12 + i * 1000.0); y.push_back(i % 2); }
+    gpu.size(QSize(400, 200), 2);
+    Curve c;
+    c.x = Column::make(std::move(x));
+    c.y = Column::make(std::move(y));
+    c.clip = QRectF(0, 0, 400, 200);
+    c.sx = { 1.7e12 + 1500000, 400 / 5000.0, 0 };
+    c.sy = { 0, -150, 180 };
+    c.color = Qt::white;
+    c.width = 2;
+    const Difference d = difference(gpu.reference({ c }, gl_ground), gpu.image({ c }, gl_ground), gl_ground);
+    check(d.visible < 1, QString("dates in milliseconds are exact when zoomed to 5 seconds: %1% differ").arg(d.visible, 0, 'f', 2));
+}
+
+inline void testMouse(const Rides &rides)
+{
+    ChartScene s;
+    s.setRect(QRectF(0, 0, 1200, 600));
+    s.setSpec(rideSpec(rides.typical), false);
+    const QRectF p = s.plot();
+    check(s.spec().series.size() == 7 && s.legendRect("").isValid(), "the legend has the x axis and 7 series");
+
+    // hover on a line chart
+    s.move(p.center());
+    check(near(s.readout("").split(':')[0].toInt(), 1), "hover: the legend shows the time, " + s.readout(""));
+    bool all = true;
+    for (const SeriesSpec &x : s.spec().series) all &= !s.readout(x.id).isEmpty();
+    check(all, "hover: and a value for every series");
+    const double at = 3600;
+    check(s.readout("WATTS").toDouble() == (*rides.typical.data->column(rides.typical.column("WATTS")))[int(at)], "hover: which is that of the nearest sample");
+    int marks = 0, texts = 0;
+    for (const auto &i : over(s)) { if (auto e = std::get_if<Shape>(&i)) marks += e->kind == Shape::Ellipse; if (std::get_if<Text>(&i)) texts++; }
+    check(marks == 7, "hover: with a marker on each");
+    check(texts >= 8 + 8, "hover: the pointer's value is on every axis");
+    s.leave();
+    check(s.readout("WATTS").isEmpty(), "leave: the values are cleared");
+
+    // over an axis
+    check(s.move(s.axisRect("HR").center()) == ChartScene::Everything && s.isolated() == "HR", "axis: hover isolates its series");
+    s.advance(50);
+    check(s.opacity("WATTS") > 0 && s.opacity("WATTS") < 1, "axis: the others fade");
+    finish(s);
+    check(s.opacity("WATTS") == 0 && s.opacity("HR") == 1, "axis: and are gone");
+    s.move(p.center());
+    finish(s);
+    check(s.opacity("WATTS") == 1 && s.isolated().isEmpty(), "axis: they return when the pointer leaves");
+
+    // the legend
+    s.press(s.legendRect("CAD").center());
+    s.release(s.legendRect("CAD").center());
+    finish(s);
+    check(s.hidden("CAD") && s.opacity("CAD") == 0, "legend: a click hides a series");
+    s.move(p.center());
+    check(s.readout("CAD").isEmpty(), "legend: and it has no value");
+    s.press(s.legendRect("CAD").center());
+    s.release(s.legendRect("CAD").center());
+    finish(s);
+    check(!s.hidden("CAD"), "legend: another shows it");
+
+    // select a range
+    const QPointF a = p.topLeft() + QPointF(p.width() * 0.25, 50), b = p.topLeft() + QPointF(p.width() * 0.5, 90);
+    check(s.press(a), "select: a press on the plot is accepted");
+    s.move(QPointF((a.x() + b.x()) / 2, 60));
+    s.move(b);
+    s.release(b);
+    const auto stats = s.stats("WATTS");
+    check(s.selecting() && near(stats.minx, 1800, 2) && near(stats.maxx, 3600, 2), QString("select: dragging selects %1 to %2 s").arg(stats.minx).arg(stats.maxx));
+    {
+        const auto w = rides.typical.data->column(rides.typical.column("WATTS"))->values();
+        double n = 0, sum = 0, low = 1e9, high = -1e9, sx = 0, sxx = 0, sxy = 0;
+        for (int i = int(stats.minx); i <= int(stats.maxx); i++) { const double y = w[size_t(i)]; n++; sum += y; low = std::min(low, y); high = std::max(high, y); sx += i; sxx += double(i) * i; sxy += i * y; }
+        check(stats.count == n && near(stats.meany, sum / n) && stats.miny == low && stats.maxy == high && near(stats.slope, (n * sxy - sx * sum) / (n * sxx - sx * sx), 1e-9), "select: its statistics are right");
+    }
+    bool grey = false;
+    for (const auto &i : drawn(s)) if (auto c = std::get_if<Curve>(&i)) grey |= c->selecting && near(c->from, a.x(), 1) && near(c->to, b.x(), 1);
+    check(grey, "select: what is outside is drawn grey");
+    const QPointF mid = s.selection().center();
+    s.press(mid);
+    s.move(mid + QPointF(p.width() * 0.25, 0));
+    s.release(mid + QPointF(p.width() * 0.25, 0));
+    check(near(s.stats("WATTS").minx, 3600, 3) && near(s.stats("WATTS").maxx, 5400, 3), "select: dragging the selection moves it");
+    s.doubleClick(s.selection().center());
+    finish(s);
+    check(near(s.range("time").from, 3600, 3) && near(s.range("time").to, 5400, 3), "zoom: a double click on the selection zooms to it");
+
+    // pan and zoom
+    s.press(p.center());
+    s.hold();
+    s.move(p.center() + QPointF(p.width() / 2, 0));
+    s.release(p.center() + QPointF(p.width() / 2, 0));
+    check(near(s.range("time").from, 2700, 5) && near(s.range("time").span(), 1800, 5), "pan: hold and drag moves the chart");
+    check(!s.wheel(p.center(), 1, false), "wheel: it is left for the page to scroll");
+    const double under = 2700 + 1800 * 0.25;
+    s.wheel(p.topLeft() + QPointF(p.width() * 0.25, 10), 2, true);
+    finish(s);
+    check(near(s.range("time").span(), 1800 * 0.64, 5) && near(s.range("time").from + s.range("time").span() * 0.25, under, 5), "wheel: with a modifier it zooms about the pointer");
+    s.doubleClick(p.center());
+    finish(s);
+    check(s.range("time") == Range { 0, 7200 }, "zoom: a double click elsewhere shows everything");
+    s.press(a); s.move(b); s.release(b);
+    s.press(p.topLeft() + QPointF(5, 5)); s.release(p.topLeft() + QPointF(5, 5));
+    check(!s.selecting(), "select: a click clears it");
+    s.setRect(QRectF(100, 50, 1200, 600));
+    check(s.plot() == p.translated(100, 50), "a chart that is moved is not laid out again");
+
+    // scatter
+    ChartScene c;
+    c.setRect(QRectF(0, 0, 900, 600));
+    c.setSpec(scatterSpec(rides.typical), false);
+    const int sample = 1000;
+    const QPointF dot = c.position("power", sample);
+    c.move(dot + QPointF(1, 1));
+    const auto pick = c.picked();
+    const QPointF found = c.position(pick.series, pick.sample) - dot - QPointF(1, 1);
+    check(pick.sample >= 0 && found.manhattanLength() <= 3, "scatter: the nearest point is found");
+    check(!c.readout(pick.series).isEmpty() && !c.readout("").isEmpty(), "scatter: and its values are in the legend");
+    c.press(dot); c.release(dot);
+    check(c.clicked().sample >= 0 && !c.selecting(), "scatter: a click on a point is reported");
+    c.move(c.plot().topLeft() + QPointF(3, 3));
+    check(c.picked().sample < 0, "scatter: nothing is found far from any point");
+    const QPointF from = c.plot().center() - QPointF(100, 80), to = c.plot().center() + QPointF(100, 80);
+    c.press(from); c.move(to); c.release(to);
+    const double width = c.selection().width();
+    const auto k = c.stats("power");
+    check(k.count > 0 && k.r2 >= 0 && k.r2 <= 1 && k.see > 0, QString("scatter: a rectangle gives r² %1 and see %2 for %3 points").arg(k.r2, 0, 'f', 3).arg(k.see, 0, 'f', 2).arg(k.count));
+    check(c.wheel(c.plot().center(), 1, false) && c.selection().width() > width, "scatter: the wheel makes the selection larger");
+    c.zoomToSelection();
+    finish(c);
+    check(c.range("hr").span() < 60 && c.range("power").span() < 400, "scatter: zoom changes both axes");
+
+    // bars
+    ChartScene z;
+    z.setRect(QRectF(0, 0, 800, 400));
+    z.setSpec(zonesSpec(rides.typical), false);
+    z.move(QPointF(z.position("first", 2).x(), z.plot().center().y()));
+    check(z.readout("") == "Z3" && !z.readout("first").isEmpty() && !z.readout("second").isEmpty(), "bars: the legend shows every bar of the category");
+}
+
+// the height of a bar, in its own units
+inline double barNow(const ChartScene &s, const QString &id, int i)
+{
+    const Range r = s.shown("minutes");
+    return r.from + (s.plot().bottom() - s.position(id, i).y()) / s.plot().height() * r.span();
+}
+
+inline void testTransitions(const Rides &rides)
+{
+    Offscreen gpu;
+    gpu.size(QSize(1000, 500), 2);
+    ChartScene s;
+    s.setRect(QRectF(0, 0, 1000, 500));
+    std::weak_ptr<const Dataset> old;
+    {
+        // a copy of the ride that nothing else holds
+        std::vector<Column::Handle> columns;
+        for (int i = 0; i < rides.typical.data->columns(); i++) {
+            const auto v = rides.typical.data->column(i)->values();
+            columns.push_back(Column::make(std::vector<double>(v.begin(), v.end())));
+        }
+        Ride ride { Dataset::make(std::move(columns)), rides.typical.names };
+        old = ride.data;
+        s.setSpec(rideSpec(ride, 7), false);
+    }
+    gpu.draw(drawn(s), {}, gl_ground);
+    s.setSpec(rideSpec(rides.stress, 7), true);
+    s.advance(1); // it is sent when it can first be seen
+    gpu.draw(drawn(s), {}, gl_ground);
+    const qint64 sent = RhiRenderer::sampleBytesSent();
+    int frames = 0, together = 0;
+    while (s.advance(16)) {
+        frames++;
+        int lines = 0;
+        const DrawList l = drawn(s);
+        for (const auto &i : l) if (auto c = std::get_if<Curve>(&i)) lines += c->opacity > 0 && c->opacity < 1;
+        together += lines == 14;
+        gpu.draw(l, {}, gl_ground);
+    }
+    check(frames > 10 && together > 10, QString("a new ride cross-fades over %1 frames, with the old and the new drawn in each").arg(frames));
+    check(old.expired(), "and then lets go of the old one");
+    check(s.shown("time") == Range { 0, 18000 }, "the axis arrives at the new ride's length");
+    const qint64 extra = RhiRenderer::sampleBytesSent() - sent;
+    // the first level of 7 series is as many bytes as the samples and their times. None is as good
+    check(extra <= qint64(rides.stress.data->column(0)->count()) * 4 * 2 * 7, QString("nothing but thinned levels was sent during it, %1 KB").arg(extra / 1024));
+    check(!s.moving() && !s.advance(16), "nothing moves once it is done");
+
+    // change direction half way
+    s.zoomTo("time", { 0, 1000 });
+    for (int i = 0; i < 4; i++) s.advance(16);
+    const Range half = s.shown("time");
+    s.zoomTo("time", { 9000, 10000 });
+    check(s.shown("time") == half, "a change during another starts from what is on screen");
+    finish(s);
+    check(s.shown("time") == Range { 9000, 10000 }, "and ends in the right place");
+
+    // zones mean the same in both rides
+    ChartScene z;
+    z.setRect(QRectF(0, 0, 800, 400));
+    z.setSpec(zonesSpec(rides.typical), false);
+    const double from = barNow(z, "first", 1);
+    z.setSpec(zonesSpec(rides.stress), true);
+    check(near(barNow(z, "first", 1), from), "bars start from where they were");
+    for (int i = 0; i < 5; i++) z.advance(16);
+    const double between = barNow(z, "first", 1);
+    finish(z);
+    const double end = barNow(z, "first", 1);
+    check((between - from) * (between - end) < 0, QString("pass between, %1 then %2 then %3 minutes").arg(from, 0, 'f', 1).arg(between, 0, 'f', 1).arg(end, 0, 'f', 1));
+    check(near(end, (*zonesSpec(rides.stress).series[0].data->column(0))[1]), "and arrive");
+
+    s.setAnimated(false);
+    s.setSpec(rideSpec(rides.typical, 7), true);
+    check(s.shown("time") == Range { 0, 7200 } && s.opacity("WATTS") == 1, "with animation off a change is immediate");
+}
+
+inline void testWidget(const Rides &rides)
+{
+    // the widget itself, drawn by QPainter as there is no window for a GPU to draw in
+    ChartView v(nullptr, ChartView::Painter);
+    v.resize(1000, 500);
+    v.add()->setSpec(rideSpec(rides.typical), true);
+    v.show();
+    QTest::qWait(100);
+    const int shown = v.frames();
+    QTest::qWait(300);
+    check(shown > 0 && v.frames() == shown, "no frames are drawn when nothing changes");
+    const QPointF p = v.scene()->plot().center();
+    QTest::mouseMove(&v, p.toPoint());
+    QTest::qWait(50);
+    check(!v.scene()->readout("WATTS").isEmpty() && v.frames() > shown, "the mouse reaches the chart");
+    QTest::mousePress(&v, Qt::LeftButton, {}, p.toPoint());
+    QTest::mouseMove(&v, p.toPoint() + QPoint(100, 0));
+    QTest::mouseRelease(&v, Qt::LeftButton, {}, p.toPoint() + QPoint(100, 0));
+    check(v.scene()->selecting(), "a drag selects");
+    QTest::mouseClick(&v, Qt::LeftButton, {}, p.toPoint() - QPoint(200, 0));
+    check(!v.scene()->selecting(), "a click clears it");
+    QTest::mousePress(&v, Qt::LeftButton, {}, p.toPoint());
+    QTest::qWait(500);
+    check(v.cursor().shape() == Qt::ClosedHandCursor, "holding the button still starts a pan");
+    QTest::mouseRelease(&v, Qt::LeftButton, {}, p.toPoint());
+
+    // there is no GPU to be had without a screen, so this is what happens on a machine that has none
+    ChartView none;
+    none.resize(600, 300);
+    bool told = false;
+    QObject::connect(&none, &ChartView::rendererFailed, &none, [&]() { told = true; });
+    none.add()->setSpec(rideSpec(rides.typical), false);
+    none.show();
+    QTest::qWait(300);
+    check(told && none.renderer() == ChartView::Painter && none.frames() > 0, "without a GPU it says so, and QPainter draws instead");
+    const QImage seen = none.grab().toImage();
+    QSet<QRgb> colours;
+    for (int x = 0; x < seen.width(); x += 2) for (int y = 0; y < seen.height(); y += 2) colours << seen.pixel(x, y);
+    check(colours.size() > 20, "and there is a chart to see");
+    none.scene()->setSpec(rideSpec(rides.stress), true);
+    check(!none.scene()->moving() || !none.scene()->advance(1), "but nothing is animated");
+
+    // a page: the chart that took the press keeps the mouse
+    ChartView page(nullptr, ChartView::Painter);
+    page.resize(1000, 400);
+    for (int i = 0; i < 2; i++) { ChartScene *s = page.add(); s->setRect(QRectF(i * 500, 0, 500, 400)); s->setSpec(scatterSpec(rides.typical), false); }
+    page.show();
+    const QPoint from = page.scene(0)->plot().topRight().toPoint() + QPoint(-20, 10);
+    QTest::mousePress(&page, Qt::LeftButton, {}, from);
+    QTest::mouseMove(&page, page.scene(1)->plot().center().toPoint());
+    QTest::mouseRelease(&page, Qt::LeftButton, {}, page.scene(1)->plot().center().toPoint());
+    check(page.scene(0)->selecting() && !page.scene(1)->selecting(), "a drag into the next chart stays with the first");
+    int clicks = 0;
+    QObject::connect(&page, &ChartView::clicked, &page, [&]() { clicks++; });
+    const ChartScene *second = page.scene(1);
+    QTest::mouseMove(&page, second->position("power", 1000).toPoint());
+    QTest::mouseClick(&page, Qt::LeftButton, {}, second->position("power", 1000).toPoint());
+    check(clicks == 1, "a click on a point is passed on, once");
+}
+
+inline void testExport(const Rides &rides)
+{
+    QTemporaryDir dir;
+    ChartView v(nullptr, ChartView::Painter);
+    v.resize(1000, 500);
+    v.add()->setSpec(rideSpec(rides.typical, 7, true), false);
+    v.saveSvg(dir.filePath("chart.svg"));
+    QFile f(dir.filePath("chart.svg"));
+    if (!f.open(QIODevice::ReadOnly)) { check(false, "the SVG was written"); return; }
+    const QByteArray svg = f.readAll();
+    check(QSvgRenderer(svg).isValid(), QString("the SVG is valid, %1 KB").arg(svg.size() / 1024));
+    check(!svg.contains("<image"), "it has no pictures in it");
+    check(svg.count("<text") > 20, "its text is text");
+    const int most = [&]() { int n = 0; for (const QByteArray &l : svg.split('\n')) if (l.contains("<polyline")) n = std::max(n, int(l.count(','))); return n; }();
+    check(most >= 7201, QString("its lines have every sample, %1 points").arg(most));
+}
+
+inline int runTests(const Rides &rides, const QString &only)
+{
+    const QVector<QPair<QString, std::function<void()>>> tests {
+        { "text", []() { testText(); } }, { "thinning", [&]() { testThinning(rides); } }, { "copies", [&]() { testCopies(rides); } },
+        { "shapes", []() { testShapes(); } }, { "mouse", [&]() { testMouse(rides); } }, { "transitions", [&]() { testTransitions(rides); } },
+        { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } } };
+    for (const auto &t : tests) if (only.isEmpty() || t.first == only) t.second();
+    printf("%d of %d checks failed\n", gl_failed, gl_checked);
+    return gl_failed || !gl_checked ? 1 : 0;
+}
+
+inline int saveImages(const Rides &rides, const QString &folder)
+{
+    QDir().mkpath(folder);
+    Offscreen gpu;
+    gpu.size(QSize(1100, 560), 2);
+    const QVector<QPair<QString, ChartSpec>> all { { "ride", rideSpec(rides.typical, 7, true) }, { "stress", rideSpec(rides.stress) }, { "scatter", scatterSpec(rides.typical) },
+                                                   { "zones", zonesSpec(rides.typical) }, { "shapes", shapesSpec() } };
+    for (const auto &c : all) {
+        ChartScene s;
+        s.setRect(QRectF(0, 0, 1100, 560));
+        s.setSpec(c.second, false);
+        if (c.first == "stress" || c.first == "scatter") {
+            const QPointF at = s.plot().center();
+            s.press(at - QPointF(150, 100)); s.move(at + QPointF(80, 90)); s.release(at + QPointF(80, 90));
+        }
+        s.move(s.plot().center() + QPointF(-30, 20));
+        DrawList l = drawn(s);
+        s.drawOverlay(l);
+        gpu.image(l, gl_ground).save(folder + "/" + c.first + "-gpu.png");
+        gpu.reference(l, gl_ground).save(folder + "/" + c.first + "-qpainter.png");
+    }
+    return 0;
+}
+
+#endif

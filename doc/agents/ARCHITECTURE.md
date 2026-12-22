@@ -385,6 +385,9 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   how User Charts answer the mouse, and that saved charts and layouts survive
   loading and saving. It is not part of the unit test build, nor run in CI (see
   `CHARTING.md` §11.4).
+- `unittests/Charts/engine` is a program to try, test and time the new chart engine
+  (`src/ChartEngine/`), apart from the application. It is built by hand, and is not
+  part of the unit test build. The engine is not yet built into GoldenCheetah.
 - There are no unit tests for Metrics or FileIO; `test/` holds data files only.
 - `util/check_unsafe_connects.py` flags `connect(sender, signal, [lambda])`
   without a context object. `util/check_unsafe_tree_child.py` flags
