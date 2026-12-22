@@ -9,14 +9,14 @@ using namespace ChartEngine;
 
 static const int leastHeight = 225; // of one chart, before scaling for the screen
 
-ChartWidget::ChartWidget(QWidget *parent) : QAbstractScrollArea(parent)
+ChartWidget::ChartWidget(QWidget *parent, bool tile) : QAbstractScrollArea(parent)
 {
     setFrameStyle(QFrame::NoFrame);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     viewport()->setAutoFillBackground(false);
     viewport()->setMouseTracking(true);
 
-    view_ = new ChartView(viewport());
+    view_ = new ChartView(viewport(), tile ? ChartView::Image : ChartView::Gpu);
     view_->setPlaced(true);
     connect(view_, &ChartView::clicked, this, [this](ChartScene *scene, QString series, int sample) {
         for (int i=0; i<view_->count(); i++) {

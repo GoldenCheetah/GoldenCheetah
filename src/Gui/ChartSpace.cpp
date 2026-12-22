@@ -950,12 +950,20 @@ ChartSpace::eventFilter(QObject *, QEvent *event)
         QGraphicsSceneWheelEvent *w = static_cast<QGraphicsSceneWheelEvent*>(event);
 
         // give child a chance to process this
-        QPointF pos = static_cast<QGraphicsSceneMouseEvent*>(event)->scenePos();
+        QPointF pos = w->scenePos();
         QGraphicsItem *gritem = scene->itemAt(pos, view->transform());
         ChartSpaceItem *item = static_cast<ChartSpaceItem*>(gritem);
 
         // give item a chance to process before we snag it
-        if (item) item->wheelEvent(w);
+        w->ignore();
+        if (items.contains(item)) item->wheelEvent(w);
+        else if (gritem && gritem->isWidget()) {
+
+            // a chart on a tile, which must not get it a second time from the scene
+            w->setPos(gritem->mapFromScene(pos));
+            scene->sendEvent(gritem, w);
+            returning = w->isAccepted();
+        }
 
         // we still get to process it if they didn't accept it
         if (!w->isAccepted()) {

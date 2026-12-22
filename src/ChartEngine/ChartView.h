@@ -18,7 +18,7 @@ class ChartView : public QWidget
     Q_OBJECT
 
 public:
-    enum Renderer { Gpu, Painter };
+    enum Renderer { Gpu, Image, Painter }; // Image is the GPU too, for a widget in a QGraphicsScene
 
     explicit ChartView(QWidget *parent = nullptr, Renderer renderer = Gpu);
 
@@ -41,10 +41,14 @@ public:
     void paintTo(QPainter &p);          // every sample, as lines and text
     void showCanvas(bool on);           // off while a window that has this in it is painted that way
 
+    // how many of our pixels there are to one on the screen, when a scene shows this smaller than it is
+    void setGrain(double grain);
+
     int frames() const { return frames_; }
 
     // for the canvas
     struct Frame { const DrawList &base; quint64 revision; const DrawList &overlay; QColor background; };
+    bool waiting() const { return dirty_ || more_; } // for a new frame
     Frame frame();      // moves everything on, and says what to draw
     void drawn();       // and asks for the next, if there is one
 
@@ -72,6 +76,7 @@ private:
     DrawList base_, overlay_;
     quint64 revision_ = 0;
     int dirty_ = ChartScene::Everything, frames_ = 0;
+    double grain_ = 1;
     bool more_ = false, placed_ = false;
     QColor background_ = Qt::white;
     QElapsedTimer clock_;

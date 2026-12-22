@@ -67,7 +67,7 @@ def settings(home, old):
     (system/'GoldenCheetah.ini').write_text('\n'.join(lines) + '\n')
 
 # not compare mode, which User Chart ignores
-tested = "activities-4-.*-(Seven_series|Line_styles|Scatter|Bars|Stacked_panels|Stacked_bars|Pie|Python_lines|R_lines|User_Charts_on_Overview|R_(base|text|raster|grid))$|activities-5-.*-(Annotated|Marked_times|Python_dates)$|trends-4-.*-(Weekly|Rides)$"
+tested = "activities-4-.*-(Seven_series|Line_styles|Scatter|Bars|Stacked_panels|Stacked_bars|Pie|Python_lines|R_lines|User_Charts_on_Overview|R_(base|text|raster|grid))$|activities-5-.*-(Annotated|Marked_times|Python_dates|More_tiles)$|trends-4-.*-(Weekly|Rides|User_Charts_on_Overview)$"
 
 def record(athletes, results, only, times, test=False, old=False):
     if results.exists() and any(results.iterdir()): sys.exit(f'{results} is not empty')
@@ -114,7 +114,7 @@ def record(athletes, results, only, times, test=False, old=False):
         failed = sum(l.startswith('FAIL') for l in checks)
         sys.exit(f'{failed} of {len(checks)} checks failed' if failed or not checks else None)
     lines = (results/'index.tsv').read_text().splitlines()
-    if times: print('\n'.join(['chart\tclass\tdata\tselect\tredraw\thover\t(of which waiting for the GPU)'] + lines))
+    if times: print('\n'.join(['chart\tclass\tdata\tselect\tredraw\thover\t(of which waiting for the GPU)\tzoom the page'] + lines))
     else: print(len(lines), 'charts recorded in', results)
 
 def compare(old, new):

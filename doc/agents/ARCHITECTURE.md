@@ -285,12 +285,12 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   widget shown in the per-tab Chart Settings dialog.
 - **Rendering stacks** — five are in use:
   - **ChartEngine** (`src/ChartEngine/`, GPU through `QRhiWidget`): User, Python and
-    R charts in a chart window, and the workout wizard's plot. New charts go here
+    R charts, in a chart window or on an Overview, and the workout wizard's plot. New charts go here
   - **qwt**: Activity (`AllPlot`), Trends (`LTMPlot`), Power Duration (`CPPlot`),
     histograms, scatter, Aerolab and several Train plots. qwt is also used
     outside charts: `PDModel` (Metrics), W'bal smoothing (`WPrime`) and
     `RideFile::resample`
-  - **QtCharts** (`GenericPlot`): User Charts on an Overview, some other tiles, and
+  - **QtCharts** (`GenericPlot`): some Overview tiles, and
     any chart with `(old)` in its title, to compare it with the engine
   - **QGraphicsView/QPainter**: Overview (`ChartSpace` tiles), TreeMap, R canvas
   - **QtWebEngine**: maps (Leaflet + OSM, QWebChannel bridge), LTM data summary,
@@ -298,8 +298,8 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
 
   `doc/agents/CHARTING.md` is the strategy for unifying these, which is under way.
   User, Python and R charts are described by a `ChartSpec` (`ChartEngine/ChartSpec.h`),
-  which `GenericChart` makes. In a chart window the engine draws it, on the GPU, through
-  `Charts/ChartWidget`. On an Overview `GenericPlot` still does, with QtCharts. Every `GcChartWindow` has a
+  which `GenericChart` makes. The engine draws it, on the GPU, through
+  `Charts/ChartWidget`. On an Overview it draws into an image (`ChartEngine/rhi/ImageCanvas`). Every `GcChartWindow` has a
   `ChartHost` (`Charts/ChartHost`): one notification of what changed, held back while
   the chart is hidden, plus the theme and what is being compared.
 - **Overview** (`Charts/Overview.h`) is a configurable tile dashboard; built-in

@@ -20,6 +20,7 @@
 #include "Estimator.h"
 #include "ComparePane.h"
 #include "ChartView.h"
+#include "ChartWidget.h"
 
 #include <QDropEvent>
 #include <QMimeData>
@@ -169,13 +170,29 @@ void dump(QTextStream &s, const QChart *chart)
     }
 }
 
+// Those drawn by the engine that can be seen, in the chart or on its tiles. A tile is in
+// a scene, so it is no child of the chart
+QList<ChartWidget*> engines(QWidget *chart)
+{
+    QList<ChartWidget*> list;
+    foreach (ChartWidget *widget, chart->findChildren<ChartWidget*>()) if (widget->isVisible()) list << widget;
+    foreach (QGraphicsView *view, chart->findChildren<QGraphicsView*>()) {
+        if (!view->isVisible() || !view->scene() || qobject_cast<QChartView*>(view)) continue;
+        foreach (QGraphicsItem *item, view->scene()->items(Qt::AscendingOrder)) {
+            QGraphicsProxyWidget *proxy = dynamic_cast<QGraphicsProxyWidget*>(item);
+            if (proxy && proxy->widget()) foreach (ChartWidget *widget, proxy->widget()->findChildren<ChartWidget*>()) if (widget->isVisible()) list << widget;
+        }
+    }
+    return list;
+}
+
 // drawn by the engine
 void dump(QTextStream &s, const ChartEngine::ChartView *view)
 {
     using namespace ChartEngine;
     for (int i=0; i<view->count(); i++) {
         const ChartScene *scene = view->scene(i);
-        s << "engine " << (view->renderer() == ChartView::Gpu ? "gpu" : "qpainter") << " \"" << scene->spec().title << "\"\n";
+        s << "engine " << (view->renderer() != ChartView::Painter ? "gpu" : "qpainter") << " \"" << scene->spec().title << "\"\n";
         for (const AxisSpec &a : scene->spec().axes)
             s << " axis " << (a.vertical ? "y" : "x") << (a.opposite ? " opposite" : "") << " \"" << a.name << "\" kind " << int(a.kind) << (a.log ? " log" : "")
               << " " << num(scene->range(a.id).from) << " " << num(scene->range(a.id).to) << "\n";
@@ -228,8 +245,8 @@ void record(QTextStream &index, QString name, GcChartWindow *chart)
 #ifdef GC_WANT_PYTHON
     foreach (PythonConsole *console, chart->findChildren<PythonConsole*>()) s << console->toPlainText().replace(QRegularExpression("0x[0-9a-f]+|[0-9.]+ seconds"), "...") << "\n";
 #endif
-    int plots = 0, charts = 0, engines = 0;
-    foreach (ChartEngine::ChartView *view, chart->findChildren<ChartEngine::ChartView*>()) if (view->isVisible()) { dump(s, view); engines++; }
+    int plots = 0, charts = 0, drawn = 0;
+    foreach (ChartWidget *widget, engines(chart)) { dump(s, widget->view()); drawn++; }
     foreach (QwtPlot *plot, chart->findChildren<QwtPlot*>()) if (plot->isVisible()) { dump(s, plot); plots++; }
     foreach (QChartView *view, chart->findChildren<QChartView*>()) if (view->isVisible()) { dump(s, view->chart()); charts++; }
     // charts in an Overview tile sit in a scene, inside a proxy
@@ -245,7 +262,7 @@ void record(QTextStream &index, QString name, GcChartWindow *chart)
 
     index << name << "\t" << int(chart->type()) << "\t" << chart->metaObject()->className() << "\t"
           << chart->title() << "\t" << image.width() << "x" << image.height() << "\t"
-          << "qwt=" << plots << " qtcharts=" << charts << (engines ? " engine=1" : "") << (web ? " web" : "") << (steady ? "" : " unsteady") << "\n";
+          << "qwt=" << plots << " qtcharts=" << charts << (drawn ? QString(" engine=%1").arg(drawn) : QString()) << (web ? " web" : "") << (steady ? "" : " unsteady") << "\n";
     index.flush();
 }
 
@@ -283,7 +300,7 @@ QString median(QWidget *window, std::function<void(int)> what)
 void redraw(GcChartWindow *chart, int i)
 {
     foreach (QwtPlot *plot, chart->findChildren<QwtPlot*>()) if (plot->isVisible()) plot->replot();
-    foreach (ChartEngine::ChartView *view, chart->findChildren<ChartEngine::ChartView*>()) if (view->isVisible()) view->redraw(ChartEngine::ChartScene::Everything);
+    foreach (ChartWidget *widget, engines(chart)) widget->view()->redraw(ChartEngine::ChartScene::Everything);
     foreach (QGraphicsView *view, chart->findChildren<QGraphicsView*>()) {
         if (!view->isVisible()) continue;
         QList<QChart*> charts;
@@ -365,13 +382,14 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
         }
         std::sort(times.begin(), times.end());
         // or it was not the chart that was timed
-        foreach (ChartEngine::ChartView *view, chart->findChildren<ChartEngine::ChartView*>()) if (view->isVisible()) {
+        foreach (ChartWidget *widget, engines(chart)) {
+            ChartEngine::ChartView *view = widget->view();
             const int before = view->frames();
             const auto data = view->scene()->spec().series.value(0).data;
             busy(window, [&]() { choose(context, chart, other); });
             const bool drawn = view->frames() > before && (!data || view->scene()->spec().series.value(0).data != data);
             busy(window, [&]() { choose(context, chart, here); });
-            if (!drawn && !name.contains("bars")) qFatal("%s was not drawn again when something else was selected", name.toLocal8Bit().constData());
+            if (!drawn && view->scene()->spec().series.value(0).type != ChartEngine::SeriesSpec::Bar && view->scene()->spec().series.value(0).type != ChartEngine::SeriesSpec::Pie) qFatal("%s was not drawn again when something else was selected", name.toLocal8Bit().constData());
         }
         settle(300);
         QString drawn = median(window, [&](int i) { redraw(chart, i); });
@@ -381,6 +399,12 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
         index << name << "\t" << chart->metaObject()->className() << "\t" << subjects[s].first << "\t"
               << QString::number(times[times.count()/2], 'f', 2) << "\t" << drawn << "\t" << hovered;
         if (qobject_cast<ChartEngine::ChartView*>(target)) index << "\t" << QString::number(canvasWaited, 'f', 2);
+        else index << "\t-";
+        if (ChartSpace *space = chart->findChild<ChartSpace*>()) { // a new size for all that is on it, every time
+            const QRectF rect = space->getViewRect();
+            index << "\t" << median(window, [&](int i) { space->setViewRect(rect.adjusted(0, 0, 40 * (i + 1), 0)); });
+            space->setViewRect(rect);
+        }
         index << "\n";
         index.flush();
     }

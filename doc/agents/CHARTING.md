@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 to M3 signed off, M4 next**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 to M4 signed off, M5 next**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -407,7 +407,7 @@ The engine draws into *a rectangle of a surface*, not into a widget. Three hosts
 | Host | When | How |
 |---|---|---|
 | `ChartWidget` | From M3 | One surface per chart window, however many panels it has, no larger than what can be seen |
-| `ChartTile` | M4 and M5 only | A `ChartSpaceItem` in today's Overview. Draws on the GPU offscreen and paints the resulting image |
+| `ChartWidget` on a tile | M4 and M5 only | In today's Overview, through a proxy. Draws on the GPU offscreen and paints the resulting image |
 | `ChartPage` | Overview in M6, tabs and tiles in M11 | One surface for a whole page of charts (section 10) |
 
 The tile bridge is a stepping stone for the pilot, not a destination. One tile is affordable: rendering offscreen and copying back took 2 to 3 ms for a large chart of normal ride length [M].
@@ -415,7 +415,7 @@ Placing a `QRhiWidget` in a `QGraphicsProxyWidget`
 also worked on macOS [M], but Qt does not document it, so we should not depend on it. Either way, the current arrangement
 (a `QChartView` in a proxy in another `QGraphicsView`, with mouse events remapped by hand [V]) goes away. See 10.5 for the mouse handling.
 
-The tile bridge gets its input from the tile item's own events, never from a filter on the whole scene.
+The tile bridge gets its input from its own widget's events, never from a filter on the whole scene.
 
 A page of tiles is not affordable that way. Ten large tiles animating at 2 to 3 ms each would miss the frame budget, because every
 frame goes back through the CPU. That is why the Overview moves to `ChartPage` in M6, before its other tiles are converted.
@@ -660,7 +660,7 @@ frame, against about 3.0 ms for twenty separate widgets [M]. If the shared surfa
 
 ### 10.5 Mouse tracking for User Charts on the Overview
 
-**Decided: no separate fix now.** The new charting layer replaces this code: `ChartTile` does not use it (M4), and it is deleted with
+**Decided: no separate fix now.** The new charting layer replaces this code: tiles do not use it (M4), and it is deleted with
 QtCharts in M6. Issue #4983 holds a small standalone fix in case it is needed sooner. This section records what must not be
 carried over.
 
@@ -716,7 +716,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M1** | Engine demo | A standalone window drawing the 2 h and 5 h rides on the GPU. **Go or no-go** | L | Signed off: go | 22 December 2026 |
 | **M2** | Shim | User Chart, Python and R through `ChartSpec`, still drawn by QtCharts | L | Signed off | 22 December 2026 |
 | **M3** | User Chart in a window | Drawn by the engine | L | Signed off | 22 December 2026 |
-| **M4** | User Chart on the Overview | Drawn by the engine, with proper mouse handling | M | Not started | |
+| **M4** | User Chart on the Overview | Drawn by the engine, with proper mouse handling | M | Signed off | 22 December 2026 |
 | **M5** | Compare in User Chart | Subjects, legend table, DataFilter context | L | Not started | |
 | **M6** | Overview on `ChartPage` | QtCharts removed. **Earliest point to merge** | L | Not started | |
 | **M7** | Scatter, HrPw, PfPv, Histogram | First qwt charts, first use of the series table | L | Not started | |
@@ -791,8 +791,8 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 
 > **Handover, 22 December 2026**
 >
-> - **Where we are:** M0 to M3 are signed off. User, Python and R charts in a window are drawn by the engine. See 11.4.
-> - **Next:** M4. The QtCharts adapter stays until then, as the Overview uses it.
+> - **Where we are:** M0 to M4 are signed off. See 11.4.
+> - **Next:** M5.
 > - **Waiting on Mark:** the two questions under the results of M3. Until he answers, both stay as they are. He has not said whether lazy construction can wait for M6, or
 >   whether lists such as Calendar should have the compare notice (11.4, M2).
 > - **Not on the branch:** the recorded M0 baselines (about 140 MB), kept locally. `baseline.py` makes them again from the M0 commit.
@@ -866,7 +866,7 @@ interaction model for every later chart.
 
 #### M4: User Chart on the Overview
 
-- `ChartTile` hosts the same chart in today's Overview.
+- `ChartWidget` hosts the same chart in today's Overview, drawn into an image.
 - The mouse rules in 10.5 replace the scene-wide filter for engine charts.
 
 *Exit:* every row of 7.1 and every check in 10.5 passes on an Overview with several User Charts. *User test:* the same, by hand.
@@ -883,7 +883,7 @@ and several date ranges.
 
 - `ChartPage` replaces `ChartSpace` for the Overview and the athlete view. Tiles not yet converted keep their `QPainter` code, drawn
   into a texture when their content changes.
-- User Chart tiles draw directly on the page surface, and the `ChartTile` bridge is deleted.
+- User Chart tiles draw directly on the page surface, and the bridge for tiles (`ImageCanvas`) is deleted.
 - Zone and Donut, then the hand-painted mini charts, then `AddDeviceWizard`. Compare for every tile.
 - Remove `charts` from `src.pro`.
 
@@ -1326,6 +1326,73 @@ What is left of selecting a ride in an R chart is R itself.
 - On a real screen: R charts, moving between screens, resizing, tiled perspectives beside web views, and closing one athlete of several.
 - Timings on a real screen. A mouse move took as long as a frame for every chart, so it says nothing about the bars. Changing colours while running.
 - Compare mode, which these charts ignore until M5. Linux and Windows.
+
+#### M4 results: signed off 22 December 2026
+
+**Started 22 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3. Checked off screen only. The tile's own drawing code is what was tested, with
+no stand-in, as it needs no window.
+
+| Exit test | Result | Evidence |
+|---|---|---|
+| Every row of 7.1, on a tile | Pass | `baseline.py --test`, 414 checks in all. Events are sent to the page, as the system does, for 11 tiles of every kind on three Overviews |
+| Every check in 10.5 | Pass | Selection, moving it, click-through, legend, hover, wheel, and moving and resizing a tile. A drag that ends over another tile stays with its own chart, which gets the release |
+| Redraws no slower than the baseline | Pass | Below |
+| Drawn by the GPU | Pass | Checked for every tile |
+| Nothing is copied | Pass | All of 10.5, and resizing the page, makes no column and sends no samples to the GPU |
+| Other charts | Pass | 67 charts of the shipped layouts against M0, one subject. Those that differ are User Charts, Overviews that have one, and a page that shows the name of the athlete's folder |
+| Engine | Pass, 120 checks | Text at the sizes a tile has, and thin lines, are new |
+| Unit tests and `util/` checks | Pass | The 10 programs that build, and both static checks |
+
+**Timings** for a whole Overview, in ms, old then new, from the same build, and including the GPU and bringing the image back.
+
+| Overview | Data | Select | Draw again | Mouse move | A frame while the page zooms |
+|---|---|---|---|---|---|
+| Seven series, scatter, bars, pie | 2 h ride | 259 to 17 | 97 to 12 | 25 to 2.3 | 37 to 12 |
+| Seven series, scatter, bars, pie | 5 h ride | 988 to 21 | 194 to 13 | 47 to 2.2 | 67 to 11 |
+| Panels, marked, styles, annotated | 2 h ride | 488 to 18 | 142 to 13 | 66 to 2.0 | 89 to 13 |
+| Panels, marked, styles, annotated | 5 h ride | 1936 to 22 | 420 to 14 | 253 to 2.0 | 298 to 14 |
+| Weekly, pie, rides | 6 months | 20 to 10 | 22 to 8.5 | 8.8 to 2.0 | 16 to 7.8 |
+
+While the page zooms, every chart is drawn at a new size in every frame. With four charts that is close to the 16.7 ms target, so a page with many
+more will miss it. M6 removes the cause.
+
+**A fault from M3, fixed here:** a double click on a selection did not zoom to it with a real mouse, in a chart window or on a tile.
+The first click cleared the selection. The tests sent a double click without that first click. They now send what the system does.
+
+**What there is now:**
+
+- `src/ChartEngine/rhi/ImageCanvas.cpp`: a third way for a `ChartView` to be drawn, `Image`. The GPU draws into an image at the size it has on the screen, and
+  the image is painted until something changes. All tiles share one graphics device. An SVG export gets lines and text.
+- `GenericChart` gives its specs to `ChartWidget` on an Overview too. QtCharts now draws only charts with `(old)` in the title.
+
+**Different from the plan, agreed by Mark on 22 December 2026, as M6 deletes either one:** there is no `ChartTile` class. The User Chart stays in its `QGraphicsProxyWidget`, which Qt supports for ordinary widgets, and
+only its canvas is different. Its input is from its own widget, with no filter on the scene, so the rules in 10.5 hold. This keeps one copy of the mouse and
+scrolling code, and there is less to delete in M6.
+
+**Different on purpose:**
+
+- The wheel resizes a selection in a scatter chart on a tile. Before, it was not sent to a tile. Elsewhere it scrolls the page, as before.
+- "Within 10 pixels" of a point, and how far a click may move, are measured on the screen. They were measured in the units of the scene, about four to a pixel,
+  so a hand had to be very still.
+- A line of data is never thinner than one pixel of the screen. Lines of the grid and axes fade when they are, as before.
+
+**Checklist for user testing**, with ChartTest open and the charts of `unittests/Charts/baseline/fixtures.py` imported in Activities and in Trends:
+
+1. Drag to select on a tile, let go, and move the mouse. The selection must not follow it. A lost release was the fault in #3992, and only a real mouse can show it is gone.
+2. On an Overview with several User Charts, hover over the plot, an axis and the legend. Drag to select, drag the selection, click to clear.
+3. Double click to zoom, and again to go back. Hold and drag to pan.
+4. Click a point of a scatter chart of rides in Trends. It goes to the ride.
+5. Scroll with the wheel or trackpad over charts, and with a selection in a scatter chart.
+6. Move and resize tiles, resize the window, and add and remove a User Chart.
+7. Put `(old)` in the Sub-title of one of two copies, and compare them. Is the text sharp, and are the lines the right weight?
+8. Select rides quickly. Change colours and fonts in preferences.
+9. Save the Overview as PNG and as SVG.
+
+**Not checked:**
+
+- Anything on a real screen: sharpness, the feel of it, a trackpad, the cursor while panning, and moving between screens.
+- A machine with no usable GPU, on an Overview. Many User Charts on one Overview: the most tried was four. Linux and Windows.
+- `--version` prints `QObject::connect(QObject, Unknown): invalid nullptr parameter`. Where it comes from, and whether it was there before this work, is not known.
 
 ### 11.5 If we stop early
 

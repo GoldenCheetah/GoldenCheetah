@@ -207,6 +207,7 @@ extra = {
                                   python('Python compare', python_compare), r('R compare', r_compare, True)])
     # apart from the rest, as those are laid out a little differently when there is another tab
                 + perspective(2, [user(46, annotated), user(46, marked), user(46, pie | dict(title='Large pie', scale=1.5)),
-                                  python('Python axes', python_axes), python('Python dates', python_dates), python('Python same name', python_same)], 'Details'),
-    'home': perspective(8, [user(45, weekly), overview(47, 'User Charts on Overview', [weekly, pie]), user(45, rides)]),
+                                  python('Python axes', python_axes), python('Python dates', python_dates), python('Python same name', python_same),
+                                  overview(42, 'More tiles', [panels, marked, styles, annotated])], 'Details'),
+    'home': perspective(8, [user(45, weekly), overview(47, 'User Charts on Overview', [weekly, pie, rides]), user(45, rides)]),
 }

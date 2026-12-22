@@ -10,5 +10,6 @@ class QWidget;
 namespace ChartEngine {
 class ChartView;
 QWidget *newRhiCanvas(ChartView *view, std::function<void()> failed);
+QWidget *newImageCanvas(ChartView *view, std::function<void()> failed); // in a QGraphicsScene
 }
 #endif
