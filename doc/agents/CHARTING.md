@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 to M2 signed off, M3 next**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 to M3 signed off, M4 next**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -406,7 +406,7 @@ The engine draws into *a rectangle of a surface*, not into a widget. Three hosts
 
 | Host | When | How |
 |---|---|---|
-| `ChartWidget` | From M3 | One `QRhiWidget` per chart, inside today's `GcChartWindow` |
+| `ChartWidget` | From M3 | One surface per chart window, however many panels it has, no larger than what can be seen |
 | `ChartTile` | M4 and M5 only | A `ChartSpaceItem` in today's Overview. Draws on the GPU offscreen and paints the resulting image |
 | `ChartPage` | Overview in M6, tabs and tiles in M11 | One surface for a whole page of charts (section 10) |
 
@@ -715,7 +715,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M0** | Baselines | Images, data and timings of today's charts. Unit tests running | M | Signed off | 22 December 2026 |
 | **M1** | Engine demo | A standalone window drawing the 2 h and 5 h rides on the GPU. **Go or no-go** | L | Signed off: go | 22 December 2026 |
 | **M2** | Shim | User Chart, Python and R through `ChartSpec`, still drawn by QtCharts | L | Signed off | 22 December 2026 |
-| **M3** | User Chart in a window | Drawn by the engine | L | Not started | |
+| **M3** | User Chart in a window | Drawn by the engine | L | Signed off | 22 December 2026 |
 | **M4** | User Chart on the Overview | Drawn by the engine, with proper mouse handling | M | Not started | |
 | **M5** | Compare in User Chart | Subjects, legend table, DataFilter context | L | Not started | |
 | **M6** | Overview on `ChartPage` | QtCharts removed. **Earliest point to merge** | L | Not started | |
@@ -791,10 +791,10 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 
 > **Handover, 22 December 2026**
 >
-> - **Where we are:** M0, M1 and M2 are signed off and squashed. M3 is not started. See 11.4.
-> - **Next:** M3, User Chart in a window, drawn by the engine. Push working commits to the draft PR as they are made.
-> - **Waiting on Mark:** nothing that stops M3. He has not said whether lazy construction can wait for M6, or whether lists such as Calendar
->   should have the compare notice (11.4, M2).
+> - **Where we are:** M0 to M3 are signed off. User, Python and R charts in a window are drawn by the engine. See 11.4.
+> - **Next:** M4. The QtCharts adapter stays until then, as the Overview uses it.
+> - **Waiting on Mark:** the two questions under the results of M3. Until he answers, both stay as they are. He has not said whether lazy construction can wait for M6, or
+>   whether lists such as Calendar should have the compare notice (11.4, M2).
 > - **Not on the branch:** the recorded M0 baselines (about 140 MB), kept locally. `baseline.py` makes them again from the M0 commit.
 >   To compare M3, use a second set made from the M1 commit with the fixtures from M2 (without `Python same name`, which stops it).
 > - **Running tests:** off screen, with the one ChartTest athlete. Ask Mark before a test that needs the real screen.
@@ -1230,6 +1230,102 @@ and charts that this does not touch vary by 4%.
 - The notice on Navigator, Calendar, Agenda and Plan Adherence. No recorded layout compares with them in it.
 - A change of colours or fonts while running. It is in the checklist.
 - What M0 lists, other than the fixtures above. Linux and Windows. CI had not finished a build of this when it was signed off.
+
+#### M3 results: signed off 22 December 2026
+
+**Started 22 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3. The checks were run off screen, with
+a stand-in for `RhiCanvas` that has the same renderer. `RhiCanvas` itself was then tried on a screen, once, for half a minute: a chart of seven
+series, stacked bars and a Python chart were drawn by the GPU at 2x, changed ride, answered the mouse, were saved as PNG, and the window closed.
+
+| Exit test | Result | Evidence |
+|---|---|---|
+| Every row of 7.1 | Pass | `baseline.py --test`, 342 checks. They send mouse events to User, Python and R charts, and compare what the chart says with the samples |
+| Redraws no slower than the baseline | Pass, but for bars | Bars take 0.7 ms longer to draw again and 0.4 ms longer to follow the mouse, as measured. About 1 ms of the new time is the test waiting for the GPU. A window should not wait, but that has not been timed on a screen |
+| Drawn by the GPU | Pass | Checked for every chart, as QPainter would otherwise take over without a word |
+| Same data and axis ranges | Pass | Every range that the old record has is the same, in the fixtures and in the shipped User and Python charts. It has none for times, dates and categories, which were compared by eye |
+| Nothing is copied | Pass | Hover, selection and resizing make no column and send no samples to the GPU |
+| Other charts | Pass | 59 charts that are not User Charts are the same as M0 to the pixel, but for one that shows the name of the athlete's folder. Not run in compare mode |
+| Engine | Pass, 115 checks | Bars on top of each other, pies, log and date axes, markers, values and legend places are new |
+| Unit tests and `util/` checks | Pass | The 10 programs that build, and both static checks |
+
+**Timings**, in ms, old then new, from the same build. The new ones include about 1 ms waiting for the GPU.
+
+| Chart | Data | Select | Draw again | Mouse move |
+|---|---|---|---|---|
+| Seven series | 2 h ride | 68 to 6.7 | 36 to 2.8 | 71 to 2.3 |
+| Seven series | 5 h ride | 158 to 7.9 | 86 to 3.6 | 119 to 2.1 |
+| Scatter | 2 h ride | 221 to 2.6 | 80 to 1.9 | 30 to 1.6 |
+| Scatter | 5 h ride | 927 to 3.3 | 202 to 1.8 | 71 to 1.8 |
+| Stacked bars | | 3.7 to 2.1 | 1.0 to 1.7 | 1.0 to 1.4 |
+| Python lines | 5 h ride | 97 to 8.9 | 77 to 3.1 | 151 to 2.9 |
+| R lines | 5 h ride | 163 to 76 | 77 to 3.1 | 152 to 2.4 |
+| Weekly | 6 months | 8.0 to 2.7 | 4.9 to 1.8 | 5.2 to 1.6 |
+
+What is left of selecting a ride in an R chart is R itself.
+
+**What there is now:**
+
+- `src/Charts/ChartWidget`: the host. One surface, with a `ChartScene` for each plot. Scrolling moves the scenes.
+- `GenericChart::finaliseChart()` gives its specs to that, or to `GenericPlot` when on an Overview.
+- **To see old and new side by side**, put `(old)` in the Sub-title of a User Chart, in its settings, or in the title that a Python or R script
+  gives to `GC.setChart`. It is then drawn by QtCharts, at once. The name of the chart's window does not matter. `oldcharts` in
+  `configglobal-general.ini` is other text to look for, or `*` for all of them and the workout wizard. It goes when the old code does.
+- `WorkoutWizard`'s plot, by the engine. The qwt one is still there, behind `*`.
+- Exporting an SVG writes lines and text, not a picture of them.
+- `unittests/Charts/baseline/canvas.cpp`: Qt will not draw a `QRhiWidget` without a screen, so the baseline program is linked with this in place
+  of `RhiCanvas`. It is the same renderer on the same GPU. `RhiCanvas` itself is only tried on a screen. `baseline.py --old` draws the old way.
+
+**Faults found in the engine from M1:**
+
+- Dashes were measured along x, so a dashed line lost its steep parts. They are now measured along the line.
+- The last label of an x axis was cut off when there was no axis on the right.
+
+**Different on purpose:**
+
+- Axes have round numbers. Before, they divided the range in four, whatever that gave.
+- The legend is in the order of the series, after x. It was the other way round. The x axis of a scatter chart has an entry even when a series has its name.
+- Hover gives the nearest sample, and zero is a value (7.2). Hold and drag pans. Double click zooms to a selection, or shows everything. Ctrl and the wheel zooms.
+- Bars are wider. Labels that would have been "..." are drawn. Values beside samples are the size of the legend's text.
+- A chart with no dates in it has no labels on its date axis. They were all 1 January 1970.
+- The equation of a trend is written `y = m x + c   r² = n`, and is left out when there are fewer than two samples to fit. It was all zeros.
+- The workout wizard's watts start at zero. They started at the lowest in the workout.
+
+**Oddities from M2, and what the engine does:**
+
+| Before | Now |
+|---|---|
+| Times and dates on a y axis were not converted | They are |
+| An axis fitted to its data ignored filled series | It includes them |
+| A trend on a series that has no line was not drawn, and stopped the rest of its annotations | All are drawn |
+| A log axis that would start at 0 was not moved | It starts at the lowest value above 0 |
+| -1 as the end of an axis means it was not given | The same, as scripts depend on it |
+| An axis never configured always includes zero | The same |
+| An axis's `visible`, and most of `GC.setAxis` in R, do nothing | The same. It belongs in a change of its own |
+
+**Questions for Mark:**
+
+1. New data cross-fades only when the chart's own Animate setting is on, and it is off unless someone turned it on. Zoom, and hiding a series, are always animated.
+   Should new data be animated always, as section 8 has it, and that setting go?
+2. Are the oddities above settled the right way?
+
+**Checklist for user testing**, with ChartTest open and the charts of `unittests/Charts/baseline/fixtures.py` imported:
+
+1. Duplicate a User Chart and add `(old)` to the Sub-title of one, in its settings. Compare them side by side, on a tiled perspective.
+2. Hover over the plot, an axis and the legend. Drag to select, drag the selection, click to clear. Double click to zoom, and again to go back.
+3. Select rides quickly, the 5 hour one included. Resize the window, and scroll a chart with stacked series.
+4. Python and R charts, then close the tab and the athlete. A Python chart has a history of crashing on close.
+5. Move the window between screens of different sharpness. Text stays sharp.
+6. Change colours and fonts in preferences.
+7. Save a chart as PNG and as SVG.
+8. Options, Create a new workout.
+
+**Found, and not changed:** deleting a row in the workout wizard does not redraw its plot, in `master` too. It needs an issue of its own.
+
+**Not checked:**
+
+- On a real screen: R charts, moving between screens, resizing, tiled perspectives beside web views, and closing one athlete of several.
+- Timings on a real screen. A mouse move took as long as a frame for every chart, so it says nothing about the bars. Changing colours while running.
+- Compare mode, which these charts ignore until M5. Linux and Windows.
 
 ### 11.5 If we stop early
 

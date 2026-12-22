@@ -64,19 +64,21 @@ private:
         QRhiBuffer *x = nullptr, *y = nullptr, *low = nullptr;
         quint32 offset = 0, count = 0;
         QRect scissor;
+        qint64 along = -1; // where its lengths are, if it has dashes
     };
     struct Layer // the base, or the overlay
     {
         std::vector<Step> steps;
         std::vector<Cover> covers;
-        QByteArray uniforms, shapes, texts;
-        std::unique_ptr<QRhiBuffer> ubuf, sbuf, tbuf;
+        QByteArray uniforms, shapes, texts, lengths;
+        std::unique_ptr<QRhiBuffer> ubuf, sbuf, tbuf, lbuf;
         std::vector<std::unique_ptr<QRhiShaderResourceBindings>> paint;
         std::unique_ptr<QRhiShaderResourceBindings> plain, text;
     };
     struct Glyphs { QRect place; QPointF origin; };
 
     bool compile(Layer &layer, const DrawList &list, QRhiResourceUpdateBatch *updates);
+    qint64 lengths(Layer &layer, const Curve &curve, const CurveSamples &samples);
     void upload(Layer &layer, QRhiResourceUpdateBatch *updates);
     void bind(Layer &layer);
     void draw(QRhiCommandBuffer *cb, Layer &layer);

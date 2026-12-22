@@ -35,7 +35,7 @@ here = Path(__file__).resolve().parent
 repo = here.parents[2]
 
 def build(folder):
-    subprocess.run(['make', '-C', repo/'src', '-f', here/'baseline.mk', 'chart-baseline', f'OUT={folder}'], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(['make', '-C', repo/'src', '-f', here/'baseline.mk', 'chart-baseline', f'OUT={folder}', '-j4'], check=True, stdout=subprocess.DEVNULL)
     return folder/'chart-baseline'
 
 timed = ('activities-0-.*-(Overview|Ride|CP|QA|Power|Scatter|HrPw)$|'
@@ -50,12 +50,12 @@ def check(athletes, temp):
     wrong = names(fresh) ^ names(used) or [n for n in names(fresh) if (fresh/n).read_bytes() != (used/n).read_bytes()]
     if wrong: sys.exit(f'ChartTest has changed since it was made, so nothing recorded from it could be compared: {sorted(wrong)[:5]}')
 
-def settings(home):
+def settings(home, old):
     """a home folder with nothing of the user's in it, and every question answered"""
     root = home/('Library/GoldenCheetah' if sys.platform == 'darwin' else '.goldencheetah')
     root.mkdir(parents=True)
     (root/'configglobal-general.ini').write_text(
-        '[General]\nlang=en\nunit=Metric\ntelemetryAllowed=false\npassedDialogDefaultIcons=true\nstartupView=3\n')
+        '[General]\nlang=en\nunit=Metric\ntelemetryAllowed=false\npassedDialogDefaultIcons=true\nstartupView=3\n' + ('oldcharts=*\n' if old else ''))
     system = home/'.config/goldencheetah.org'
     system.mkdir(parents=True)
     # Python and R charts run if GoldenCheetah was built with them, using the Python it was built with
@@ -67,9 +67,9 @@ def settings(home):
     (system/'GoldenCheetah.ini').write_text('\n'.join(lines) + '\n')
 
 # not compare mode, which User Chart ignores
-tested = "activities-4-.*-(Seven_series|Scatter|Bars|Stacked_bars|Pie|User_Charts_on_Overview|R_(base|text|raster|grid))$|trends-4-.*-Rides$"
+tested = "activities-4-.*-(Seven_series|Line_styles|Scatter|Bars|Stacked_panels|Stacked_bars|Pie|Python_lines|R_lines|User_Charts_on_Overview|R_(base|text|raster|grid))$|activities-5-.*-(Annotated|Marked_times|Python_dates)$|trends-4-.*-(Weekly|Rides)$"
 
-def record(athletes, results, only, times, test=False):
+def record(athletes, results, only, times, test=False, old=False):
     if results.exists() and any(results.iterdir()): sys.exit(f'{results} is not empty')
     results.mkdir(parents=True, exist_ok=True)
     athletes = athletes.resolve()
@@ -80,7 +80,7 @@ def record(athletes, results, only, times, test=False):
         check(athletes, temp)
         program = build(temp)
         home = temp/'home'
-        settings(home)
+        settings(home, old)
         layouts = temp/'layouts'
         layouts.mkdir()
         for view in 'home', 'analysis', 'plan':
@@ -114,7 +114,7 @@ def record(athletes, results, only, times, test=False):
         failed = sum(l.startswith('FAIL') for l in checks)
         sys.exit(f'{failed} of {len(checks)} checks failed' if failed or not checks else None)
     lines = (results/'index.tsv').read_text().splitlines()
-    if times: print('\n'.join(['chart\tclass\tdata\tselect\tredraw\thover'] + lines))
+    if times: print('\n'.join(['chart\tclass\tdata\tselect\tredraw\thover\t(of which waiting for the GPU)'] + lines))
     else: print(len(lines), 'charts recorded in', results)
 
 def compare(old, new):
@@ -136,8 +136,9 @@ p.add_argument('results', type=Path, nargs='?')
 p.add_argument('--only', help='record charts whose name matches this')
 p.add_argument('--times', action='store_true', help='measure, instead of recording')
 p.add_argument('--test', action='store_true', help='check how charts answer the mouse, instead of recording')
+p.add_argument('--old', action='store_true', help='draw User, Python and R charts with QtCharts')
 p.add_argument('--compare', type=Path, nargs=2, metavar=('OLD', 'NEW'))
 args = p.parse_args()
 if args.compare: sys.exit(1 if compare(*args.compare) else 0)
 if not args.results: p.error('say where to put the results')
-record(args.athletes, args.results, args.only, args.times, args.test)
+record(args.athletes, args.results, args.only, args.times, args.test, args.old)

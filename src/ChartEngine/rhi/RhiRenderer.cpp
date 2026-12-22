@@ -170,9 +170,11 @@ void RhiRenderer::initialize(QRhi *rhi, QRhiRenderPassDescriptor *pass, int samp
         l->ubuf.reset(rhi_->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::UniformBuffer, align_ * 16));
         l->sbuf.reset(rhi_->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::VertexBuffer, 4096));
         l->tbuf.reset(rhi_->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::VertexBuffer, 4096));
+        l->lbuf.reset(rhi_->newBuffer(QRhiBuffer::Dynamic, QRhiBuffer::VertexBuffer, 4096));
         l->ubuf->create();
         l->sbuf->create();
         l->tbuf->create();
+        l->lbuf->create();
         bind(*l);
     }
 
@@ -187,7 +189,7 @@ void RhiRenderer::initialize(QRhi *rhi, QRhiRenderPassDescriptor *pass, int samp
         il.setAttributes(a.cbegin(), a.cend());
         return il;
     };
-    curve_ = pipeline("curve", columns(4), false, true);
+    curve_ = pipeline("curve", columns(5), false, true);
     area_ = pipeline("area", columns(6), false, true);
     points_ = pipeline("points", columns(2), false, false);
     paint_ = pipeline("paint", QRhiVertexInputLayout(), true, false);
@@ -244,6 +246,29 @@ const RhiRenderer::Glyphs *RhiRenderer::glyphs(const Text &t, QRhiResourceUpdate
     return &*placed_.insert(key, g);
 }
 
+// How far along a line each of its samples is, in pixels. Dashes are measured that way, or
+// they would be lost where it is steep. It depends on the scale, so is worked out each time,
+// but only for lines that have dashes. From the first sample there is, so that dashes move with it
+qint64 RhiRenderer::lengths(Layer &l, const Curve &c, const CurveSamples &some)
+{
+    std::span<const uint32_t> keep;
+    if (some.bucket > 1) keep = c.y->thinned(some.bucket);
+    const double kx = c.sx.scale * ratio_, ky = c.sy.scale * ratio_, period = (c.dash.on + c.dash.off) * ratio_;
+    const qint64 at = l.lengths.size();
+    l.lengths.resize(at + some.count * qint64(sizeof(float)));
+    float *to = reinterpret_cast<float*>(l.lengths.data() + at);
+    double far = 0, lastx = std::nan(""), lasty = lastx;
+    for (int i = 0; i < some.first + some.count; i++) {
+        const int from = some.bucket > 1 ? int(keep[size_t(i)]) : i;
+        const double x = (*c.x)[from] * kx, y = (*c.y)[from] * ky, step = std::hypot(x - lastx, y - lasty);
+        if (std::isfinite(step)) far = std::fmod(far + step, period);
+        if (i >= some.first) to[i - some.first] = float(far);
+        lastx = x;
+        lasty = y;
+    }
+    return at;
+}
+
 // Turns a list into draws and the data they need. False if the text did not fit
 bool RhiRenderer::compile(Layer &l, const DrawList &list, QRhiResourceUpdateBatch *updates)
 {
@@ -252,6 +277,7 @@ bool RhiRenderer::compile(Layer &l, const DrawList &list, QRhiResourceUpdateBatc
     l.uniforms.clear();
     l.shapes.clear();
     l.texts.clear();
+    l.lengths.clear();
 
     const double k = ratio_;
     const QRect everything(QPoint(0, 0), size_);
@@ -318,12 +344,12 @@ bool RhiRenderer::compile(Layer &l, const DrawList &list, QRhiResourceUpdateBatc
                 }
             } else {
                 set(u.line, c->width * k / 2, 0, 1, 0);
+                qint64 along = -1;
                 if (c->dash.off > 0) {
-                    // from the first sample, so that dashes move with the data
-                    const double period = (c->dash.on + c->dash.off) * k;
-                    set(u.dash, c->dash.on * k, c->dash.off * k, std::fmod(c->sx.map(c->x->origin()) * k, period), 0);
+                    set(u.dash, c->dash.on * k, c->dash.off * k, 0, c->dash.dot * k);
+                    along = lengths(l, *c, some);
                 }
-                l.covers.push_back({ false, keep(u), ch / 4, x, y, nullptr, offset, count, where });
+                l.covers.push_back({ false, keep(u), ch / 4, x, y, nullptr, offset, count, where, along });
             }
 
             Uniforms p = blank;
@@ -365,9 +391,11 @@ bool RhiRenderer::compile(Layer &l, const DrawList &list, QRhiResourceUpdateBatc
         } else if (auto c = std::get_if<Shape>(&item)) {
             float v[16];
             set(v, c->a.x() * k, c->a.y() * k, c->b.x() * k, c->b.y() * k);
-            set(v + 4, int(c->kind), c->width * k / 2, c->dash.on * k, c->dash.off * k);
+            if (c->kind == Shape::Slice) set(v + 4, int(c->kind), c->hole * k, c->start, c->sweep);
+            else set(v + 4, int(c->kind), c->width * k / 2, c->dash.on * k, c->dash.off * k);
             set(v + 8, c->color);
-            set(v + 12, c->bottom.isValid() ? c->bottom : c->color);
+            if (c->kind == Shape::Line) set(v + 12, c->dash.dot * k, 0, 0, 0);
+            else set(v + 12, c->bottom.isValid() ? c->bottom : c->color);
             if (l.steps.empty() || l.steps.back().kind != Step::Shapes || l.steps.back().scissor != clip) {
                 Step s;
                 s.kind = Step::Shapes;
@@ -436,6 +464,7 @@ void RhiRenderer::upload(Layer &l, QRhiResourceUpdateBatch *updates)
     send(l.ubuf.get(), l.uniforms);
     send(l.sbuf.get(), l.shapes);
     send(l.tbuf.get(), l.texts);
+    send(l.lbuf.get(), l.lengths);
 }
 
 void RhiRenderer::draw(QRhiCommandBuffer *cb, Layer &l)
@@ -524,7 +553,12 @@ void RhiRenderer::render(QRhiCommandBuffer *cb, QRhiRenderTarget *target, double
             cb->setShaderResources(base_.plain.get(), 1, &at);
             const QRhiCommandBuffer::VertexInput in[] = { { c.x, c.offset }, { c.x, c.offset + 4 }, { c.y, c.offset }, { c.y, c.offset + 4 },
                                                           { c.low, c.offset }, { c.low, c.offset + 4 } };
-            cb->setVertexInput(0, c.area ? 6 : 4, in);
+            if (c.area) cb->setVertexInput(0, 6, in);
+            else {
+                cb->setVertexInput(0, 4, in);
+                const QRhiCommandBuffer::VertexInput along(c.along < 0 ? c.y : base_.lbuf.get(), c.along < 0 ? c.offset : quint32(c.along));
+                cb->setVertexInput(4, 1, &along);
+            }
             cb->draw(4, c.count);
             counters_.draws++;
         }

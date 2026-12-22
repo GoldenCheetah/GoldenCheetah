@@ -68,8 +68,19 @@ ChartScene *ChartView::add()
     scenes_.push_back(std::make_unique<ChartScene>());
     ChartScene *s = scenes_.back().get();
     s->setAnimated(renderer_ == Gpu);
-    if (scenes_.size() == 1) s->setRect(QRectF(rect()));
+    if (scenes_.size() == 1 && !placed_) s->setRect(QRectF(rect()));
     return s;
+}
+
+void ChartView::setCount(int count)
+{
+    while (this->count() < count) add();
+    if (this->count() == count) return;
+    // the mouse may be over one of those that go
+    hold_.stop();
+    over_ = pressed_ = nullptr;
+    scenes_.resize(size_t(count));
+    redraw(ChartScene::Everything);
 }
 
 void ChartView::redraw(ChartScene::Redraw what)
@@ -112,17 +123,27 @@ void ChartView::saveSvg(const QString &file)
     svg.setFileName(file);
     svg.setSize(size());
     svg.setViewBox(rect());
-    DrawList list;
-    for (auto &s : scenes_) s->draw(list);
     QPainter p(&svg);
+    paintTo(p);
+}
+
+void ChartView::paintTo(QPainter &p)
+{
+    DrawList list;
+    for (auto &s : scenes_) if (s->rect().intersects(QRectF(rect()))) s->draw(list);
+    p.save();
+    p.setClipRect(rect());
     p.fillRect(rect(), background_);
     paint(p, list, 1, true);
+    p.restore();
 }
+
+void ChartView::showCanvas(bool on) { canvas_->setVisible(on); }
 
 void ChartView::resizeEvent(QResizeEvent *)
 {
     canvas_->setGeometry(rect());
-    if (scenes_.size() == 1) scenes_[0]->setRect(QRectF(rect()));
+    if (scenes_.size() == 1 && !placed_) scenes_[0]->setRect(QRectF(rect()));
     redraw(ChartScene::Everything);
 }
 

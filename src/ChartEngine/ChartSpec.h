@@ -13,7 +13,6 @@
 //
 // It has what the engine demo and the User, Python and R charts need. Section 4.2
 // of doc/agents/CHARTING.md lists the rest, which comes with the charts that use it.
-// What is marked (M3) is described here and drawn by QtCharts, and not yet by the engine.
 namespace ChartEngine {
 
 struct Theme
@@ -32,15 +31,16 @@ struct AxisSpec
     QColor color = Qt::gray;
     std::optional<double> from, to;         // the end that is not given fits the data
     int decimals = 2;                       // of a value read from it
-    bool zero = false;                      // what fits the data also has zero in it (M3)
-    bool log = false;                       // (M3)
-    QColor labels;                          // when not the colour of the axis (M3)
-    QStringList categories;                 // the names along it (M3: the engine uses the keys of the samples)
+    bool zero = false;                      // what fits the data also has zero in it
+    bool log = false;                       // to base 10. What is not above zero is not drawn
+    QColor labels;                          // when not the colour of the axis
+    QStringList categories;                 // the names along it, before those the samples have as keys
+    double margin = 0.05;                   // left beyond the data by what fits it, as a part of the range
 };
 
 struct SeriesSpec
 {
-    enum Type { Line, Area, Scatter, Bar, Pie };  // Pie is (M3)
+    enum Type { Line, Area, Scatter, Bar, Pie };
     enum Change { Crossfade, Morph, None };
     QString id, name;
     Type type = Line;
@@ -49,15 +49,17 @@ struct SeriesSpec
     int x = 0, y = 1, low = -1;             // columns. Bars and slices have only y
     QColor color;
     double width = 0;                       // 0 for the theme's
-    double opacity = 1;                     // of the points, and of the line where that is all there is (M3)
+    double opacity = 1;                     // of the points, and of a line with no area under it
     double fill = 0.25;                     // opacity of the area under a line
-    Qt::PenStyle line = Qt::SolidLine;      // NoPen for none. A scatter chart joins its points with it (M3)
-    Symbol symbol = Symbol::None;           // on a line, at each sample (M3)
+    bool fades = true;                      // the area does, towards the bottom
+    QColor under;                           // of the area, when not the colour of the line
+    Qt::PenStyle line = Qt::SolidLine;      // NoPen for none. A scatter chart joins its points with it
+    Symbol symbol = Symbol::None;           // on a line, at each sample
     double size = 4;
     Change change = Crossfade;              // Morph needs keys in the dataset
-    QVector<QColor> colors;                 // of each slice (M3)
-    bool legend = true;                     // has an entry there (M3)
-    bool values = false;                    // written beside each sample (M3)
+    QVector<QColor> colors;                 // of each slice
+    bool legend = true;                     // has an entry there
+    bool values = false;                    // written beside each sample
 };
 
 struct BandSpec { QString id, axis; double from = 0, to = 0; QColor color; QString label; };
@@ -65,9 +67,9 @@ struct BandSpec { QString id, axis; double from = 0, to = 0; QColor color; QStri
 struct MarkerSpec
 {
     enum Kind { Level,                      // a line across the chart at a value on an axis
-                Trend,                      // the straight line that fits a series, and its equation (M3)
-                Segments,                   // lines between points on a series' axes (M3)
-                Note };                     // text beside the legend (M3)
+                Trend,                      // the straight line that fits a series, and its equation
+                Segments,                   // lines between points on a series' axes
+                Note };                     // text beside the legend
     QString id, axis;
     double at = 0;
     QColor color;
@@ -80,8 +82,8 @@ struct MarkerSpec
 
 struct ChartSpec
 {
-    enum Bars { Grouped, Stacked, Percent };                    // (M3 for the last two)
-    enum Legend { Bottom, Left, Top, Right, Nowhere };          // (M3 for all but the top)
+    enum Bars { Grouped, Stacked, Percent };
+    enum Legend { Bottom, Left, Top, Right, Nowhere };
     QString title;
     Theme theme;
     QVector<AxisSpec> axes;

@@ -9,8 +9,12 @@ include Makefile
 
 BASELINE_SRC = ../unittests/Charts/baseline/baseline.cpp
 
-$(OUT)/baseline.o: $(BASELINE_SRC) ../unittests/Charts/baseline/interaction.h ../unittests/Charts/baseline/definitions.h ../unittests/Charts/baseline/host.h Core/main.cpp
+# There is no window for the GPU to draw in off screen, so charts get a canvas that does without
+$(OUT)/canvas.o: ../unittests/Charts/baseline/canvas.cpp ../unittests/Charts/engine/offscreen.h
+	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o $@ ../unittests/Charts/baseline/canvas.cpp
+
+$(OUT)/baseline.o: $(BASELINE_SRC) ../unittests/Charts/baseline/interaction.h ../unittests/Charts/baseline/definitions.h ../unittests/Charts/baseline/host.h ../unittests/Charts/baseline/engine.h Core/main.cpp
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o $@ $(BASELINE_SRC)
 
-chart-baseline: $(OUT)/baseline.o $(OBJECTS)
-	$(LINK) $(LFLAGS) -o $(OUT)/chart-baseline $(filter-out main.o,$(OBJECTS)) $(OBJCOMP) $(OUT)/baseline.o $(LIBS)
+chart-baseline: $(OUT)/baseline.o $(OUT)/canvas.o $(OBJECTS)
+	$(LINK) $(LFLAGS) -o $(OUT)/chart-baseline $(filter-out main.o RhiCanvas.o,$(OBJECTS)) $(OBJCOMP) $(OUT)/baseline.o $(OUT)/canvas.o $(LIBS)

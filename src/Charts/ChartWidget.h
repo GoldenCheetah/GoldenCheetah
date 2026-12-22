@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#ifndef _GC_ChartWidget_h
+#define _GC_ChartWidget_h 1
+
+#include "ChartSpec.h"
+
+#include <QAbstractScrollArea>
+#include <QList>
+
+namespace ChartEngine { class ChartView; class ChartScene; }
+
+// One or more charts in a chart window, drawn by the engine, one above the other or side
+// by side. When there is no room for them all they scroll. They share one surface, which
+// is only ever as large as what can be seen, as a taller one is slow to scroll.
+class ChartWidget : public QAbstractScrollArea
+{
+    Q_OBJECT
+
+    public:
+
+        ChartWidget(QWidget *parent);
+
+        // the charts to show. The first takes the place of the first there was, and so on
+        void setSpecs(const QList<ChartEngine::ChartSpec> &specs, bool sideways);
+
+        // new colors and fonts, for what is shown already
+        void setTheme(const ChartEngine::Theme &theme);
+
+        ChartEngine::ChartView *view() const { return view_; }
+
+    signals:
+
+        // on a sample of one of them
+        void clicked(int chart, QString series, int sample);
+
+    protected:
+
+        void resizeEvent(QResizeEvent *) override;
+        void scrollContentsBy(int dx, int dy) override;
+
+    private:
+
+        void place();
+
+        ChartEngine::ChartView *view_;
+        bool sideways_ = false;
+};
+
+#endif

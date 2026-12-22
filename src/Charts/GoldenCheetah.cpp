@@ -27,6 +27,7 @@
 #include "LTMSettings.h"
 #include "ChartHost.h"
 #include "ChartProperties.h"
+#include "ChartView.h"
 #include "Perspective.h"
 
 #ifdef GC_HAS_CLOUD_DB
@@ -891,7 +892,12 @@ void GcChartWindow:: saveImage()
                &suffix, QFileDialog::DontUseNativeDialog); // native dialog hangs when threads in use (!)
 
     if (fileName.isEmpty()) return; // no filename selected, abort
+    saveImage(fileName);
+}
 
+void
+GcChartWindow::saveImage(QString fileName)
+{
     if (!fileName.isEmpty() && fileName.endsWith(".svg")) {
 
         QSvgGenerator generator;
@@ -899,7 +905,20 @@ void GcChartWindow:: saveImage()
         generator.setSize(size());
         generator.setViewBox(rect());
         generator.setTitle(title());
-        render(&generator);
+
+        // charts drawn by the GPU are only a picture to anything else
+        const QList<ChartEngine::ChartView*> views = findChildren<ChartEngine::ChartView*>();
+        QPainter painter(&generator);
+        foreach (ChartEngine::ChartView *view, views) view->showCanvas(false);
+        render(&painter);
+        foreach (ChartEngine::ChartView *view, views) {
+            view->showCanvas(true);
+            if (!view->isVisible()) continue;
+            painter.save();
+            painter.translate(view->mapTo(this, QPoint(0,0)));
+            view->paintTo(painter);
+            painter.restore();
+        }
 
     } else {
 

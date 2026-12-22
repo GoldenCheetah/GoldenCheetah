@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ChartScene.h"
 
+#include <QCoreApplication>
+#include <QDate>
 #include <QFontMetricsF>
 #include <algorithm>
 #include <cmath>
+#include <cstring>
+#include <limits>
 
 namespace ChartEngine {
 
@@ -12,6 +16,9 @@ namespace {
 constexpr double gl_fast = 150, gl_slow = 250;          // ms, of a fade and of a move
 constexpr double gl_near = 10;                          // pixels, to find a point
 constexpr double gl_margin = 6, gl_tick = 5, gl_marker = 7;
+constexpr double gl_pie = 0.7, gl_apart = 0.05;         // of the room there is, and how far slices are moved out
+constexpr double gl_hole = 0.7;                         // of a pie
+constexpr int gl_written = 300;                         // the most samples to write values beside
 
 double niceStep(double span, int about, bool time)
 {
@@ -33,6 +40,11 @@ QString duration(double secs)
     return sign + QString("%1:%2:%3").arg(s / 3600).arg(s / 60 % 60, 2, 10, QChar('0')).arg(s % 60, 2, 10, QChar('0'));
 }
 
+QString day(double days)
+{
+    return std::abs(days) < 1e6 ? QDate(1900, 1, 1).addDays(qint64(std::floor(days))).toString("dd MMM yy") : QString();
+}
+
 QString number(double v, int decimals) // with no zeros on the end
 {
     QString s = QString::number(v, 'f', decimals);
@@ -47,10 +59,22 @@ Dash dash(Qt::PenStyle style, double width)
 {
     switch (style) {
     case Qt::DashLine: return { 4 * width, 2 * width };
-    case Qt::DotLine: return { width, 2 * width };
-    case Qt::DashDotLine: case Qt::DashDotDotLine: return { 4 * width, 4 * width }; // (M3)
+    case Qt::DotLine: return { 1.5 * width, 1.5 * width }; // any less is hard to see when it is thin
+    case Qt::DashDotLine: return { 4 * width, 5 * width, width };
+    case Qt::DashDotDotLine: return { 4 * width, 8 * width, width };
     default: return {};
     }
+}
+
+bool same(const Dataset::Handle &a, const Dataset::Handle &b)
+{
+    if (a == b) return true;
+    if (!a || !b || a->columns() != b->columns() || a->keys() != b->keys() || a->origins() != b->origins()) return false;
+    for (int i = 0; i < a->columns(); i++) {
+        const auto x = a->column(i)->values(), y = b->column(i)->values();
+        if (x.size() != y.size() || (!x.empty() && memcmp(x.data(), y.data(), x.size_bytes()))) return false;
+    }
+    return true;
 }
 
 QColor faded(QColor c, double by) { c.setAlphaF(c.alphaF() * by); return c; }
@@ -83,22 +107,85 @@ const AxisSpec *ChartScene::xAxis() const
 
 bool ChartScene::scatter() const { return !spec_.series.isEmpty() && spec_.series[0].type == SeriesSpec::Scatter; }
 bool ChartScene::bars() const { return !spec_.series.isEmpty() && spec_.series[0].type == SeriesSpec::Bar; }
+bool ChartScene::pie() const { return !spec_.series.isEmpty() && spec_.series[0].type == SeriesSpec::Pie; }
+
+double ChartScene::toScale(const AxisSpec &a, double v) { return !a.log ? v : v > 0 ? std::log10(v) : std::nan(""); }
+double ChartScene::fromScale(const AxisSpec &a, double at) { return a.log ? std::pow(10, at) : at; }
+
+const Column::Handle &ChartScene::column(const SeriesSpec &s, int i, const QString &axis) const
+{
+    const Column::Handle &c = s.data->column(i);
+    const AxisSpec *a = spec_.axis(axis);
+    if (!a || !a->log) return c;
+    auto found = logs_.constFind(c.get());
+    return found == logs_.constEnd() ? c : found->to;
+}
+
+// A log axis is drawn from a column of its own, so that nothing after this need know
+void ChartScene::useLogs()
+{
+    QHash<const Column*, Logged> keep;
+    auto need = [&](const SeriesSpec &s, int i, const QString &axis) {
+        const AxisSpec *a = spec_.axis(axis);
+        if (i < 0 || !a || !a->log) return;
+        const Column::Handle &c = s.data->column(i);
+        if (keep.contains(c.get())) return;
+        auto had = logs_.constFind(c.get());
+        if (had != logs_.constEnd()) { keep.insert(c.get(), *had); return; }
+        std::vector<double> to;
+        to.reserve(size_t(c->count()));
+        for (double v : c->values()) to.push_back(toScale(*a, v));
+        keep.insert(c.get(), Logged { c, Column::make(std::move(to)) });
+    };
+    auto all = [&](const SeriesSpec &s) {
+        if (!s.data || s.type == SeriesSpec::Bar || s.type == SeriesSpec::Pie) return;
+        need(s, s.x, s.xaxis);
+        need(s, s.y, s.yaxis);
+        need(s, s.low, s.yaxis);
+    };
+    for (const SeriesSpec &s : spec_.series) all(s);
+    for (const Leaving &l : leaving_) all(l.series);
+    logs_ = keep;
+}
+
+// how many there are, named or not
+int ChartScene::categories(const AxisSpec &a) const
+{
+    int n = int(a.categories.size());
+    for (const SeriesSpec &s : spec_.series) {
+        if (!s.data || (a.vertical ? s.yaxis : s.xaxis) != a.id) continue;
+        n = std::max(n, s.type == SeriesSpec::Bar ? s.data->column(s.y)->count() : int(std::min(1e6, s.data->column(a.vertical ? s.y : s.x)->highest())) + 1);
+    }
+    return n;
+}
+
+QString ChartScene::category(const AxisSpec &a, int i) const
+{
+    if (i < 0) return QString();
+    QString name = QString::number(i + 1);
+    if (i < a.categories.size()) name = a.categories[i];
+    else for (const SeriesSpec &s : spec_.series) if (s.xaxis == a.id && s.data && i < s.data->keys().size()) { name = s.data->keys()[i]; break; }
+    return name.isEmpty() ? "(blank)" : name;
+}
 
 // ---- what is shown -----------------------------------------------------------
 
 void ChartScene::setSpec(const ChartSpec &spec, bool animate)
 {
-    const bool first = spec_.series.isEmpty();
-    const double slow = animate && animated_ && !first ? gl_slow : 0;
+    // one kind of chart does not turn into another
+    const bool alike = !spec_.series.isEmpty() && !spec.series.isEmpty() && spec_.series[0].type == spec.series[0].type && spec_.bars == spec.bars;
+    const double slow = animate && animated_ && alike ? gl_slow : 0;
     const ChartSpec old = spec_;
 
     // bars start from the height they are at now
     QHash<QString, QHash<QString, double>> before;
     for (const SeriesSpec &s : old.series)
-        if (s.type == SeriesSpec::Bar && s.data)
-            for (int i = 0; i < s.data->keys().size(); i++) before[s.id][s.data->keys()[i]] = barValue(s, i);
+        if ((s.type == SeriesSpec::Bar || s.type == SeriesSpec::Pie) && s.data)
+            for (int i = 0; i < std::min(int(s.data->keys().size()), s.data->column(s.y)->count()); i++) before[s.id][s.data->keys()[i]] = morphed(s, i);
 
     spec_ = spec;
+    // a chart that is told the same thing again does not send it to the GPU again, or fade
+    for (SeriesSpec &s : spec_.series) if (const SeriesSpec *was = old.find(s.id)) if (s.data && same(s.data, was->data)) s.data = was->data;
     isolated_.clear();
     selection_.reset();
     hovered_.clear();
@@ -110,9 +197,9 @@ void ChartScene::setSpec(const ChartSpec &spec, bool animate)
 
     for (const SeriesSpec &was : old.series) {
         const SeriesSpec *now = series(was.id);
-        const bool same = now && now->data == was.data && now->x == was.x && now->y == was.y && now->type == was.type;
-        const bool morphs = now && now->type == SeriesSpec::Bar && was.type == SeriesSpec::Bar && now->change == SeriesSpec::Morph;
-        if (same || morphs) continue;
+        const bool unchanged = now && now->data == was.data && now->x == was.x && now->y == was.y && now->type == was.type;
+        const bool morphs = now && now->type == was.type && (was.type == SeriesSpec::Bar || was.type == SeriesSpec::Pie) && now->change == SeriesSpec::Morph;
+        if (unchanged || morphs) continue;
         const double shown = opacity(was.id);
         opacity_.remove(was.id);
         if (slow <= 0 || shown <= 0 || was.change == SeriesSpec::None || !spec_.axis(was.xaxis) || !spec_.axis(was.yaxis)) continue;
@@ -132,6 +219,7 @@ void ChartScene::setSpec(const ChartSpec &spec, bool animate)
     for (const AxisSpec &a : spec_.axes) if (axes_.contains(a.id)) axes.insert(a.id, axes_[a.id]);
     const QHash<QString, AxisState> had = axes;
     axes_ = axes;
+    useLogs();
     fit();
     for (const AxisSpec &a : spec_.axes) {
         AxisState &s = axes_[a.id];
@@ -141,6 +229,28 @@ void ChartScene::setSpec(const ChartSpec &spec, bool animate)
     fade();
     for (Moving &m : opacity_) if (slow <= 0) m.jump(m.target());
     moving_ = slow > 0;
+
+    // a trend is of what the whole chart shows, and does not change when it is zoomed
+    trends_.clear();
+    for (const MarkerSpec &m : spec_.markers) {
+        const SeriesSpec *s = m.kind == MarkerSpec::Trend ? series(m.series) : nullptr;
+        if (!s || !s->data || s->type == SeriesSpec::Bar || s->type == SeriesSpec::Pie || !spec_.axis(s->xaxis) || !spec_.axis(s->yaxis)) continue;
+        const AxisSpec &x = *spec_.axis(s->xaxis), &y = *spec_.axis(s->yaxis);
+        const Range fx = axes_[x.id].full, fy = axes_[y.id].full;
+        const Stats k = measure(*s, { fromScale(x, fx.from), fromScale(x, fx.to) }, { fromScale(y, fy.from), fromScale(y, fy.to) });
+        if (k.count > 1) trends_.insert(m.id, k);
+    }
+    layout();
+}
+
+void ChartScene::setTheme(const Theme &theme)
+{
+    // what was drawn in the marker colour still is
+    const QColor was = spec_.theme.marker;
+    auto follow = [&](QColor &c) { if (c == was) c = theme.marker; };
+    for (AxisSpec &a : spec_.axes) { follow(a.color); follow(a.labels); }
+    for (MarkerSpec &m : spec_.markers) if (m.kind == MarkerSpec::Level) follow(m.color);
+    spec_.theme = theme;
     layout();
 }
 
@@ -148,35 +258,59 @@ void ChartScene::setSpec(const ChartSpec &spec, bool animate)
 void ChartScene::fit()
 {
     for (const AxisSpec &a : spec_.axes) {
+        // an end that cannot be on the axis was not given, and neither were two that are the same
+        std::optional<double> from = a.from, to = a.to;
+        if (a.kind == AxisSpec::Category) from = to = std::nullopt;
+        if (a.log && from && *from <= 0) from.reset();
+        if (a.log && to && *to <= 0) to.reset();
+        if (from && to && *from == *to) { from.reset(); to.reset(); }
+
         Range r;
-        if (!a.from || !a.to) {
-            bool any = false;
-            auto include = [&](double v) {
-                r = any ? Range { std::min(r.from, v), std::max(r.to, v) } : Range { v, v };
-                any = true;
-            };
-            double pad = 0;
-            for (const SeriesSpec &s : spec_.series) {
-                if (!s.data || (a.vertical ? s.yaxis : s.xaxis) != a.id) continue;
-                if (s.type == SeriesSpec::Bar && !a.vertical) {
-                    include(-0.5);
-                    include(s.data->keys().size() - 0.5);
-                    continue;
+        bool any = false;
+        auto include = [&](double v) {
+            if (!std::isfinite(v)) return;
+            r = any ? Range { std::min(r.from, v), std::max(r.to, v) } : Range { v, v };
+            any = true;
+        };
+        double pad = 0, highest = 0;
+        if (a.zero && !a.log) include(0);
+        for (const SeriesSpec &s : spec_.series) {
+            if (!s.data || s.type == SeriesSpec::Pie || (a.vertical ? s.yaxis : s.xaxis) != a.id || a.kind == AxisSpec::Category) continue;
+            if (s.type == SeriesSpec::Bar) {
+                if (!a.vertical) continue;
+                for (int i = 0; i < s.data->column(s.y)->count(); i++) {
+                    const Range ends = barEnds(s, i, true);
+                    include(toScale(a, ends.from));
+                    include(toScale(a, ends.to));
+                    highest = std::max(highest, ends.to);
                 }
-                const Column &c = *s.data->column(a.vertical ? s.y : s.x);
-                include(c.lowest());
-                include(c.highest());
-                if (a.vertical && s.low >= 0) include(s.data->column(s.low)->lowest());
-                if (a.vertical && (s.type == SeriesSpec::Bar || s.type == SeriesSpec::Area)) include(0);
-                if (a.vertical || s.type == SeriesSpec::Scatter) pad = 0.05;
+                pad = a.margin;
+                continue;
             }
-            if (!any) r = { 0, 1 };
-            if (r.span() == 0) r = { r.from - 1, r.to + 1 };
-            const double more = r.span() * pad;
-            r = { r.from == 0 ? 0 : r.from - more, r.to == 0 ? 0 : r.to + more };
+            auto all = [&](int i) {
+                const Column &c = *column(s, i, a.id);
+                bool some = c.lowest() != 0 || c.highest() != 0; // which is also what a column with nothing in it says
+                for (int k = 0; !some && k < c.count(); k++) some = std::isfinite(c[k]);
+                if (some) { include(c.lowest()); include(c.highest()); }
+            };
+            all(a.vertical ? s.y : s.x);
+            if (a.vertical && s.low >= 0) all(s.low);
+            if (a.vertical && s.type == SeriesSpec::Area && a.margin > 0 && !a.log) include(0);
+            if (a.vertical || s.type == SeriesSpec::Scatter) pad = a.margin;
         }
-        if (a.from) r.from = *a.from;
-        if (a.to) r.to = *a.to;
+        if (a.kind == AxisSpec::Category) { r = { -0.5, std::max(1, categories(a)) - 0.5 }; any = true; pad = 0; }
+        if (!any) r = { 0, 1 };
+        if (r.span() == 0) r = r.from == 0 && a.zero ? Range { 0, 1 } : Range { r.from - 1, r.to + 1 };
+        const double more = r.span() * pad;
+        r = { r.from == 0 && !a.log ? 0 : r.from - more, r.to == 0 && !a.log ? 0 : r.to + more };
+
+        if (from) r.from = toScale(a, *from);
+        if (to) r.to = toScale(a, *to);
+        // the end that was given may be beyond the data
+        if (r.from >= r.to) r = from && to ? Range { r.to, r.from } : from ? Range { r.from, r.from + 1 } : Range { r.to - 1, r.to };
+        // bars on top of each other always fit, and percentages always go up to 100
+        if (a.vertical && bars() && spec_.bars == ChartSpec::Stacked) r.to = std::max(r.to, toScale(a, highest));
+        if (a.vertical && bars() && spec_.bars == ChartSpec::Percent) r = { 0, 100 };
         axes_[a.id].full = r;
     }
 }
@@ -195,36 +329,83 @@ void ChartScene::setRect(const QRectF &rect)
     pointer_ += by;
 }
 
+// Entries for the x axis and each series, with room kept for each value so that nothing
+// shifts, and then any text there is to show. Takes the room it needs from space
+void ChartScene::layoutLegend(QRectF &space)
+{
+    legend_.clear();
+    if (spec_.legend == ChartSpec::Nowhere) return;
+    const Theme &t = spec_.theme;
+    const QFontMetricsF names(t.legend);
+    QVector<double> widths;
+    auto add = [&](const LegendItem &item, const QString &widest) {
+        legend_ << item;
+        widths << (item.note.isEmpty() ? names.horizontalAdvance(item.name) + 6 + names.horizontalAdvance(widest) + 10 : names.horizontalAdvance(item.note) + 20);
+    };
+    const QString plain = "00000.00";
+    if (const AxisSpec *x = pie() ? nullptr : xAxis()) {
+        QString widest = x->kind == AxisSpec::Time ? "00:00:00" : x->kind == AxisSpec::Date ? "00 MMM 00" : plain;
+        if (x->kind == AxisSpec::Category) for (int i = 0; i < std::min(1000, categories(*x)); i++)
+            if (names.horizontalAdvance(category(*x, i)) > names.horizontalAdvance(widest)) widest = category(*x, i);
+        add({ QString(), x->name, QString(), t.marker, QRectF(), 0, true }, widest);
+    }
+    for (const SeriesSpec &s : spec_.series) {
+        if (!s.legend) continue;
+        add({ s.id, s.name, QString(), pie() ? t.marker : s.color, QRectF(), 0, false }, s.yaxis.isEmpty() || !spec_.axis(s.yaxis) || spec_.axis(s.yaxis)->kind != AxisSpec::Date ? plain : "00 MMM 00");
+        if (pie()) add({ s.id + " %", s.name + " %", QString(), t.marker, QRectF(), 0, false }, "00.0");
+    }
+    for (const MarkerSpec &m : spec_.markers) {
+        if (m.kind == MarkerSpec::Note) add({ QString(), QString(), m.label, m.color, QRectF(), 0, false }, QString());
+        if (m.kind != MarkerSpec::Trend || !trends_.contains(m.id)) continue;
+        const Stats &k = trends_[m.id];
+        const SeriesSpec *s = series(m.series);
+        add({ QString(), QString(), QString("y = %1 x + %2   r² = %3").arg(k.slope, 0, 'f', 3).arg(k.intercept, 0, 'f', 3).arg(k.r2, 0, 'f', 3), s->color, QRectF(), 0, false }, QString());
+    }
+    if (legend_.isEmpty()) return;
+
+    const double h = names.height() + 6;
+    const bool beside = spec_.legend == ChartSpec::Left || spec_.legend == ChartSpec::Right;
+    const double widest = std::min(*std::max_element(widths.constBegin(), widths.constEnd()), space.width() / 2);
+    QPointF p = space.topLeft();
+    if (spec_.legend == ChartSpec::Right) p.setX(space.right() - widest);
+    for (int i = 0; i < legend_.size(); i++) {
+        if (!beside && p.x() > space.left() && p.x() + widths[i] > space.right()) p = QPointF(space.left(), p.y() + h + 2);
+        legend_[i].rect = QRectF(p, QSizeF(beside ? widest : widths[i], h));
+        legend_[i].valueAt = p.x() + names.horizontalAdvance(legend_[i].name) + 6;
+        if (beside) p.ry() += h + 2; else p.rx() += widths[i] + 4;
+    }
+    const double tall = p.y() + h - space.top();
+    switch (spec_.legend) {
+    case ChartSpec::Left: space.setLeft(space.left() + widest + gl_margin); break;
+    case ChartSpec::Right: space.setRight(space.right() - widest - gl_margin); break;
+    case ChartSpec::Bottom:
+        for (LegendItem &i : legend_) i.rect.translate(0, space.height() - tall);
+        space.setBottom(space.bottom() - tall - gl_margin);
+        break;
+    default: space.setTop(space.top() + tall + gl_margin); break;
+    }
+}
+
 void ChartScene::layout()
 {
     if (rect_.isEmpty()) return;
     const QFontMetricsF labels(spec_.theme.labels), names(spec_.theme.legend);
     QRectF r = rect_.adjusted(gl_margin, gl_margin, -gl_margin, -gl_margin);
     if (!spec_.title.isEmpty()) r.setTop(r.top() + names.height() + gl_margin);
-
-    // the legend, with room kept for each value so that nothing shifts
-    legend_.clear();
-    if (spec_.legend != ChartSpec::Nowhere) {
-        const double h = names.height() + 6;
-        QPointF p = r.topLeft();
-        auto add = [&](const QString &id, const QString &name, const QString &widest) {
-            const double text = names.horizontalAdvance(name) + 6, w = text + names.horizontalAdvance(widest) + 10;
-            if (p.x() > r.left() && p.x() + w > r.right()) p = QPointF(r.left(), p.y() + h + 2);
-            legend_ << LegendItem { id, QRectF(p, QSizeF(w, h)), p.x() + text };
-            p.rx() += w + 4;
-        };
-        if (const AxisSpec *x = xAxis()) {
-            QString widest = x->kind == AxisSpec::Time ? "00:00:00" : "00000.00";
-            if (bars()) for (const QString &k : spec_.series[0].data->keys()) if (names.horizontalAdvance(k) > names.horizontalAdvance(widest)) widest = k;
-            add("", x->name, widest);
-        }
-        for (const SeriesSpec &s : spec_.series) add(s.id, s.name, "00000.00");
-        r.setTop(p.y() + h + gl_margin);
+    layoutLegend(r);
+    if (pie()) { // which has no axes
+        plot_ = QRectF(r.topLeft(), QPointF(std::max(r.right(), r.left() + 1), std::max(r.bottom(), r.top() + 1)));
+        for (AxisState &a : axes_) a.rect = QRectF();
+        return;
     }
     r.setTop(r.top() + labels.height() / 2);
 
     // the axes that are not vertical, then each vertical one outside the last
-    for (const AxisSpec &a : spec_.axes) if (!a.vertical) r.setBottom(r.bottom() - gl_tick - labels.height() - (a.name.isEmpty() ? 0 : labels.height()));
+    for (const AxisSpec &a : spec_.axes) {
+        if (a.vertical) continue;
+        const double h = gl_tick + labels.height() * (a.name.isEmpty() ? 1 : 2);
+        if (a.opposite) r.setTop(r.top() + h); else r.setBottom(r.bottom() - h);
+    }
     plot_ = r;
     double left = r.left(), right = r.right();
     QHash<QString, double> widths;
@@ -234,17 +415,27 @@ void ChartScene::layout()
         double w = 0;
         for (double v : ticks(a, target)) w = std::max(w, labels.horizontalAdvance(format(a, v)));
         // and for the pointer's value, which has more decimals
-        for (double v : { target.from, target.to }) w = std::max(w, labels.horizontalAdvance(QString::number(int(v)) + (a.decimals ? "." + QString(a.decimals, '0') : "")));
+        for (double v : { fromScale(a, target.from), fromScale(a, target.to) })
+            w = std::max(w, labels.horizontalAdvance(a.kind == AxisSpec::Time || a.kind == AxisSpec::Date ? value(a, v) : QString::number(qint64(std::clamp(v, -1e15, 1e15))) + (a.decimals ? "." + QString(a.decimals, '0') : "")));
         w += gl_tick + 4 + (a.name.isEmpty() ? 0 : labels.height());
         widths[a.id] = w;
         if (a.opposite) right -= w; else left += w;
+    }
+    // and room for half of the last label along the bottom
+    for (const AxisSpec &a : spec_.axes) {
+        if (a.vertical || a.kind == AxisSpec::Category) continue;
+        double w = 0;
+        for (double v : ticks(a, range(a.id))) w = std::max(w, labels.horizontalAdvance(format(a, v)));
+        right = std::min(right, rect_.right() - w / 2 - 2);
+        left = std::max(left, rect_.left() + w / 2 + 2);
     }
     plot_ = QRectF(QPointF(std::min(left, r.right() - 1), r.top()), QPointF(std::max(right, left + 1), std::max(r.bottom(), r.top() + 1)));
     left = plot_.left();
     right = plot_.right();
     for (const AxisSpec &a : spec_.axes) {
         QRectF &at = axes_[a.id].rect;
-        if (!a.vertical) at = QRectF(plot_.left(), plot_.bottom(), plot_.width(), rect_.bottom() - plot_.bottom());
+        const double h = gl_tick + labels.height() * (a.name.isEmpty() ? 1 : 2);
+        if (!a.vertical) at = QRectF(plot_.left(), a.opposite ? plot_.top() - h : plot_.bottom(), plot_.width(), h);
         else if (a.opposite) { at = QRectF(right, plot_.top(), widths[a.id], plot_.height()); right += widths[a.id]; }
         else { left -= widths[a.id]; at = QRectF(left, plot_.top(), widths[a.id], plot_.height()); }
     }
@@ -286,15 +477,69 @@ QPointF ChartScene::position(const QString &id, int i) const
 {
     const SeriesSpec *s = series(id);
     if (!s) return QPointF();
-    if (s->type == SeriesSpec::Bar) return QPointF(scale(s->xaxis).map(i), scale(s->yaxis).map(barValue(*s, i)));
-    return QPointF(scale(s->xaxis).map((*s->data->column(s->x))[i]), scale(s->yaxis).map((*s->data->column(s->y))[i]));
+    if (s->type == SeriesSpec::Pie) {
+        const Wedge w = wedge(*s, i);
+        const double mid = w.start + w.sweep / 2, r = w.radius * (1 + gl_hole) / 2;
+        return w.centre + QPointF(std::cos(mid), std::sin(mid)) * r;
+    }
+    if (s->type == SeriesSpec::Bar) return QPointF(scale(s->xaxis).map(i), scale(s->yaxis).map(toScale(*spec_.axis(s->yaxis), barEnds(*s, i, false).to)));
+    return QPointF(scale(s->xaxis).map((*column(*s, s->x, s->xaxis))[i]), scale(s->yaxis).map((*column(*s, s->y, s->yaxis))[i]));
 }
 
-double ChartScene::barValue(const SeriesSpec &s, int i) const
+double ChartScene::morphed(const SeriesSpec &s, int i) const
 {
     const double v = (*s.data->column(s.y))[i];
-    if (morph_.now() >= 1 || s.change != SeriesSpec::Morph) return v;
+    if (morph_.now() >= 1 || s.change != SeriesSpec::Morph || i >= s.data->keys().size()) return v;
     return v * morph_.now() + before_.value(s.id).value(s.data->keys()[i], 0) * (1 - morph_.now());
+}
+
+// Where a bar starts and ends. Those on top of each other close up as one of them goes.
+// Settled is once everything has stopped moving, with every series showing
+Range ChartScene::barEnds(const SeriesSpec &s, int i, bool settled) const
+{
+    auto now = [&](const SeriesSpec &o) {
+        if (!o.data || i >= o.data->column(o.y)->count()) return 0.0;
+        const double v = settled ? (*o.data->column(o.y))[i] : morphed(o, i);
+        return std::isfinite(v) ? v : 0.0;
+    };
+    const double mine = now(s);
+    if (spec_.bars == ChartSpec::Grouped) return { 0, mine };
+    double below = 0, total = 0, here = 0;
+    bool reached = false;
+    for (const SeriesSpec &o : spec_.series) {
+        if (o.type != SeriesSpec::Bar) continue;
+        const double v = now(o) * (settled ? 1 : opacity(o.id));
+        total += std::abs(v);
+        if (o.id == s.id) { reached = true; here = v; }
+        else if (!reached && (v < 0) == (mine < 0)) below += v; // those below zero go down from it
+    }
+    const double each = spec_.bars == ChartSpec::Percent ? (total > 0 ? 100 / total : 0) : 1;
+    return { below * each, (below + here) * each };
+}
+
+// Where a slice is. When there is more than one pie they are side by side
+ChartScene::Wedge ChartScene::wedge(const SeriesSpec &s, int i) const
+{
+    int count = 0, index = 0;
+    for (const SeriesSpec &o : spec_.series) if (o.type == SeriesSpec::Pie) { if (o.id == s.id) index = count; count++; }
+    Wedge w;
+    const double room = plot_.width() / std::max(1, count);
+    w.centre = QPointF(plot_.left() + room * (index + 0.5), plot_.center().y());
+    w.radius = std::min(room, plot_.height()) * gl_pie / 2;
+    double total = 0, before = 0;
+    const int n = s.data->column(s.y)->count();
+    for (int k = 0; k < n; k++) {
+        const double v = morphed(s, k);
+        if (!(v > 0)) continue;
+        total += v;
+        if (k < i) before += v;
+    }
+    const double v = i < n ? morphed(s, i) : 0;
+    if (!(total > 0) || !(v > 0)) return w;
+    w.start = (before / total * 2 - 0.5) * M_PI; // from the top, clockwise
+    w.sweep = v / total * 2 * M_PI;
+    if (v < total) w.centre += QPointF(std::cos(w.start + w.sweep / 2), std::sin(w.start + w.sweep / 2)) * w.radius * gl_apart;
+    return w;
 }
 
 void ChartScene::fade()
@@ -311,7 +556,7 @@ bool ChartScene::advance(double ms)
     for (Moving &m : opacity_) more |= m.advance(ms);
     for (Leaving &l : leaving_) more |= l.opacity.advance(ms);
     std::erase_if(leaving_, [](const Leaving &l) { return l.opacity.now() <= 0; }); // lets go of the old data
-    if (!more) before_.clear();
+    if (!more) { before_.clear(); useLogs(); }
     return moving_ = more;
 }
 
@@ -353,38 +598,66 @@ QRectF ChartScene::selection() const
 void ChartScene::hover()
 {
     hovered_.clear();
+    nearest_.clear();
     pick_ = Pick();
     if (!inside_ || !plot_.contains(pointer_)) return;
+
+    if (pie()) {
+        for (const SeriesSpec &s : spec_.series) for (int i = 0; s.data && i < s.data->column(s.y)->count(); i++) {
+            const Wedge w = wedge(s, i);
+            const QPointF p = pointer_ - w.centre;
+            const double r = std::hypot(p.x(), p.y());
+            if (w.sweep <= 0 || r > w.radius || r < w.radius * gl_hole) continue;
+            const double turn = std::atan2(p.y(), p.x()) - w.start;
+            if (turn - 2 * M_PI * std::floor(turn / (2 * M_PI)) <= w.sweep) hovered_[s.id] = i;
+        }
+        return;
+    }
     const AxisSpec *x = xAxis();
     if (!x) return;
 
     if (bars()) {
         const int i = int(std::floor(scale(x->id).invert(pointer_.x()) + 0.5));
-        for (const SeriesSpec &s : spec_.series) if (visible(s) && i >= 0 && i < s.data->keys().size()) hovered_[s.id] = i;
+        for (const SeriesSpec &s : spec_.series) if (visible(s) && s.data && i >= 0 && i < s.data->column(s.y)->count()) { hovered_[s.id] = i; nearest_ = s.id; }
 
     } else if (scatter()) {
         double best = gl_near * gl_near;
         for (const SeriesSpec &s : spec_.series) {
-            if (!visible(s)) continue;
+            if (!visible(s) || !s.data) continue;
             const Scale sx = scale(s.xaxis), sy = scale(s.yaxis);
-            auto xs = s.data->column(s.x)->values(), ys = s.data->column(s.y)->values();
+            auto xs = column(s, s.x, s.xaxis)->values(), ys = column(s, s.y, s.yaxis)->values();
             for (size_t i = 0; i < std::min(xs.size(), ys.size()); i++) {
                 const double dx = sx.map(xs[i]) - pointer_.x(), dy = sy.map(ys[i]) - pointer_.y(), d = dx * dx + dy * dy;
-                if (d < best) { best = d; pick_ = { s.id, int(i), xs[i], ys[i] }; }
+                if (d < best) { best = d; pick_ = { s.id, int(i), (*s.data->column(s.x))[int(i)], (*s.data->column(s.y))[int(i)] }; }
             }
         }
-        if (pick_.sample >= 0) hovered_[pick_.series] = pick_.sample;
+        if (pick_.sample >= 0) { hovered_[pick_.series] = pick_.sample; nearest_ = pick_.series; }
 
-    } else for (const SeriesSpec &s : spec_.series) { // the nearest of its own samples
-        if (!visible(s)) continue;
-        const Scale sx = scale(s.xaxis);
-        const Column &xs = *s.data->column(s.x), &ys = *s.data->column(s.y);
-        const double v = sx.invert(pointer_.x());
-        auto [first, end] = visibleSamples(xs, v, v);
-        int best = -1;
-        for (int i = first; i < end; i++)
-            if (best < 0 || std::abs(xs[i] - v) < std::abs(xs[best] - v)) best = i;
-        if (best >= 0 && std::isfinite(ys[best]) && std::abs(sx.map(xs[best]) - pointer_.x()) <= gl_near) hovered_[s.id] = best;
+    } else {
+        // Each has the nearest of its own samples, however far apart they are, but
+        // nothing where one is missing or beyond its ends
+        double closest = 1e99;
+        for (const SeriesSpec &s : spec_.series) {
+            if (!visible(s) || !s.data) continue;
+            const Scale sx = scale(s.xaxis);
+            const Column &xs = *column(s, s.x, s.xaxis), &ys = *column(s, s.y, s.yaxis);
+            const double v = sx.invert(pointer_.x());
+            auto [first, end] = visibleSamples(xs, v, v);
+            end = std::min(end, ys.count());
+            int best = -1;
+            bool before = false, after = false;
+            for (int i = first; i < end; i++) {
+                if (!std::isfinite(xs[i])) continue;
+                before |= xs[i] <= v;
+                after |= xs[i] >= v;
+                if (best < 0 || std::abs(xs[i] - v) < std::abs(xs[best] - v)) best = i;
+            }
+            if (best < 0 || !std::isfinite(ys[best])) continue;
+            const double away = std::abs(sx.map(xs[best]) - pointer_.x());
+            if (away > gl_near && !(before && after)) continue;
+            hovered_[s.id] = best;
+            if (away < closest) { closest = away; nearest_ = s.id; }
+        }
     }
 }
 
@@ -431,7 +704,7 @@ ChartScene::Redraw ChartScene::move(QPointF p)
     QString over;
     for (const AxisSpec &a : spec_.axes) if (a.vertical && axes_[a.id].rect.contains(p)) over = a.id;
     underLegend_.clear();
-    for (const LegendItem &i : legend_) if (!i.series.isEmpty() && i.rect.contains(p)) underLegend_ = i.series;
+    if (!pie()) for (const LegendItem &i : legend_) if (!i.series.isEmpty() && i.rect.contains(p)) underLegend_ = i.series;
     const bool changed = over != isolated_;
     if (changed) { isolated_ = over; fade(); }
     hover();
@@ -442,7 +715,7 @@ bool ChartScene::press(QPointF p)
 {
     move(p);
     if (!underLegend_.isEmpty()) { setHidden(underLegend_, !hidden(underLegend_)); return true; }
-    if (!plot_.contains(p) || bars()) return false;
+    if (!plot_.contains(p) || bars() || pie()) return false;
     mouse_ = Pressed;
     pressed_ = p;
     selectionStart_ = selection_ ? selection().normalized() : QRectF();
@@ -486,7 +759,7 @@ ChartScene::Redraw ChartScene::leave()
 std::optional<ChartScene::Redraw> ChartScene::wheel(QPointF p, double steps, bool zoom)
 {
     pointer_ = p;
-    if (!plot_.contains(p) || bars() || steps == 0) return std::nullopt;
+    if (!plot_.contains(p) || bars() || pie() || steps == 0) return std::nullopt;
     if (!zoom) {
         if (!scatter() || !selection_) return std::nullopt;
         const double by = 1 + 0.1 * steps;
@@ -510,7 +783,7 @@ std::optional<ChartScene::Redraw> ChartScene::wheel(QPointF p, double steps, boo
 ChartScene::Redraw ChartScene::doubleClick(QPointF p)
 {
     mouse_ = Idle;
-    if (!plot_.contains(p)) return Nothing;
+    if (!plot_.contains(p) || pie()) return Nothing;
     return selection_ && selection().contains(p) ? zoomToSelection() : resetZoom();
 }
 
@@ -562,20 +835,29 @@ ChartScene::Redraw ChartScene::setHidden(const QString &id, bool hide)
 
 ChartScene::Stats ChartScene::stats(const QString &id) const
 {
-    Stats out;
     const SeriesSpec *s = series(id);
-    if (!s || !selection_ || s->type == SeriesSpec::Bar) return out;
+    if (!s || !s->data || !selection_ || s->type == SeriesSpec::Bar || s->type == SeriesSpec::Pie) return Stats();
+    const AxisSpec *ax = spec_.axis(s->xaxis), *ay = spec_.axis(s->yaxis);
+    if (!ax || !ay) return Stats();
     const Range fx = axes_[s->xaxis].full, fy = axes_[s->yaxis].full;
-    const double x0 = at(fx, selection_->x.from), x1 = at(fx, selection_->x.to), y0 = at(fy, selection_->y.from), y1 = at(fy, selection_->y.to);
-    const Column &xc = *s->data->column(s->x), &yc = *s->data->column(s->y);
-    const bool box = s->type == SeriesSpec::Scatter;
+    Range y { -std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity() };
+    if (s->type == SeriesSpec::Scatter) y = { fromScale(*ay, at(fy, selection_->y.from)), fromScale(*ay, at(fy, selection_->y.to)) };
+    return measure(*s, { fromScale(*ax, at(fx, selection_->x.from)), fromScale(*ax, at(fx, selection_->x.to)) }, y);
+}
+
+// of the samples in a range of values
+ChartScene::Stats ChartScene::measure(const SeriesSpec &s, Range rx, Range ry) const
+{
+    Stats out;
+    const double x0 = rx.from, x1 = rx.to, y0 = ry.from, y1 = ry.to;
+    const Column &xc = *s.data->column(s.x), &yc = *s.data->column(s.y);
     auto [first, end] = visibleSamples(xc, x0, x1);
 
     // about the first point, so that nothing is lost to rounding
     double ox = 0, oy = 0, sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
     for (int i = first; i < std::min(end, yc.count()); i++) {
         const double x = xc[i], y = yc[i];
-        if (!std::isfinite(x) || !std::isfinite(y) || x < x0 || x > x1 || (box && (y < y0 || y > y1))) continue;
+        if (!std::isfinite(x) || !std::isfinite(y) || x < x0 || x > x1 || y < y0 || y > y1) continue;
         if (!out.count++) {
             ox = x; oy = y;
             out.minx = out.maxx = x;
@@ -600,43 +882,90 @@ ChartScene::Stats ChartScene::stats(const QString &id) const
     return out;
 }
 
-QString ChartScene::value(const AxisSpec &a, double v) const { return a.kind == AxisSpec::Time ? duration(v) : number(v, a.decimals); }
+QString ChartScene::value(const AxisSpec &a, double v) const
+{
+    if (!std::isfinite(v)) return QString();
+    return a.kind == AxisSpec::Time ? duration(v) : a.kind == AxisSpec::Date ? day(v) : number(v, a.decimals);
+}
 
 QString ChartScene::readout(const QString &id) const
 {
     if (id.isEmpty()) {
         const AxisSpec *x = xAxis();
-        if (!x || hovered_.isEmpty()) return QString();
-        const SeriesSpec *s = series(hovered_.constBegin().key());
-        const int i = hovered_.constBegin().value();
-        return bars() ? s->data->keys()[i] : value(*x, (*s->data->column(s->x))[i]);
+        const SeriesSpec *s = series(nearest_);
+        if (!x || !s) return QString();
+        const int i = hovered_.value(nearest_);
+        if (s->type == SeriesSpec::Bar) return category(*x, i);
+        const double v = (*s->data->column(s->x))[i];
+        return x->kind == AxisSpec::Category ? category(*x, int(std::lround(v))) : value(*x, v);
     }
-    const SeriesSpec *s = series(id);
-    if (!s || !hovered_.contains(id)) return QString();
+    const bool share = pie() && id.endsWith(" %");
+    const QString name = share ? id.chopped(2) : id;
+    const SeriesSpec *s = series(name);
+    if (!s || !hovered_.contains(name)) return QString();
+    const Column &ys = *s->data->column(s->y);
+    const double v = ys[hovered_[name]];
+    if (pie()) {
+        double total = 0;
+        for (double each : ys.values()) if (each > 0) total += each;
+        return number(share ? (total > 0 ? v / total * 100 : 0) : v, share ? 1 : 2);
+    }
     const AxisSpec *a = spec_.axis(s->yaxis);
-    return a ? value(*a, (*s->data->column(s->y))[hovered_[id]]) : QString();
+    return a ? value(*a, v) : QString();
 }
 
+// where they are, as the axis is drawn
 QVector<double> ChartScene::ticks(const AxisSpec &a, Range r) const
 {
     QVector<double> out;
     if (a.kind == AxisSpec::Category) {
-        for (int i = std::max(0, int(std::ceil(r.from))); i <= r.to && i < 1000; i++) out << i;
+        const int n = categories(a);
+        for (int i = std::max(0, int(std::ceil(r.from))); i <= r.to && i < n && out.size() < 1000; i++) out << i;
         return out;
     }
-    const double room = a.vertical ? plot_.height() / 40 : plot_.width() / 90;
-    const double step = niceStep(r.span(), std::clamp(int(room), 1, 20), a.kind == AxisSpec::Time);
+    const int room = std::clamp(int(a.vertical ? plot_.height() / 40 : plot_.width() / 90), 1, 20);
+
+    if (a.log) {
+        const bool few = r.span() * 3 <= room; // so there is space for some between the powers of ten
+        const double step = std::max(1.0, std::ceil(r.span() / room));
+        for (double d = std::floor(r.from); d <= r.to && out.size() < 100; d += few ? 1 : step)
+            for (int m : { 1, 2, 5 }) if (const double v = d + std::log10(m); (m == 1 || few) && v >= r.from - 1e-9 && v <= r.to + 1e-9) out << v;
+        if (out.size() > 1) return out;
+        out.clear(); // zoomed in too far for that
+        const double from = fromScale(a, r.from), to = fromScale(a, r.to), by = niceStep(to - from, room, false);
+        for (double v = std::ceil(from / by) * by; v <= to && out.size() < 100; v += by) if (v > 0) out << std::log10(v);
+        return out;
+    }
+    if (a.kind == AxisSpec::Date) {
+        if (r == Range { 0, 1 }) return out; // there are no dates
+        const double days = r.span() / room;
+        if (!(days < 1e5) || std::abs(r.from) > 1e6) return out;
+        if (days <= 14) { // the first of 1900 was a Monday, so weeks start on one
+            const double step = days <= 1 ? 1 : days <= 2 ? 2 : days <= 7 ? 7 : 14;
+            for (double v = std::ceil(r.from / step - 1e-9) * step; v <= r.to && out.size() < 100; v += step) out << v;
+            return out;
+        }
+        const double months = days / 30.44;
+        const int step = months <= 1 ? 1 : months <= 2 ? 2 : months <= 3 ? 3 : months <= 6 ? 6 : 12 * int(std::ceil(months / 12));
+        const QDate start(1900, 1, 1), first = start.addDays(qint64(std::floor(r.from)));
+        for (int m = (first.year() * 12 + first.month() - 1) / step * step; out.size() < 100; m += step) {
+            const double v = double(start.daysTo(QDate(m / 12, m % 12 + 1, 1)));
+            if (v > r.to) break;
+            if (v >= r.from) out << v;
+        }
+        return out;
+    }
+    const double step = niceStep(r.span(), room, a.kind == AxisSpec::Time);
     for (double v = std::ceil(r.from / step - 1e-9) * step; v <= r.to + step * 1e-9 && out.size() < 100; v += step) out << v;
     return out;
 }
 
-QString ChartScene::format(const AxisSpec &a, double v) const
+QString ChartScene::format(const AxisSpec &a, double at) const
 {
-    if (a.kind == AxisSpec::Time) return duration(v);
-    if (a.kind == AxisSpec::Category) {
-        for (const SeriesSpec &s : spec_.series) if (s.xaxis == a.id && v < s.data->keys().size()) return s.data->keys()[int(v)];
-        return QString();
-    }
+    if (a.kind == AxisSpec::Time) return duration(at);
+    if (a.kind == AxisSpec::Date) return day(at);
+    if (a.kind == AxisSpec::Category) return category(a, int(at));
+    const double v = fromScale(a, at);
     return number(std::abs(v) < 1e-9 ? 0 : v, 6);
 }
 
@@ -648,45 +977,158 @@ void ChartScene::drawAxis(DrawList &list, const AxisSpec &a) const
     const Scale s = scale(a.id);
     const QRectF r = axes_[a.id].rect;
     const QFontMetricsF fm(t.labels);
+    const QColor color = a.labels.isValid() ? a.labels : a.color;
     double last = -1e9;
     for (double v : ticks(a, shown(a.id))) {
         const double p = s.map(v);
         const QString label = format(a, v);
-        if (a.vertical) {
+        if (a.vertical) { // with no line or ticks, as there may be many of them
             if (p < plot_.top() - 1 || p > plot_.bottom() + 1) continue;
-            const double x = a.opposite ? r.left() : r.right(), out = a.opposite ? 1 : -1;
-            list.push_back(Shape { Shape::Line, QPointF(x, p), QPointF(x + out * gl_tick, p), a.color, QColor(), 1, {} });
-            list.push_back(Text { label, t.labels, a.color, QPointF(x + out * (gl_tick + 3), p), (a.opposite ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter });
+            const double x = a.opposite ? r.left() + gl_tick + 3 : r.right() - gl_tick - 3;
+            list.push_back(Text { label, t.labels, color, QPointF(x, p), (a.opposite ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter });
         } else {
-            const double w = fm.horizontalAdvance(label);
+            const double w = fm.horizontalAdvance(label), y = a.opposite ? r.bottom() : r.top(), out = a.opposite ? -1 : 1;
             if (p < plot_.left() - 1 || p > plot_.right() + 1) continue;
-            list.push_back(Shape { Shape::Line, QPointF(p, r.top()), QPointF(p, r.top() + gl_tick), a.color, QColor(), 1, {} });
+            list.push_back(Shape { Shape::Line, QPointF(p, y), QPointF(p, y + out * gl_tick), a.color, QColor(), 1, {} });
             if (p - w / 2 < last + 4) continue; // no room for it
             last = p + w / 2;
-            list.push_back(Text { label, t.labels, a.color, QPointF(p, r.top() + gl_tick + 1), Qt::AlignHCenter | Qt::AlignTop });
+            list.push_back(Text { label, t.labels, color, QPointF(p, y + out * (gl_tick + 1)), Qt::AlignHCenter | (a.opposite ? Qt::AlignBottom : Qt::AlignTop) });
         }
     }
     if (a.vertical) {
-        const double x = a.opposite ? r.left() : r.right();
-        list.push_back(Shape { Shape::Line, QPointF(x, r.top()), QPointF(x, r.bottom()), a.color, QColor(), 1, {} });
-        list.push_back(Text { a.name, t.labels, a.color, QPointF(a.opposite ? r.right() - fm.height() : r.left(), r.center().y()), Qt::AlignHCenter | Qt::AlignTop, -90 });
+        list.push_back(Text { a.name, t.labels, color, QPointF(a.opposite ? r.right() - fm.height() : r.left(), r.center().y()), Qt::AlignHCenter | Qt::AlignTop, -90 });
     } else {
-        list.push_back(Shape { Shape::Line, r.topLeft(), r.topRight(), a.color, QColor(), 1, {} });
-        list.push_back(Text { a.name, t.labels, a.color, QPointF(r.center().x(), r.top() + gl_tick + 1 + fm.height()), Qt::AlignHCenter | Qt::AlignTop });
+        const double y = a.opposite ? r.bottom() : r.top();
+        list.push_back(Shape { Shape::Line, QPointF(r.left(), y), QPointF(r.right(), y), a.color, QColor(), 1, {} });
+        // in the middle, but not off the edge of a narrow chart
+        const double half = fm.horizontalAdvance(a.name) / 2;
+        const double x = std::max(rect_.left() + half, std::min(rect_.right() - half, r.center().x()));
+        list.push_back(Text { a.name, t.labels, color, QPointF(x, a.opposite ? r.top() : r.top() + gl_tick + 1 + fm.height()), Qt::AlignHCenter | Qt::AlignTop });
     }
 }
 
 void ChartScene::drawBars(DrawList &list, const SeriesSpec &s, double opacity) const
 {
-    int count = 0, index = 0; // of the bars side by side
-    for (const SeriesSpec &o : spec_.series) if (o.type == SeriesSpec::Bar) { if (o.id == s.id) index = count; count++; }
+    const AxisSpec *y = spec_.axis(s.yaxis);
+    if (!y) return;
+    const bool beside = spec_.bars == ChartSpec::Grouped;
+    int count = 0, index = 0;
+    if (beside) for (const SeriesSpec &o : spec_.series) if (o.type == SeriesSpec::Bar) { if (o.id == s.id) index = count; count++; }
     const Scale sx = scale(s.xaxis), sy = scale(s.yaxis);
-    const double all = std::abs(sx.scale) * 0.8, w = all / std::max(1, count), base = sy.map(0);
-    for (int i = 0; i < s.data->keys().size(); i++) {
-        const double v = barValue(s, i);
-        if (!std::isfinite(v)) continue;
-        const double x = sx.map(i) - all / 2 + index * w, y = sy.map(v);
-        list.push_back(Shape { Shape::Rect, QPointF(x + 1, std::min(y, base)), QPointF(x + w - 1, std::max(y, base)), faded(s.color, opacity), QColor(), 1, {} });
+    const double all = std::abs(sx.scale) * 0.8, w = all / std::max(1, count);
+    const double apart = beside ? 0 : std::min(1.0, spec_.scale); // so that those on top of each other can be told apart
+    for (int i = 0; i < s.data->column(s.y)->count(); i++) {
+        const Range ends = barEnds(s, i, false);
+        if (ends.span() == 0) continue;
+        const double x = sx.map(i) - all / 2 + index * w;
+        double from = toScale(*y, ends.from), to = toScale(*y, ends.to);
+        if (!std::isfinite(to)) continue;
+        from = std::isfinite(from) ? sy.map(from) : plot_.bottom();
+        to = sy.map(to);
+        const double top = std::min(from, to) + apart, bottom = std::max(from, to) - apart;
+        if (bottom > top) list.push_back(Shape { Shape::Rect, QPointF(x + 1, top), QPointF(x + w - 1, bottom), faded(s.color, beside ? opacity : std::min(1.0, opacity * 4)), QColor(), 1, {} });
+    }
+}
+
+void ChartScene::drawPie(DrawList &list, const SeriesSpec &s, double opacity) const
+{
+    const Theme &t = spec_.theme;
+    const double h = QFontMetricsF(t.legend).height();
+    double low[2] = { -1e9, -1e9 }; // the last label on the right, going down, and on the left, going up
+    for (int i = 0; i < s.data->column(s.y)->count(); i++) {
+        const Wedge w = wedge(s, i);
+        if (w.sweep <= 0) continue;
+        const QPointF r(w.radius, w.radius);
+        const QColor color = i < s.colors.size() && s.colors[i].isValid() ? s.colors[i] : QColor(Qt::red);
+        Shape slice { Shape::Slice, w.centre - r, w.centre + r, faded(color, opacity), QColor(), 0, {} };
+        slice.start = w.start;
+        slice.sweep = w.sweep;
+        slice.hole = w.radius * gl_hole;
+        list.push_back(slice);
+
+        // its name, joined to it by a line, clear of the one before
+        const double mid = w.start + w.sweep / 2;
+        const QPointF way(std::cos(mid), std::sin(mid)), from = w.centre + way * w.radius, to = w.centre + way * (w.radius * 1.12);
+        const bool right = way.x() >= 0;
+        double y = right ? std::max(to.y(), low[0] + h) : low[1] > -1e8 ? std::min(to.y(), low[1] - h) : to.y();
+        low[right ? 0 : 1] = y;
+        const QPointF end(to.x() + (right ? 10 : -10), y);
+        const QString name = i < s.data->keys().size() ? s.data->keys()[i] : QString::number(i);
+        list.push_back(Shape { Shape::Line, from, QPointF(to.x(), y), faded(t.marker, opacity), QColor(), 1, {} });
+        list.push_back(Shape { Shape::Line, QPointF(to.x(), y), end, faded(t.marker, opacity), QColor(), 1, {} });
+        list.push_back(Text { name, t.legend, t.marker, end + QPointF(right ? 4 : -4, 0), (right ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter, 0, opacity });
+    }
+}
+
+// beside each sample, where there is room
+void ChartScene::drawValues(DrawList &list, const SeriesSpec &s, double opacity) const
+{
+    const AxisSpec *y = spec_.axis(s.yaxis);
+    if (!y) return;
+    const Column &ys = *s.data->column(s.y), &xs = *column(s, s.x, s.xaxis);
+    const Range x = shown(s.xaxis);
+    const QFontMetricsF fm(spec_.theme.legend);
+    const double up = (s.symbol == Symbol::None ? 0 : s.size / 2) + 3;
+    auto [first, end] = visibleSamples(xs, x.from, x.to);
+    QRectF last;
+    int written = 0;
+    for (int i = first; i < std::min(end, ys.count()) && written < gl_written; i++) {
+        const QPointF p = position(s.id, i);
+        if (!std::isfinite(p.x()) || !std::isfinite(p.y()) || !plot_.adjusted(-1, -1, 1, 1).contains(p)) continue;
+        const QString text = value(*y, ys[i]);
+        const double w = fm.horizontalAdvance(text);
+        // above it, or below when that is beyond the plot, as it is for the highest
+        QRectF r(p.x() - w / 2, p.y() - up - fm.height(), w, fm.height());
+        if (r.top() < plot_.top()) r.moveTop(p.y() + up);
+        r.moveLeft(std::max(plot_.left(), std::min(r.left(), plot_.right() - w)));
+        if (r.intersects(last)) continue;
+        last = r;
+        written++;
+        list.push_back(Text { text, spec_.theme.legend, s.color, r.bottomLeft(), Qt::AlignLeft | Qt::AlignBottom, 0, opacity });
+    }
+}
+
+// a straight line through values, which on a log axis is a curve
+void ChartScene::drawFit(DrawList &list, const SeriesSpec &s, const Stats &fit, Range x, QColor color, double width, Dash dash) const
+{
+    const AxisSpec *ax = spec_.axis(s.xaxis), *ay = spec_.axis(s.yaxis);
+    if (!ax || !ay) return;
+    const Scale sx = scale(s.xaxis), sy = scale(s.yaxis);
+    const int parts = ax->log || ay->log ? 64 : 1;
+    QPointF last;
+    for (int i = 0; i <= parts; i++) {
+        const double at = x.from + x.span() * i / parts;
+        const QPointF p(sx.map(at), sy.map(toScale(*ay, fit.intercept + fit.slope * fromScale(*ax, at))));
+        if (i && std::isfinite(p.y()) && std::isfinite(last.y())) list.push_back(Shape { Shape::Line, last, p, color, QColor(), width, dash });
+        last = p;
+    }
+}
+
+void ChartScene::drawMarker(DrawList &list, const MarkerSpec &m) const
+{
+    const Theme &t = spec_.theme;
+    const double k = spec_.scale, seen = m.series.isEmpty() ? 1 : opacity(m.series);
+    const SeriesSpec *s = series(m.series);
+    if (seen <= 0) return;
+
+    if (m.kind == MarkerSpec::Trend && s && trends_.contains(m.id)) {
+        drawFit(list, *s, trends_[m.id], shown(s->xaxis), faded(m.color, seen), 2 * k, dash(m.line, 2 * k));
+    } else if (m.kind == MarkerSpec::Segments && s) {
+        const AxisSpec *x = spec_.axis(s->xaxis), *y = spec_.axis(s->yaxis);
+        if (!x || !y) return;
+        const Scale sx = scale(x->id), sy = scale(y->id);
+        for (const QLineF &l : m.segments) {
+            const QPointF a(sx.map(toScale(*x, l.x1())), sy.map(toScale(*y, l.y1()))), b(sx.map(toScale(*x, l.x2())), sy.map(toScale(*y, l.y2())));
+            if (std::isfinite(a.x() + a.y() + b.x() + b.y())) list.push_back(Shape { Shape::Line, a, b, faded(m.color, seen), QColor(), 1, {} });
+        }
+    } else if (m.kind == MarkerSpec::Level) {
+        const AxisSpec *a = spec_.axis(m.axis);
+        const double p = a ? scale(a->id).map(toScale(*a, m.at)) : std::nan("");
+        if (!std::isfinite(p)) return;
+        list.push_back(Shape { Shape::Line, a->vertical ? QPointF(plot_.left(), p) : QPointF(p, plot_.top()), a->vertical ? QPointF(plot_.right(), p) : QPointF(p, plot_.bottom()),
+                               faded(m.color, seen), QColor(), k, dash(m.line, k) });
+        list.push_back(Text { m.label, t.labels, m.color, a->vertical ? QPointF(plot_.left() + 4 * k, p - 4 * k) : QPointF(p + 4 * k, plot_.top() + 4 * k),
+                              Qt::AlignLeft | (a->vertical ? Qt::AlignBottom : Qt::AlignTop), 0, seen });
     }
 }
 
@@ -694,14 +1136,15 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
 {
     if (!s.data || opacity <= 0) return;
     if (s.type == SeriesSpec::Bar) { drawBars(list, s, opacity); return; }
-    if (s.type == SeriesSpec::Pie) return; // (M3)
+    if (s.type == SeriesSpec::Pie) { drawPie(list, s, opacity); return; }
 
     const QRectF chosen = selection().normalized();
-    if (s.type == SeriesSpec::Scatter) {
+    const Column::Handle x = column(s, s.x, s.xaxis), y = column(s, s.y, s.yaxis);
+    auto symbols = [&]() {
         if (s.symbol == Symbol::None) return;
         Points p;
-        p.x = s.data->column(s.x);
-        p.y = s.data->column(s.y);
+        p.x = x;
+        p.y = y;
         p.sx = scale(s.xaxis);
         p.sy = scale(s.yaxis);
         p.clip = plot_;
@@ -713,18 +1156,17 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
         p.selection = chosen;
         p.unselected = spec_.theme.unselected;
         list.push_back(p);
-        return;
-    }
+    };
     Curve c;
-    c.x = s.data->column(s.x);
-    c.y = s.data->column(s.y);
+    c.x = x;
+    c.y = y;
     c.sx = scale(s.xaxis);
     c.sy = scale(s.yaxis);
     c.clip = plot_;
     c.width = s.width > 0 ? s.width : spec_.theme.lineWidth;
     c.dash = dash(s.line, c.width);
     c.opacity = opacity;
-    c.color = s.color;
+    c.color = s.type == SeriesSpec::Area ? s.color : faded(s.color, s.opacity);
     c.selecting = selecting();
     c.from = chosen.left();
     c.to = chosen.right();
@@ -732,12 +1174,23 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
     if (s.type == SeriesSpec::Area) {
         Curve f = c;
         f.fill = true;
-        f.color = faded(s.color, s.fill);
-        if (s.low >= 0) f.low = s.data->column(s.low);
-        else { f.bottom = faded(s.color, s.fill * 0.15); f.base = f.sy.map(0); }
+        const QColor under = s.under.isValid() ? s.under : s.color;
+        f.color = faded(under, s.fill);
+        const AxisSpec *a = spec_.axis(s.yaxis);
+        if (s.low >= 0) f.low = column(s, s.low, s.yaxis);
+        else {
+            if (s.fades) f.bottom = faded(under, s.fill * 0.15);
+            f.base = a && a->log ? plot_.bottom() : f.sy.map(0);
+        }
         list.push_back(f);
     }
-    if (s.line != Qt::NoPen) list.push_back(c);
+    // what a line joins is drawn over it, and what it only decorates is too
+    if (s.line != Qt::NoPen) {
+        if (s.type == SeriesSpec::Scatter) c.selecting = false; // it is not in order, so has no part that is outside
+        list.push_back(c);
+    }
+    symbols();
+    if (s.values) drawValues(list, s, opacity);
 }
 
 void ChartScene::drawSelection(DrawList &list) const
@@ -756,11 +1209,11 @@ void ChartScene::drawSelection(DrawList &list) const
         if (k.count < 2) continue;
         const Scale sx = scale(s.xaxis), sy = scale(s.yaxis);
         const AxisSpec &y = *spec_.axis(s.yaxis);
+        const double left = sx.map(toScale(*x, k.minx)), right = sx.map(toScale(*x, k.maxx));
 
         // the trend: across the chart for a scatter, and only in the selection for a line
-        const Range ends = scatter() ? shown(s.xaxis) : Range { k.minx, k.maxx };
-        list.push_back(Shape { Shape::Line, QPointF(sx.map(ends.from), sy.map(k.intercept + k.slope * ends.from)),
-                               QPointF(sx.map(ends.to), sy.map(k.intercept + k.slope * ends.to)), scatter() ? s.color : t.marker, QColor(), 1, {} });
+        const Range ends = scatter() ? shown(s.xaxis) : Range { toScale(*x, k.minx), toScale(*x, k.maxx) };
+        drawFit(list, s, k, ends, scatter() ? s.color : t.marker, 1, {});
 
         if (scatter()) {
             const QFontMetricsF fm(t.labels);
@@ -768,15 +1221,17 @@ void ChartScene::drawSelection(DrawList &list) const
                                   t.labels, s.color, QPointF(plot_.left() + 6, line), Qt::AlignLeft | Qt::AlignTop });
             line += fm.height();
             for (double v : { k.miny, k.meany, k.maxy })
-                list.push_back(Text { value(y, v), t.labels, s.color, QPointF(plot_.left() + 4, sy.map(v)), Qt::AlignLeft | Qt::AlignVCenter });
+                list.push_back(Text { value(y, v), t.labels, s.color, QPointF(plot_.left() + 4, sy.map(toScale(y, v))), Qt::AlignLeft | Qt::AlignVCenter });
         }
         if (!first) continue;
         first = false;
         const double low = plot_.bottom() - 3;
-        list.push_back(Text { value(*x, k.minx), t.labels, t.marker, QPointF(sx.map(k.minx), low), Qt::AlignRight | Qt::AlignBottom });
-        list.push_back(Text { value(*x, k.maxx), t.labels, t.marker, QPointF(sx.map(k.maxx), low), Qt::AlignLeft | Qt::AlignBottom });
-        list.push_back(Text { value(*x, scatter() ? k.meanx : k.maxx - k.minx), t.labels, t.marker,
-                              QPointF(scatter() ? sx.map(k.meanx) : r.center().x(), scatter() ? low : plot_.top() + 3), Qt::AlignHCenter | (scatter() ? Qt::AlignBottom : Qt::AlignTop) });
+        list.push_back(Text { value(*x, k.minx), t.labels, t.marker, QPointF(left, low), Qt::AlignRight | Qt::AlignBottom });
+        list.push_back(Text { value(*x, k.maxx), t.labels, t.marker, QPointF(right, low), Qt::AlignLeft | Qt::AlignBottom });
+        const double across = k.maxx - k.minx;
+        const QString middle = scatter() ? value(*x, k.meanx) : x->kind == AxisSpec::Date ? QCoreApplication::translate("ChartEngine", "%1 days").arg(std::lround(across)) : value(*x, across);
+        list.push_back(Text { middle, t.labels, t.marker, QPointF(scatter() ? sx.map(toScale(*x, k.meanx)) : r.center().x(), scatter() ? low : plot_.top() + 3),
+                              Qt::AlignHCenter | (scatter() ? Qt::AlignBottom : Qt::AlignTop) });
     }
 }
 
@@ -798,10 +1253,10 @@ void ChartScene::draw(DrawList &list) const
         list.push_back(Shape { Shape::Rect, from, to, b.color, QColor(), 1, {} });
         list.push_back(Text { b.label, t.labels, faded(t.text, 0.6), QPointF(to.x() - 4, (from.y() + to.y()) / 2), Qt::AlignRight | Qt::AlignVCenter });
     }
-    // the grid is that of the x axis and the first y axis
-    bool did = false;
+    // the grid is that of the first y axis, and of the x axis of a scatter chart
+    bool did = pie();
     for (const AxisSpec &a : spec_.axes) {
-        if (a.kind == AxisSpec::Category || (a.vertical && did)) continue;
+        if (a.kind == AxisSpec::Category || (a.vertical ? did : !scatter())) continue;
         const Scale s = scale(a.id);
         for (double v : ticks(a, shown(a.id))) {
             const double p = s.map(v);
@@ -810,26 +1265,22 @@ void ChartScene::draw(DrawList &list) const
         }
         did |= a.vertical;
     }
-    for (const Leaving &l : leaving_) drawSeries(list, l.series, l.opacity.now());
+    if (pie()) list.push_back(Clip { rect_ }); // the names may need more room
+    for (const Leaving &l : leaving_) if (spec_.bars == ChartSpec::Grouped || l.series.type != SeriesSpec::Bar) drawSeries(list, l.series, l.opacity.now());
     for (const SeriesSpec &s : spec_.series) drawSeries(list, s, opacity(s.id));
-    for (const MarkerSpec &m : spec_.markers) {
-        const AxisSpec *a = spec_.axis(m.axis);
-        if (!a || m.kind != MarkerSpec::Level) continue;
-        const double p = scale(a->id).map(m.at);
-        list.push_back(Shape { Shape::Line, a->vertical ? QPointF(plot_.left(), p) : QPointF(p, plot_.top()), a->vertical ? QPointF(plot_.right(), p) : QPointF(p, plot_.bottom()),
-                               m.color, QColor(), 1, { 6, 4 } });
-        list.push_back(Text { m.label, t.labels, m.color, a->vertical ? QPointF(plot_.left() + 4, p - 2) : QPointF(p - 2, plot_.top() + 4),
-                              a->vertical ? Qt::AlignLeft | Qt::AlignBottom : Qt::AlignRight | Qt::AlignBottom, a->vertical ? 0.0 : -90.0 });
-    }
+    for (const MarkerSpec &m : spec_.markers) drawMarker(list, m);
     drawSelection(list);
 
     list.push_back(Clip { rect_ });
-    for (const AxisSpec &a : spec_.axes) drawAxis(list, a);
+    if (!pie()) for (const AxisSpec &a : spec_.axes) drawAxis(list, a);
     for (const LegendItem &i : legend_) {
-        const SeriesSpec *s = series(i.series);
-        const QColor c = !s ? t.marker : hidden(s->id) ? QColor(Qt::gray) : s->color;
-        list.push_back(Text { s ? s->name : xAxis()->name, t.legend, s && hidden(s->id) ? QColor(Qt::gray) : t.text, i.rect.topLeft() + QPointF(2, 1), Qt::AlignLeft | Qt::AlignTop });
-        list.push_back(Shape { Shape::Rect, QPointF(i.rect.left() + 2, i.rect.bottom() - 3), QPointF(i.rect.right() - 2, i.rect.bottom() - 1), c, QColor(), 1, {} });
+        if (!i.note.isEmpty()) {
+            list.push_back(Text { i.note, t.legend, i.color, i.rect.topLeft() + QPointF(10, 1), Qt::AlignLeft | Qt::AlignTop });
+            continue;
+        }
+        const bool off = !i.x && hidden(i.series);
+        list.push_back(Text { i.name, t.legend, off ? QColor(Qt::gray) : t.text, i.rect.topLeft() + QPointF(2, 1), Qt::AlignLeft | Qt::AlignTop });
+        list.push_back(Shape { Shape::Rect, QPointF(i.rect.left() + 2, i.rect.bottom() - 3), QPointF(i.rect.right() - 2, i.rect.bottom() - 1), off ? QColor(Qt::gray) : i.color, QColor(), 1, {} });
     }
     list.push_back(Clip {});
 }
@@ -842,26 +1293,27 @@ void ChartScene::drawOverlay(DrawList &list) const
     for (const LegendItem &i : legend_) {
         if (!i.series.isEmpty() && i.series == underLegend_)
             list.push_back(Shape { Shape::Rect, i.rect.topLeft(), i.rect.bottomRight(), faded(t.marker, 0.2), QColor(), 1, {} });
-        list.push_back(Text { readout(i.series), t.legend, t.text, QPointF(i.valueAt, i.rect.top() + 1), Qt::AlignLeft | Qt::AlignTop });
+        if (i.note.isEmpty()) list.push_back(Text { readout(i.series), t.legend, t.text, QPointF(i.valueAt, i.rect.top() + 1), Qt::AlignLeft | Qt::AlignTop });
     }
     if (!isolated_.isEmpty()) {
         const QRectF r = axes_[isolated_].rect;
         list.push_back(Shape { Shape::Rect, r.topLeft(), r.bottomRight(), faded(t.marker, 0.2), QColor(), 1, {} });
         list.push_back(Shape { Shape::Line, QPointF(plot_.left(), pointer_.y()), QPointF(plot_.right(), pointer_.y()), spec_.axis(isolated_)->color, QColor(), 1, {} });
     }
-    if (inside_ && !bars() && (plot_.contains(pointer_) || !isolated_.isEmpty())) {
+    if (inside_ && !bars() && !pie() && (plot_.contains(pointer_) || !isolated_.isEmpty())) {
         // where the pointer is, on every axis
         const QFontMetricsF fm(t.labels);
         for (const AxisSpec &a : spec_.axes) {
             const QRectF r = axes_[a.id].rect;
             if (a.vertical) {
-                const QString v = value(a, scale(a.id).invert(pointer_.y()));
+                const QString v = value(a, fromScale(a, scale(a.id).invert(pointer_.y())));
                 const double w = fm.horizontalAdvance(v), x = a.opposite ? r.left() + gl_tick + 3 : r.right() - gl_tick - 3;
                 const double left = a.opposite ? x : x - w, h = fm.height() / 2;
                 list.push_back(Shape { Shape::Rect, QPointF(left - 2, pointer_.y() - h), QPointF(left + w + 2, pointer_.y() + h), t.background, QColor(), 1, {} });
                 list.push_back(Text { v, t.labels, t.marker, QPointF(x, pointer_.y()), (a.opposite ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter });
             } else if (plot_.contains(pointer_)) {
-                const QString v = value(a, scale(a.id).invert(pointer_.x()));
+                const double at = fromScale(a, scale(a.id).invert(pointer_.x()));
+                const QString v = a.kind == AxisSpec::Category ? category(a, int(std::lround(at))) : value(a, at);
                 const double w = fm.horizontalAdvance(v) / 2 + 2, low = plot_.bottom() - 3;
                 list.push_back(Shape { Shape::Rect, QPointF(pointer_.x() - w, low - fm.height()), QPointF(pointer_.x() + w, low), t.background, QColor(), 1, {} });
                 list.push_back(Text { v, t.labels, t.marker, QPointF(pointer_.x(), low), Qt::AlignHCenter | Qt::AlignBottom });
@@ -869,8 +1321,8 @@ void ChartScene::drawOverlay(DrawList &list) const
         }
     }
     list.push_back(Clip { plot_ });
-    if (!bars()) for (auto i = hovered_.constBegin(); i != hovered_.constEnd(); ++i) {
-        const QPointF p = position(i.key(), i.value()), r(gl_marker / 2, gl_marker / 2);
+    if (!bars() && !pie()) for (auto i = hovered_.constBegin(); i != hovered_.constEnd(); ++i) {
+        const QPointF p = position(i.key(), i.value()), r(gl_marker / 2 * spec_.scale, gl_marker / 2 * spec_.scale);
         list.push_back(Shape { Shape::Ellipse, p - r, p + r, t.text, QColor(), 1, {} });
     }
     list.push_back(Clip {});

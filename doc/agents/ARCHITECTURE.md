@@ -283,19 +283,23 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   QDate, QTime, and `LTMSettings` as base64), by `Charts/ChartProperties`, as are
   `.gchart` files. Each chart supplies a `controls`
   widget shown in the per-tab Chart Settings dialog.
-- **Rendering stacks** — four are in use:
+- **Rendering stacks** — five are in use:
+  - **ChartEngine** (`src/ChartEngine/`, GPU through `QRhiWidget`): User, Python and
+    R charts in a chart window, and the workout wizard's plot. New charts go here
   - **qwt**: Activity (`AllPlot`), Trends (`LTMPlot`), Power Duration (`CPPlot`),
-    histograms, scatter, Aerolab, several Train plots and wizards. qwt is also used
+    histograms, scatter, Aerolab and several Train plots. qwt is also used
     outside charts: `PDModel` (Metrics), W'bal smoothing (`WPrime`) and
     `RideFile::resample`
-  - **QtCharts**: User Chart (`GenericChart`/`GenericPlot`), some Overview tiles
+  - **QtCharts** (`GenericPlot`): User Charts on an Overview, some other tiles, and
+    any chart with `(old)` in its title, to compare it with the engine
   - **QGraphicsView/QPainter**: Overview (`ChartSpace` tiles), TreeMap, R canvas
   - **QtWebEngine**: maps (Leaflet + OSM, QWebChannel bridge), LTM data summary,
     Web/HTML/Video charts, web-mode Python charts
 
   `doc/agents/CHARTING.md` is the strategy for unifying these, which is under way.
   User, Python and R charts are described by a `ChartSpec` (`ChartEngine/ChartSpec.h`),
-  which `GenericChart` makes and `GenericPlot` draws. Every `GcChartWindow` has a
+  which `GenericChart` makes. In a chart window the engine draws it, on the GPU, through
+  `Charts/ChartWidget`. On an Overview `GenericPlot` still does, with QtCharts. Every `GcChartWindow` has a
   `ChartHost` (`Charts/ChartHost`): one notification of what changed, held back while
   the chart is hidden, plus the theme and what is being compared.
 - **Overview** (`Charts/Overview.h`) is a configurable tile dashboard; built-in
@@ -392,8 +396,7 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   `CHARTING.md` §11.4).
 - `unittests/Charts/engine` is a program to try, test and time the new chart engine
   (`src/ChartEngine/`), apart from the application. It is built by hand, and is not
-  part of the unit test build. Only its description of a chart, `ChartSpec` and
-  `Dataset`, is built into GoldenCheetah so far.
+  part of the unit test build.
 - There are no unit tests for Metrics or FileIO; `test/` holds data files only.
 - `util/check_unsafe_connects.py` flags `connect(sender, signal, [lambda])`
   without a context object. `util/check_unsafe_tree_child.py` flags

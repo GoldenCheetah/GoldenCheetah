@@ -147,4 +147,76 @@ inline ChartSpec shapesSpec()
     return c;
 }
 
+inline Dataset::Handle numbers(std::vector<std::vector<double>> columns, QStringList keys = QStringList())
+{
+    std::vector<Column::Handle> all;
+    for (auto &c : columns) all.push_back(Column::make(std::move(c)));
+    return Dataset::make(std::move(all), keys);
+}
+
+// three bars in each of four categories. One has a value missing from the end, and one goes below zero
+inline ChartSpec barsSpec(ChartSpec::Bars how)
+{
+    ChartSpec c;
+    c.theme = darkTheme();
+    c.bars = how;
+    c.axes << AxisSpec { "zone", "Zone", AxisSpec::Category, false, false, QColor("#a0a0a0") } << AxisSpec { "minutes", "Minutes", AxisSpec::Linear, true, false, QColor("#a0a0a0") };
+    c.axes[0].categories = QStringList { "Z1", "", "Z3" };
+    c.axes[1].margin = 0;
+    const std::vector<std::vector<double>> values { { 30, 50, 25, 10 }, { 35, 42, 28 }, { 20, 8, -5, 5 } };
+    const char *colors[] = { "#4080ff", "#ffaa00", "#30b050" };
+    for (int i = 0; i < 3; i++)
+        c.series << SeriesSpec { QString("b%1").arg(i), QString("Bar %1").arg(i), SeriesSpec::Bar, "zone", "minutes", numbers({ values[size_t(i)] }), 0, 0, -1, QColor(colors[i]) };
+    return c;
+}
+
+inline ChartSpec pieSpec(std::vector<double> values = { 30, 50, 0, 20 })
+{
+    ChartSpec c;
+    c.theme = darkTheme();
+    SeriesSpec s { "pie", "Zones", SeriesSpec::Pie, "", "", numbers({ values }, { "Z1", "Z2", "Z3", "Z4" }), 0, 0 };
+    s.colors << QColor("#4080ff") << QColor("#30b050") << QColor("#ffaa00") << QColor("#ff5050");
+    s.change = SeriesSpec::Morph;
+    c.series << s;
+    return c;
+}
+
+// a log axis, a date axis, symbols, values, and one of each marker
+inline ChartSpec markedSpec(ChartSpec::Legend legend = ChartSpec::Top)
+{
+    std::vector<double> days, power, flat;
+    for (int i = 0; i < 25; i++) { days.push_back(46100 + i * 7); power.push_back(std::pow(10, i / 6.0)); flat.push_back(3 + 2 * i); }
+    power[4] = 0; // which a log axis has no place for
+    ChartSpec c;
+    c.theme = darkTheme();
+    c.legend = legend;
+    c.axes << AxisSpec { "date", "Date", AxisSpec::Date, false, false, QColor("#a0a0a0") } << AxisSpec { "log", "Log", AxisSpec::Linear, true, false, QColor("#ffaa00") }
+           << AxisSpec { "flat", "Flat", AxisSpec::Linear, true, true, QColor("#4080ff") };
+    for (AxisSpec &a : c.axes) a.margin = 0;
+    c.axes[1].log = true;
+    const auto data = numbers({ days, power, flat });
+    SeriesSpec l { "p", "Power", SeriesSpec::Line, "date", "log", data, 0, 1, -1, QColor("#ffaa00") };
+    l.symbol = Symbol::Circle;
+    l.size = 9;
+    l.line = Qt::DashDotLine;
+    l.width = 2;
+    SeriesSpec f { "f", "Flat", SeriesSpec::Line, "date", "flat", data, 0, 2, -1, QColor("#4080ff") };
+    f.values = true;
+    f.symbol = Symbol::Square;
+    f.line = Qt::DashDotDotLine;
+    f.width = 2;
+    c.series << l << f;
+    MarkerSpec level { "level", "log", 100, QColor("#ff8080"), "Hundred" }, trend { "trend", "", 0, QColor("#ffffff") }, lines { "lines", "", 0, QColor(Qt::lightGray) }, note { "note", "", 0, QColor("#ffaa00"), "A note" };
+    level.series = "p";
+    trend.kind = MarkerSpec::Trend;
+    trend.series = "f";
+    trend.line = Qt::SolidLine;
+    lines.kind = MarkerSpec::Segments;
+    lines.series = "f";
+    lines.segments << QLineF(46100, 10, 46200, 40) << QLineF(46200, 40, 46268, 5);
+    note.kind = MarkerSpec::Note;
+    c.markers << level << trend << lines << note;
+    return c;
+}
+
 #endif

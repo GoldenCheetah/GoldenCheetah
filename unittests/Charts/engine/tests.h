@@ -6,7 +6,9 @@
 #include "offscreen.h"
 #include "specs.h"
 
+#include <QDate>
 #include <QDir>
+#include <QRegularExpression>
 #include <QSvgRenderer>
 #include <QTemporaryDir>
 #include <QtTest/qtestmouse.h>
@@ -319,6 +321,131 @@ inline void testMouse(const Rides &rides)
     check(z.readout("") == "Z3" && !z.readout("first").isEmpty() && !z.readout("second").isEmpty(), "bars: the legend shows every bar of the category");
 }
 
+inline int count(const DrawList &l, Shape::Kind kind) { int n = 0; for (const auto &i : l) if (auto s = std::get_if<Shape>(&i)) n += s->kind == kind; return n; }
+inline QStringList words(const DrawList &l) { QStringList out; for (const auto &i : l) if (auto t = std::get_if<Text>(&i)) out << t->text; return out; }
+
+// what the User, Python and R charts need that the rides do not
+inline void testKinds()
+{
+    Offscreen gpu;
+    gpu.size(QSize(900, 500), 2);
+    const auto looks = [&](const ChartScene &s, const QString &what) {
+        const Difference d = difference(gpu.reference(drawn(s), gl_ground), gpu.image(drawn(s), gl_ground), s.spec().theme.background);
+        check(d.visible < 6 && near(d.ink, 1, 0.03), QString("%1: the GPU draws what QPainter does, %2% of drawn pixels differ, weight %3").arg(what).arg(d.visible, 0, 'f', 2).arg(d.ink, 0, 'f', 3));
+    };
+    const auto show = [&](ChartScene &s, const ChartSpec &c) { s.setRect(QRectF(0, 0, 900, 500)); s.setSpec(c, false); };
+
+    // bars
+    ChartScene side, stack, percent;
+    show(side, barsSpec(ChartSpec::Grouped));
+    show(stack, barsSpec(ChartSpec::Stacked));
+    show(percent, barsSpec(ChartSpec::Percent));
+    check(side.range("minutes") == Range { -5, 50 }, "bars: the axis has zero, the lowest and the highest");
+    check(stack.range("minutes") == Range { -5, 100 }, "stacked bars: the axis has the highest stack, and what is below zero");
+    check(percent.range("minutes") == Range { 0, 100 }, "percent bars: the axis is 0 to 100");
+    const auto top = [](const ChartScene &s, const QString &id, int i) { const Range r = s.shown("minutes"); return r.from + (s.plot().bottom() - s.position(id, i).y()) / s.plot().height() * r.span(); };
+    check(near(top(stack, "b1", 1), 92, 1e-6) && near(top(stack, "b2", 0), 85, 1e-6) && near(top(stack, "b2", 2), -5, 1e-6), "stacked bars: each starts where the last one ends, and one below zero goes down from it");
+    check(near(top(percent, "b0", 0), 100 * 30 / 85.0, 1e-6) && near(top(percent, "b2", 0), 100, 1e-6), "percent bars: each is its share");
+    const QStringList names = words(drawn(side));
+    check(names.contains("Z1") && names.contains("(blank)") && names.contains("Z3") && names.contains("4"), "bars: a category with no name is blank, and one that was not named has its number");
+    stack.move(QPointF(stack.position("b0", 3).x(), stack.plot().center().y()));
+    check(stack.readout("") == "4" && stack.readout("b0") == "10" && stack.readout("b1").isEmpty() && stack.readout("b2") == "5", "stacked bars: the legend has each value, and none where it is missing");
+    stack.setAnimated(false);
+    stack.setHidden("b0", true);
+    finish(stack);
+    check(near(top(stack, "b1", 1), 42, 1e-6), "stacked bars: they close up when one is hidden");
+    looks(side, "bars");
+    looks(percent, "percent bars");
+
+    // a pie
+    ChartScene pie;
+    show(pie, pieSpec());
+    check(count(drawn(pie), Shape::Slice) == 3, "pie: a slice for each value but zero");
+    pie.move(pie.position("pie", 3));
+    check(pie.readout("pie") == "20" && pie.readout("pie %") == "20", "pie: hover shows a slice's value and share");
+    pie.move(pie.position("pie", 1));
+    check(pie.readout("pie") == "50", "pie: and each slice is where it is drawn");
+    pie.move(pie.plot().center());
+    check(pie.readout("pie").isEmpty(), "pie: the hole is not a slice");
+    looks(pie, "pie");
+    pie.setSpec(pieSpec({ 10, 0, 0, 0 }), false);
+    looks(pie, "a pie of one slice");
+    pie.setSpec(pieSpec({ 60, 20, 10, 10 }), true);
+    for (int i = 0; i < 4; i++) pie.advance(16);
+    check(pie.moving() && count(drawn(pie), Shape::Slice) == 4, "pie: slices grow from what they were");
+
+    // log and date axes, symbols, values and markers
+    ChartScene m;
+    show(m, markedSpec());
+    check(near(m.range("log").from, 0) && near(m.range("log").to, 4), "log axis: from 1 to 10,000, leaving out zero");
+    check(near((m.position("p", 12).y() - m.plot().bottom()) / m.plot().height(), -0.5, 1e-9), "log axis: 100 is half way up it");
+    const QStringList said = words(drawn(m));
+    check(said.contains("1000") && said.contains("10"), "log axis: its labels are values");
+    check(said.filter(QRegularExpression("^01 [A-Z][a-z]{2} \\d\\d$")).size() >= 4, "date axis: months start on the first, " + said.filter(QRegularExpression("^\\d\\d [A-Z]")).join(", "));
+    check(said.contains("A note") && said.contains("Hundred") && !said.filter("y = 0.286").isEmpty(), "markers: a level, a note and a trend with its equation");
+    check(said.contains("51"), "values are written beside samples");
+    m.move(QPointF(m.position("p", 12).x() + 8, m.plot().center().y()));
+    check(m.readout("p") == "100" && m.readout("f") == "27" && m.readout("") == QDate(1900, 1, 1).addDays(46184).toString("dd MMM yy"), "hover: values are those of the samples, " + m.readout(""));
+    const double between = (m.position("p", 12).x() + m.position("p", 13).x()) / 2;
+    m.move(QPointF(between - 3, 200));
+    check(m.readout("f") == "27", "hover: between samples that are far apart it is the nearest one");
+    m.move(QPointF(m.position("p", 4).x(), 200));
+    check(m.readout("p").isEmpty() && m.readout("f") == "11", "hover: a value with no place on a log axis is missing");
+    m.press(QPointF(m.position("p", 6).x() - 3, 100)); m.move(QPointF(m.position("p", 12).x() + 3, 200)); m.release(QPointF(m.position("p", 12).x() + 3, 200));
+    check(m.stats("p").count == 7 && near(m.stats("p").maxy, 100, 1e-9) && words(drawn(m)).contains("42 days"), "select: statistics on a log axis are of the values, and dates are days apart");
+    m.zoomToSelection();
+    finish(m);
+    check(m.range("date").span() < 60 && !words(drawn(m)).filter("y = 0.286").isEmpty(), "zoom: a trend stays as it was");
+    m.resetZoom();
+    finish(m);
+    m.setHidden("p", true);
+    finish(m);
+    check(!words(drawn(m)).contains("Hundred"), "markers: one that belongs to a series is hidden with it");
+    m.setHidden("p", false);
+    finish(m);
+    looks(m, "log, dates, dots and dashes");
+    const int made = Column::created();
+    m.move(m.plot().center()); m.zoomTo("log", { 1, 2 }); finish(m); m.setRect(QRectF(0, 0, 500, 400)); drawn(m);
+    check(Column::created() == made, "log axis: its column is made once");
+
+    // a name that is wider than its axis
+    ChartSpec thin = markedSpec();
+    thin.axes[0].name = "Time (minutes)";
+    ChartScene narrow;
+    show(narrow, thin);
+    narrow.setRect(QRectF(0, 0, 190, 200));
+    bool inside = false;
+    for (const auto &item : drawn(narrow)) if (const Text *t = std::get_if<Text>(&item)) if (t->text == "Time (minutes)") {
+        if (!(t->align & Qt::AlignHCenter)) continue; // it is in the legend too
+        const double half = QFontMetricsF(t->font).horizontalAdvance(t->text) / 2;
+        inside = t->at.x() - half >= -0.01 && t->at.x() + half <= 190.01;
+    }
+    check(inside, "the name of an axis is not cut off when the chart is narrow");
+
+    // told the same thing again
+    const auto held = m.spec().series[0].data;
+    ChartSpec again = markedSpec();
+    m.setSpec(again, true);
+    check(m.spec().series[0].data == held && !m.moving() | (m.opacity("p") == 1), "the same samples again are not taken for new ones");
+
+    // the places for a legend
+    for (auto where : { ChartSpec::Left, ChartSpec::Right, ChartSpec::Bottom, ChartSpec::Top }) {
+        ChartScene l;
+        show(l, markedSpec(where));
+        const QRectF r = l.legendRect("p"), p = l.plot();
+        const bool ok = where == ChartSpec::Left ? r.right() < p.left() : where == ChartSpec::Right ? r.left() > p.right() : where == ChartSpec::Top ? r.bottom() < p.top() : r.top() > p.bottom();
+        check(ok && l.rect().contains(r), QString("legend: at the %1").arg(where == ChartSpec::Left ? "left" : where == ChartSpec::Right ? "right" : where == ChartSpec::Top ? "top" : "bottom"));
+    }
+    ChartScene none;
+    show(none, markedSpec(ChartSpec::Nowhere));
+    check(!none.legendRect("p").isValid(), "legend: or nowhere");
+    ChartSpec empty = markedSpec();
+    for (SeriesSpec &s : empty.series) s.data = numbers({ {}, {}, {} });
+    show(none, empty);
+    none.move(none.plot().center());
+    check(!drawn(none).empty() && none.readout("p").isEmpty() && words(drawn(none)).filter(QRegularExpression("^\\d\\d [A-Z]")).isEmpty(), "a series with nothing in it is drawn as nothing, and has no dates");
+}
+
 // the height of a bar, in its own units
 inline double barNow(const ChartScene &s, const QString &id, int i)
 {
@@ -475,7 +602,7 @@ inline int runTests(const Rides &rides, const QString &only)
 {
     const QVector<QPair<QString, std::function<void()>>> tests {
         { "text", []() { testText(); } }, { "thinning", [&]() { testThinning(rides); } }, { "copies", [&]() { testCopies(rides); } },
-        { "shapes", []() { testShapes(); } }, { "mouse", [&]() { testMouse(rides); } }, { "transitions", [&]() { testTransitions(rides); } },
+        { "shapes", []() { testShapes(); } }, { "kinds", []() { testKinds(); } }, { "mouse", [&]() { testMouse(rides); } }, { "transitions", [&]() { testTransitions(rides); } },
         { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } } };
     for (const auto &t : tests) if (only.isEmpty() || t.first == only) t.second();
     printf("%d of %d checks failed\n", gl_failed, gl_checked);
@@ -488,7 +615,7 @@ inline int saveImages(const Rides &rides, const QString &folder)
     Offscreen gpu;
     gpu.size(QSize(1100, 560), 2);
     const QVector<QPair<QString, ChartSpec>> all { { "ride", rideSpec(rides.typical, 7, true) }, { "stress", rideSpec(rides.stress) }, { "scatter", scatterSpec(rides.typical) },
-                                                   { "zones", zonesSpec(rides.typical) }, { "shapes", shapesSpec() } };
+                                                   { "zones", zonesSpec(rides.typical) }, { "shapes", shapesSpec() }, { "stacked", barsSpec(ChartSpec::Stacked) }, { "pie", pieSpec() }, { "marked", markedSpec() } };
     for (const auto &c : all) {
         ChartScene s;
         s.setRect(QRectF(0, 0, 1100, 560));

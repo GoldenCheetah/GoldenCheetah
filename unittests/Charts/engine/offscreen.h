@@ -36,13 +36,14 @@ public:
         this->ratio = ratio;
         const QSize pixels = logical * ratio;
         if (texture && texture->pixelSize() == pixels) return;
-        renderer.reset();
+        // the renderer stays, as it does when a window is resized
         texture.reset(rhi->newTexture(QRhiTexture::RGBA8, pixels, 1, QRhiTexture::RenderTarget | QRhiTexture::UsedAsTransferSource));
         texture->create();
         target.reset(rhi->newTextureRenderTarget({ QRhiColorAttachment(texture.get()) }));
-        pass.reset(target->newCompatibleRenderPassDescriptor());
+        if (!pass) pass.reset(target->newCompatibleRenderPassDescriptor());
         target->setRenderPassDescriptor(pass.get());
         target->create();
+        if (renderer) return;
         renderer.reset(new ChartEngine::RhiRenderer);
         renderer->initialize(rhi.get(), pass.get(), 1);
     }

@@ -25,6 +25,7 @@ struct Scale
 struct Dash
 {
     double on = 0, off = 0; // in pixels, and solid when off is 0
+    double dot = 0;         // a dot this long in the gap after every two of its lengths, or 0 for none
 };
 
 // a line through samples, or the area between them and a level or other samples
@@ -63,11 +64,13 @@ struct Points
 
 struct Shape
 {
-    enum Kind { Rect, Line, Ellipse } kind = Rect;
-    QPointF a, b;                   // corners, or ends
+    enum Kind { Rect, Line, Ellipse, Slice } kind = Rect;
+    QPointF a, b;                   // corners, or ends. Of the whole circle for a slice
     QColor color, bottom;           // a rectangle fades from one to the other
     double width = 1;               // of a line
     Dash dash;                      // of a line, measured along it
+    double start = 0, sweep = 0;    // of a slice, in radians clockwise from the right
+    double hole = 0;                // radius of the hole in the middle of a slice
 };
 
 struct Text
