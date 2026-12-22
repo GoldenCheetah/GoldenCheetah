@@ -183,6 +183,9 @@ GenericChart::preprocessData()
     QDateTime midnight(QDate::currentDate(), QTime(0,0,0), QTimeZone::LocalTime); // we always use LocalTime due to qt-bug 62285
     QDateTime earliest(QDate(1900,01,01), QTime(0,0,0), QTimeZone::LocalTime);
 
+    // QDateTime looks up the time zone each time it is used, far too slow for every sample
+    const qint64 midnightMSecs = midnight.toMSecsSinceEpoch();
+
     for(int ai=0; ai<newAxes.count(); ai++) {
         GenericAxisInfo &axis=newAxes[ai];
 
@@ -206,12 +209,12 @@ GenericChart::preprocessData()
                 if (!usey && series.xname == axis.name) {
                     // adjust x values
                     for(int i=0; i<series.xseries.count(); i++)
-                        series.xseries[i] = midnight.addSecs(series.xseries[i]).toMSecsSinceEpoch();
+                        series.xseries[i] = midnightMSecs + qint64(series.xseries[i]) * 1000;
                 }
                 if (usey && series.yname == axis.name) {
                     // adjust y values
                     for(int i=0; i<series.yseries.count(); i++)
-                        series.yseries[i] = midnight.addSecs(series.yseries[i]).toMSecsSinceEpoch();
+                        series.yseries[i] = midnightMSecs + qint64(series.yseries[i]) * 1000;
                 }
             }
 
