@@ -96,9 +96,10 @@ mostly gated by qmake adding `SOURCES`, not by `#ifdef` in the code.
 - A head commit message containing **`[publish binaries]`** makes CI publish the
   DMG to the `snapshot` pre-release. Never include it unintentionally.
 - **AppVeyor** (`appveyor.yml`, `appveyor/{windows,linux,macos}/`): Windows,
-  Linux and macOS builds on `master` only.
+  Linux and macOS builds for pushes to `master` and for pull requests that
+  target `master` (`branches: only` filters on the PR's base branch).
 - **CI does not run the unit tests or the `util/` static checks**, so PR CI only
-  proves the macOS build links and starts.
+  proves the app builds on each platform (and, on GitHub Actions, starts).
 - `.github/scripts/before_build.sh` patches `src/FileIO/D2XX.cpp` in place and
   `util/add_secrets.ps1` rewrites `src/Core/Secrets.h` in place; both are meant
   for throwaway CI checkouts — do not run them in a working tree you commit from.
@@ -423,5 +424,5 @@ not bug reports.
   (perspective save, layout parse, chart import, `.gchart` export).
 - **Qt5 compatibility APIs** (`QXmlSimpleReader`, `QXmlDefaultHandler`,
   `QRegExp`) remain throughout, hence the `core5compat` dependency.
-- **CI only proves the macOS build links and starts.** Verify behavioural
+- **CI only proves the app builds (and starts, on macOS).** Verify behavioural
   changes locally; run the unit tests and the `util/` checks yourself.
