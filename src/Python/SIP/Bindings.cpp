@@ -144,6 +144,18 @@ Bindings::result(double value)
     python->result = value;
 }
 
+// a date, or None if there isn't one. PyDate_FromDate returns NULL for an invalid
+// date, and adding NULL to a dict or list crashes. Needs PyDateTime_IMPORT first
+static PyObject *pyDate(QDate d)
+{
+    if (d.isValid()) {
+        PyObject *date = PyDate_FromDate(d.year(), d.month(), d.day());
+        if (date) return date;
+        PyErr_Clear(); // before year 1 or after 9999
+    }
+    Py_RETURN_NONE;
+}
+
 // get athlete data
 PyObject* Bindings::athlete() const
 {
@@ -162,7 +174,7 @@ PyObject* Bindings::athlete() const
     // DOB
     if (PyDateTimeAPI == NULL) PyDateTime_IMPORT;// import datetime if necessary
     QDate d = appsettings->cvalue(context->athlete->cyclist, GC_DOB).toDate();
-    PyDict_SetItemString_Steal(dict, "dob", PyDate_FromDate(d.year(), d.month(), d.day()));
+    PyDict_SetItemString_Steal(dict, "dob", pyDate(d));
 
     // WEIGHT
     PyDict_SetItemString_Steal(dict, "weight", PyFloat_FromDouble(appsettings->cvalue(context->athlete->cyclist, GC_WEIGHT).toDouble()));
@@ -2079,7 +2091,7 @@ Bindings::rideFileCacheMeanmax(RideFileCache* cache) const
 
                 // make sure its a valid date
                 if (j==0) dates[j] = QDate::currentDate();
-                PyList_SET_ITEM(datelist, j, PyDate_FromDate(dates[j].year(), dates[j].month(), dates[j].day()));
+                PyList_SET_ITEM(datelist, j, pyDate(dates[j]));
             }
 
             // add to the dict
@@ -2132,8 +2144,7 @@ Bindings::seasonPmc(bool all, QString metric, QString type) const
         PyObject* datelist = PyList_New(size);
         QDate start = all ? pmcData.start() : range.from;
         for(unsigned int k=0; k<size; k++) {
-            QDate d = start.addDays(k);
-            PyList_SET_ITEM(datelist, k, PyDate_FromDate(d.year(), d.month(), d.day()));
+            PyList_SET_ITEM(datelist, k, pyDate(start.addDays(k)));
         }
 
         // add to the dict
@@ -2244,8 +2255,8 @@ Bindings::seasonMeasures(bool all, QString group) const
             range.to = context->athlete->measures->getEndDate(groupIdx);
         }
 
-        // how many entries ?
-        unsigned int size = range.from.daysTo(range.to) + 1;
+        // how many entries ? none if there are no measures, so no dates
+        unsigned int size = range.from.isValid() && range.to.isValid() ? range.from.daysTo(range.to) + 1 : 0;
 
         // returning a dict with
         // date, field1, field2, ...
@@ -2255,8 +2266,7 @@ Bindings::seasonMeasures(bool all, QString group) const
         PyObject* datelist = PyList_New(size);
         QDate start = range.from;
         for(unsigned int k=0; k<size; k++) {
-            QDate d = start.addDays(k);
-            PyList_SET_ITEM(datelist, k, PyDate_FromDate(d.year(), d.month(), d.day()));
+            PyList_SET_ITEM(datelist, k, pyDate(start.addDays(k)));
         }
 
         // add to the dict
@@ -2343,8 +2353,8 @@ Bindings::season(bool all, bool compare) const
 
     foreach(DateRange p, worklist){
 
-        PyList_SET_ITEM(start, index, PyDate_FromDate(p.from.year(), p.from.month(), p.from.day()));
-        PyList_SET_ITEM(end, index, PyDate_FromDate(p.to.year(), p.to.month(), p.to.day()));
+        PyList_SET_ITEM(start, index, pyDate(p.from));
+        PyList_SET_ITEM(end, index, pyDate(p.to));
         PyList_SET_ITEM(name, index, PyUnicode_FromString(p.name.toUtf8().constData()));
         PyList_SET_ITEM(color, index, PyUnicode_FromString(p.color.name().toUtf8().constData()));
         index++;
