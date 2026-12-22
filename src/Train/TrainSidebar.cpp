@@ -361,6 +361,7 @@ TrainSidebar::TrainSidebar(Context *context) : GcWindow(context), context(contex
 
     session_time.start();
     session_elapsed_msec = 0;
+    record_time.start();
     lap_time.start();
     lap_elapsed_msec = 0;
     secs_to_start = 0;
@@ -1364,6 +1365,7 @@ void TrainSidebar::Start()       // when start button is pressed
         load_period.restart();
         session_time.start();
         session_elapsed_msec = 0;
+        record_time.start(); // never paused, so pauses are recorded as gaps
         lap_time.start();
         lap_elapsed_msec = 0;
         rtData = RealtimeDataSession(context, FTP, WPRIME, TAU);
@@ -2199,9 +2201,8 @@ void TrainSidebar::diskUpdate()
 
     if (calibrating) return;
 
-    // convert from milliseconds to secondes
-    total_msecs = session_elapsed_msec + session_time.elapsed();
-    secs = round(total_msecs / 1000.0);
+    // wall clock since start, a pause or calibration leaves a gap like a head unit does
+    secs = round(record_time.elapsed() / 1000.0);
 
     if (secs <= lastRecordSecs) return; // Avoid duplicates
     lastRecordSecs = secs;
@@ -3259,7 +3260,7 @@ void TrainSidebar::rrData(uint16_t  rrtime, uint8_t count, uint8_t bpm)
         QTextStream recordFileStream(rrFile);
 
         // convert from milliseconds to secondes
-        double secs = double(session_elapsed_msec + session_time.elapsed()) / 1000.00;
+        double secs = double(record_time.elapsed()) / 1000.00;
 
         // output a line
         recordFileStream << secs << ", " << bpm << ", " << rrtime << "\n";
@@ -3273,7 +3274,7 @@ void TrainSidebar::posData(uint8_t position)
     QMutexLocker locker(&posMutex);
 
     // convert from milliseconds to secondes
-    double secs = double(session_elapsed_msec + session_time.elapsed()) / 1000.00;
+    double secs = double(record_time.elapsed()) / 1000.00;
 
     if (status&RT_RECORDING && posFile == NULL && recordFile != NULL) {
         QString posFilename = recordFile->fileName().replace(".csv", ".pos.csv");
@@ -3329,7 +3330,7 @@ void TrainSidebar::tcoreData(float  core, float skin, float hsi, int qual)
         QTextStream recordFileStream(tcoreFile);
 
         // convert from milliseconds to secondes
-        double secs = double(session_elapsed_msec + session_time.elapsed()) / 1000.00;
+        double secs = double(record_time.elapsed()) / 1000.00;
 
         // output a line
         recordFileStream << secs << ", " << core << ", " << skin << ", " << hsi << ", " << qual << "\n";
@@ -3362,7 +3363,7 @@ void TrainSidebar::vo2Data(double rf, double rmv, double vo2, double vco2, doubl
         QTextStream recordFileStream(vo2File);
 
         // convert from milliseconds to secondes
-        double secs = double(session_elapsed_msec + session_time.elapsed()) / 1000.00;
+        double secs = double(record_time.elapsed()) / 1000.00;
 
         // output a line
         recordFileStream << secs << ", " << rf << ", " << rmv << ", " << vo2 << ", " << vco2 << ", " << tv << ", " << feo2 << "\n";
