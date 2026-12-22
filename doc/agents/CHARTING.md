@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 signed off, M1 next**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 and M1 signed off, M2 next**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -225,7 +225,7 @@ and closing or editing the ride would leave it dangling.
 |---|---|---|
 | Ride to columns | `RideFile` stores a list of pointers to points [V], so there is no column to refer to | Once per ride version, shared by every chart showing that ride |
 | Columns to GPU memory, as 32-bit offsets | The GPU needs its own copy | Once per dataset and graphics device, not per chart or frame. The staging buffer is filled in place, handed to QRhi as a `QByteArray` and then released |
-| Thinned levels | They are new, smaller data | Built once per dataset. Keeping two points from every two saves nothing, so levels start at buckets of 4 |
+| Thinned levels | They are new, smaller data. Each series keeps different samples, so it needs its own times too | Built once per dataset, when first needed. Keeping two points from every two saves nothing, so levels start at buckets of 4 |
 | QtCharts adapter | `QXYSeries` keeps its own list of points [V] | Until QtCharts is removed in M6 |
 
 The qwt adapter needs no copy: a small `QwtSeriesData<QPointF>` subclass reads the columns through the handle [V, interface].
@@ -340,14 +340,15 @@ The cost of QRhi is that Qt gives it no source or binary compatibility guarantee
 
 ### 6.3 What the back-ends do
 
-- **Lines** are instanced segments with antialiased edges, uploaded once. Pan and zoom change only a transform.
+- **Lines** are instanced segments with antialiased edges, uploaded once. Pan and zoom change only a transform. Segments are drawn into a
+  coverage texture that keeps the greatest value, and the result is then painted in the line's colour. One texture holds four lines.
 - **Fills, bars, bands and symbols** are triangles or instanced shapes.
-- **Text** is the main gap, because QRhi has none. Glyphs are rasterised by Qt into an atlas texture at the screen's
-  pixel ratio. This must be proven in M1.
+- **Text** is the main gap, because QRhi has none. Each piece of text is drawn once by `QPainter` into an atlas
+  texture, at the screen's pixel ratio, and placed on whole pixels. Proven in M1: it matches `QPainter`.
 - **Layers.** Background, data, and an overlay for hover, cursor and selection. Moving the mouse redraws only the overlay data.
 - **Thinning is built in, and used only when it helps.** The typical ride, 2 hours at 1 s, has 7,200 samples per series. On a large
-  chart 2,800 pixels wide that is under 3 per pixel, so every point is drawn. Thinning starts at 4 samples per pixel, which
-  means small tiles, long rides and lower-resolution screens. The engine:
+  chart 2,800 pixels wide that is under 3 per pixel, so every point is drawn. Thinning starts at 16 samples per pixel, which
+  keeps 4 buckets or more in each pixel (measured in M1, see 11.4). That means small tiles and long rides. The engine:
   - builds reduced copies of each series, keeping the **minimum and maximum of every bucket** so spikes survive. For the rides below,
     building one level for all series took 0.3 ms or less [M]
   - picks the level from samples per pixel, and returns to every point when zoomed in
@@ -395,10 +396,9 @@ and a User Chart may not be slower than a built-in chart showing the same data.
 The small, smooth tile is the hardest baseline to match. qwt draws it in 1.5 ms, so the GPU is only twice as fast with every point,
 and about four times with thinning. There is little room there for overhead such as copying the image back through the CPU.
 
-**Thinning is not yet good enough to look at.** Where it was used, 1 to 3% of drawn pixels differed visibly from the full
-drawing on noisy data. On smooth data it was 14% in the large stress chart and about 30% in the small tiles [M]. The cause has not been investigated. One possibility is that
-overlapping antialiased segments make the full version look heavier. M1 must fix this, or lines will change weight as the
-user zooms.
+**Thinning changed the weight of lines in this spike, and M1 fixed it.** 1 to 3% of drawn pixels differed visibly on noisy data, and up to
+30% on smooth data [M]. The cause was overlapping antialiased segments adding up, so the line with more segments looked heavier. The engine
+keeps the greatest coverage of each pixel and does not add it up. See 11.4.
 
 ### 6.4 Hosts
 
@@ -713,7 +713,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | | Milestone | Delivers | Size | Status | Signed off |
 |---|---|---|---|---|---|
 | **M0** | Baselines | Images, data and timings of today's charts. Unit tests running | M | Signed off | 22 December 2026 |
-| **M1** | Engine demo | A standalone window drawing the 2 h and 5 h rides on the GPU. **Go or no-go** | L | Not started | |
+| **M1** | Engine demo | A standalone window drawing the 2 h and 5 h rides on the GPU. **Go or no-go** | L | Signed off: go | 22 December 2026 |
 | **M2** | Shim | User Chart, Python and R through `ChartSpec`, still drawn by QtCharts | L | Not started | |
 | **M3** | User Chart in a window | Drawn by the engine | L | Not started | |
 | **M4** | User Chart on the Overview | Drawn by the engine, with proper mouse handling | M | Not started | |
@@ -729,7 +729,8 @@ Status is one of: not started, in progress, ready for user testing, signed off. 
 
 ### 11.2 How each milestone runs
 
-1. **Build** in small working commits. The branch builds, runs and passes its tests at every one.
+1. **Build** in small working commits. The branch has to build, run and pass its tests at the milestone, not at every commit. After a
+   squash, only the final result is built and tested.
 2. **Check.** Automated tests, and comparison with the M0 baselines, including redraw times (6.3).
 3. **User testing.** Mark gets a build, a checklist that uses the ChartTest athlete, and a list of what could not be checked.
 4. **Fix** what testing finds, within the same milestone.
@@ -789,14 +790,15 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 
 > **Handover, 22 December 2026**
 >
-> - **Where we are:** M0 is signed off and squashed. M1 is not started. See 11.4 for results and what was not checked.
-> - **Next:** M1, the engine demo.
-> - **Waiting on Mark:** nothing for M1. Open decisions are in section 14. The plan is completed on macOS, so the branch does not need pushing.
-> - **Not on the branch:** the recorded M0 baselines (about 140 MB), kept locally. `baseline.py` makes them again from this commit.
+> - **Where we are:** M0 and M1 are signed off and squashed. The decision on QRhi is go. M2 is not started. See 11.4.
+> - **Next:** M2, the shim.
+> - **Waiting on Mark:** nothing. Open decisions are in section 14.
+> - **Not on the branch:** the recorded M0 baselines (about 140 MB), kept locally. `baseline.py` makes them again from the M0 commit.
 > - **Running tests:** off screen, with the one ChartTest athlete. Ask Mark before a test that needs the real screen.
-> - **To start:** read `ARCHITECTURE.md`, then sections 1, 4, 7 and 11 here. Check the branch with `git log master..`. Create or reuse
->   ChartTest. To run the unit tests, copy `unittests/unittests.pri.in` to `unittests/unittests.pri`, build, and run each program from
->   its own directory. Skip Wahoo on macOS (#4986).
+> - **To start:** read `ARCHITECTURE.md`, then sections 1, 4, 7 and 11 here. Check the branch with `git log master..`. The engine is in
+>   `src/ChartEngine/`, and its demo, tests and timings in `unittests/Charts/engine/`. `main.cpp` there says how to run them. To run the
+>   unit tests, copy `unittests/unittests.pri.in` to `unittests/unittests.pri`, build, and run each program from its own directory. Skip
+>   Wahoo on macOS (#4986).
 
 ### 11.3 The milestones
 
@@ -1073,6 +1075,94 @@ bad enough to need fixing (M4). He then looked at the finished M0 build with Cha
 - The macOS look of buttons and sliders, because off-screen drawing uses Qt's own style. Baselines from different machines are not comparable.
 - The cost of putting a frame on a real screen. GPU charts will have to be measured on screen, so take the old chart's time the same way.
 
+#### M1 results: signed off 22 December 2026
+
+**Started 22 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3. The application is not changed: the
+engine is not in `src.pro` until M3.
+
+| Exit test | Result | Evidence |
+|---|---|---|
+| Frame budget | Pass. The old charts were timed off screen only | Tables below |
+| Transitions | Pass | A new ride cross-fades over 15 frames with both rides drawn in each, then the old one is released. Bars morph by key. A change half way through another starts from what is on screen |
+| No copies | Pass | The stress ride is sent once, 616 KB. Hover, zoom, selection, resizing and a second chart then send nothing. Thinned levels are sent when first needed |
+| Thinning | Pass | 49 thinned lines against the same lines in full: at most 1.01% of drawn pixels differ (cadence, 200 pixels wide), and weight is within 1.5%. A change of level during zoom alters 0.39%. A peak of one sample survives every bucket from 4 to 4096 |
+| Text | Pass | No pixel is more than 3 of 255 from `QPainter`, at ratios 1, 1.5 and 2 and at five angles |
+| Shapes | Pass | About 1% of drawn pixels differ from `QPainter`, and the total weight is within 0.3% |
+| Platforms | Pass | Metal. Where there is no GPU it says so, draws with `QPainter` and does not animate |
+| Coexistence | Pass, with an idle video widget | 18 charts, a web view with an animation in it, a `QVideoWidget` and a translucent label share a window, and the charts stay on the GPU. No video was played, and the look was not checked by a person |
+| Lifetime | Pass, after two fixes | 35 charts, each a widget, use 116 MB. A chart moves to another window, draws there, and outlives it |
+| Page | Pass | Tiles move, scroll and animate beside real widgets at 60 frames per second |
+| Export | Pass | SVG with no images in it, text as text, and every sample of every line |
+| Interaction (7.1) | Pass, 34 checks, and 10 on the widget | Statistics are checked against a plain calculation |
+
+`chart-engine --test` makes 76 checks and `--screen` 8 more, and all pass. Both `util/` static checks pass.
+
+**Timings** in ms, median, at 3060 × 1726 pixels as in M0. *Done* includes waiting for the GPU to finish. *CPU* does not.
+
+| | Select a ride: CPU, done | Draw again: CPU, done | Mouse move: CPU, done | M0: select, draw, move |
+|---|---|---|---|---|
+| Seven series, typical | 0.7, 2.8 | 0.4, 2.4 | 0.4, 1.5 | User Chart 69, 37, 70. AllPlot 66, 23, 0.1 |
+| Seven series, stress | 0.8, 3.2 | 0.5, 2.8 | 0.4, 1.5 | User Chart 156, 84, 91. AllPlot 98, 31, 0.1 |
+| Scatter, typical | 0.2, 1.0 | 0.2, 0.8 | 0.1, 0.8 | User Chart 210, 89, 31. Scatter 3.4, 2.8, under 0.1 |
+| Scatter, stress | 0.2, 1.1 | 0.2, 1.0 | 0.1, 1.0 | User Chart 935, 172, 72. Scatter 6.2, 4.9, under 0.1 |
+
+- **These are not quite like for like.** The M0 times for selecting a ride include reading it and evaluating formulas. These start from samples
+  already in columns. Drawing again and mouse moves are comparable.
+- **Hover is the one place where qwt is faster**: 0.1 ms against 0.4 ms of CPU. It draws the legend and a value on every axis, which AllPlot
+  does not. Both are a small part of a frame.
+
+| Charts on one surface, all zooming at once | CPU | Done | Slowest frame |
+|---|---|---|---|
+| 1 | 0.3 | 1.8 | 2.1 |
+| 10 | 0.7 | 2.4 | 2.9 |
+| 20 | 1.0 | 3.0 | 3.5 |
+| 35 | 1.6 | 4.5 | 5.2 |
+
+The target is 16.7 ms.
+
+**On screen**, 1530 × 863 at pixel ratio 2, 60 Hz. Everything named is animating all the time:
+
+| | Frames per second | 95% of frames within | Slowest | CPU per frame |
+|---|---|---|---|---|
+| Typical ride, zooming | 60 | 16.9 ms | 17.1 ms | 4.6 ms |
+| Stress ride, zooming | 60 | 16.9 ms | 17.1 ms | 5.5 ms |
+| Changing ride, cross-fading | 60 | 16.8 ms | 17.1 ms | 5.0 ms |
+| Page of 18, charts zooming and tiles moving | 60 | 18.5 ms | 18.8 ms | 7.9 ms |
+| The same, scrolling | 60 | 18.4 ms | 27.8 ms | 9.5 ms |
+| **35 separate widgets, all zooming** | **50** | **38 ms** | **86 ms** | 9.3 ms |
+
+- **35 separate widgets miss the target.** The cause was not investigated. It is a reason to prefer one surface for a page (10.2). Until M11 a
+  tiled perspective has a widget for each chart, so all of its charts animating at once may not be smooth.
+- CPU here is that of the whole process, on every thread.
+
+**Faults found on screen and fixed:**
+
+- **A crash in Qt 6.11.3, reproduced with a plain `QRhiWidget`.** A widget that leaves a window keeps a pointer to the window's graphics device
+  until it is drawn again. If the window is deleted first and then the widget, it crashes. `RhiCanvas` clears the pointer, which needs
+  Qt's private widget header, so `src.pro` will need `widgets-private` as well as `gui-private` in M3.
+- **A chart added to a window that was already open** got no device, and fell back to `QPainter` for good. The canvas is now given its parent
+  after it is made.
+- **Every chart had 16 MB for text**, so 35 used 614 MB. The texture now starts small and grows.
+- **The demo's page scrolled at 42 to 49 frames per second**, because its surface was as tall as the page. **`ChartPage` must have a surface the
+  size of what can be seen**, move its charts across it, and not draw those out of sight.
+
+**Decisions and changes to the plan:**
+
+- **Thinning starts at 16 samples per pixel, not 4.** With 4 buckets to a pixel, noisy lines looked the same as in full. With 2, up to 5% of
+  drawn pixels differed, and with 1, up to 22%.
+- **Bars are morphed on the CPU.** A bar chart has tens of values, so there is nothing to gain from the GPU, and no samples are sent.
+- **A curve's dashes are measured along x**, so that they stay with the data during zoom without being worked out again. Steep parts have
+  longer dashes than `QPainter` gives. SVG export and straight lines measure along the line.
+
+**User testing:** Mark tried the demo on 22 December 2026: "it felt electric. superresponsive". Nothing was reported to fix.
+
+**Not checked:**
+
+- The old charts on a real screen, a page with a video playing, and a display faster than 60 Hz.
+- The crash above on any other version of Qt. It has not been reported to Qt.
+- Qt 6.8.3, our minimum. Only 6.11.3 is installed here. The shaders are written in Qt 6.5's format, which 6.8 reads.
+- Morphing a line, and panels, pies, stacked bars, log axes and legend positions. They come with the shim (4.2).
+
 ### 11.5 If we stop early
 
 M2 delivers no GPU drawing, so it is not a finishing point. M6 is the earliest one.
@@ -1137,7 +1227,7 @@ Moving providers off the GUI thread needs care. The DataFilter parser uses globa
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | QRhi or Qt Quick? Both use the GPU | QRhi, subject to the M1 gate |
+| 1 | QRhi or Qt Quick? Both use the GPU | **Decided: QRhi.** It passed the M1 gate |
 | 2 | One surface per page, or one per chart? | Per page. The Overview in M6, tabs and tiles in M11, one per chart until then |
 | 3 | Freeze `LTMSettings` at version 22? | Yes. Put new settings in new properties |
 | 4 | Colour by subject in compare? | Yes, series separated by panel or line style |
