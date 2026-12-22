@@ -1,0 +1,164 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Charts the shipped layouts do not cover: every kind of User Chart, in a chart
+window and on an Overview, Aerolab, and Python and R. The shipped layouts have
+no R chart, and their Python charts are web pages. baseline.py adds them as one more
+perspective in Activities and one in Trends."""
+import json
+from xml.sax.saxutils import quoteattr
+
+LINE, SCATTER, BAR, PIE, STACK, PERCENT = range(1, 7)
+CONTINUOUS, DATE, TIME, CATEGORY = range(4)
+VERTICAL = 2
+colours = '#ffaa00', '#ff0000', '#008000', '#00cccc', '#808080', '#aa00ff', '#0055ff'
+
+def series(n, name, x, y, program, **extra):
+    return dict(name=name, group='', xname=x, yname=y, program=program, line=1, symbol=0, size=2, color=colours[n % 7],
+                opacity=100, legend=True, opengl=False, datalabels=False, aggregate=0, fill=False) | extra
+
+def axis(name, kind=CONTINUOUS, orientation=2, align=1, **extra):
+    return dict(name=name, type=kind, orientation=orientation, align=align, minx=0, maxx=0, miny=0, maxy=0, smooth=0, groupby=0,
+                visible=True, fixed=False, log=False, minorgrid=False, majorgrid=True, labelcolor='#666666', axiscolor='#666666') | extra
+
+def chart(title, kind, all_series, axes, **extra):
+    return dict(title=title, description='', type=kind, animate=False, intervalrefresh=False, legendpos=2, stack=False,
+                orientation=VERTICAL, bgcolor='#ffffff', scale=1, SERIES=all_series, AXES=axes) | extra
+
+# the ride everything is designed for: 2 hours at 1s, 7 series, each with its own axis
+ride = 'POWER', 'HEARTRATE', 'SPEED', 'CADENCE', 'ALTITUDE', 'SLOPE', 'TORQUE'
+seven = chart('Seven series', LINE,
+    [series(i, s.title(), 'Time', s.title(), '{ x { samples(SECS); } y { samples(%s); } }' % s) for i, s in enumerate(ride)],
+    [axis('Time', TIME, 1)] + [axis(s.title(), align=1 if i % 2 == 0 else 2) for i, s in enumerate(ride)])
+styles = chart('Line styles', LINE,
+    [series(0, 'Filled', 'Time', 'Watts', '{ x { samples(SECS); } y { samples(POWER); } }', fill=True, opacity=40),
+     series(1, 'Dashed', 'Time', 'BPM', '{ x { samples(SECS); } y { samples(HEARTRATE); } }', line=2, size=4),
+     series(2, 'Marked', 'Time', 'BPM', '{ x { c(600,1800,3000,4200,5400,6600); } y { c(120,150,130,160,140,170); } }', symbol=1, size=12, datalabels=True)],
+    [axis('Time', TIME, 1), axis('Watts'), axis('BPM', align=2)], legendpos=3)
+smoothed = chart('Smoothed', LINE, [series(0, 'Power', 'Time', 'Watts', '{ x { samples(SECS); } y { samples(POWER); } }')],
+    [axis('Time', TIME, 1, smooth=30), axis('Watts')])
+scatter = chart('Scatter', SCATTER,
+    [series(0, 'Power', 'Power', 'HR', '{ finalise { annotate(lr, solid, "red"); annotate(label, "Samples", length(samples(POWER))); } '
+                                       'x { samples(POWER); } y { samples(HEARTRATE); } }'.replace('"', ':qu:'), line=0, symbol=1, size=6, opacity=30),
+     series(1, 'Cadence', 'Power', 'HR', '{ x { samples(CADENCE); } y { samples(HEARTRATE); } }', line=0, symbol=2, size=6, opacity=30)],
+    [axis('Power', orientation=1), axis('HR')])
+# each series in a panel of its own
+panels = seven | dict(title='Stacked panels', stack=True, SERIES=seven['SERIES'][:3], AXES=seven['AXES'][:4])
+def bars(title, kind):
+    return chart(title, kind,
+        [series(i, name, 'Zone', 'Minutes', '{ x { c("Z1","Z2","Z3","Z4"); } y { c(%s); } }'.replace('"', ':qu:') % y)
+         for i, (name, y) in enumerate((('Plan', '30,50,25,10'), ('Actual', '35,42,28,14'), ('Easy', '20,10,0,5')))],
+        [axis('Zone', CATEGORY, 1), axis('Minutes')])
+pie = chart('Pie', PIE, [series(0, 'Zones', 'Zone', 'Minutes', '{ x { c("Z1","Z2","Z3","Z4"); } y { c(30,50,25,10); } }'.replace('"', ':qu:'))],
+            [axis('Zone', CATEGORY, 1), axis('Minutes')])
+weekly = chart('Weekly', LINE,
+    [series(0, 'Distance', 'Date', 'km', '{ x { metrics(date); } y { metrics(Distance); } }', symbol=1, size=4),
+     series(1, 'Average Power', 'Date', 'watts', '{ x { metrics(date); } y { metrics(Average_Power); } }', aggregate=1)],
+    [axis('Date', DATE, 1, groupby=2), axis('km'), axis('watts', align=2)])
+
+rides = chart('Rides', SCATTER, # that a click on a point can go to
+    [series(0, 'Rides', 'Distance', 'Watts', '{ f { filename(); } x { metrics(Distance); } y { metrics(Average_Power); } }', line=0, symbol=1, size=10)],
+    [axis('Distance', orientation=1), axis('Watts')])
+
+def window(type_, title, **properties):
+    out = f'\t<chart id="{type_}" name="" title={quoteattr(title)} >\n'
+    base = dict(title=title, subtitle='', widthFactor=2.0, heightFactor=2.0, style=0, resizable=False)
+    for name, value in (base | properties).items():
+        t = {str: 'QString', bool: 'bool', int: 'int', float: 'double'}[type(value)]
+        out += f'\t\t<property name="{name}" type="{t}" value={quoteattr(str(int(value) if t == "bool" else value), {chr(34): "&quot;"})} />\n'
+    return out + '\t</chart>\n'
+
+def user(type_, c): return window(type_, c['title'], settings=json.dumps(c))
+
+# drawn by GoldenCheetah, through GC.setChart
+python_lines = '''
+GC.setChart(title="Python lines", type=GC.CHART_LINE, legpos=2)
+secs = GC.series(GC.SERIES_SECS)
+GC.addCurve(name="Power", x=secs, y=GC.series(GC.SERIES_WATTS), xaxis="Time", yaxis="Watts", color="#ffaa00", symbol=0, size=2, opacity=100)
+GC.addCurve(name="HR", x=secs, y=GC.series(GC.SERIES_HR), xaxis="Time", yaxis="BPM", color="#ff0000", symbol=0, size=2, line=2, opacity=100)
+GC.setAxis("Time", type=GC.AXIS_TIME, align=0)
+GC.setAxis("BPM", align=3, min=40, max=220)
+GC.annotate(type="label", series="Power", label="Annotation")
+'''
+python_bars = '''
+zones = ["Z1", "Z2", "Z3", "Z4"]
+GC.setChart(title="Python bars", type=GC.CHART_BAR, legpos=3)
+GC.addCurve(name="Plan", x=[0, 1, 2, 3], y=[30, 50, 25, 10], xaxis="Zone", yaxis="Minutes", color="#ffaa00", opacity=100)
+GC.addCurve(name="Actual", x=[0, 1, 2, 3], y=[35, 42, 28, 14], xaxis="Zone", yaxis="Minutes", color="#008000", opacity=100)
+GC.setAxis("Zone", type=GC.AXIS_CATEGORY, align=0, categories=zones)
+'''
+r_lines = '''
+d <- GC.activity()
+secs <- seq_along(d$power) - 1
+GC.setChart(title="R lines", type=GC.CHART.LINE, legpos=2)
+GC.addCurve(name="Power", xseries=secs, yseries=d$power, xname="Time", yname="Watts", color="#ffaa00", symbol=0, size=2)
+GC.addCurve(name="HR", xseries=secs, yseries=d$heart.rate, xname="Time", yname="BPM", color="#ff0000", symbol=0, size=2, line=GC.LINE.DASH)
+GC.setAxis("Time", type=GC.AXIS.TIME, align=GC.ALIGN.BOTTOM)
+GC.setAxis("BPM", align=GC.ALIGN.RIGHT, min=40, max=220)
+'''
+# what a script is given when activities are compared, or the one selected if not
+python_compare = '''
+GC.setChart(title="Python compare", type=GC.CHART_LINE, legpos=2)
+for i, (metrics, color) in enumerate(GC.activityMetrics(compare=True)):
+    GC.addCurve(name="Power %d" % i, x=GC.series(GC.SERIES_SECS, compareindex=i), y=GC.series(GC.SERIES_WATTS, compareindex=i), xaxis="Time", yaxis="Watts", color=color, symbol=0, size=2, opacity=100)
+'''
+r_compare = '''
+GC.setChart(title="R compare", type=GC.CHART.LINE, legpos=2)
+compared <- GC.activity(compare=TRUE)
+for (i in seq_along(compared)) {
+d <- compared[[i]]$activity
+GC.addCurve(name=paste("Power", i), xseries=seq_along(d$power)-1, yseries=d$power, xname="Time", yname="Watts", color=compared[[i]]$color, symbol=0, size=2)
+}
+'''
+# drawn by R on GoldenCheetah's graphics device. Run them in R itself to see how they should look
+r_base = '''
+par(mfrow=c(1,2))
+set.seed(1); x <- rnorm(300, 200, 50); y <- 0.3*x + rnorm(300, 90, 8)
+plot(x, y, pch=20, col="#0000ff80", xlab="Watts", ylab="Heart rate", main="Points, fit and legend", las=1)
+abline(lm(y ~ x), col="red", lwd=3, lty=2)
+legend("topleft", c("Samples","Fit"), col=c("blue","red"), pch=c(20,NA), lty=c(NA,2), bty="n")
+hist(x, breaks=25, col="orange", main="Histogram", xlab="Watts")
+'''
+r_text = '''
+plot(0:10, 0:10, type="n", xlab="x label", ylab="y label", main="Text: alignment, rotation, clip")
+for (i in 0:4) { points(5, i+1, pch=3, col="red"); text(5, i+1, paste("adj", i/4), adj=i/4) }
+for (r in seq(0, 315, 45)) text(2.5, 7.5, paste0("   rot", r), srt=r, adj=0)
+points(2.5, 7.5, pch=3, col="red")
+text(7.5, 8, "Bold", font=2, cex=2); text(7.5, 7, "Italic", font=3, cex=2); text(7.5,6,expression(alpha^2+beta[i]),cex=2)
+abline(a=-20, b=5, col="blue", lwd=4)
+lines(seq(0,10,.05), 9+sin(seq(0,10,.05)*3)*3, lty=2, lwd=3, col="darkgreen")
+mtext("right margin", side=4)
+'''
+r_raster = '''
+par(mfrow=c(1,2))
+image(volcano, col=hcl.colors(50), useRaster=TRUE, main="Raster")
+plot(0:1,0:1,type="n",main="Path with a hole, and line types")
+polypath(c(.1,.1,.6,.6,NA,.2,.2,.5,.5), c(.4,.9,.9,.4,NA,.5,.8,.8,.5), col="orange", rule="evenodd")
+for (i in 1:6) lines(c(0,1), rep(i*.05,2), lty=i, lwd=i)
+'''
+r_grid = '''
+print(lattice::xyplot(mpg ~ wt | factor(cyl), data=mtcars, type=c("p","r"), auto.key=TRUE, main="Lattice (grid graphics)"))
+'''
+def r(title, script, native):
+    return window(38, title, script=script.strip().replace('\n', '\\n'), state='', showConsole=False, plotOnChart=native)
+
+def python(title, script):
+    return window(43, title, script=script.strip().replace('\n', '\\n'), state='', showConsole=False, asWeb=False)
+
+def overview(type_, title, charts):
+    tiles = [dict(type=113, span=5, deep=34, column=5 * (i % 2), order=i // 2, settings=json.dumps(c), datafilter='', name=c['title'])
+             for i, c in enumerate(charts)]
+    return window(type_, title, config=json.dumps(dict(version='2.0', widths=[1200] * 10, CHARTS=tiles)))
+
+def perspective(kind, charts):
+    return f'<layout name="Baseline" style="0" type="{kind}" expression="" trainswitch="0">\n' + ''.join(charts) + '</layout>\n'
+
+stacked, percent = bars('Stacked bars', STACK), bars('Percent bars', PERCENT)
+extra = {
+    'analysis': perspective(2, [user(46, c) for c in (seven, styles, scatter, bars('Bars', BAR), panels,
+                                                      stacked, percent, pie, smoothed)]
+                               + [overview(42, 'User Charts on Overview', [seven, scatter, stacked, pie]), window(1, 'Aerolab'),
+                                  python('Python lines', python_lines), python('Python bars', python_bars),
+                                  r('R lines', r_lines, True), r('R base', r_base, False),
+                                  r('R text', r_text, False), r('R raster', r_raster, False), r('R grid', r_grid, False),
+                                  python('Python compare', python_compare), r('R compare', r_compare, True)]),
+    'home': perspective(8, [user(45, weekly), overview(47, 'User Charts on Overview', [weekly, pie]), user(45, rides)]),
+}
