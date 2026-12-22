@@ -1609,7 +1609,7 @@ void
 Perspective::toXml(QTextStream &out)
 {
     SSS;
-    out<<"<layout name=\""<< title_
+    out<<"<layout name=\""<< Utils::xmlprotect(title_)
        <<"\" style=\"" << currentStyle
        <<"\" type=\"" << type_
        <<"\" expression=\"" << Utils::xmlprotect(expression_)
