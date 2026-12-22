@@ -82,6 +82,31 @@ OAuthPKCE::computeCodeChallenge(const QString &verifier)
     );
 }
 
+QString
+OAuthPKCE::generateState()
+{
+    // 32 bytes from the cryptographically secure system generator
+    // -> 43 base64url characters, safe to use unencoded in a URL query
+    quint32 random[8];
+    QRandomGenerator::system()->fillRange(random);
+
+    return QString::fromLatin1(
+        QByteArray(reinterpret_cast<const char *>(random), sizeof(random))
+            .toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals)
+    );
+}
+
+bool
+OAuthPKCE::verifyState(const QUrl &redirect, const QString &expected)
+{
+    if (expected.isEmpty()) return false;
+
+    QUrlQuery query(redirect);
+    if (!query.hasQueryItem("state")) return false;
+
+    return query.queryItemValue("state", QUrl::FullyDecoded) == expected;
+}
+
 bool
 OAuthPKCE::execute()
 {
