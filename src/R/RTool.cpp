@@ -416,6 +416,9 @@ RTool::configChanged()
     // wait until loaded
     if (starting || failed) return;
 
+    // the device's own defaults, it is created before the theme is loaded
+    if (dev && dev->gcGEDevDesc) dev->setColors(dev->gcGEDevDesc->dev);
+
     // update global R appearances
     QString parCommand=QString("par(par.default)\n"
                                "par(bg=\"%1\", "
@@ -874,8 +877,8 @@ RTool::windowSize()
     // return a vector of width, height
     SEXP ans;
     PROTECT(ans = Rf_allocVector(INTSXP, 2));
-    INTEGER(ans)[0] = rtool->chart ? rtool->chart->geometry().width() : 500;
-    INTEGER(ans)[1] = rtool->chart ? rtool->chart->geometry().height() : 500;
+    INTEGER(ans)[0] = rtool->canvas ? rtool->canvas->viewport()->width() : 500;
+    INTEGER(ans)[1] = rtool->canvas ? rtool->canvas->viewport()->height() : 500;
     UNPROTECT(1);
 
     return ans;

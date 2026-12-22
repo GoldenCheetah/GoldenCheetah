@@ -29,6 +29,7 @@
 #include <QSplitter>
 #include <QByteArray>
 #include <QStackedWidget>
+#include <QTimer>
 #include <string.h>
 
 #include "GoldenCheetah.h"
@@ -90,6 +91,7 @@ class RChart : public GcChartWindow {
 
     public:
         RChart(Context *context, bool ridesummary);
+        ~RChart();
 
         QCheckBox *showCon;
         QLabel *noR;
@@ -117,8 +119,14 @@ class RChart : public GcChartWindow {
         void showConChanged(int state);
         void plotOnChartChanged();
         void runScript();
+        void canvasResized();
+        void redrawPage();
 
     protected:
+        // R's name for the recording of what this chart last drew
+        QString recording() const { return ".GC.page." + console->chartid; }
+        void setTool(bool); // tell R which chart it is drawing on, or none
+
         // enable stopping long running scripts
         bool eventFilter(QObject *, QEvent *e);
 
@@ -131,6 +139,9 @@ class RChart : public GcChartWindow {
         Context *context;
         QString text; // if Rtool not alive
         bool ridesummary;
+        QTimer resizeTimer; // draws the page again once resizing stops
+        bool fixedPage = false; // the script chose its own page size
+        bool recorded = false;  // R kept a recording of the page
         QSyntaxHighlighter *syntax = nullptr;
 };
 

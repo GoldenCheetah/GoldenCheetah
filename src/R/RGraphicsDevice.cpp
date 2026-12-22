@@ -59,24 +59,50 @@ static struct par parContext(pGEcontext c)
     returning.p.setColor(returning.fg);
     returning.p.setWidthF(c->lwd);
 
-    // line style
-    switch(c->lty) {
-    case LTY_BLANK: returning.p.setStyle(Qt::NoPen); break;
-    default:
-    case LTY_SOLID: returning.p.setStyle(Qt::SolidLine); break;
-    case LTY_DASHED: returning.p.setStyle(Qt::DashLine); break;
-    case LTY_DOTTED: returning.p.setStyle(Qt::DotLine); break;
-    case LTY_DOTDASH: returning.p.setStyle(Qt::DashDotLine); break;
-    case LTY_LONGDASH: returning.p.setStyle(Qt::DashLine); break;
-    case LTY_TWODASH: returning.p.setStyle(Qt::DashLine); break;
+    // line style, each 4 bits is the length of a dash or gap in line widths
+    if (c->lty == LTY_BLANK || returning.fg.alpha() == 0) returning.p.setStyle(Qt::NoPen);
+    else if (c->lty != LTY_SOLID) {
+        QVector<qreal> dashes;
+        for (unsigned int lty = c->lty; lty & 15; lty >>= 4) dashes << (lty & 15);
+        if (dashes.count() % 2) dashes << dashes.last();
+        returning.p.setDashPattern(dashes);
+    }
+
+    switch(c->lend) {
+    case GE_BUTT_CAP: returning.p.setCapStyle(Qt::FlatCap); break;
+    case GE_SQUARE_CAP: returning.p.setCapStyle(Qt::SquareCap); break;
+    default: returning.p.setCapStyle(Qt::RoundCap); break;
+    }
+    switch(c->ljoin) {
+    case GE_MITRE_JOIN: returning.p.setJoinStyle(Qt::SvgMiterJoin); returning.p.setMiterLimit(c->lmitre); break;
+    case GE_BEVEL_JOIN: returning.p.setJoinStyle(Qt::BevelJoin); break;
+    default: returning.p.setJoinStyle(Qt::RoundJoin); break;
     }
 
     returning.b.setColor(returning.bg);
     returning.b.setStyle(Qt::SolidPattern);
 
+    // 1 plain, 2 bold, 3 italic, 4 bold italic, 5 symbol
     returning.f.setPointSizeF(c->ps*c->cex);
+    returning.f.setBold(c->fontface == 2 || c->fontface == 4);
+    returning.f.setItalic(c->fontface == 3 || c->fontface == 4);
+
+    QString family(c->fontfamily);
+    if (family == "serif") { returning.f.setFamily("Times New Roman"); returning.f.setStyleHint(QFont::Serif); }
+    else if (family == "mono") { returning.f.setFamily("Courier New"); returning.f.setStyleHint(QFont::Monospace); }
+    else if (family != "" && family != "sans") returning.f.setFamily(family);
 
     return returning;
+}
+
+// the page is what the script asked for with GC.page(), or fills the canvas
+static QSizeF pageSize()
+{
+    QSizeF size(500, 500);
+    if (rtool->canvas) size = rtool->canvas->viewport()->size();
+    if (rtool->width) size.setWidth(rtool->width);
+    if (rtool->height) size.setHeight(rtool->height);
+    return size;
 }
 
 RGraphicsDevice::RGraphicsDevice ()
@@ -88,23 +114,20 @@ RGraphicsDevice::RGraphicsDevice ()
     createGD();
 }
 
-void RGraphicsDevice::NewPage(const pGEcontext, pDevDesc pDev)
+void RGraphicsDevice::NewPage(const pGEcontext gc, pDevDesc pDev)
 {
     // fire event (pass previousPageSnapshot)
     if (!rtool || !rtool->canvas) return;
 
-    // canvas size?
-    int w = rtool->chart ? rtool->chart->geometry().width() : 500;
-    int h = rtool->chart ? rtool->chart->geometry().height() : 500;
-
     // set the page size to user preference
+    QSizeF page = pageSize();
     pDev->left = 0;
-    pDev->right = rtool->width ? rtool->width : w;
+    pDev->right = page.width();
     pDev->bottom = 0;
-    pDev->top = rtool->height ? rtool->height : h;
+    pDev->top = page.height();
 
     // clear the scene
-    rtool->canvas->newPage();
+    rtool->canvas->newPage(page.width(), page.height(), parContext(gc).b);
 
 }
 
@@ -126,18 +149,16 @@ void RGraphicsDevice::Mode(int, pDevDesc)
 
 void RGraphicsDevice::Size(double *left, double *right, double *bottom, double *top, pDevDesc)
 {
-    int w = rtool->chart ? rtool->chart->geometry().width() : 500;
-    int h = rtool->chart ? rtool->chart->geometry().height() : 500;
-
+    QSizeF page = pageSize();
     *left = 0.0f;
-    *right = rtool->width ? rtool->width : w;
-    *bottom = 0.0f; //XXXs_height;
-    *top = rtool->height ? rtool->height : h;
+    *right = page.width();
+    *bottom = 0.0f;
+    *top = page.height();
 }
 
-void RGraphicsDevice::Clip(double , double , double , double , pDevDesc)
+void RGraphicsDevice::Clip(double x0, double x1, double y0, double y1, pDevDesc)
 {
-    //qDebug()<<"RGD: Clip";
+    if (rtool && rtool->canvas) rtool->canvas->clip(x0,x1,y0,y1);
 }
 
 
@@ -147,15 +168,16 @@ void RGraphicsDevice::Rect(double x0, double y0, double x1, double y1, const pGE
     if (rtool && rtool->canvas) rtool->canvas->rectangle(x0,y0,x1,y1,p.p,p.b);
 }
 
-void RGraphicsDevice::Path(double *, double *, int , int *, Rboolean, const pGEcontext, pDevDesc)
+void RGraphicsDevice::Path(double *x, double *y, int npoly, int *nper, Rboolean winding, const pGEcontext gc, pDevDesc)
 {
-    qDebug()<<"RGD: Path";
+    struct par p = parContext(gc);
+    if (rtool && rtool->canvas) rtool->canvas->path(npoly,nper,x,y,winding,p.p,p.b);
 }
 
-void RGraphicsDevice::Raster(unsigned int *, int , int , double , double , double ,
-                             double , double , Rboolean , const pGEcontext , pDevDesc )
+void RGraphicsDevice::Raster(unsigned int *raster, int w, int h, double x, double y, double width,
+                             double height, double rot, Rboolean interpolate, const pGEcontext, pDevDesc)
 {
-    qDebug()<<"RGD: Raster";
+    if (rtool && rtool->canvas) rtool->canvas->raster(raster,w,h,x,y,width,height,rot,interpolate);
 }
 
 void RGraphicsDevice::Circle(double x, double y, double r, const pGEcontext gc, pDevDesc)
@@ -182,29 +204,49 @@ void RGraphicsDevice::Polygon(int n, double *x, double *y, const pGEcontext gc, 
     if (rtool && rtool->canvas) rtool->canvas->polygon(n,x,y,p.p,p.b);
 }
 
-void RGraphicsDevice::MetricInfo(int, const pGEcontext gc, double* ascent, double* descent, double* width, pDevDesc)
+void RGraphicsDevice::MetricInfo(int c, const pGEcontext gc, double* ascent, double* descent, double* width, pDevDesc)
 {
     struct par p = parContext(gc);
     QFontMetricsF fm(p.f);
-    *ascent = fm.ascent();
-    *descent = fm.descent();
-    *width = fm.averageCharWidth();
 
-    return;
+    // the size of one character, R uses it to centre text and lay out formulas.
+    // Negative is a unicode character, and zero is the font as a whole
+    if (c == 0) {
+        *ascent = fm.ascent();
+        *descent = fm.descent();
+        *width = fm.maxWidth();
+        return;
+    }
+
+    char32_t code = c < 0 ? -c : c;
+
+    // R draws the symbol font as unicode, but may measure it by its own codes
+    if (c > 0 && gc->fontface == 5) {
+        static const QString upper = QString::fromUtf8("ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖ");
+        static const QString lower = QString::fromUtf8("αβχδεφγηιϕκλμνοπθρστυϖωξψζ");
+        if (c >= 'A' && c <= 'Z') code = upper[c-'A'].unicode();
+        if (c >= 'a' && c <= 'z') code = lower[c-'a'].unicode();
+    }
+
+    QString s = QString::fromUcs4(&code, 1);
+    QRectF box = fm.tightBoundingRect(s);
+    *ascent = -box.top();
+    *descent = box.bottom();
+    *width = fm.horizontalAdvance(s);
 }
 
 double RGraphicsDevice::StrWidth(const char *str, const pGEcontext gc, pDevDesc)
 {
     struct par p = parContext(gc);
     QFontMetricsF fm(p.f);
-    return fm.boundingRect(QString(str)).width();
+    return fm.horizontalAdvance(QString(str));
 }
 
 double RGraphicsDevice::StrWidthUTF8(const char *str, const pGEcontext gc, pDevDesc)
 {
     struct par p = parContext(gc);
     QFontMetricsF fm(p.f);
-    return fm.boundingRect(QString(str)).width();
+    return fm.horizontalAdvance(QString(str));
 }
 
 void RGraphicsDevice::Text(double x, double y, const char *str, double rot, double hadj, const pGEcontext gc, pDevDesc)
@@ -401,13 +443,15 @@ SEXP RGraphicsDevice::createGD()
     // capabilities flags
     pDev->haveTransparency = 2;
     pDev->haveTransparentBg = 2;
-    pDev->haveRaster = 1;   // Raster() is not implemented: report no support
+    pDev->haveRaster = 2;
+    pDev->canClip = TRUE;   // or R leaves out any text that crosses the edge
+    pDev->canHAdj = 0;      // R works out alignment itself, from StrWidth
     pDev->haveCapture = 1;
     pDev->haveLocator = 0;
 
     //XXX todo - not sure what we might need
     pDev->deviceSpecific = NULL;
-    pDev->displayListOn = FALSE;
+    pDev->displayListOn = TRUE; // so a page can be drawn again at another size
 
     // device attributes
     setSize(pDev);
@@ -555,6 +599,16 @@ void RGraphicsDevice::onBeforeExecute()
 #endif
 }
 
+// grid, and so lattice and ggplot2, starts each page with these and ignores par()
+void RGraphicsDevice::setColors(pDevDesc pDev)
+{
+    QColor bg=GColor(CPLOTBACKGROUND);
+    QColor fg=GCColor::invertColor(GColor(CPLOTBACKGROUND));
+
+    pDev->startfill = R_RGB(bg.red(),bg.green(),bg.blue());
+    pDev->startcol = R_RGB(fg.red(),fg.green(),fg.blue());
+}
+
 void RGraphicsDevice::setDeviceAttributes(pDevDesc pDev)
 {
     double pointsize = 12 / dpiXFactor;
@@ -564,11 +618,7 @@ void RGraphicsDevice::setDeviceAttributes(pDevDesc pDev)
     pDev->startfont = 1;
     pDev->startlty = 0;
 
-    QColor bg=GColor(CPLOTBACKGROUND);
-    QColor fg=GCColor::invertColor(GColor(CPLOTBACKGROUND));
-
-    pDev->startfill = R_RGB(bg.red(),bg.green(),bg.blue());
-    pDev->startcol = R_RGB(fg.red(),fg.green(),fg.blue());
+    setColors(pDev);
     pDev->startgamma = 1;
 
     pDev->left = 72 * xoff;			/* left */

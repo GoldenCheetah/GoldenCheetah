@@ -387,6 +387,12 @@ RChart::RChart(Context *context, bool ridesummary) : GcChartWindow(context), con
         connect(context, SIGNAL(filterChanged()), this, SLOT(runScript()));
         connect(context, SIGNAL(homeFilterChanged()), this, SLOT(runScript()));
 
+        // draw the page again at its new size, but not while it is being dragged
+        resizeTimer.setSingleShot(true);
+        resizeTimer.setInterval(200);
+        connect(&resizeTimer, SIGNAL(timeout()), this, SLOT(redrawPage()));
+        connect(canvas, SIGNAL(resized()), this, SLOT(canvasResized()));
+
         // reveal controls
         connect(showCon, SIGNAL(stateChanged(int)), this, SLOT(showConChanged(int)));
 
@@ -445,7 +451,7 @@ RChart::eventFilter(QObject *, QEvent *e)
 {
     // on resize event scale the display
     if (e->type() == QEvent::Resize) {
-        canvas->fitInView(canvas->sceneRect(), Qt::KeepAspectRatio);
+        canvas->fitPage();
     }
 
     // not running a script
@@ -531,6 +537,59 @@ RChart::setState(QString)
 
 
 void
+RChart::canvasResized()
+{
+    // until then the old page is scaled to fit
+    if (!fixedPage && canvas->pageIsStale()) resizeTimer.start();
+    else resizeTimer.stop();
+}
+
+void
+RChart::redrawPage()
+{
+    // shown again later, or resized back
+    if (fixedPage || !canvas->isVisible() || !canvas->pageIsStale()) return;
+
+    // R handles events while it works, so a script may still be running
+    if (rtool->canvas) {
+        resizeTimer.start();
+        return;
+    }
+
+    // R lays the page out again from what it recorded, without the script
+    if (recorded) {
+        setTool(true);
+        rtool->R->parseEvalNT(QString("try(replayPlot(%1), silent=TRUE)\n").arg(recording()));
+        rtool->messages.clear();
+        rtool->R->program.clear();
+        setTool(false);
+        canvas->fitPage();
+    }
+
+    // there was no recording, or R could not use it
+    if (canvas->pageIsStale()) runScript();
+}
+
+void
+RChart::setTool(bool on)
+{
+    rtool->context = on ? context : NULL;
+    rtool->canvas = on ? canvas : NULL;
+    rtool->perspective = on ? myPerspective : NULL;
+    rtool->chart = on ? this : NULL;
+
+    // the page fills the canvas, unless the script calls GC.page()
+    if (on) rtool->width = rtool->height = 0;
+}
+
+RChart::~RChart()
+{
+    // recordings hold the data that was plotted. R handles events while
+    // it works, so do not interrupt a script that is still running
+    if (rtool && recorded && !rtool->canvas) rtool->R->parseEvalNT(QString("rm(\"%1\", envir=globalenv())\n").arg(recording()));
+}
+
+void
 RChart::runScript()
 {
     // don't run until we can be seen!
@@ -545,13 +604,7 @@ RChart::runScript()
         setUpdatesEnabled(false);
 
         // run it !!
-        rtool->context = context;
-        rtool->canvas = canvas;
-        rtool->perspective = myPerspective;
-        rtool->chart = this;
-
-        // set default page size
-        rtool->width = rtool->height = 0; // sets the canvas to the window size
+        setTool(true);
 
         // set to defaults with gc applied
         rtool->cancelled = false;
@@ -581,7 +634,7 @@ RChart::runScript()
             rtool->messages.clear();
 
             // clear
-            canvas->newPage();
+            canvas->newPage(canvas->viewport()->width(), canvas->viewport()->height(), QBrush(Qt::NoBrush));
 
         } catch(...) {
 
@@ -590,7 +643,7 @@ RChart::runScript()
             rtool->messages.clear();
 
             // clear
-            canvas->newPage();
+            canvas->newPage(canvas->viewport()->width(), canvas->viewport()->height(), QBrush(Qt::NoBrush));
         }
 
         // finalise the chart (even if not on show)
@@ -607,12 +660,20 @@ RChart::runScript()
         rtool->R->program.clear();
 
         // scale to fit and center on output
-        canvas->fitInView(canvas->sceneRect(), Qt::KeepAspectRatio);
+        canvas->fitPage();
+
+        fixedPage = rtool->width || rtool->height;
+
+        // keep what was drawn, in case it has to be drawn at another size
+        recorded = false;
+        if (!plotOnChart() && canvas->hasPage()) {
+            rtool->R->parseEvalNT(QString("assign(\"%1\", try(recordPlot(), silent=TRUE), envir=globalenv())\n").arg(recording()));
+            rtool->messages.clear();
+            rtool->R->program.clear();
+            recorded = true;
+        }
 
         // clear context
-        rtool->context = NULL;
-        rtool->canvas = NULL;
-        rtool->perspective = NULL;
-        rtool->chart = NULL;
+        setTool(false);
     }
 }
