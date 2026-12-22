@@ -94,6 +94,7 @@ class RGraphicsDevice {
         SEXP createGD();
         bool initialize();
         void setDeviceAttributes(pDevDesc pDev);
+        void setColors(pDevDesc pDev);
         //bool isActive();
         //bool makeActive();
         //SEXP activateGD();
