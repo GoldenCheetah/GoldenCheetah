@@ -318,6 +318,7 @@ class TrainSidebar : public GcWindow
 
         uint session_elapsed_msec, lap_elapsed_msec, secs_to_start;
         QElapsedTimer session_time, lap_time;
+        QElapsedTimer record_time;     // wall clock since start, pauses included, stamps the recording
 
         QTimer      *gui_timer,     // refresh the gui
                     *load_timer,    // change the load on the device
