@@ -164,7 +164,7 @@ class RideCache : public QObject
         // restore / dump cache to disk (json)
         void load();
         void postLoad();
-        void save(bool opendata=false, QString filename="");
+        void save(QString filename="");
 
         // clean up refresh threads
         void cleanupThread(RideCacheRefreshThread *thread);

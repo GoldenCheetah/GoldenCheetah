@@ -12,8 +12,6 @@ image:
 
 environment:
   PYTHON_VERSION: "3.11"
-  GC_CLOUD_OPENDATA_SECRET:
-    secure: 6fPhBiHKvJeOMqXdHGqpkPS+NpUDMczEXjedx8GcjbHr82ISX+gwSuXfOUDLq/S9
   GC_NOKIA_CLIENT_SECRET:
     secure: pvPWraDplrKeRNamt5MKga8fzDmI2+zgFx+y3lsQE6gmBadZU2xkTIc/xCaP7UPv2erNCmKivfMOh2NIcRmqvIHynDoifNVy2P61KyG5v3E=
   GC_DROPBOX_CLIENT_SECRET:

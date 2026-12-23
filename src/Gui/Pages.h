@@ -102,7 +102,6 @@ class GeneralPage : public QWidget
         QCheckBox *embedPython;
         QWidget *pythonDirectorySel;
 #endif
-        QCheckBox *opendata;
         QSpinBox *garminHWMarkedit;
         QDoubleSpinBox *hystedit;
         QLineEdit *athleteDirectory;
