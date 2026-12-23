@@ -69,8 +69,11 @@ GenericLegendItem::configChanged(qint32)
     double gl_spacer = gl_spacefactor * textheight;
     double gl_linewidth = gl_linefactor * textheight;
 
+    // Leave half a space for the last glyph when the overview scales the legend.
+    const double nameWidth = fm.horizontalAdvance(name) + 0.5 * fm.horizontalAdvance(QStringLiteral(" "));
+
     // maximum width of widget = margin + block + space + name + space + value + margin
-    double width = gl_margin + gl_block + gl_spacer + fm.boundingRect(name).width()
+    double width = gl_margin + gl_block + gl_spacer + nameWidth
                               + gl_spacer + fm.boundingRect(valuelabel).width() + gl_margin;
 
     // maximum height of widget = margin + textheight + spacer + line
@@ -83,7 +86,7 @@ GenericLegendItem::configChanged(qint32)
     // calculate all the rects used by the painter now since static
     blockrect = QRectF(gl_margin, gl_margin, gl_block, height-gl_margin);
     linerect = QRectF(gl_margin+gl_block, gl_spacer+height-gl_linewidth-(gl_margin*2), width-gl_block-(gl_margin*2), gl_linewidth);
-    namerect = QRectF(gl_margin + gl_block + gl_spacer, gl_margin, fm.boundingRect(name).width(), fm.boundingRect(name).height());
+    namerect = QRectF(gl_margin + gl_block + gl_spacer, gl_margin, nameWidth, fm.boundingRect(name).height());
     valuerect =QRectF(namerect.x() + namerect.width() + gl_spacer, gl_margin, fm.boundingRect(valuelabel).width(), fm.boundingRect(valuelabel).height());
     hoverrect = QRectF(gl_block, 0, width-gl_block,height);
 
@@ -166,7 +169,7 @@ GenericLegendItem::paintEvent(QPaintEvent *)
     else painter.setPen(Qt::gray);
 
     QFont f;
-    f.setPointSizeF(f.pointSize() * legend->plot()->scale());
+    f.setPointSizeF(f.pointSizeF() * legend->plot()->scale());
     painter.setFont(f);
 
     // series
