@@ -115,7 +115,7 @@ protected:
 
 public slots:
     void addButtonClicked() { insertDataRow(table->rowCount()); }
-    void delButtonClicked() { table->removeRow(table->currentRow()); }
+    void delButtonClicked() { table->removeRow(table->currentRow()); emit dataChanged(); }
     void lapButtonClicked()
     {
         int row = table->currentRow();
