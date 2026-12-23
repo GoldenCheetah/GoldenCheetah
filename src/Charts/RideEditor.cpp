@@ -635,6 +635,10 @@ AnomalyDialog::check()
     anomalyList->setRowCount(0); // <<< fixes crash at ZZZZ
     anomalyList->setRowCount(rideEditor->data->anomalies.count()); // <<< ZZZZ
 
+    // do not tell of each cell that is set. There can be thousands, and with accessibility
+    // in use on macOS the whole table is read again for each of them
+    QSignalBlocker quiet(anomalyList->model());
+
     int counter = 0;
     QMapIterator<QString,QString> f(rideEditor->data->anomalies);
     while (f.hasNext()) {
@@ -654,6 +658,8 @@ AnomalyDialog::check()
 
         counter++;
     }
+    quiet.unblock();
+    anomalyList->viewport()->update();
 
     // enable the toolbar / disable for anomalies found
     if (counter) rideEditor->checkAct->setEnabled(true);
