@@ -3580,7 +3580,7 @@ Result::vectorize(int count)
 
     // ok, so must have at least 1 element to repeat
     if (isNumber && asNumeric().count() == 0) asNumeric() << number();
-    if (!isNumber && asString().count() == 0) asString() << "";
+    if (!isNumber && asString().count() == 0) asString() << string();
 
     // repeat for size
     int it=0;
@@ -8297,21 +8297,28 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 lhs.vectorize(size);
                 rhs.vectorize(size);
 
-                for(int i=0; i<size; i++) {
-
-                    double value = 0;
-
-                    switch (leaf->op) {
-                    case EQ:  value = lhs.isNumber ? lhs.number() == rhs.number() : lhs.string() == rhs.string(); break;
-                    case NEQ: value = lhs.isNumber ? lhs.number() != rhs.number() : lhs.string() != rhs.string(); break;
-                    case LT:  value = lhs.isNumber ? lhs.number() < rhs.number() : lhs.string() < rhs.string(); break;
-                    case LTE: value = lhs.isNumber ? lhs.number() <= rhs.number() : lhs.string() <= rhs.string(); break;
-                    case GT:  value = lhs.isNumber ? lhs.number() > rhs.number() : lhs.string() > rhs.string(); break;
-                    case GTE: value = lhs.isNumber ? lhs.number() >= rhs.number() : lhs.string() >= rhs.string(); break;
+                // Compare individual elements, keeping the sum for scalar consumers.
+                auto compareVectors = [&](const auto &left, const auto &right) {
+                    returning.asNumeric().reserve(size);
+                    for (int i=0; i<size; i++) {
+                        const auto &a = left.at(i);
+                        const auto &b = right.at(i);
+                        bool value = false;
+                        switch (leaf->op) {
+                        case EQ:  value = a == b; break;
+                        case NEQ: value = a != b; break;
+                        case LT:  value = a < b; break;
+                        case LTE: value = a <= b; break;
+                        case GT:  value = a > b; break;
+                        case GTE: value = a >= b; break;
+                        }
+                        returning.asNumeric() << value;
+                        returning.number() += value;
                     }
-                    returning.asNumeric() << value;
-                    returning.number() += value;
-                }
+                };
+
+                if (lhs.isNumber) compareVectors(lhs.asNumeric(), rhs.asNumeric());
+                else compareVectors(lhs.asString(), rhs.asString());
                 return returning;
 
             } else {
