@@ -51,6 +51,13 @@ class WahooClientTest : public WahooClient
         QVariant httpStatusCode_ = 200;
 };
 
+// WahooClient names the files after the local start time
+static QString
+localFileName(const QString &starts)
+{
+    return QDateTime::fromString(starts, Qt::ISODate).toLocalTime().toString("yyyy_MM_dd_HH_mm_ss") + ".fit";
+}
+
 class TestWahoo : public QObject
 {
     Q_OBJECT
@@ -123,16 +130,10 @@ TestWahoo::testReaddirSingle()
                             "order": "descending",
                             "sort": "starts"
                             })json";
-    QDateTime from = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(9),
-        std::chrono::day(30))), QTime());
+    QDateTime from = QDateTime(QDate(2026, 9, 30), QTime());
         from.setTimeZone(berlinZone);
 
-    QDateTime to = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(10),
-        std::chrono::day(1))), QTime());
+    QDateTime to = QDateTime(QDate(2026, 10, 1), QTime());
         to.setTimeZone(berlinZone);
 
     WahooClientTest client(singleWorkout);
@@ -141,7 +142,7 @@ TestWahoo::testReaddirSingle()
     QVERIFY2(errors.isEmpty(), qPrintable(errors.join("&&")));
     QCOMPARE(result.size(), 1);
     QCOMPARE(result.at(0).id, "56519");
-    QCOMPARE(result.at(0).name, "2026_09_30_11_00_00.fit");
+    QCOMPARE(result.at(0).name, localFileName("2026-09-30T09:00:00.000Z"));
 }
 
 void
@@ -180,16 +181,10 @@ TestWahoo::testReaddirTwo()
                             "order": "descending",
                             "sort": "starts"
                             })json";
-    QDateTime from = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(9),
-        std::chrono::day(10))), QTime());
+    QDateTime from = QDateTime(QDate(2026, 9, 10), QTime());
         from.setTimeZone(berlinZone);
 
-    QDateTime to = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(10),
-        std::chrono::day(1))), QTime());
+    QDateTime to = QDateTime(QDate(2026, 10, 1), QTime());
         to.setTimeZone(berlinZone);
 
     WahooClientTest client(twoWorkouts);
@@ -198,29 +193,23 @@ TestWahoo::testReaddirTwo()
     QVERIFY2(errors.isEmpty(), qPrintable(errors.join("&&")));
     QCOMPARE(result.size(), 2);
     QCOMPARE(result.at(0).id, "1");
-    QCOMPARE(result.at(0).name, "2026_09_30_11_00_00.fit");
+    QCOMPARE(result.at(0).name, localFileName("2026-09-30T09:00:00.000Z"));
     QCOMPARE(result.at(1).id, "2");
-    QCOMPARE(result.at(1).name, "2026_09_10_11_00_00.fit");
+    QCOMPARE(result.at(1).name, localFileName("2026-09-10T09:00:00.000Z"));
 
     qDebug() << "Checking from after second item";
-    from = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(9),
-        std::chrono::day(11))), QTime());
+    from = QDateTime(QDate(2026, 9, 11), QTime());
+        from.setTimeZone(berlinZone);
 
     result = client.fetchWorkouts("test_token", errors, from, to);
     QCOMPARE(result.size(), 1);
     QCOMPARE(result.at(0).id, "1");
 
     qDebug() << "Checking to before first item";
-    from = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(9),
-        std::chrono::day(10))), QTime());
-    to = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(9),
-        std::chrono::day(11))), QTime());
+    from = QDateTime(QDate(2026, 9, 10), QTime());
+        from.setTimeZone(berlinZone);
+    to = QDateTime(QDate(2026, 9, 11), QTime());
+        to.setTimeZone(berlinZone);
     result = client.fetchWorkouts("test_token", errors, from, to);
     QCOMPARE(result.size(), 1);
     QCOMPARE(result.at(0).id, "2");
@@ -257,16 +246,10 @@ TestWahoo::testReaddirToday()
                             "order": "descending",
                             "sort": "starts"
                             })json";
-    QDateTime from = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(9),
-        std::chrono::day(18))), QTime());
+    QDateTime from = QDateTime(QDate(2026, 9, 18), QTime());
         from.setTimeZone(berlinZone);
 
-    QDateTime to = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(10),
-        std::chrono::day(18))), QTime(11, 00, 01));
+    QDateTime to = QDateTime(QDate(2026, 10, 18), QTime(11, 00, 01));
         to.setTimeZone(berlinZone);
 
     WahooClientTest client(todayRide);
@@ -275,7 +258,7 @@ TestWahoo::testReaddirToday()
     QVERIFY2(errors.isEmpty(), qPrintable(errors.join("&&")));
     QCOMPARE(result.size(), 1);
     QCOMPARE(result.at(0).id, "1");
-    QCOMPARE(result.at(0).name, "2026_10_18_11_00_00.fit");
+    QCOMPARE(result.at(0).name, localFileName("2026-10-18T09:00:00.000Z"));
 }
 
 void
