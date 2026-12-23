@@ -69,7 +69,7 @@ class Perspective : public GcWindow
 
         // the items I'd choose (for filtering on trends view, optionally refined by chart filter)
         bool isFiltered() const override { return (type_ == VIEW_TRENDS && df != NULL); }
-        QStringList filterlist(DateRange dr, bool isfiltered=false, QStringList files=QStringList());
+        QStringList filterlist(DateRange dr, bool isfiltered=false, QStringList files=QStringList(), const Context *of=NULL); // of another athlete, or NULL for ours
 
         // get/set the expression (will compile df)
         QString expression() const;

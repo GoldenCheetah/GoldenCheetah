@@ -236,6 +236,9 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   Overview tiles / LTM formula series, PMC, user data series.
 - Evaluation dispatches on the **position** in `DataFilterFunctions[]` — new
   functions must be appended at the end (the source says so).
+- Functions about many activities take the filters from
+  `DataFilterRuntime::activityFilter()`, never from the `Context`, and dates from
+  what they are evaluated for. When comparing, neither is what is selected.
 - The bison parser uses globals (`DataFilterroot`, `DataFiltererrors`) and is
   not reentrant; `RideDB` and `JsonRideFile` parsers are reentrant.
 
@@ -284,8 +287,9 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   `.gchart` files. Each chart supplies a `controls`
   widget shown in the per-tab Chart Settings dialog.
 - **Rendering stacks** — five are in use:
-  - **ChartEngine** (`src/ChartEngine/`, GPU through `QRhiWidget`): User, Python and
-    R charts, in a chart window or on an Overview, and the workout wizard's plot. New charts go here
+  - **ChartEngine** (`src/ChartEngine/`, GPU through `QRhiWidget`): User Charts, in a
+    chart window or on an Overview, Python and R charts that use `GC.setChart`, in a
+    chart window only, and the workout wizard's plot. New charts go here
   - **qwt**: Activity (`AllPlot`), Trends (`LTMPlot`), Power Duration (`CPPlot`),
     histograms, scatter, Aerolab and several Train plots. qwt is also used
     outside charts: `PDModel` (Metrics), W'bal smoothing (`WPrime`) and
@@ -440,7 +444,8 @@ not bug reports.
   iterates rides must consider `RideItem::planned`; `RideCache::find` matches on
   start time only, and `rideDB.json` does not record whether an item is planned.
 - **Compare mode is implemented separately in each chart** that supports it, and
-  User Chart and the Overview ignore it (see `CHARTING.md` §9).
+  the Overview ignores it. User Chart gets what is compared from
+  `ChartHost::subjects()`, which is how the others are to do it (see `CHARTING.md` §9).
 - **Four rendering stacks and two JSON stacks** (vendored MVJSON and
   `QJsonDocument`, plus hand-built JSON strings with two escaping helpers in
   Overview/User Chart). Chart settings nest JSON inside XML attributes.

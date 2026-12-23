@@ -110,6 +110,11 @@ class GenericSeriesInfo {
         RideMetric::MetricType aggregateby;
 
         QList<GenericAnnotationInfo> annotations;
+
+        // When several things are compared, whose this is: an id and a name. The dates are those
+        // of the samples, when xseries counts from the start of what is compared
+        QString subject, who;
+        QVector<double> dates;
 };
 
 
@@ -239,6 +244,7 @@ class GenericAxisInfo {
         QColor labelcolor, axiscolor; // aesthetics
         QString labelcolorstring, axiscolorstring;
         QStringList categories;
+        QString title; // when it is not the name
 
         // aggregation and smoothing
         double smooth;
@@ -304,6 +310,9 @@ class GenericChart : public QWidget {
                       int line, int symbol, int size, QString color, int opacity, bool opengl, bool legend, bool datalabels,
                       bool fill, RideMetric::MetricType mtype, QList<GenericAnnotationInfo>annotations);
 
+        // the same, for one of several things being compared
+        void addCurve(const GenericSeriesInfo &series) { newSeries << series; }
+
         // helper for Python and R charts fseries is a stringlist
         bool addCurve(QString name, QVector<double> xseries, QVector<double> yseries, QStringList fseries, QString xname, QString yname,
                       QStringList labels, QStringList colors,
@@ -312,6 +321,12 @@ class GenericChart : public QWidget {
         // configure axis, after curves added
         bool configureAxis(QString name, bool visible, int align, double min, double max,
                       int type, QString labelcolor, QString color, bool log, QStringList categories);
+
+        // what the axis just configured counts, in place of its name
+        void setAxisTitle(QString title) { if (!newAxes.isEmpty()) newAxes.last().title = title; }
+
+        // is a chart with this title drawn by the engine, or by QtCharts?
+        static bool useEngine(const QString &title);
 
         // plot background
         void setBackgroundColor(QColor);
@@ -366,7 +381,6 @@ class GenericChart : public QWidget {
         bool blocked;
 
         // when they are drawn by the engine
-        bool useEngine() const;
         ChartWidget *engine;
 };
 #endif

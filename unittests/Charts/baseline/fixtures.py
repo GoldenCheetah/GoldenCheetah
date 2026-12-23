@@ -74,6 +74,48 @@ marked = chart('Marked times', LINE,
                                           'x { c(600,1800,3000,4200); } y { c(120,150,130,160); } }'.replace('"', ':qu:'), line=0, symbol=2, size=5, datalabels=True)],
     [axis('Time', TIME, 1), axis('Watts')], legendpos=0, scale=1.5)
 
+# What functions make of the dates, the filters and the ride they are given. One bar for each, so a change can be seen
+functions = {
+    'start': 'daterange(start)', 'stop': 'daterange(stop)',
+    'start inside': 'daterange("2026/09/01", "2026/09/30", daterange(start))', 'stop inside': 'daterange("2026/09/01", "2026/09/30", daterange(stop))',
+    'metrics': 'length(metrics(Distance))', 'metrics inside': 'daterange("2026/09/01", "2026/09/30", length(metrics(Distance)))',
+    'metrics between': 'length(metrics(Distance, "2026/09/01", "2026/09/30"))', 'metrics since': 'length(metrics(Distance, "2026/09/01"))',
+    'aggregate': 'aggmetrics(Distance)', 'as string': 'sum(asaggstring(Distance, Average_Power))',
+    'activities': 'activities("Distance > 50", length(metrics(Distance)))',
+    'filename': 'length(filename())', 'linked': 'length(linked())', 'metadata': 'length(metadata("Sport"))',
+    'intervals': 'length(intervals(start))', 'measures': 'length(measures("Body", "WEIGHTKG"))',
+    'bests': 'sum(bests(POWER, 60))', 'meanmax': 'sum(meanmax(POWER))', 'meanmax between': 'sum(meanmax(POWER, "2026/09/01", "2026/09/30"))',
+    'zone inside': 'sum(daterange("2026/09/01", "2026/09/30", mid(zones(power, percent), 0, 1)))',
+    'tests': 'tests()', 'user tests': 'length(tests(user, duration))', 'best tests': 'length(tests(bests, power))',
+    'pmc': 'sum(pmc(TSS, lts))', 'estimates': 'length(estimates(cp3, cp))', 'cp': 'config(cp)', 'current': 'Current', 'date': 'Date',
+}
+def program(title, x, y, **extra):
+    return chart(title, BAR, [series(0, title, 'What', 'Value', '{ x { %s; } y { %s; } }'.replace('"', ':qu:') % (x.replace('"', ':qu:'), y.replace('"', ':qu:')))],
+                 [axis('What', CATEGORY, 1), axis('Value')], **extra)
+programs = [chart('Functions', BAR, [series(i, name, 'What', 'Value', ('{ x { c("%s"); } y { c(%s); } }' % (name, f)).replace('"', ':qu:'))
+                                     for i, (name, f) in enumerate(functions.items())], [axis('What', CATEGORY, 1), axis('Value')], legendpos=1),
+            program('Power zones', 'zones(power, name)', 'zones(power, percent)'), program('Heart rate zones', 'zones(hr, name)', 'zones(hr, percent)'),
+            chart('Each activity', LINE, [series(0, 'Distance', 'Date', 'km',
+                                                 '{ init { xx<-0; yy<-0; n<-0; } activity { xx[n]<-Date; yy[n]<-Distance; n<-n+1; } x { xx; } y { yy; } }', symbol=1)],
+                  [axis('Date', DATE, 1), axis('km')])]
+
+# To compare. Two series on one axis and one on another, with marks, dates by the day, week and month, and what can't be overlaid
+def rq(p): return p.replace('"', ':qu:')
+two = chart('Two axes', LINE,
+    [series(0, 'Power', 'Time', 'Value', rq('{ finalise { annotate(vline, "Mark", dash, 600); annotate(hline, "Mean", dot, mean(samples(POWER))); } x { samples(SECS); } y { samples(POWER); } }')),
+     series(1, 'HR', 'Time', 'Value', '{ x { samples(SECS); } y { samples(HEARTRATE); } }'),
+     series(2, 'Speed', 'Time', 'kph', '{ x { samples(SECS); } y { samples(SPEED); } }')], [axis('Time', TIME, 1), axis('Value'), axis('kph', align=2)])
+own = chart('Bests', LINE, [series(0, 'Best', 'Seconds', 'Watts', '{ x { seq(0, length(meanmax(POWER))-1, 1); } y { meanmax(POWER); } }')], [axis('Seconds', orientation=1), axis('Watts')])
+metrics = chart('Metrics', BAR, [series(0, 'Value', 'Metric', 'Value', rq('{ x { c("Distance","Power"); } y { c(round(Distance*10)/10, round(Average_Power)); } }'))],
+                [axis('Metric', CATEGORY, 1), axis('Value')])
+days = chart('Days', LINE,
+    [series(0, 'Distance', 'Date', 'Value', rq('{ finalise { annotate(vline, "Mark", dash, daterange(start) + 7); } x { metrics(date); } y { metrics(Distance); } }'), symbol=1),
+     series(1, 'Power', 'Date', 'Value', '{ x { metrics(date); } y { metrics(Average_Power); } }')], [axis('Date', DATE, 1), axis('Value')])
+def dated(title, kind, groupby):
+    return chart(title, kind, [series(0, 'Distance', 'Date', 'Value', '{ x { metrics(date); } y { metrics(Distance); } }'),
+                               series(1, 'Power', 'Date', 'Value', '{ x { metrics(date); } y { metrics(Average_Power); } }', aggregate=1)], [axis('Date', DATE, 1, groupby=groupby), axis('Value')])
+zones = chart('Zones', PIE, [series(0, 'Zones', 'Zone', 'Percent', '{ x { zones(power, name); } y { zones(power, percent); } }')], [axis('Zone', CATEGORY, 1), axis('Percent')])
+
 def window(type_, title, **properties):
     out = f'\t<chart id="{type_}" name="" title={quoteattr(title)} >\n'
     base = dict(title=title, subtitle='', widthFactor=2.0, heightFactor=2.0, style=0, resizable=False)
@@ -193,8 +235,8 @@ def overview(type_, title, charts):
              for i, c in enumerate(charts)]
     return window(type_, title, config=json.dumps(dict(version='2.0', widths=[1200] * 10, CHARTS=tiles)))
 
-def perspective(kind, charts, name='Baseline'):
-    return f'<layout name="{name}" style="0" type="{kind}" expression="" trainswitch="0">\n' + ''.join(charts) + '</layout>\n'
+def perspective(kind, charts, name='Baseline', expression=''):
+    return f'<layout name="{name}" style="0" type="{kind}" expression={quoteattr(expression)} trainswitch="0">\n' + ''.join(charts) + '</layout>\n'
 
 stacked, percent = bars('Stacked bars', STACK), bars('Percent bars', PERCENT)
 extra = {
@@ -208,6 +250,13 @@ extra = {
     # apart from the rest, as those are laid out a little differently when there is another tab
                 + perspective(2, [user(46, annotated), user(46, marked), user(46, pie | dict(title='Large pie', scale=1.5)),
                                   python('Python axes', python_axes), python('Python dates', python_dates), python('Python same name', python_same),
-                                  overview(42, 'More tiles', [panels, marked, styles, annotated])], 'Details'),
-    'home': perspective(8, [user(45, weekly), overview(47, 'User Charts on Overview', [weekly, pie, rides]), user(45, rides)]),
+                                  overview(42, 'More tiles', [panels, marked, styles, annotated])], 'Details')
+                + perspective(2, [user(46, c) for c in programs[:3]], 'Programs')
+                + perspective(2, [user(46, c) for c in (two, own, metrics, scatter, panels, bars('Bars', BAR), stacked, percent, pie)] + [overview(42, 'Ignores', [two])], 'Compared'),
+    'home': perspective(8, [user(45, weekly), overview(47, 'User Charts on Overview', [weekly, pie, rides]), user(45, rides)])
+                # the same three times: as it is, with a filter on the perspective, and with something typed in the search box (see baseline.cpp)
+                + ''.join(perspective(8, [user(45, c) for c in programs], name, filter)
+                          for name, filter in (('Programs', ''), ('Programs filtered', 'Distance > 50'), ('Programs searched', '')))
+                + perspective(8, [user(45, c) for c in (days, weekly, dated('Months', LINE, 3), rides, dated('Weekly bars', BAR, 2), dated('Monthly stack', STACK, 3), dated('Days percent', PERCENT, 0),
+                                                        program('Power zones', 'zones(power, name)', 'zones(power, percent)'), zones)] + [overview(47, 'Ignores', [weekly])], 'Compared'),
 }

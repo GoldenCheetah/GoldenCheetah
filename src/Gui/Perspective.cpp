@@ -1660,7 +1660,7 @@ Perspective::relevant(RideItem *item)
 }
 
 QStringList
-Perspective::filterlist(DateRange dr, bool isfiltered, QStringList files)
+Perspective::filterlist(DateRange dr, bool isfiltered, QStringList files, const Context *of)
 {
     SSS;
     QStringList returning;
@@ -1669,7 +1669,7 @@ Perspective::filterlist(DateRange dr, bool isfiltered, QStringList files)
     spec.setDateRange(dr);
     spec.setFilterSet(FilterSet(isfiltered, files)); // typically chart level filter
 
-    foreach(RideItem *item, context->athlete->rideCache->rides()) {
+    foreach(RideItem *item, (of ? of : context)->athlete->rideCache->rides()) {
         if (!spec.pass(item)) continue;
 
         // if no filter, or the filter passes add to count

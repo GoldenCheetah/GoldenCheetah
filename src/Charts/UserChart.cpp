@@ -30,6 +30,7 @@
 #include "RideNavigator.h"
 #include "ColorButton.h"
 #include "MainWindow.h"
+#include "ChartHost.h"
 #include "UserChartData.h"
 #include "TimeUtils.h"
 #include "HelpWhatsThis.h"
@@ -37,11 +38,12 @@
 #include "SpecialFields.h"
 
 #include <limits>
+#include <list>
 #include <QScrollArea>
 #include <QDialog>
 
 UserChart::UserChart(QWidget *parent, Context *context, bool rangemode, QString bg)
-    : QWidget(parent), context(context), rangemode(rangemode), stale(true), last(NULL), ride(NULL), intervals(0), item(NULL)
+    : QWidget(parent), context(context), rangemode(rangemode), stale(true), last(NULL), ride(NULL), intervals(0), host(NULL), compared_(false), item(NULL)
 {
     HelpWhatsThis *helpContents = new HelpWhatsThis(this);
     this->setWhatsThis(helpContents->getWhatsThisText(HelpWhatsThis::Chart_User));
@@ -114,7 +116,7 @@ UserChart::chartConfigChanged()
 {
     emit userChartConfigChanged();
 
-    if (!ride) return;
+    if (!ride && !comparing()) return;
 
     stale = true;
 
@@ -131,8 +133,17 @@ UserChart::setRide(const RideItem *item)
     // not being shown so just ignore
     if (!isVisible()) { stale=true; return; }
 
+    // what is compared stays the same whichever is selected
+    if (comparing()) {
+        if (stale || !compared_) refresh();
+        return;
+    }
+
     // make sure its not NULL etc
-    if (item == NULL || const_cast<RideItem*>(item)->ride() == NULL) return;
+    if (item == NULL || const_cast<RideItem*>(item)->ride() == NULL) {
+        if (compared_) { ride = last = NULL; refresh(); } // nothing to show in its place
+        return;
+    }
 
     // have we already seen it?
     if (last == item && !stale) return;
@@ -157,16 +168,22 @@ UserChart::setRide(const RideItem *item)
     // about not refreshing as it doesn't get
     // called so often in trends view.
     dr = d;
-    ride = context->currentRideItem(); // always current
+    if (comparing() && compared_ && !stale) return; // it has dates of its own
 
     refresh();
  }
+
+bool
+UserChart::comparing() const
+{
+    return host && host->comparing(rangemode) && GenericChart::useEngine(chartinfo.title);
+}
 
 void
 UserChart::intervalRefresh()
 {
     // refresh on intervals change is user configurable
-    if (!rangemode && chartinfo.intervalrefresh && context->currentRideItem()) {
+    if (!rangemode && chartinfo.intervalrefresh && context->currentRideItem() && !comparing()) {
 
         // are there any intervals selected?
         int ints = 0;
@@ -187,117 +204,219 @@ UserChart::intervalRefresh()
 void
 UserChart::refresh()
 {
-    if (context->currentRideItem() == NULL) return;
-
     if (!isVisible()) { stale=true; return; }
+
+    // it may have been deleted since the dates were chosen
+    if (rangemode) ride = DataFilter::activityFor(context, dr);
+
+    // what to run the programs for. The rides and filters are only used until the end of this
+    QVector<Subject> subjects;
+    std::list<FilterSet> filters;
+    const SubjectSet set = comparing() ? host->subjects(rangemode) : SubjectSet();
+    if (comparing()) {
+        for (int i=0; i<set.subjects.count(); i++) {
+            const ChartSubject &s = set.subjects[i];
+            Subject subject { s.athlete, NULL, DateRange(), NULL, s.id, s.label, s.color };
+            QString other; // to tell it from one with the same name
+            if (rangemode) {
+                subject.range = DateRange(s.from, s.to, s.label);
+                subject.ride = DataFilter::activityFor(s.athlete, subject.range);
+                subject.only = &filters.emplace_back(Specification(s.specification).filterSet());
+                other = s.athlete->athlete->cyclist;
+            } else {
+                subject.ride = context->compareIntervals[s.row].rideItem;
+                if (subject.ride) other = subject.ride->dateTime.toString("d MMM yy");
+            }
+            foreach (const ChartSubject &t, set.subjects) if (t.id != s.id && t.label == s.label) { subject.name = s.label + " " + other; break; }
+            subjects << subject;
+        }
+    } else if (rangemode ? ride != NULL : context->currentRideItem() != NULL) {
+        subjects << Subject { context, const_cast<RideItem*>(ride), dr, NULL, QString(), QString(), QColor() };
+    } else if (!compared_) return; // or what was compared would still be there
+    stale = false;
 
     // remember how many interval were selected when we refreshed
     intervals = 0;
-    foreach (IntervalItem*p, const_cast<RideItem*>(context->currentRideItem())->intervals()) {
-        if (p != NULL && p->selected == true) intervals++;
+    if (context->currentRideItem()) {
+        foreach (IntervalItem*p, const_cast<RideItem*>(context->currentRideItem())->intervals()) {
+            if (p != NULL && p->selected == true) intervals++;
+        }
     }
 
     // ok, we've run out of excuses, looks like we need to plot
     chart->setBackgroundColor(RGBColor(chartinfo.bgcolor));
     chart->initialiseChart(chartinfo.title, chartinfo.type, chartinfo.animate, chartinfo.legendpos, chartinfo.stack, chartinfo.orientation, chartinfo.scale);
 
+    compared_ = comparing();
+    if (subjects.count() == 1) draw(subjects[0]);
+    else draw(subjects);
+
+    // all done
+    chart->finaliseChart();
+}
+
+// run the program of a series for a ride or dates, and prepare what it returns
+void
+UserChart::compute(GenericSeriesInfo &series, const Subject &subject)
+{
+    // clear old annotations for this series
+    series.annotations.clear();
+
+    // re-create program (may be edited)
+    if (series.user1 != NULL) delete static_cast<UserChartData*>(series.user1);
+    series.user1 = new UserChartData(subject.context, this, series.string1, rangemode);
+    connect(static_cast<UserChartData*>(series.user1)->program, SIGNAL(annotate(GenericAnnotationInfo&)), this, SLOT(annotate(GenericAnnotationInfo&)));
+
+    // cast so we can work with it
+    UserChartData *ucd = static_cast<UserChartData*>(series.user1);
+    // NOTE: specification is blank so doesn't honor perspective or filters, use activity {} in program for that (!!)
+    if (subject.only) ucd->rt->only = *subject.only;
+    ucd->compute(subject.ride, Specification(), subject.range);
+    series.xseries = ucd->x.asNumeric();
+    series.yseries = ucd->y.asNumeric();
+    series.fseries = ucd->f.asString();
+
+    // lookup axis info to get groupby or smoothing
+    // we need to preprocess data as axis management
+    // resolves for the series data
+    //
+    // this means group and smooth applies to user data
+    // charts but not R and Python where it will need
+    // to be managed within the script by the user
+    int ay=GenericAxisInfo::findAxis(axisinfo, series.yname);
+    int ax=GenericAxisInfo::findAxis(axisinfo, series.xname);
+
+    // TIME smoothing (applies to y axis)
+    double xsmooth=0, ysmooth=0;
+    if (ax != -1 && axisinfo[ax].smooth != 0 && axisinfo[ax].type == GenericAxisInfo::TIME) ysmooth=axisinfo[ax].smooth;
+    if (ay != -1 && axisinfo[ay].smooth != 0 && axisinfo[ay].type == GenericAxisInfo::TIME) xsmooth=axisinfo[ay].smooth;
+
+    // lets pre-process the data- and might as well use sampling if losing resolution- some performance benefits here
+    if (xsmooth >= 2) {
+        series.xseries = Utils::smooth_sma(series.xseries, GC_SMOOTH_CENTERED, xsmooth, 3);
+        series.yseries = Utils::sample(series.yseries, 3);
+    }
+    if (ysmooth >= 2) {
+        series.yseries = Utils::smooth_sma(series.yseries, GC_SMOOTH_CENTERED, ysmooth, 3);
+        series.xseries = Utils::sample(series.xseries, 3);
+    }
+
+    // DATE groupby (applies to date axis)
+    int xgroupby=0, ygroupby=0;
+    if (ax != -1 && axisinfo[ax].groupby != 0 && axisinfo[ax].type == GenericAxisInfo::DATERANGE) xgroupby=axisinfo[ax].groupby;
+    if (ay != -1 && axisinfo[ay].groupby != 0 && axisinfo[ay].type == GenericAxisInfo::DATERANGE) ygroupby=axisinfo[ay].groupby;
+
+
+    // groupBy uses pass by reference and will update what is passed
+    // we update the ucd result as its used elsewhere
+    if (xgroupby > 0) groupBy(xgroupby, series.aggregateby, series.xseries, series.yseries, chartinfo.type == GC_CHART_BAR || chartinfo.type == GC_CHART_STACK || chartinfo.type == GC_CHART_PERCENT);
+    if (ygroupby > 0) groupBy(ygroupby, series.aggregateby, series.yseries, series.xseries, chartinfo.type == GC_CHART_BAR || chartinfo.type == GC_CHART_STACK || chartinfo.type == GC_CHART_PERCENT);
+
+    // this is a bit of a hack, but later processing references ucd->x and y, so we
+    // update them since they have been smoothed/aggregated.
+    if (xsmooth >= 2 || ysmooth >= 2 || ygroupby > 0 || xgroupby > 0) {
+        ucd->x.asNumeric() = series.xseries;
+        ucd->y.asNumeric() = series.yseries;
+    }
+
+    // pie charts need labels
+    if (chartinfo.type == GC_CHART_PIE) {
+        series.labels.clear();
+        foreach (GenericAxisInfo axis, axisinfo) {
+            if (series.xname == axis.name) {
+                // DATERANGE values are days from 01-01-1900
+                QDateTime earliest(QDate(1900,01,01), QTime(0,0,0), QTimeZone::LocalTime);
+                switch (axis.type) {
+                    case GenericAxisInfo::TIME:
+                        for(int i=0; i<ucd->x.asNumeric().count(); i++) series.labels << time_to_string(ucd->x.asNumeric()[i], true);
+                        break;
+                    case GenericAxisInfo::DATERANGE:
+                        for(int i=0; i<ucd->x.asNumeric().count(); i++) series.labels << earliest.addDays(ucd->x.asNumeric()[i]).toString("dd MMM yy");
+                        break;
+                    default:
+                        for(int i=0; i<ucd->x.asString().count(); i++) series.labels << ucd->x.asString()[i];
+                        break;
+                }
+                break;
+            }
+        }
+        series.colors.clear();
+        QColor min=QColor(series.color);
+        QColor max=GCColor::invertColor(GColor(CPLOTBACKGROUND));
+        for(int i=0; i<series.labels.count(); i++) {
+            QColor color = QColor(min.red() + (double(max.red()-min.red()) * (i/double(series.labels.count()))),
+                          min.green() + (double(max.green()-min.green()) * (i/double(series.labels.count()))),
+                          min.blue() + (double(max.blue()-min.blue()) * (i/double(series.labels.count()))));
+
+            series.colors << color.name();
+        }
+    }
+}
+
+// names for the x values of a series, along the axis of a bar chart
+QStringList
+UserChart::categories(const GenericSeriesInfo &series, const GenericAxisInfo &axis) const
+{
+    QStringList names;
+
+    // DATERANGE values are days from 01-01-1900
+    QDateTime earliest(QDate(1900,01,01), QTime(0,0,0), QTimeZone::LocalTime);
+
+    UserChartData *ucd = static_cast<UserChartData*>(series.user1);
+    switch (axis.type) {
+        case GenericAxisInfo::TIME:
+            for(int i=0; i<ucd->x.asNumeric().count(); i++) names << time_to_string(ucd->x.asNumeric()[i], true);
+            break;
+        case GenericAxisInfo::DATERANGE: {
+
+                // date labels, date, week #, month name, year
+                QString dateformat= "dd MMM yy";
+                int ax=GenericAxisInfo::findAxis(axisinfo, series.xname); // lookup axisinfo
+                if (ax != -1 && axisinfo[ax].groupby != 0 && axisinfo[ax].type == GenericAxisInfo::DATERANGE)  {
+
+                    // date format depends on how data was grouped
+                    switch(axisinfo[ax].groupby) {
+                    default:
+                    case GenericAxisInfo::NONE:
+                    case GenericAxisInfo::DAY:
+                        dateformat= "dd MMM yy";
+                        break;
+
+                    case GenericAxisInfo::WEEK:
+                        dateformat = "d/M"; // week commencing
+
+                        break;
+                    case GenericAxisInfo::MONTH:
+                        dateformat = "MMM yy";
+                        break;
+
+                    case GenericAxisInfo::YEAR:
+                        dateformat = "yyyy";
+                        break;
+                    }
+                }
+                // create the labels
+                for(int i=0; i<ucd->x.asNumeric().count(); i++)
+                    names << earliest.addDays(ucd->x.asNumeric()[i]).toString(dateformat);
+            }
+            break;
+        default:
+            for(int i=0; i<ucd->x.asString().count(); i++) names << ucd->x.asString()[i];
+            break;
+    }
+    return names;
+}
+
+// one ride, or one range of dates
+void
+UserChart::draw(const Subject &subject)
+{
     // now generate the series data
     for (int ii=0; ii<seriesinfo.count(); ii++) {
 
         // get a reference to it as we update it
         GenericSeriesInfo &series = seriesinfo[ii];
-
-        // clear old annotations for this series
-        series.annotations.clear();
-
-        // re-create program (may be edited)
-        if (series.user1 != NULL) delete static_cast<UserChartData*>(series.user1);
-        series.user1 = new UserChartData(context, this, series.string1, rangemode);
-        connect(static_cast<UserChartData*>(series.user1)->program, SIGNAL(annotate(GenericAnnotationInfo&)), this, SLOT(annotate(GenericAnnotationInfo&)));
-
-        // cast so we can work with it
-        UserChartData *ucd = static_cast<UserChartData*>(series.user1);
-        // NOTE: specification is blank so doesn't honor perspective or filters, use activity {} in program for that (!!)
-        ucd->compute(const_cast<RideItem*>(ride), Specification(), dr);
-        series.xseries = ucd->x.asNumeric();
-        series.yseries = ucd->y.asNumeric();
-        series.fseries = ucd->f.asString();
-
-        // lookup axis info to get groupby or smoothing
-        // we need to preprocess data as axis management
-        // resolves for the series data
-        //
-        // this means group and smooth applies to user data
-        // charts but not R and Python where it will need
-        // to be managed within the script by the user
-        int ay=GenericAxisInfo::findAxis(axisinfo, series.yname);
-        int ax=GenericAxisInfo::findAxis(axisinfo, series.xname);
-
-        // TIME smoothing (applies to y axis)
-        double xsmooth=0, ysmooth=0;
-        if (ax != -1 && axisinfo[ax].smooth != 0 && axisinfo[ax].type == GenericAxisInfo::TIME) ysmooth=axisinfo[ax].smooth;
-        if (ay != -1 && axisinfo[ay].smooth != 0 && axisinfo[ay].type == GenericAxisInfo::TIME) xsmooth=axisinfo[ay].smooth;
-
-        // lets pre-process the data- and might as well use sampling if losing resolution- some performance benefits here
-        if (xsmooth >= 2) {
-            series.xseries = Utils::smooth_sma(series.xseries, GC_SMOOTH_CENTERED, xsmooth, 3);
-            series.yseries = Utils::sample(series.yseries, 3);
-        }
-        if (ysmooth >= 2) {
-            series.yseries = Utils::smooth_sma(series.yseries, GC_SMOOTH_CENTERED, ysmooth, 3);
-            series.xseries = Utils::sample(series.xseries, 3);
-        }
-
-        // DATE groupby (applies to date axis)
-        int xgroupby=0, ygroupby=0;
-        if (ax != -1 && axisinfo[ax].groupby != 0 && axisinfo[ax].type == GenericAxisInfo::DATERANGE) xgroupby=axisinfo[ax].groupby;
-        if (ay != -1 && axisinfo[ay].groupby != 0 && axisinfo[ay].type == GenericAxisInfo::DATERANGE) ygroupby=axisinfo[ay].groupby;
-
-
-        // groupBy uses pass by reference and will update what is passed
-        // we update the ucd result as its used elsewhere
-        if (xgroupby > 0) groupBy(xgroupby, series.aggregateby, series.xseries, series.yseries, chartinfo.type == GC_CHART_BAR || chartinfo.type == GC_CHART_STACK || chartinfo.type == GC_CHART_PERCENT);
-        if (ygroupby > 0) groupBy(ygroupby, series.aggregateby, series.yseries, series.xseries, chartinfo.type == GC_CHART_BAR || chartinfo.type == GC_CHART_STACK || chartinfo.type == GC_CHART_PERCENT);
-
-        // this is a bit of a hack, but later processing references ucd->x and y, so we
-        // update them since they have been smoothed/aggregated.
-        if (xsmooth >= 2 || ysmooth >= 2 || ygroupby > 0 || xgroupby > 0) {
-            ucd->x.asNumeric() = series.xseries;
-            ucd->y.asNumeric() = series.yseries;
-        }
-
-        // pie charts need labels
-        if (chartinfo.type == GC_CHART_PIE) {
-            series.labels.clear();
-            foreach (GenericAxisInfo axis, axisinfo) {
-                if (series.xname == axis.name) {
-                    // DATERANGE values are days from 01-01-1900
-                    QDateTime earliest(QDate(1900,01,01), QTime(0,0,0), QTimeZone::LocalTime);
-                    switch (axis.type) {
-                        case GenericAxisInfo::TIME:
-                            for(int i=0; i<ucd->x.asNumeric().count(); i++) series.labels << time_to_string(ucd->x.asNumeric()[i], true);
-                            break;
-                        case GenericAxisInfo::DATERANGE:
-                            for(int i=0; i<ucd->x.asNumeric().count(); i++) series.labels << earliest.addDays(ucd->x.asNumeric()[i]).toString("dd MMM yy");
-                            break;
-                        default:
-                            for(int i=0; i<ucd->x.asString().count(); i++) series.labels << ucd->x.asString()[i];
-                            break;
-                    }
-                    break;
-                }
-            }
-            series.colors.clear();
-            QColor min=QColor(series.color);
-            QColor max=GCColor::invertColor(GColor(CPLOTBACKGROUND));
-            for(int i=0; i<series.labels.count(); i++) {
-                QColor color = QColor(min.red() + (double(max.red()-min.red()) * (i/double(series.labels.count()))),
-                              min.green() + (double(max.green()-min.green()) * (i/double(series.labels.count()))),
-                              min.blue() + (double(max.blue()-min.blue()) * (i/double(series.labels.count()))));
-
-                series.colors << color.name();
-            }
-        }
+        compute(series, subject);
 
         // data now generated so can add curve
         chart->addCurve(series.name, series.xseries, series.yseries, series.fseries, series.xname, series.yname,
@@ -323,58 +442,11 @@ UserChart::refresh()
         // find the first series for this axis and set the categories
         // to the x series values.
         if ((chartinfo.type == GC_CHART_BAR || chartinfo.type == GC_CHART_STACK || chartinfo.type == GC_CHART_PERCENT) && axis.orientation == Qt::Horizontal) {
-            // DATERANGE values are days from 01-01-1900
-            QDateTime earliest(QDate(1900,01,01), QTime(0,0,0), QTimeZone::LocalTime);
-
             // find the first series for axis.name
             foreach(GenericSeriesInfo s, seriesinfo) {
                 if (s.xname == axis.name && s.user1) {
 
-                    axis.categories.clear();
-
-
-                    UserChartData *ucd = static_cast<UserChartData*>(s.user1);
-                    switch (axis.type) {
-                        case GenericAxisInfo::TIME:
-                            for(int i=0; i<ucd->x.asNumeric().count(); i++) axis.categories << time_to_string(ucd->x.asNumeric()[i], true);
-                            break;
-                        case GenericAxisInfo::DATERANGE: {
-
-                                // date labels, date, week #, month name, year
-                                QString dateformat= "dd MMM yy";
-                                int ax=GenericAxisInfo::findAxis(axisinfo, s.xname); // lookup axisinfo
-                                if (ax != -1 && axisinfo[ax].groupby != 0 && axisinfo[ax].type == GenericAxisInfo::DATERANGE)  {
-
-                                    // date format depends on how data was grouped
-                                    switch(axisinfo[ax].groupby) {
-                                    default:
-                                    case GenericAxisInfo::NONE:
-                                    case GenericAxisInfo::DAY:
-                                        dateformat= "dd MMM yy";
-                                        break;
-
-                                    case GenericAxisInfo::WEEK:
-                                        dateformat = "d/M"; // week commencing
-
-                                        break;
-                                    case GenericAxisInfo::MONTH:
-                                        dateformat = "MMM yy";
-                                        break;
-
-                                    case GenericAxisInfo::YEAR:
-                                        dateformat = "yyyy";
-                                        break;
-                                    }
-                                }
-                                // create the labels
-                                for(int i=0; i<ucd->x.asNumeric().count(); i++)
-                                    axis.categories << earliest.addDays(ucd->x.asNumeric()[i]).toString(dateformat);
-                            }
-                            break;
-                        default:
-                            for(int i=0; i<ucd->x.asString().count(); i++) axis.categories << ucd->x.asString()[i];
-                            break;
-                    }
+                    axis.categories = categories(s, axis);
                     axis.type =  GenericAxisInfo::CATEGORY;
                     break;
                 }
@@ -407,9 +479,188 @@ UserChart::refresh()
         chart->configureAxis(axis.name, true, -1, min, max, axis.type,
                              axis.labelcolor.name(), axis.axiscolor.name(), axis.log, axis.categories);
     }
+}
 
-    // all done
-    chart->finaliseChart();
+// Several, from the compare pane. Every program is run for each of them, and what they return
+// is lined up: dates count from the start of each range, and bars with the same name go together
+void
+UserChart::draw(const QVector<Subject> &subjects)
+{
+    const bool bars = chartinfo.type == GC_CHART_BAR || chartinfo.type == GC_CHART_STACK || chartinfo.type == GC_CHART_PERCENT;
+    const bool pie = chartinfo.type == GC_CHART_PIE;
+    const QDate epoch(1900,1,1);
+
+    // is this axis of dates, and how are they grouped?
+    auto dated = [&](const QString &name) {
+        const int ax = GenericAxisInfo::findAxis(axisinfo, name);
+        return rangemode && ax != -1 && axisinfo[ax].type == GenericAxisInfo::DATERANGE;
+    };
+    auto grouping = [&](const QString &name) { return static_cast<int>(axisinfo[GenericAxisInfo::findAxis(axisinfo, name)].groupby); };
+
+    // A program may refer to curves before it, so it is one subject at a time
+    QList<GenericSeriesInfo> all;
+    foreach (const Subject &subject, subjects) {
+        for (int i=0; i<seriesinfo.count(); i++) seriesinfo[i].xseries = seriesinfo[i].yseries = QVector<double>(); // of the one before
+        const int first = all.count();
+        for (int i=0; i<seriesinfo.count(); i++) {
+            compute(seriesinfo[i], subject);
+
+            GenericSeriesInfo series = seriesinfo[i];
+            series.user1 = NULL;
+            series.subject = subject.id;
+            series.who = subject.name;
+            if (!pie && chartinfo.type != GC_CHART_STACK && chartinfo.type != GC_CHART_PERCENT) series.color = subject.color.name();
+            if (subject.context != context) series.fseries.clear(); // can't go to a ride of someone else
+            if (bars) {
+                const int ax = GenericAxisInfo::findAxis(axisinfo, series.xname);
+                series.labels = categories(seriesinfo[i], ax == -1 ? GenericAxisInfo() : axisinfo[ax]);
+            }
+            all << series;
+        }
+        if (pie) continue;
+
+        // From the start of the range. One that starts long before there is anything to show, as that for
+        // all dates does, is counted from the first there is
+        double earliest = 0;
+        bool any = false;
+        for (int i=first; i<all.count(); i++) {
+            if (!dated(all[i].xname) || all[i].xseries.isEmpty()) continue;
+            const double least = *std::min_element(all[i].xseries.constBegin(), all[i].xseries.constEnd());
+            earliest = any ? qMin(earliest, least) : least;
+            any = true;
+        }
+        QDate start = subject.range.from;
+        if (any && (!start.isValid() || epoch.daysTo(start) < earliest - 366)) start = epoch.addDays(earliest);
+
+        for (int i=first; i<all.count(); i++) {
+            GenericSeriesInfo &series = all[i];
+            if (!dated(series.xname)) continue;
+            const int groupby = grouping(series.xname);
+            if (bars && groupby == GenericAxisInfo::NONE) continue;
+            auto counted = [&](double x) { return double(groupForDate(groupby, epoch.addDays(x)) - groupForDate(groupby, start)); };
+            series.dates = series.xseries;
+            for (double &x : series.xseries) x = counted(x);
+            for (GenericAnnotationInfo &note : series.annotations) {
+                if (note.type == GenericAnnotationInfo::VLine) note.value = counted(note.value);
+                if (note.type == GenericAnnotationInfo::Voronoi) for (double &x : note.vx) x = counted(x);
+            }
+        }
+    }
+
+    // the places along each axis of a bar chart, and the slices of a pie
+    QMap<QString, QStringList> places;
+    QMap<QString, double> totals;
+    if (bars || pie) {
+        QSet<QString> axes;
+        foreach (const GenericSeriesInfo &series, all) axes << series.xname;
+        foreach (const QString &axis, axes) {
+            const bool dates = !pie && dated(axis);
+            const int groupby = dates ? grouping(axis) : 0;
+
+            // Dates go by how long after the start they are, or in the order they come when they are not grouped.
+            // All else goes by name, and when one is there twice the second goes with the second
+            QVector<QVector<int>> at;
+            QStringList &names = places[axis];
+            QHash<QString, int> known;
+            int least = 0, count = 0;
+            foreach (const GenericSeriesInfo &series, all) {
+                if (series.xname != axis) continue;
+                QVector<int> here;
+                QHash<QString, int> times;
+                for (int i=0; i<series.yseries.count(); i++) {
+                    int place = i;
+                    if (dates && groupby != GenericAxisInfo::NONE) place = i < series.xseries.count() ? int(series.xseries[i]) : i;
+                    else if (!dates) {
+                        const QString name = series.labels.value(i, QString("%1").arg(i)), key = QString("%1 %2").arg(times[name]++).arg(name);
+                        if (!known.contains(key)) {
+                            known[key] = names.count();
+                            names << name;
+                        }
+                        place = known[key];
+                    }
+                    least = qMin(least, place);
+                    count = qMax(count, place + 1);
+                    here << place;
+                }
+                at << here;
+            }
+            count -= least; // there may be some from before the start
+            if (dates) for (int i=0; i<count; i++) names << QString("%1").arg(i + least + (groupby == GenericAxisInfo::NONE ? 1 : 0)); // the first, or none after the start
+
+            int n = 0;
+            for (GenericSeriesInfo &series : all) {
+                if (series.xname != axis) continue;
+                const QVector<int> &here = at[n++];
+                // nothing is not the same as zero, unless it is a part of something
+                QVector<double> y(count, chartinfo.type == GC_CHART_BAR ? std::numeric_limits<double>::quiet_NaN() : 0.0);
+                QVector<QString> from(series.fseries.isEmpty() ? 0 : count);
+                QStringList labels, colors;
+                for (int i=0; i<count; i++) labels << (dates ? QString(" ") : names[i]); // one that is empty is said to be blank
+                for (int i=0; i<here.count(); i++) {
+                    y[here[i] - least] = series.yseries[i];
+                    if (i < series.fseries.count()) from[here[i] - least] = series.fseries[i];
+                    if (dates) labels[here[i] - least] = series.labels.value(i);
+                }
+                if (pie) {
+                    const QColor low = QColor(series.color), high = GCColor::invertColor(GColor(CPLOTBACKGROUND));
+                    for (int i=0; i<count; i++) {
+                        const double part = i / double(count);
+                        colors << QColor(low.red() + (high.red()-low.red()) * part, low.green() + (high.green()-low.green()) * part, low.blue() + (high.blue()-low.blue()) * part).name();
+                    }
+                    series.colors = colors;
+                }
+                series.yseries = y;
+                series.fseries = from;
+                series.labels = labels;
+            }
+        }
+    }
+
+    // stacks are only worth comparing on the same scale
+    if (chartinfo.type == GC_CHART_STACK) {
+        QMap<QString, QVector<double>> stacks;
+        foreach (const GenericSeriesInfo &series, all) {
+            QVector<double> &sum = stacks[QString("%1/%2/%3").arg(series.subject, series.xname, chartinfo.stack ? series.name : QString())];
+            if (sum.count() < series.yseries.count()) sum.resize(series.yseries.count());
+            for (int i=0; i<series.yseries.count(); i++) if (series.yseries[i] > 0) sum[i] += series.yseries[i];
+        }
+        double highest = 0;
+        foreach (const QVector<double> &sum, stacks) foreach (double y, sum) highest = qMax(highest, y);
+        foreach (const GenericSeriesInfo &series, all) totals[series.yname] = highest;
+    }
+
+    foreach (const GenericSeriesInfo &series, all) chart->addCurve(series);
+
+    foreach (GenericAxisInfo axis, axisinfo) {
+
+        const bool across = axis.orientation == Qt::Horizontal, dates = across && dated(axis.name);
+        double min=-1, max=-1;
+        // one end of a year can't be the end of another
+        if (axis.fixed && !dates) {
+            min = axis.min();
+            max = axis.max();
+        } else if (!across && totals.value(axis.name) > 0) max = totals[axis.name];
+
+        // the colors of the series are not used, so neither are those that go with them
+        const QString color = GColor(CPLOTMARKER).name();
+        int type = axis.type;
+        QStringList names;
+        if (bars && across) {
+            type = GenericAxisInfo::CATEGORY;
+            // where there is a plot for each subject it has its own dates
+            if (!dates || chartinfo.type == GC_CHART_BAR) names = places.value(axis.name);
+        } else if (dates) type = GenericAxisInfo::CONTINUOUS;
+        chart->configureAxis(axis.name, true, -1, min, max, type, color, color, axis.log, names);
+
+        if (dates && !pie && !(bars && axis.groupby == GenericAxisInfo::NONE)) {
+            switch (axis.groupby) {
+            case GenericAxisInfo::WEEK: chart->setAxisTitle(tr("Weeks")); break;
+            case GenericAxisInfo::MONTH: chart->setAxisTitle(tr("Months")); break;
+            case GenericAxisInfo::YEAR: chart->setAxisTitle(tr("Years")); break;
+            default: chart->setAxisTitle(tr("Days")); break;
+            }
+        }
+    }
 }
 
 

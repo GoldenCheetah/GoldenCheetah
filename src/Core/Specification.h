@@ -58,6 +58,9 @@ class FilterSet
             if (on) filters_ << QSet<QString>(list.begin(), list.end());
         }
 
+        // and all of those in another
+        void addFilters(const FilterSet &other) { filters_ << other.filters_; }
+
         // clear the filter set
         void clear() {
             filters_.clear();

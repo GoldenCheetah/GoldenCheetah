@@ -60,6 +60,10 @@ struct SeriesSpec
     QVector<QColor> colors;                 // of each slice
     bool legend = true;                     // has an entry there
     bool values = false;                    // written beside each sample
+    // When several things are compared, whose this is: an id, and its name. The name of the series is then
+    // what they have in common. The legend has a row for each subject when there is more than one such name
+    QString subject, who;
+    int dates = -1;                         // the column with the day each sample is from, when x counts from a start
 };
 
 struct BandSpec { QString id, axis; double from = 0, to = 0; QColor color; QString label; };
@@ -85,6 +89,7 @@ struct ChartSpec
     enum Bars { Grouped, Stacked, Percent };
     enum Legend { Bottom, Left, Top, Right, Nowhere };
     QString title;
+    QString panel;                          // what this one is, when it is one of several that a window shows
     Theme theme;
     QVector<AxisSpec> axes;
     QVector<SeriesSpec> series;

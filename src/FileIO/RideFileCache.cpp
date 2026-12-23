@@ -1725,7 +1725,7 @@ static void distAggregate(QVector<double> &into, QVector<double> &other)
 
 }
 
-RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filter, QStringList files, bool onhome, RideItem *rideItem)
+RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filter, QStringList files, bool onhome, RideItem *rideItem, const FilterSet *only)
                : start(start), end(end), incomplete(false), context(context), rideFileName(""), ride(0)
 {
 
@@ -1735,7 +1735,7 @@ RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filt
     this->onhome = onhome;
 
     // Oh lets get from the cache if we can -- but not if filtered
-    if (!filter && !context->isfiltered && !rideItem) {
+    if (!only && !filter && !context->isfiltered && !rideItem) {
 
         // oh and not if we're onhome and homefiltered
         if ((onhome && !context->ishomefiltered) || !onhome) {
@@ -1803,8 +1803,12 @@ RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filt
             rideDate >= start && rideDate <= end) {
 
             // skip globally filtered values
-            if (context->isfiltered && !context->filters.contains(item->fileName)) continue;
-            if (onhome && context->ishomefiltered && !context->homeFilters.contains(item->fileName)) continue;
+            if (only) {
+                if (!only->pass(item->fileName)) continue;
+            } else {
+                if (context->isfiltered && !context->filters.contains(item->fileName)) continue;
+                if (onhome && context->ishomefiltered && !context->homeFilters.contains(item->fileName)) continue;
+            }
             // skip other sports if rideItem is given
             if (rideItem && (rideItem->sport != item->sport)) continue;
 
@@ -1867,7 +1871,7 @@ RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filt
     context->mainWindow->setCursor(Qt::ArrowCursor);
 
     // lets add to the cache for others to re-use -- but not if filtered or incomplete
-    if (incomplete == false && !context->isfiltered && (!context->ishomefiltered || !onhome) && !filter) {
+    if (!only && incomplete == false && !context->isfiltered && (!context->ishomefiltered || !onhome) && !filter) {
 
         if (context->athlete->cpxCache.count() > maxcache) {
             delete(context->athlete->cpxCache.at(0));

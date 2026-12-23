@@ -42,6 +42,7 @@ UserChartWindow::UserChartWindow(Context *context, bool rangemode) : GcChartWind
     this->setWhatsThis(helpContents->getWhatsThisText(HelpWhatsThis::Chart_User));
 
     chart = new UserChart(this, context, rangemode);
+    chart->setHost(host());
 
     // the config
     settingsTool_ = chart->settingsTool();
@@ -55,8 +56,8 @@ UserChartWindow::UserChartWindow(Context *context, bool rangemode) : GcChartWind
     main->addWidget(chart);
 
     // when a ride or date range is selected, or anything that filters them changes
-    if (rangemode) host()->watch(ChartHost::Dates | ChartHost::Filters | ChartHost::PerspectiveFilter | ChartHost::PerspectiveChanged);
-    else host()->watch(ChartHost::Ride | ChartHost::PerspectiveChanged);
+    if (rangemode) host()->watch(ChartHost::Dates | ChartHost::Filters | ChartHost::PerspectiveFilter | ChartHost::PerspectiveChanged | ChartHost::CompareDates);
+    else host()->watch(ChartHost::Ride | ChartHost::PerspectiveChanged | ChartHost::CompareIntervals);
     connect(host(), SIGNAL(changed(int)), this, SLOT(refresh(int)));
     connect(host(), SIGNAL(configChanged(qint32)), this, SLOT(configChanged()));
 
@@ -79,6 +80,14 @@ UserChartWindow::refresh(int what)
 {
     // filters and perspectives change so lets set the property
     chart->setProperty("perspective", QVariant::fromValue<Perspective*>(myPerspective));
+
+    const int compare = ChartHost::CompareIntervals | ChartHost::CompareDates;
+    if (what & compare) {
+        // something may be added to the list before it is used
+        if (!(what & ~(compare | ChartHost::Stale)) && !chart->comparing() && !chart->compared()) return;
+        chart->setStale();
+        what |= rangemode ? ChartHost::Dates : ChartHost::Ride;
+    }
 
     if (what & ChartHost::Dates) chart->setDateRange(dateRange());
     else if (what & ChartHost::Ride) {

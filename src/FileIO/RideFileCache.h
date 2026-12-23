@@ -19,6 +19,7 @@
 #ifndef _GC_RideFileCache_h
 #define _GC_RideFileCache_h 1
 #include "RideFile.h"
+#include "Specification.h"
 #include <QString>
 #include <QDataStream>
 #include <QVector>
@@ -161,7 +162,8 @@ class RideFileCache
 
         // Construct a ridefile cache that represents the data
         // across a date range. This is used to provide aggregated data.
-        RideFileCache(Context *context, QDate start, QDate end, bool filter = false, QStringList files = QStringList(), bool onhome = true, RideItem *rideItem = NULL);
+        RideFileCache(Context *context, QDate start, QDate end, bool filter = false, QStringList files = QStringList(), bool onhome = true, RideItem *rideItem = NULL,
+                      const FilterSet *only = NULL); // which activities, instead of those that pass the current filters
 
         // once a cache is loaded we can refresh from in-memory if needed
         void refresh(RideFile*ride = NULL);

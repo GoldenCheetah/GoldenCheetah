@@ -1402,9 +1402,10 @@ DataOverviewItem::setDateRange(DateRange dr)
 
     // calculate the value...
     DataFilter parser(this, parent->context, program);
+    RideItem *ride = DataFilter::activityFor(parent->context, dr);
 
     // so long as it evaluated correctly we can call the functions
-    if (parser.root() && parser.errorList().isEmpty() && parent->context->currentRideItem()) {
+    if (parser.root() && parser.errorList().isEmpty() && ride) {
 
         Specification spec;
         spec.setDateRange(dr);
@@ -1418,11 +1419,11 @@ DataOverviewItem::setDateRange(DateRange dr)
         fheat = parser.rt.functions.contains("heat") ? parser.rt.functions.value("heat") : NULL;
 
         // fetch the data
-        if (fnames) names = parser.root()->eval(&parser.rt, fnames, Result(0), 0, const_cast<RideItem*>(parent->context->currentRideItem()), NULL, NULL, spec, dr).asString();
-        if (funits) units = parser.root()->eval(&parser.rt, funits, Result(0), 0, const_cast<RideItem*>(parent->context->currentRideItem()), NULL, NULL, spec, dr).asString();
-        if (fvalues) values = parser.root()->eval(&parser.rt, fvalues, Result(0), 0, const_cast<RideItem*>(parent->context->currentRideItem()), NULL, NULL, spec, dr).asString();
-        if (ffiles) files = parser.root()->eval(&parser.rt, ffiles, Result(0), 0, const_cast<RideItem*>(parent->context->currentRideItem()), NULL, NULL, spec, dr).asString();
-        if (fheat) heat = parser.root()->eval(&parser.rt, fheat, Result(0), 0, const_cast<RideItem*>(parent->context->currentRideItem()), NULL, NULL, spec, dr).asNumeric();
+        if (fnames) names = parser.root()->eval(&parser.rt, fnames, Result(0), 0, ride, NULL, NULL, spec, dr).asString();
+        if (funits) units = parser.root()->eval(&parser.rt, funits, Result(0), 0, ride, NULL, NULL, spec, dr).asString();
+        if (fvalues) values = parser.root()->eval(&parser.rt, fvalues, Result(0), 0, ride, NULL, NULL, spec, dr).asString();
+        if (ffiles) files = parser.root()->eval(&parser.rt, ffiles, Result(0), 0, ride, NULL, NULL, spec, dr).asString();
+        if (fheat) heat = parser.root()->eval(&parser.rt, fheat, Result(0), 0, ride, NULL, NULL, spec, dr).asNumeric();
 
         postProcess();
     }

@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 to M4 signed off, M5 next**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 to M5 signed off, M6 is next**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -495,7 +495,7 @@ Animation explains a change. It is not decoration, and it must never delay a use
 |---|---|
 | Zoom to a range, reset | Range interpolates |
 | Show or hide a series | Fade, axis rescales |
-| New ride or date range, same series | Values morph when points correspond (bars, zones, buckets), otherwise cross-fade |
+| New ride or date range, same series. **Only if the chart's Animate setting is on** | Values morph when points correspond (bars, zones, buckets), otherwise cross-fade |
 | Compare on or off, subject added | Subjects enter from the baseline |
 | Tile move or resize | Position interpolates while the chart keeps drawing |
 
@@ -510,6 +510,8 @@ Animation explains a change. It is not decoration, and it must never delay a use
   a transform, so they need no new geometry.
 - One clock per page. **No frames are drawn when nothing is changing**, which matters for laptop battery life.
 - Durations are 150 to 300 ms. A new change starts from what is on screen and does not queue.
+- **Decided by Mark, 22 December 2026:** new data is animated only when the chart's own Animate setting is on. What the animation should be is open, and
+  is to be looked at again with him.
 - One setting turns animation off, following the system's reduced-motion setting where Qt exposes it. Tests always run with it off.
 - Live Train charts stream; they do not animate between samples in version 1.
 
@@ -532,7 +534,7 @@ code [R].
 | Pedal Force vs Velocity | Partly. The force axis is limited to 255, against 2500 normally [V] | n/a |
 | Map | Coloured routes only | n/a |
 | R and Python charts | Only if the script asks | Only if the script asks |
-| **User Chart** | **Ignored** [V] | **Ignored** [V] |
+| **User Chart** | Yes, since M5. Not as a tile, which waits for M6 | Yes, since M5. Not as a tile, nor in Plan |
 | **Overview, every tile** | **Ignored** [V] | **Ignored** [V] |
 | HR vs Power, Aerolab | Ignored [V] | n/a |
 | TreeMap | n/a | Ignored [V] |
@@ -568,8 +570,8 @@ SubjectSet   { subjects (one or more), baseline id, generation }
 |---|---|
 | x axis | Dates for one subject. Offsets from the start for several, with the real date in the legend |
 | Colour | Series colour for one subject. Subject colour for several, with series separated by panel or line style |
-| Many series and many subjects | One panel per series. Limit the number of checked subjects |
-| Stacked bars | Stacks side by side per subject |
+| Many series and many subjects | Series on one y axis share a panel, with a line style each and a legend table. Others get a panel each, as do bars. The number of subjects is not limited |
+| Stacked bars | A chart for each subject, one above the other on the same scale (9.3) |
 | Zones | Compared by zone number, each subject on its own zones. Shade the baseline's only |
 | PMC | Computed on full history, then cut to the range |
 | Histograms | Bin width is a chart setting, shared by all subjects |
@@ -591,6 +593,8 @@ SubjectSet   { subjects (one or more), baseline id, generation }
 ### 9.4 DataFilter is the prerequisite
 
 User Charts, KPI and Table tiles run DataFilter programs, and those cannot yet be evaluated per subject:
+
+**Done in M5**, and these are no longer so. What it changed is listed in 11.4.
 
 - Evaluation over a range returns nothing unless a ride is selected (`DataFilter::evaluate` [V]).
 - `daterange(start)` and `daterange(stop)` return the current selection, not the range being evaluated [V].
@@ -641,7 +645,7 @@ frame, against about 3.0 ms for twenty separate widgets [M]. If the shared surfa
 - **Correct visibility.** Hidden charts are marked stale and refresh when shown.
 - **A theme object**, built once per configuration change: colours, fonts, line width, antialiasing. Charts stop calling `GColor()`
   and `appsettings`. It applies `dpiXFactor` once. Only the renderer applies the device pixel ratio.
-- **Lazy construction.** A chart's saved properties are held until it is first shown.
+- **Lazy construction.** A chart's saved properties are held until it is first shown. This waits for M6 (Mark, 22 December 2026).
 - **One serialiser** for `USER` properties, replacing the four copies.
 
 ### 10.4 Clean-up
@@ -717,13 +721,14 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M2** | Shim | User Chart, Python and R through `ChartSpec`, still drawn by QtCharts | L | Signed off | 22 December 2026 |
 | **M3** | User Chart in a window | Drawn by the engine | L | Signed off | 22 December 2026 |
 | **M4** | User Chart on the Overview | Drawn by the engine, with proper mouse handling | M | Signed off | 22 December 2026 |
-| **M5** | Compare in User Chart | Subjects, legend table, DataFilter context | L | Not started | |
+| **M5** | Compare in User Chart | Subjects, legend table, DataFilter context | L | Signed off | 23 December 2026 |
 | **M6** | Overview on `ChartPage` | QtCharts removed. **Earliest point to merge** | L | Not started | |
 | **M7** | Scatter, HrPw, PfPv, Histogram | First qwt charts, first use of the series table | L | Not started | |
 | **M8** | LTM | Trends on the engine | XL | Not started | |
 | **M9** | Power Duration, Aerolab, small charts | | XL | Not started | |
 | **M10** | AllPlot | Built on the series table | XL | Not started | |
 | **M11** | Tabs, tiles, Train | qwt removed | L | Not started | |
+| **M12** | Python and R charts on the Overview | A script as an Overview tile | M | Not started | |
 
 Status is one of: not started, in progress, ready for user testing, signed off. Sizes are relative. There are no dates.
 
@@ -759,6 +764,9 @@ Unify Charts: <description> Part x of y
 | 13, 14 | Unify Charts: Power Duration, Aerolab and small charts / Remove old versions | M9 |
 | 15, 16 | Unify Charts: AllPlot / Remove old version | M10 |
 | 17, 18 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
+| 19 | Unify Charts: Python and R charts on Overview | M12 |
+
+M12 was added after Part 5, so there are now 19 parts. Titles keep "of 18" until they are all renumbered, as below.
 
 **Fixes found on the way that are not part of the plan keep commits of their own**, so that the history shows them. They have plain titles
 with no part number, and go before the milestone they were found in. From M0:
@@ -781,7 +789,7 @@ If the number of parts changes, every title is renumbered in one go before the P
 - Until a chart's old code is deleted, a hidden setting switches between old and new. **The old code is deleted only after sign-off.**
 - Rebase on `master` at the end of every milestone. If `master` changed a chart, take its baseline again.
 - If a milestone fails its exit test, stop and decide. Do not carry the failure into the next one.
-- The PR is finished when qwt and QtCharts are gone, or at an agreed stopping point (11.5).
+- The PR is finished when M12 is signed off, or at an agreed stopping point (11.5).
 
 **ChartTest** is a throwaway athlete with synthetic rides: the typical 2-hour ride, the 5-hour stress ride, and 77 others over six months.
 `util/make_charttest_athlete.py` creates it, identically every time.
@@ -789,12 +797,11 @@ If the number of parts changes, every title is renumbered in one go before the P
 **Breaks between sessions.** Work may stop at the end of a milestone, or at any other point, and continue in a new session with no memory
 of this one. Mark is asked at each milestone. Before stopping, everything is committed on the branch and the handover below is updated.
 
-> **Handover, 22 December 2026**
+> **Handover, 23 December 2026**
 >
-> - **Where we are:** M0 to M4 are signed off. See 11.4.
-> - **Next:** M5.
-> - **Waiting on Mark:** the two questions under the results of M3. Until he answers, both stay as they are. He has not said whether lazy construction can wait for M6, or
->   whether lists such as Calendar should have the compare notice (11.4, M2).
+> - **Where we are:** M0 to M5 are signed off, and M5 is squashed. See 11.4.
+> - **Next:** M6. It includes compare for every Overview tile, User Charts among them.
+> - **Waiting on Mark:** nothing for M5. His answers of 22 December 2026 are in 8, 10.3 and 11.4 (M2, M3). What animation should be is to be looked at again with him (8).
 > - **Not on the branch:** the recorded M0 baselines (about 140 MB), kept locally. `baseline.py` makes them again from the M0 commit.
 >   To compare M3, use a second set made from the M1 commit with the fixtures from M2 (without `Python same name`, which stops it).
 > - **Running tests:** off screen, with the one ChartTest athlete. Ask Mark before a test that needs the real screen.
@@ -922,6 +929,19 @@ load. *User test:* each chart in normal and compare mode.
 - Delete `qwt/`.
 
 *Exit:* nothing links qwt, metric values are unchanged, and shipped perspectives load. *User test:* the whole app, including a Train session.
+
+#### M12: Python and R charts on the Overview
+
+Last on purpose (Mark, 22 December 2026): it has complications that are not wanted in the middle of the plan, and nothing else depends on it. It is a
+new feature, and qwt and QtCharts are gone without it.
+
+- A Python and an R tile, with somewhere to edit and save the script.
+- Charts made with `GC.setChart` first, as the engine already draws them. Then web charts and R's own graphics, as real widgets on `ChartPage`.
+- **When scripts run.** Every tile would run its script each time a ride is selected, and R is already the slow part of an R chart. Tiles that cannot
+  be seen wait until they can.
+
+*Exit:* the same script gives the same chart in a window and on a tile, a tile that cannot be seen runs nothing, and the time to select a ride with
+several of them is recorded. *User test:* your own scripts on an Overview.
 
 ### 11.4 Results
 
@@ -1202,7 +1222,7 @@ and charts that this does not touch vary by 4%.
 
 **Decisions and changes to the plan:**
 
-- **Lazy construction is not done, and needs a decision.** Until a chart is first shown its properties would have to be held as text, and saving
+- **Lazy construction is not done. Mark agreed that it waits for M6.** Until a chart is first shown its properties would have to be held as text, and saving
   a layout would have to write that text back. A mistake loses someone's settings. The recommendation is M6, where `ChartPage` decides when a chart is made.
 - **Hover and selection are not events yet.** Only a click leaves the adapter. Nothing would listen to the others before M3.
 - **Oddities are kept**, so that the images could be compared. To be settled in M3, where the engine draws these charts:
@@ -1219,7 +1239,7 @@ and charts that this does not touch vary by 4%.
 2. Select rides and date ranges, change a filter, and switch between perspectives. Charts keep up, and none shows the last ride.
 3. Change the colours and fonts in preferences with a chart on another tab. It has them when you go to it.
 4. Compare intervals, then date ranges. Charts that take no notice say "Compare not applied" in the bottom right corner, and stop when compare is
-   turned off. Is it in the right place, and is it wanted on lists such as Calendar, Agenda and Navigator?
+   turned off. Is it in the right place, and is it wanted on lists such as Calendar, Agenda and Navigator? (Mark, later: yes, on lists too.)
 5. Change a chart's settings, restart, and check that they were kept. Export a chart and import it again.
 
 **User testing:** Mark ran the build with ChartTest on 22 December 2026: "no issues so far". He did not say which parts of the checklist he tried.
@@ -1302,11 +1322,11 @@ What is left of selecting a ride in an R chart is R itself.
 | An axis never configured always includes zero | The same |
 | An axis's `visible`, and most of `GC.setAxis` in R, do nothing | The same. It belongs in a change of its own |
 
-**Questions for Mark:**
+**Decided by Mark, 22 December 2026:**
 
-1. New data cross-fades only when the chart's own Animate setting is on, and it is off unless someone turned it on. Zoom, and hiding a series, are always animated.
-   Should new data be animated always, as section 8 has it, and that setting go?
-2. Are the oddities above settled the right way?
+- New data cross-fades only when the chart's own Animate setting is on, as now. Zoom, and hiding a series, are always animated.
+- The oddities are settled as in the table: the four changes stay, and -1 and zero on axes stay as they were.
+- An axis's `visible`, and `GC.setAxis` in R, are to be fixed in a change of their own with its own issue, outside this plan.
 
 **Checklist for user testing**, with ChartTest open and the charts of `unittests/Charts/baseline/fixtures.py` imported:
 
@@ -1393,6 +1413,90 @@ scrolling code, and there is less to delete in M6.
 - Anything on a real screen: sharpness, the feel of it, a trackpad, the cursor while panning, and moving between screens.
 - A machine with no usable GPU, on an Overview. Many User Charts on one Overview: the most tried was four. Linux and Windows.
 - `--version` prints `QObject::connect(QObject, Unknown): invalid nullptr parameter`. Where it comes from, and whether it was there before this work, is not known.
+
+#### M5 results: signed off
+
+**Signed off by Mark, 23 December 2026**, with the six points at the end as built.
+
+**Started 22 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3. Checked off screen only.
+
+| Exit test | Result | Evidence |
+|---|---|---|
+| A comparison of one is identical to normal mode | Pass | With one ticked, 18 charts of every kind are the same as when that ride or range is selected, in data and to the pixel, and it goes when comparing ends (`compare.h`). Two differences for an interval are not in those charts: see below |
+| Nothing changes when not comparing | Pass | Recorded before and after compare was added. Every chart that is not a User Chart being compared is the same to the byte and the pixel |
+| Results changed by the DataFilter fix are listed | Pass | Below |
+| Each subject has the right values | Pass | Two whole rides and three ranges. Every series has the values it has when that ride or range is selected |
+| Every row of 7.1, when comparing | Pass | `baseline.py --test`, for line, scatter and bar charts of rides |
+| Engine | Pass, 151 checks | The legend table is new |
+| Unit tests and `util/` checks | Pass | The 10 programs that build, and both static checks |
+
+**Timings**, in ms, off screen. One ride or range is no slower than M3 and M4. Comparing, the time for this chart alone when something is ticked:
+
+| Chart | Data | Compute and draw | Draw again | Mouse move |
+|---|---|---|---|---|
+| Two axes | 2 h and 5 h rides | 6.1 | 2.8 | 1.6 |
+| Scatter | 2 h and 5 h rides | 4.3 | 2.1 | 2.1 |
+| Days | 3 ranges | 3.5 | 2.1 | 2.2 |
+| Weekly bars | 3 ranges | 3.4 | 1.4 | 1.3 |
+
+When something is ticked in Activities, the charts that already compared take about 60 ms more, even when none of them is showing. That was there before.
+
+**A whole ride as an interval is not quite the ride.** Its metrics are worked out again, so differ from the saved ones in the last digits (less than 1 in 100,000), and the
+fixture rounds them. `l1_sustain` to `l10_sustain` are 0 for any interval, by design. `intervals()` finds none in a compared interval, where it gave those of the whole ride.
+
+**Results changed by the DataFilter fix.** Of 220 charts, 12 changed, and all are in the new fixtures. Nothing in the shipped layouts did.
+
+| What | Before | Now |
+|---|---|---|
+| `daterange(from, to, daterange(start))`, and `stop` | The dates selected, or 0 in Activities | The dates given |
+| `zones()` in a User Chart | Of every ride there is | Of the dates selected, and the rides found by a search or filter |
+| `zones()` inside `daterange(from, to, ...)` | Of every ride there is | Of the dates given |
+| `estimates()` in a User Chart | Of all dates | Of the dates selected. From reading the code: ChartTest shows no difference |
+| Trends formulas on an Overview with no ride selected | Nothing | Work, using the last ride in the range. From reading the code: not run |
+
+**What there is now:**
+
+- `ChartHost::comparing()` and `subjects()` say what a chart is about, and skip an athlete that has been closed. `UserChart` runs its programs for each subject, with
+  that subject's athlete, dates and filters, and lines up the results.
+- Colour is the subject's. The legend is a table: a row for each subject and a column for each series. A click on either hides all of it, and on a value just that one.
+- Dates count in days, weeks, months or years from the start of each range, from 0, and the legend has the real date. A range that starts more than a year before its data
+  counts from the data. Limits set on a date axis are not used. Bars with names go together by name.
+- Pies, stacks and percentages have a chart for each subject. Stacks share a scale.
+- A chart with `(old)` in its title ignores compare, as before.
+- What is selected makes no difference while comparing, and no ride need be selected. With nothing ticked, nothing is drawn.
+- An interval has bests of its own. `meanmax()` gave those of the whole ride. That applies to every chart that uses the interval's ride, and is a commit of its own.
+
+**Checklist for user testing**, with ChartTest open and the page called Compared from `unittests/Charts/baseline/fixtures.py` imported in Activities and in Trends:
+
+1. In Activities, drag two or three intervals of different rides to the compare pane and turn it on. Look at each chart. Turn it off, and on again.
+2. In Trends, the same with two or three seasons, of different lengths.
+3. Move over the lines and read the table. Are the values, names and dates right? Is it clear which line is which?
+4. Click a subject, a series and a value in the table, and click again.
+5. Untick all but one. It should look as it does when that ride or season is selected.
+6. Change a colour in the compare pane, and tick and untick.
+7. In the Rides chart in Trends, click a point of each subject. It goes to the ride.
+8. Drag to select, double click to zoom, and hold and drag to pan, while comparing.
+9. Your own User Charts, comparing: is anything hard to read?
+10. Open a second athlete, and compare a season or an interval of theirs with one of ours. Then close them.
+
+**Not checked:**
+
+- Anything on a real screen, Linux and Windows.
+- A second athlete. The tests have one. A range taken from another athlete keeps the filters active in *our* window, so with a search active it finds none of their rides. LTM does the same.
+- `store()` and `fetch()` in a program that is run for several subjects, which share what is stored.
+- More than three subjects. The table grows by a line for each.
+
+**Decided** with the sign-off, all as built:
+
+1. *User Charts on an Overview* keep the notice until M6, which makes every tile compare. Recommended, as all of a page then changes at once.
+2. *User Charts in Plan* do not compare. It has no compare pane, and what is on in Trends would leak into it. Recommended.
+3. *Functions and the perspective's filter.* `metrics()` and others honour a search but not the filter of the perspective, while `activity { }` honours both. That is as it
+   was. Changing it would be more consistent, but changes existing charts. It is left here, and needs an issue of its own.
+4. *How series share a panel*, as in 9.2. The alternative is a panel for every series.
+5. *Dates count from the start of each range*, with the real date in the legend. Recommended, as ranges would otherwise be drawn one after the other.
+6. *Nothing ticked draws nothing*, where the old charts vary. Recommended, as showing the selected ride would look like a comparison.
+
+**Found, and not changed:** the Model curve of the shipped ODPM chart has an opacity of 1%, so it can't be seen, with QtCharts either.
 
 ### 11.5 If we stop early
 
