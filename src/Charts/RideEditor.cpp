@@ -113,7 +113,7 @@ getPaste(QVector<QVector<double> >&cells, QStringList &seps, QStringList &head, 
     }
 }
 
-RideEditor::RideEditor(Context *context) : QWidget(context->mainWindow), data(NULL), ride(NULL), context(context), inLUW(false), colMapper(NULL)
+RideEditor::RideEditor(Context *context) : QWidget(context->mainWindow), ride(NULL), context(context), inLUW(false), colMapper(NULL)
 {
     QVBoxLayout *mainLayout = new QVBoxLayout;
     mainLayout->setSpacing(0);
@@ -1514,8 +1514,8 @@ RideEditor::rideSelected(RideItem *selected)
     ride = current;
 
     // get/or setup ridefile state data
-    if (ride->ride()->editorData() == NULL) {
-        data = new EditorData;
+    if (!ride->ride()->editorData()) {
+        data = QSharedPointer<EditorData>::create();
         ride->ride()->setEditorData(data);
     } else {
         data = ride->ride()->editorData();

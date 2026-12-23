@@ -3340,6 +3340,13 @@ DataFilter::DataFilter(QObject *parent, Context *context, QString formula) : QOb
     errors = DataFiltererrors;
 }
 
+DataFilter::~DataFilter()
+{
+    clearFilter();
+    qDeleteAll(rt.models);
+    gsl_rng_free(r);
+}
+
 Result DataFilter::evaluate(RideItem *item, RideFilePoint *p)
 {
     if (!item || !treeRoot || errors.count())

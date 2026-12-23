@@ -140,7 +140,7 @@ class RideEditor : public QWidget
                       QStringList &seps, QStringList &head, bool);*/
 
     protected:
-        EditorData *data;
+        QSharedPointer<EditorData> data;
         RideItem *ride;
         RideFileTableModel *model;
         QStringList copyHeadings;
