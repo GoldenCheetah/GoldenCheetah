@@ -256,7 +256,10 @@ RideItem::~RideItem()
 RideFileCache *
 RideItem::fileCache()
 {
-    if (!fileCache_) {
+    if (!fileCache_ && part_ && ride_) {
+        // what was saved for the file is about the whole ride
+        fileCache_ = RideFileCache::createCacheFor(ride_);
+    } else if (!fileCache_) {
         fileCache_ = new RideFileCache(context, fileName, getWeight(), ride());
         if (isDirty()) fileCache_->refresh(ride_); // refresh from what we have now !
     }
