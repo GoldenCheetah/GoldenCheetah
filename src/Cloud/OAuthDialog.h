@@ -80,6 +80,7 @@ private:
     QString baseURL; // can be passed, but typically is blank (used by Todays Plan)
     QString clientsecret; // can be passed, but typicall is blank (used by Todays Plan)
     QString codeVerifier; // PKCE code_verifier, used by Tredict and other PKCE services
+    QString oauthState; // OAuth2 state sent with the authorization request; when set, the redirect must return it
 
     QVBoxLayout *layout;
 

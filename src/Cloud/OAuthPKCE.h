@@ -24,6 +24,7 @@
 #include <QMap>
 
 class QNetworkAccessManager;
+class QUrl;
 
 // Reusable OAuth2 + PKCE authorization flow using a localhost callback
 // and the system browser. Provider-agnostic: any CloudService can use
@@ -75,6 +76,13 @@ public:
     // Static utilities
     static QString generateCodeVerifier();
     static QString computeCodeChallenge(const QString &verifier);
+
+    // OAuth2 'state' (RFC 6749 §10.12): a fresh, unguessable value per
+    // authorization request, and a check that the redirect returned it.
+    // verifyState() is false when expected is empty, or the state is
+    // missing or different.
+    static QString generateState();
+    static bool verifyState(const QUrl &redirect, const QString &expected);
 
     static bool refreshAccessToken(
         const QString &tokenUrl,

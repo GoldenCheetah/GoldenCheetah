@@ -140,7 +140,8 @@ OAuthDialog::OAuthDialog(Context *context, OAuthSite site, CloudService *service
         // We only request access to the application data folder, not all files.
         urlstr = QString("https://api.sporttracks.mobi/oauth2/authorize?");
         urlstr.append("redirect_uri=http://www.goldencheetah.org&");
-        urlstr.append("state=xyzzy&");
+        oauthState = OAuthPKCE::generateState();
+        urlstr.append("state=").append(oauthState).append("&");
         urlstr.append("response_type=code&");
         urlstr.append("client_id=").append(GC_SPORTTRACKS_CLIENT_ID);
 
@@ -150,7 +151,8 @@ OAuthDialog::OAuthDialog(Context *context, OAuthSite site, CloudService *service
         urlstr.append("redirect_uri=https://www.goldencheetah.org&");
         urlstr.append("scope=user.info,user.metrics&");
         urlstr.append("response_type=code&");
-        urlstr.append("state=xyzzy&");
+        oauthState = OAuthPKCE::generateState();
+        urlstr.append("state=").append(oauthState).append("&");
         urlstr.append("client_id=").append(GC_NOKIA_CLIENT_ID);
 
     } else if (site == XERT) {
@@ -270,6 +272,21 @@ OAuthDialog::urlChanged(const QUrl &url)
                 view->stop();
                 view->setHtml("<html><body style=\"font-family:sans-serif;text-align:center;padding:40px\">"
                               "<h2>" + tr("Authorizing...") + "</h2></body></html>");
+            }
+
+            // if we sent a state with the authorization request, the redirect
+            // must return it unchanged; otherwise the code was not issued for
+            // this request and must not be exchanged for a token
+            if (!oauthState.isEmpty() && !OAuthPKCE::verifyState(url, oauthState)) {
+                if (view) {
+                    disconnect(view, nullptr, this, nullptr);
+                    view->stop();
+                }
+                QString text = QString(tr("The authorization response could not be verified. Please try again."));
+                QMessageBox stateMismatch(QMessageBox::Critical, tr("Authorization Error"), text);
+                stateMismatch.exec();
+                reject();
+                return;
             }
 
             QUrlQuery parse(url);

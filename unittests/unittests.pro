@@ -6,6 +6,7 @@ exists(unittests.pri) {
 
 equals(GC_UNITTESTS, active) {
 	SUBDIRS += Cloud/wahoo \
+			   Cloud/oauthState \
 			   Core/seasonOffset \
 			   Core/season \
 			   Core/seasonParser \
