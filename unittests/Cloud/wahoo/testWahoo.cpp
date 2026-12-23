@@ -123,16 +123,10 @@ TestWahoo::testReaddirSingle()
                             "order": "descending",
                             "sort": "starts"
                             })json";
-    QDateTime from = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(9),
-        std::chrono::day(30))), QTime());
+    QDateTime from = QDateTime(QDate(2026, 9, 30), QTime());
         from.setTimeZone(berlinZone);
 
-    QDateTime to = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(10),
-        std::chrono::day(1))), QTime());
+    QDateTime to = QDateTime(QDate(2026, 10, 1), QTime());
         to.setTimeZone(berlinZone);
 
     WahooClientTest client(singleWorkout);
@@ -180,16 +174,10 @@ TestWahoo::testReaddirTwo()
                             "order": "descending",
                             "sort": "starts"
                             })json";
-    QDateTime from = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(9),
-        std::chrono::day(10))), QTime());
+    QDateTime from = QDateTime(QDate(2026, 9, 10), QTime());
         from.setTimeZone(berlinZone);
 
-    QDateTime to = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(10),
-        std::chrono::day(1))), QTime());
+    QDateTime to = QDateTime(QDate(2026, 10, 1), QTime());
         to.setTimeZone(berlinZone);
 
     WahooClientTest client(twoWorkouts);
@@ -203,24 +191,15 @@ TestWahoo::testReaddirTwo()
     QCOMPARE(result.at(1).name, "2026_09_10_11_00_00.fit");
 
     qDebug() << "Checking from after second item";
-    from = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(9),
-        std::chrono::day(11))), QTime());
+    from = QDateTime(QDate(2026, 9, 11), QTime());
 
     result = client.fetchWorkouts("test_token", errors, from, to);
     QCOMPARE(result.size(), 1);
     QCOMPARE(result.at(0).id, "1");
 
     qDebug() << "Checking to before first item";
-    from = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(9),
-        std::chrono::day(10))), QTime());
-    to = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(9),
-        std::chrono::day(11))), QTime());
+    from = QDateTime(QDate(2026, 9, 10), QTime());
+    to = QDateTime(QDate(2026, 9, 11), QTime());
     result = client.fetchWorkouts("test_token", errors, from, to);
     QCOMPARE(result.size(), 1);
     QCOMPARE(result.at(0).id, "2");
@@ -257,16 +236,10 @@ TestWahoo::testReaddirToday()
                             "order": "descending",
                             "sort": "starts"
                             })json";
-    QDateTime from = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(9),
-        std::chrono::day(18))), QTime());
+    QDateTime from = QDateTime(QDate(2026, 9, 18), QTime());
         from.setTimeZone(berlinZone);
 
-    QDateTime to = QDateTime(QDate(std::chrono::year_month_day(
-        std::chrono::year(2026),
-        std::chrono::month(10),
-        std::chrono::day(18))), QTime(11, 00, 01));
+    QDateTime to = QDateTime(QDate(2026, 10, 18), QTime(11, 00, 01));
         to.setTimeZone(berlinZone);
 
     WahooClientTest client(todayRide);
