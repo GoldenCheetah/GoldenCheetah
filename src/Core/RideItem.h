@@ -57,6 +57,7 @@ class RideItem : public QObject
         // ridefile
         RideFile *ride_;
         RideFileCache *fileCache_;
+        bool part_ = false; // stands for an interval in the compare pane, and ride_ has only its samples
 
         // precomputed metrics & user overrides
         QVector<double> metrics_;
