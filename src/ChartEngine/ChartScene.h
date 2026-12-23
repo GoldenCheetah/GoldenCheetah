@@ -75,6 +75,7 @@ public:
     Redraw zoomToSelection();
     Redraw resetZoom();
     Redraw setHidden(const QString &series, bool hidden);
+    Redraw setHidden(const QStringList &series, bool hidden);
 
     // moves everything on by this long. True if there is more to come
     bool advance(double ms);
@@ -96,14 +97,28 @@ public:
     Pick picked() const { return pick_; }   // under the pointer
     Pick clicked() const { return click_; } // by the last press and release
     QRectF legendRect(const QString &series) const;
+    QRectF legendRowRect(const QString &subject) const;     // of the name of one, when there is a row for each
+    QRectF legendColumnRect(const QString &name) const;     // and of what is above a column
     QRectF axisRect(const QString &axis) const;
     QPointF position(const QString &series, int sample) const; // of a slice, its middle
 
 private:
     struct AxisState { Moving from, to; Range full; QRectF rect; };
     struct Leaving { SeriesSpec series; Moving opacity; }; // on its way out
-    // an entry for a series or for the x axis, or some text when it has a note
-    struct LegendItem { QString series, name, note; QColor color; QRectF rect; double valueAt = 0; bool x = false; };
+    // An entry for a series or for the x axis, or some text when it has a note. In a table, the name of a
+    // row or column stands for all the series in it, and has no value
+    struct LegendItem
+    {
+        QString series, name, note;
+        QColor color;
+        QRectF rect;
+        double valueAt = 0;
+        bool x = false;
+        QStringList all = {};              // the series that a click on it shows or hides
+        QString row = {}, column = {};
+        Qt::PenStyle line = Qt::SolidLine;
+        bool heads() const { return !row.isEmpty() || !column.isEmpty(); }
+    };
     struct Logged { Column::Handle from, to; };
     enum Mouse { Idle, Pressed, Sizing, Shifting, Panning };
 
@@ -119,6 +134,9 @@ private:
     void drawMarker(DrawList &list, const MarkerSpec &marker) const;
     void drawFit(DrawList &list, const SeriesSpec &series, const Stats &fit, Range x, QColor color, double width, Dash dash) const;
     void layoutLegend(QRectF &space);
+    bool layoutTable(QRectF &space);
+    QString widestValue(const SeriesSpec &series) const;
+    bool off(const LegendItem &item) const;
     Stats measure(const SeriesSpec &series, Range x, Range y) const;
     void useLogs();
     const Column::Handle &column(const SeriesSpec &series, int i, const QString &axis) const; // as it is drawn on that axis
@@ -171,7 +189,7 @@ private:
     QHash<QString, int> hovered_;       // the sample of each series
     QString nearest_;                   // the one whose sample is nearest to the pointer
     Pick pick_, click_;
-    QString underLegend_;
+    int underLegend_ = -1;              // which entry
 };
 
 }

@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
+#include <numeric>
 
 namespace ChartEngine {
 
@@ -76,6 +77,8 @@ bool same(const Dataset::Handle &a, const Dataset::Handle &b)
     }
     return true;
 }
+
+QString trendText(const ChartScene::Stats &k) { return QString("y = %1 x + %2   r² = %3").arg(k.slope, 0, 'f', 3).arg(k.intercept, 0, 'f', 3).arg(k.r2, 0, 'f', 3); }
 
 QColor faded(QColor c, double by) { c.setAlphaF(c.alphaF() * by); return c; }
 
@@ -330,14 +333,133 @@ void ChartScene::setRect(const QRectF &rect)
     pointer_ += by;
 }
 
+// how wide a value may get, with the date it is from when that is not on the axis
+QString ChartScene::widestValue(const SeriesSpec &s) const
+{
+    const AxisSpec *y = spec_.axis(s.yaxis);
+    QString widest = !y || y->kind != AxisSpec::Date ? "00000.00" : "00 MMM 00";
+    if (s.dates >= 0) widest += " (00 MMM 00)";
+    else if (s.type == SeriesSpec::Bar && !s.subject.isEmpty() && s.data) {
+        QString longest;
+        const AxisSpec *x = xAxis();
+        for (int i = 0; x && i < s.data->keys().size(); i++) if (const QString &key = s.data->keys()[i]; key.size() > longest.size() && key != category(*x, i)) longest = key;
+        if (!longest.isEmpty()) widest += " (" + longest + ")";
+    }
+    return widest;
+}
+
+// A row for each subject and a column for each series, when there is more than one of both and room for it
+bool ChartScene::layoutTable(QRectF &space)
+{
+    struct Row { QString id, name; QColor color; };
+    QVector<Row> rows;
+    QStringList columns;
+    for (const SeriesSpec &s : spec_.series) {
+        if (s.subject.isEmpty() || pie()) return false;
+        if (!s.legend) continue;
+        if (std::none_of(rows.begin(), rows.end(), [&](const Row &r) { return r.id == s.subject; })) rows << Row { s.subject, s.who, s.color };
+        if (!columns.contains(s.name)) columns << s.name;
+    }
+    if (rows.size() < 2 || columns.size() < 2) return false;
+
+    const Theme &t = spec_.theme;
+    const QFontMetricsF names(t.legend);
+    const double h = names.height() + 6;
+    const AxisSpec *x = xAxis();
+    const double xs = x ? names.horizontalAdvance(x->name) + 6 + names.horizontalAdvance(x->kind == AxisSpec::Time ? "00:00:00" : "00000.00") + 10 : 0;
+    double first = xs;
+    for (const Row &r : rows) first = std::max(first, names.horizontalAdvance(r.name) + 16);
+    QVector<double> widths(columns.size(), 0.0);
+    for (int c = 0; c < columns.size(); c++) {
+        widths[c] = names.horizontalAdvance(columns[c]) + 16;
+        for (const SeriesSpec &s : spec_.series) if (s.name == columns[c]) widths[c] = std::max(widths[c], names.horizontalAdvance(widestValue(s)) + 16);
+    }
+    const double wide = first + std::accumulate(widths.constBegin(), widths.constEnd(), 0.0) + 4 * columns.size(), tall = (rows.size() + 1) * (h + 2) - 2;
+    const bool beside = spec_.legend == ChartSpec::Left || spec_.legend == ChartSpec::Right;
+    if (wide > (beside ? space.width() / 2 : space.width())) return false;
+
+    const QPointF corner(spec_.legend == ChartSpec::Right ? space.right() - wide : space.left(), spec_.legend == ChartSpec::Bottom ? space.bottom() - tall : space.top());
+    if (x) {
+        LegendItem i;
+        i.name = x->name;
+        i.color = t.marker;
+        i.rect = QRectF(corner, QSizeF(first, h));
+        i.valueAt = corner.x() + names.horizontalAdvance(x->name) + 6;
+        i.x = true;
+        legend_ << i;
+    }
+    double left = corner.x() + first + 4;
+    for (int c = 0; c < columns.size(); c++) {
+        LegendItem head;
+        head.name = head.column = columns[c];
+        head.color = t.marker;
+        head.rect = QRectF(left, corner.y(), widths[c], h);
+        for (int r = 0; r < rows.size(); r++) for (const SeriesSpec &s : spec_.series) {
+            if (s.name != columns[c] || s.subject != rows[r].id || !s.legend) continue;
+            head.all << s.id;
+            if (s.type != SeriesSpec::Scatter && s.line != Qt::NoPen) head.line = s.line;
+            LegendItem cell;
+            cell.series = s.id;
+            cell.color = s.color;
+            cell.rect = QRectF(left, corner.y() + (r + 1) * (h + 2), widths[c], h);
+            cell.valueAt = left + 4;
+            cell.all << s.id;
+            legend_ << cell;
+        }
+        legend_ << head;
+        left += widths[c] + 4;
+    }
+    for (int r = 0; r < rows.size(); r++) {
+        LegendItem i;
+        i.name = rows[r].name;
+        i.row = rows[r].id;
+        i.color = rows[r].color;
+        i.rect = QRectF(corner.x(), corner.y() + (r + 1) * (h + 2), first, h);
+        for (const SeriesSpec &s : spec_.series) if (s.subject == rows[r].id && s.legend) i.all << s.id;
+        legend_ << i;
+    }
+    // and any text under it, with a line for that of each subject, or more when it is too long
+    double below = tall, along = 0;
+    const double room = beside ? wide : space.width();
+    QString whose;
+    for (const MarkerSpec &m : spec_.markers) {
+        LegendItem i;
+        i.note = m.kind == MarkerSpec::Note ? m.label : QString();
+        i.color = m.color;
+        if (m.kind == MarkerSpec::Trend && trends_.contains(m.id)) { i.note = trendText(trends_[m.id]); i.color = series(m.series)->color; }
+        if (i.note.isEmpty()) continue;
+        const SeriesSpec *of = series(m.series);
+        const double w = names.horizontalAdvance(i.note) + 20;
+        if (below == tall || !of || of->subject != whose || along + w > room) { below += h + 2; along = 0; }
+        whose = of ? of->subject : QString();
+        i.rect = QRectF(corner.x() + along, corner.y() + below - h, w, h);
+        along += w;
+        legend_ << i;
+    }
+    switch (spec_.legend) {
+    case ChartSpec::Left: space.setLeft(space.left() + wide + gl_margin); break;
+    case ChartSpec::Right: space.setRight(corner.x() - gl_margin); break;
+    case ChartSpec::Bottom:
+        for (LegendItem &i : legend_) i.rect.translate(0, tall - below);
+        space.setBottom(space.bottom() - below - gl_margin);
+        break;
+    default: space.setTop(space.top() + below + gl_margin); break;
+    }
+    return true;
+}
+
 // Entries for the x axis and each series, with room kept for each value so that nothing
 // shifts, and then any text there is to show. Takes the room it needs from space
 void ChartScene::layoutLegend(QRectF &space)
 {
     legend_.clear();
-    if (spec_.legend == ChartSpec::Nowhere) return;
+    underLegend_ = -1;
+    if (spec_.legend == ChartSpec::Nowhere || layoutTable(space)) return;
     const Theme &t = spec_.theme;
     const QFontMetricsF names(t.legend);
+    // of subjects, the name of the series only matters when there is another
+    QSet<QString> different;
+    for (const SeriesSpec &s : spec_.series) if (!s.subject.isEmpty()) different << s.name;
     QVector<double> widths;
     auto add = [&](const LegendItem &item, const QString &widest) {
         legend_ << item;
@@ -352,7 +474,8 @@ void ChartScene::layoutLegend(QRectF &space)
     }
     for (const SeriesSpec &s : spec_.series) {
         if (!s.legend) continue;
-        add({ s.id, s.name, QString(), pie() ? t.marker : s.color, QRectF(), 0, false }, s.yaxis.isEmpty() || !spec_.axis(s.yaxis) || spec_.axis(s.yaxis)->kind != AxisSpec::Date ? plain : "00 MMM 00");
+        const QString name = s.subject.isEmpty() ? s.name : different.size() > 1 ? s.who + " " + s.name : s.who;
+        add({ s.id, name, QString(), pie() ? t.marker : s.color, QRectF(), 0, false, pie() ? QStringList() : QStringList(s.id) }, widestValue(s));
         if (pie()) add({ s.id + " %", s.name + " %", QString(), t.marker, QRectF(), 0, false }, "00.0");
     }
     for (const MarkerSpec &m : spec_.markers) {
@@ -360,7 +483,7 @@ void ChartScene::layoutLegend(QRectF &space)
         if (m.kind != MarkerSpec::Trend || !trends_.contains(m.id)) continue;
         const Stats &k = trends_[m.id];
         const SeriesSpec *s = series(m.series);
-        add({ QString(), QString(), QString("y = %1 x + %2   r² = %3").arg(k.slope, 0, 'f', 3).arg(k.intercept, 0, 'f', 3).arg(k.r2, 0, 'f', 3), s->color, QRectF(), 0, false }, QString());
+        add({ QString(), QString(), trendText(k), s->color, QRectF(), 0, false }, QString());
     }
     if (legend_.isEmpty()) return;
 
@@ -392,7 +515,7 @@ void ChartScene::layout()
     if (rect_.isEmpty()) return;
     const QFontMetricsF labels(spec_.theme.labels), names(spec_.theme.legend);
     QRectF r = rect_.adjusted(gl_margin, gl_margin, -gl_margin, -gl_margin);
-    if (!spec_.title.isEmpty()) r.setTop(r.top() + names.height() + gl_margin);
+    if (!spec_.title.isEmpty() || !spec_.panel.isEmpty()) r.setTop(r.top() + names.height() + gl_margin);
     layoutLegend(r);
     if (pie()) { // which has no axes
         plot_ = QRectF(r.topLeft(), QPointF(std::max(r.right(), r.left() + 1), std::max(r.bottom(), r.top() + 1)));
@@ -460,6 +583,24 @@ QRectF ChartScene::legendRect(const QString &id) const
 {
     for (const LegendItem &i : legend_) if (i.series == id) return i.rect;
     return QRectF();
+}
+
+QRectF ChartScene::legendRowRect(const QString &subject) const
+{
+    for (const LegendItem &i : legend_) if (!i.row.isEmpty() && i.row == subject) return i.rect;
+    return QRectF();
+}
+
+QRectF ChartScene::legendColumnRect(const QString &name) const
+{
+    for (const LegendItem &i : legend_) if (!i.column.isEmpty() && i.column == name) return i.rect;
+    return QRectF();
+}
+
+// nothing it stands for can be seen
+bool ChartScene::off(const LegendItem &i) const
+{
+    return !i.all.isEmpty() && std::all_of(i.all.begin(), i.all.end(), [this](const QString &id) { return hidden(id); });
 }
 
 Scale ChartScene::scaleFor(const AxisSpec &a, Range r) const
@@ -704,8 +845,8 @@ ChartScene::Redraw ChartScene::move(QPointF p)
     // over a vertical axis, only its series are shown
     QString over;
     for (const AxisSpec &a : spec_.axes) if (a.vertical && axes_[a.id].rect.contains(p)) over = a.id;
-    underLegend_.clear();
-    if (!pie()) for (const LegendItem &i : legend_) if (!i.series.isEmpty() && i.rect.contains(p)) underLegend_ = i.series;
+    underLegend_ = -1;
+    for (int i = 0; i < legend_.size(); i++) if (!legend_[i].all.isEmpty() && legend_[i].rect.contains(p)) underLegend_ = i;
     const bool changed = over != isolated_;
     if (changed) { isolated_ = over; fade(); }
     hover();
@@ -716,7 +857,7 @@ bool ChartScene::press(QPointF p)
 {
     move(p);
     cleared_.reset();
-    if (!underLegend_.isEmpty()) { setHidden(underLegend_, !hidden(underLegend_)); return true; }
+    if (underLegend_ >= 0) { setHidden(legend_[underLegend_].all, !off(legend_[underLegend_])); return true; }
     if (!plot_.contains(p) || bars() || pie()) return false;
     mouse_ = Pressed;
     pressed_ = p;
@@ -751,7 +892,7 @@ ChartScene::Redraw ChartScene::release(QPointF p)
 ChartScene::Redraw ChartScene::leave()
 {
     inside_ = false;
-    underLegend_.clear();
+    underLegend_ = -1;
     hover();
     if (isolated_.isEmpty()) return Overlay;
     isolated_.clear();
@@ -830,9 +971,11 @@ ChartScene::Redraw ChartScene::resetZoom()
     return Everything;
 }
 
-ChartScene::Redraw ChartScene::setHidden(const QString &id, bool hide)
+ChartScene::Redraw ChartScene::setHidden(const QString &id, bool hide) { return setHidden(QStringList(id), hide); }
+
+ChartScene::Redraw ChartScene::setHidden(const QStringList &ids, bool hide)
 {
-    if (hide) hidden_.insert(id); else hidden_.remove(id);
+    for (const QString &id : ids) if (hide) hidden_.insert(id); else hidden_.remove(id);
     fade();
     hover();
     return Everything;
@@ -918,7 +1061,13 @@ QString ChartScene::readout(const QString &id) const
         return number(share ? (total > 0 ? v / total * 100 : 0) : v, share ? 1 : 2);
     }
     const AxisSpec *a = spec_.axis(s->yaxis);
-    return a ? value(*a, v) : QString();
+    const QString text = a ? value(*a, v) : QString();
+    if (text.isEmpty()) return text;
+    // subjects that began on different days have been lined up, so say which day this is
+    const int i = hovered_[name];
+    if (s->dates >= 0) return text + " (" + day((*s->data->column(s->dates))[i]) + ")";
+    if (s->type == SeriesSpec::Bar && !s->subject.isEmpty() && i < s->data->keys().size() && !s->data->keys()[i].isEmpty() && s->data->keys()[i] != category(*xAxis(), i)) return text + " (" + s->data->keys()[i] + ")";
+    return text;
 }
 
 // where they are, as the axis is drawn
@@ -962,7 +1111,8 @@ QVector<double> ChartScene::ticks(const AxisSpec &a, Range r) const
         }
         return out;
     }
-    const double step = niceStep(r.span(), room, a.kind == AxisSpec::Time);
+    // nothing is written between whole numbers when that is all there are
+    const double step = std::max(a.kind == AxisSpec::Linear && a.decimals == 0 ? 1.0 : 0.0, niceStep(r.span(), room, a.kind == AxisSpec::Time));
     for (double v = std::ceil(r.from / step - 1e-9) * step; v <= r.to + step * 1e-9 && out.size() < 100; v += step) out << v;
     return out;
 }
@@ -1248,7 +1398,8 @@ void ChartScene::draw(DrawList &list) const
     const Theme &t = spec_.theme;
     list.push_back(Clip { rect_ });
     list.push_back(Shape { Shape::Rect, rect_.topLeft(), rect_.bottomRight(), t.background, QColor(), 1, {} });
-    if (!spec_.title.isEmpty()) list.push_back(Text { spec_.title, t.legend, t.text, QPointF(rect_.center().x(), rect_.top() + gl_margin), Qt::AlignHCenter | Qt::AlignTop });
+    const QString title = spec_.title.isEmpty() || spec_.panel.isEmpty() ? spec_.title + spec_.panel : spec_.title + ", " + spec_.panel;
+    if (!title.isEmpty()) list.push_back(Text { title, t.legend, t.text, QPointF(rect_.center().x(), rect_.top() + gl_margin), Qt::AlignHCenter | Qt::AlignTop });
 
     list.push_back(Clip { plot_ });
     for (const BandSpec &b : spec_.bands) {
@@ -1285,9 +1436,14 @@ void ChartScene::draw(DrawList &list) const
             list.push_back(Text { i.note, t.legend, i.color, i.rect.topLeft() + QPointF(10, 1), Qt::AlignLeft | Qt::AlignTop });
             continue;
         }
-        const bool off = !i.x && hidden(i.series);
-        list.push_back(Text { i.name, t.legend, off ? QColor(Qt::gray) : t.text, i.rect.topLeft() + QPointF(2, 1), Qt::AlignLeft | Qt::AlignTop });
+        const bool off = this->off(i);
+        if (!i.name.isEmpty()) list.push_back(Text { i.name, t.legend, off ? QColor(Qt::gray) : t.text, i.rect.topLeft() + QPointF(2, 1), Qt::AlignLeft | Qt::AlignTop });
         list.push_back(Shape { Shape::Rect, QPointF(i.rect.left() + 2, i.rect.bottom() - 3), QPointF(i.rect.right() - 2, i.rect.bottom() - 1), off ? QColor(Qt::gray) : i.color, QColor(), 1, {} });
+        // how its lines are drawn
+        if (!i.column.isEmpty() && i.line != Qt::SolidLine) {
+            list.pop_back();
+            list.push_back(Shape { Shape::Line, QPointF(i.rect.left() + 2, i.rect.bottom() - 2), QPointF(i.rect.right() - 2, i.rect.bottom() - 2), off ? QColor(Qt::gray) : i.color, QColor(), 2, dash(i.line, 2) });
+        }
     }
     list.push_back(Clip {});
 }
@@ -1298,9 +1454,9 @@ void ChartScene::drawOverlay(DrawList &list) const
     const Theme &t = spec_.theme;
     list.push_back(Clip { rect_ });
     for (const LegendItem &i : legend_) {
-        if (!i.series.isEmpty() && i.series == underLegend_)
+        if (underLegend_ >= 0 && &i == &legend_.at(underLegend_))
             list.push_back(Shape { Shape::Rect, i.rect.topLeft(), i.rect.bottomRight(), faded(t.marker, 0.2), QColor(), 1, {} });
-        if (i.note.isEmpty()) list.push_back(Text { readout(i.series), t.legend, t.text, QPointF(i.valueAt, i.rect.top() + 1), Qt::AlignLeft | Qt::AlignTop });
+        if (i.note.isEmpty() && !i.heads()) list.push_back(Text { readout(i.series), t.legend, t.text, QPointF(i.valueAt, i.rect.top() + 1), Qt::AlignLeft | Qt::AlignTop });
     }
     if (!isolated_.isEmpty()) {
         const QRectF r = axes_[isolated_].rect;

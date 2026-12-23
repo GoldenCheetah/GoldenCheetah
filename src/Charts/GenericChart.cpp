@@ -189,15 +189,24 @@ GenericChart::configureAxis(QString name, bool visible, int align, double min, d
     return true;
 }
 
-// if we stack we have a plot for each series, otherwise for each x axis
+// can't be drawn on top of each other, so when comparing there is a plot for each subject
+static bool apart(int type) { return type == GC_CHART_PIE || type == GC_CHART_STACK || type == GC_CHART_PERCENT; }
+
+// If we stack we have a plot for each series, otherwise for each x axis. When comparing, colors
+// say whose a series is, so those that do not share a y axis have plots of their own, as do bars
 QList<QList<GenericSeriesInfo>>
 GenericChart::arrange() const
 {
+    auto together = [this](const GenericSeriesInfo &a, const GenericSeriesInfo &b) {
+        if (b.subject.isEmpty()) return true;
+        if (apart(type)) return a.subject == b.subject && (!stack || a.name == b.name);
+        return stack || type == GC_CHART_BAR ? a.name == b.name : a.yname == b.yname;
+    };
     QList<QList<GenericSeriesInfo>> plots;
     foreach (const GenericSeriesInfo &series, newSeries) {
         int index = -1;
-        for(int i=0; !stack && index<0 && i<plots.count(); i++)
-            if (plots[i][0].xname == series.xname) index = i;
+        for(int i=0; (!stack || !series.subject.isEmpty()) && index<0 && i<plots.count(); i++)
+            if (plots[i][0].xname == series.xname && together(plots[i][0], series)) index = i;
         if (index < 0) plots << QList<GenericSeriesInfo>{ series };
         else plots[index] << series;
     }
@@ -215,6 +224,7 @@ static Dataset::Handle samples(const GenericSeriesInfo &series, bool onlyy, cons
     for (const Column::Handle &c : shared)
         if (c->count() == count && std::equal(c->values().begin(), c->values().end(), series.xseries.constBegin())) { x = c; break; }
     if (!x) shared << (x = column(series.xseries, count));
+    if (series.dates.count() >= count && !series.dates.isEmpty()) return Dataset::make({ x, column(series.yseries, count), column(series.dates, count) }, keys, series.fseries);
     return Dataset::make({ x, column(series.yseries, count) }, keys, series.fseries);
 }
 
@@ -282,6 +292,27 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
         return NULL;
     };
 
+    // the names of the series, when several subjects have each of them
+    QStringList names;
+    foreach (const GenericSeriesInfo &info, all) if (!info.subject.isEmpty() && !names.contains(info.name)) names << info.name;
+    const bool compared = !names.isEmpty(), overlaid = compared && !apart(type);
+    if (compared && !overlaid) spec.panel = stack ? QString("%1, %2").arg(all[0].who, names[0]) : all[0].who;
+    else if (names.count() == 1) spec.panel = names[0];
+
+    // each has a line, or a symbol in a scatter chart, that no other has. Its own if it can
+    QHash<QString, int> looks;
+    if (overlaid) {
+        const bool scatter = type == GC_CHART_SCATTER;
+        QSet<int> used;
+        foreach (const QString &name, names) {
+            const GenericSeriesInfo &info = *std::find_if(all.begin(), all.end(), [&](const GenericSeriesInfo &i) { return i.name == name; });
+            int look = !scatter ? info.line : info.symbol <= 0 ? 0 : info.symbol == 2 ? 2 : 1;
+            for (int i=1; look > 0 && used.contains(look) && i <= 5; i++) if (!used.contains(i)) look = i; // solid to dash dot dot, or circle to cross
+            used << look;
+            looks[name] = look;
+        }
+    }
+
     QVector<Column::Handle> shared;
     foreach (const GenericSeriesInfo &info, all) {
 
@@ -299,7 +330,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
             int before = 0;
             for (const AxisSpec &a : spec.axes) if (a.vertical == axis.vertical) before++;
             axis.opposite = before % 2;
-            axis.color = axis.labels = axis.vertical ? color : spec.theme.marker;
+            axis.color = axis.labels = axis.vertical && !overlaid ? color : spec.theme.marker;
             axis.zero = true;
             axis.margin = 0;
             spec.axes << axis;
@@ -343,6 +374,15 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
                 series.width = int(info.size); // has never been scaled
             }
         }
+        if (overlaid) {
+            series.id = info.name + "/" + info.subject;
+            series.subject = info.subject;
+            series.who = info.who;
+            if (!info.dates.isEmpty() && !bars) series.dates = 2; // see samples()
+            if (type != GC_CHART_SCATTER) series.line = static_cast<Qt::PenStyle>(looks[info.name]);
+            else if (info.symbol > 0) series.symbol = static_cast<Symbol>(looks[info.name] - 1);
+        }
+        if (bars && compared) keys = info.labels;
         const bool onlyy = bars || type == GC_CHART_PIE;
         series.data = samples(info, onlyy, keys, shared);
         if (onlyy) series.x = series.y = 0;
@@ -353,7 +393,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
             else spec.series.removeIf([&](const SeriesSpec &s) { return s.id == series.id; });
         }
         spec.series << series;
-        spec.markers << markers(info, series.id, spec.theme.marker);
+        spec.markers << markers(info, series.id, overlaid ? color : spec.theme.marker);
     }
 
     // now what was said about the axes, if anything was. The first to be set wins
@@ -381,6 +421,10 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
         }
         if (info.labelcolorstring != "") axis.labels = RGBColor(QColor(info.labelcolorstring));
         if (info.axiscolorstring != "") axis.color = RGBColor(QColor(info.axiscolorstring));
+        if (!info.title.isEmpty()) {
+            axis.name = info.title;
+            axis.decimals = 0;
+        }
         axis.log = info.log;
         axis.categories = info.categories;
     }
@@ -409,7 +453,7 @@ GenericChart::sampleClicked(int plot, QString series, int sample)
 // The engine draws them. To compare it with what there was before, a chart with "(old)"
 // in its title is drawn by QtCharts. The setting is for other text to look for, and * is every chart
 bool
-GenericChart::useEngine() const
+GenericChart::useEngine(const QString &title)
 {
     const QString old = appsettings->value(NULL, GC_OLDCHARTS, "(old)").toString();
     return old != "*" && (old.isEmpty() || !title.contains(old));
@@ -429,7 +473,7 @@ GenericChart::finaliseChart()
     QList<GenericPlotInfo> newPlots;
     foreach (const QList<GenericSeriesInfo> &together, arrange()) newPlots << GenericPlotInfo(describe(together));
 
-    if (useEngine() && (engine || newPlots.count())) {
+    if (useEngine(title) && (engine || newPlots.count())) {
         if (!engine) {
             engine = new ChartWidget(this, item);
             layout()->addWidget(engine);

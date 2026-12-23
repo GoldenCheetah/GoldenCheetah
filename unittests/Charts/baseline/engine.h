@@ -143,8 +143,12 @@ void testScene(QString name, ChartEngine::ChartView *view, ChartEngine::ChartSce
     } else {
         mouse.move(at(0.5, 0.5));
         bool right = true;
+        int there = 0;
         for (const SeriesSpec &c : s.spec().series) {
             const Column &xs = *c.data->column(c.x), &ys = *c.data->column(c.y);
+            // of rides being compared, a short one is over by then
+            if (!c.subject.isEmpty() && s.position(c.id, xs.count() - 1).x() < at(0.5, 0).x()) { right &= s.readout(c.id).isEmpty(); continue; }
+            there++;
             auto away = [&](int i) { return qAbs(s.position(c.id, i).x() - at(0.5, 0).x()); };
             double least = 1e99;
             for (int i=0; i<xs.count(); i++) least = qMin(least, away(i));
@@ -152,7 +156,7 @@ void testScene(QString name, ChartEngine::ChartView *view, ChartEngine::ChartSce
             for (int i=0; i<xs.count(); i++) one |= away(i) < least + 0.01 && qAbs(s.readout(c.id).toDouble() - ys[i]) <= 0.006; // it is rounded
             right &= one;
         }
-        results.check("hover shows the nearest value of each series", right && values() == all, QString("%1 of %2 values").arg(values()).arg(all));
+        results.check("hover shows the nearest value of each series", right && there && values() == there, QString("%1 of %2 values").arg(values()).arg(there));
     }
 
     // the pointer's value is on every axis

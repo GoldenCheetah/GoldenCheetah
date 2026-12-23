@@ -55,7 +55,7 @@ def settings(home, old):
     root = home/('Library/GoldenCheetah' if sys.platform == 'darwin' else '.goldencheetah')
     root.mkdir(parents=True)
     (root/'configglobal-general.ini').write_text(
-        '[General]\nlang=en\nunit=Metric\ntelemetryAllowed=false\npassedDialogDefaultIcons=true\nstartupView=3\n' + ('oldcharts=*\n' if old else ''))
+        '[General]\nlang=en\nunit=Metric\ntelemetryAllowed=false\nlastVersionCheckDate=2099-01-01\npassedDialogDefaultIcons=true\nstartupView=3\n' + ('oldcharts=*\n' if old else ''))
     system = home/'.config/goldencheetah.org'
     system.mkdir(parents=True)
     # Python and R charts run if GoldenCheetah was built with them, using the Python it was built with
@@ -66,8 +66,8 @@ def settings(home, old):
     # some entries must be there, or it looks for settings to migrate
     (system/'GoldenCheetah.ini').write_text('\n'.join(lines) + '\n')
 
-# not compare mode, which User Chart ignores
-tested = "activities-4-.*-(Seven_series|Line_styles|Scatter|Bars|Stacked_panels|Stacked_bars|Pie|Python_lines|R_lines|User_Charts_on_Overview|R_(base|text|raster|grid))$|activities-5-.*-(Annotated|Marked_times|Python_dates|More_tiles)$|trends-4-.*-(Weekly|Rides|User_Charts_on_Overview)$"
+# and User Charts when comparing, which are on a page of their own (see compare.h)
+tested = "(activities|trends)-compared|activities-4-.*-(Seven_series|Line_styles|Scatter|Bars|Stacked_panels|Stacked_bars|Pie|Python_lines|R_lines|User_Charts_on_Overview|R_(base|text|raster|grid))$|activities-5-.*-(Annotated|Marked_times|Python_dates|More_tiles)$|trends-4-.*-(Weekly|Rides|User_Charts_on_Overview)$"
 
 def record(athletes, results, only, times, test=False, old=False):
     if results.exists() and any(results.iterdir()): sys.exit(f'{results} is not empty')

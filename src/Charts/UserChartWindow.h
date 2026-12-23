@@ -40,6 +40,7 @@ class UserChartWindow : public GcChartWindow {
         // for read and write of settings via chart properties
         QString settings() const { return chart->settings(); }
         void applySettings(QString x) { chart->applySettings(x); }
+        bool isCompare() const override { return chart->comparing(); }
         QString readColor() const { return chart->chartinfo.bgcolor.name(); }
 
     public slots:

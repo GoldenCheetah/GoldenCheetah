@@ -181,6 +181,29 @@ inline ChartSpec pieSpec(std::vector<double> values = { 30, 50, 0, 20 })
     return c;
 }
 
+// Two series for each of three subjects, lined up from the day each began. One is shorter than the rest
+inline ChartSpec comparedSpec(ChartSpec::Legend legend = ChartSpec::Top, int most = 2)
+{
+    const struct { const char *id, *name, *color; double began; int days; } subjects[] = {
+        { "s1", "Spring", "#4080ff", 46082, 90 }, { "s2", "Summer", "#ffaa00", 46174, 90 }, { "s3", "Autumn", "#30b050", 46266, 45 } };
+    ChartSpec c;
+    c.theme = darkTheme();
+    c.legend = legend;
+    c.axes << AxisSpec { "days", "Days", AxisSpec::Linear, false, false, QColor("#a0a0a0") } << AxisSpec { "km", "km", AxisSpec::Linear, true, false, QColor("#a0a0a0") };
+    for (int k = 0; k < most; k++) for (const auto &s : subjects) {
+        std::vector<double> x, y, dates;
+        for (int i = 0; i < s.days; i++) { x.push_back(i); dates.push_back(s.began + i); y.push_back(40 + k * 20 + 10 * std::sin(i / 9.0 + s.began)); }
+        SeriesSpec l { QString("%1/%2").arg(k).arg(s.id), k ? "Longest" : "Distance", SeriesSpec::Line, "days", "km", numbers({ x, y, dates }), 0, 1, -1, QColor(s.color) };
+        l.subject = s.id;
+        l.who = s.name;
+        l.dates = 2;
+        l.line = k ? Qt::DashLine : Qt::SolidLine;
+        l.width = 2;
+        c.series << l;
+    }
+    return c;
+}
+
 // a log axis, a date axis, symbols, values, and one of each marker
 inline ChartSpec markedSpec(ChartSpec::Legend legend = ChartSpec::Top)
 {

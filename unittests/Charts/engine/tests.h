@@ -619,12 +619,65 @@ inline void testExport(const Rides &rides)
     check(most >= 7201, QString("its lines have every sample, %1 points").arg(most));
 }
 
+// several subjects: the legend has a row for each, with values and real dates
+inline void testCompared()
+{
+    auto text = [](const DrawList &l, const QString &what) { return std::any_of(l.begin(), l.end(), [&](const auto &d) { const Text *t = std::get_if<Text>(&d); return t && t->text == what; }); };
+    for (auto place : { ChartSpec::Top, ChartSpec::Bottom, ChartSpec::Left, ChartSpec::Right }) {
+        ChartScene s;
+        s.setAnimated(false);
+        s.setRect(QRectF(0, 0, 1400, 500));
+        s.setSpec(comparedSpec(place), false);
+        const QRectF spring = s.legendRowRect("s1"), autumn = s.legendRowRect("s3"), distance = s.legendColumnRect("Distance"), longest = s.legendColumnRect("Longest"), cell = s.legendRect("1/s3");
+        check(spring.isValid() && autumn.top() > spring.bottom() && longest.left() > distance.right() && near(cell.top(), autumn.top()) && near(cell.left(), longest.left())
+              && !s.plot().intersects(autumn) && !s.plot().intersects(cell), QString("compared: a row for each subject and a column for each series, legend place %1").arg(int(place)));
+
+        s.move(s.position("0/s1", 30));
+        check(s.readout("0/s1").endsWith(" (02 Apr 26)") && s.readout("0/s2").endsWith(" (03 Jul 26)") && s.readout("").toDouble() == 30 && text(over(s), s.readout("1/s3")),
+              QString("compared: values say which day they are from, as %1").arg(s.readout("0/s1")));
+        s.move(s.position("0/s1", 80));
+        check(!s.readout("0/s2").isEmpty() && s.readout("0/s3").isEmpty(), "compared: one that has ended has no value");
+
+        auto click = [&](QRectF r) { s.press(r.center()); s.release(r.center()); };
+        click(autumn);
+        check(s.hidden("0/s3") && s.hidden("1/s3") && !s.hidden("0/s1"), "compared: a click on a subject hides it");
+        click(autumn);
+        click(longest);
+        check(!s.hidden("0/s3") && s.hidden("1/s1") && s.hidden("1/s2") && s.hidden("1/s3") && !s.hidden("0/s1"), "compared: a click on a series hides it for them all");
+        click(s.legendRect("1/s2"));
+        check(!s.hidden("1/s2") && s.hidden("1/s1"), "compared: a click on a value is for that one alone");
+        click(longest);
+        click(longest);
+        check(!s.hidden("1/s1") && !s.hidden("1/s2"), "compared: and then on the series is for them all again");
+    }
+    ChartScene s;
+    s.setAnimated(false);
+    s.setRect(QRectF(0, 0, 1000, 500));
+    ChartSpec noted = comparedSpec();
+    for (const SeriesSpec &c : noted.series) for (const char *what : { "First", "Second" }) {
+        if (c.id.startsWith("1/")) continue;
+        MarkerSpec m { c.id + what, "", 0, c.color, c.who + " " + what };
+        m.kind = MarkerSpec::Note;
+        m.series = c.id;
+        noted.markers << m;
+    }
+    s.setSpec(noted, false);
+    QMap<double, int> lines;
+    for (const auto &d : drawn(s)) if (const Text *t = std::get_if<Text>(&d)) if (t->text.endsWith(" First") || t->text.endsWith(" Second")) lines[t->at.y()]++;
+    check(lines.size() == 3 && lines.first() == 2 && lines.last() == 2 && lines.firstKey() > s.legendRowRect("s3").bottom() && lines.lastKey() < s.plot().top(), "compared: what is said of each subject is on a line of its own under the table");
+    s.setSpec(comparedSpec(ChartSpec::Top, 1), false);
+    check(s.legendColumnRect("Distance").isEmpty() && text(drawn(s), "Summer") && !text(drawn(s), "Distance") && s.legendRect("0/s2").isValid(), "compared: with one series there is an entry for each subject");
+    s.setSpec(comparedSpec(), false);
+    s.setRect(QRectF(0, 0, 260, 500));
+    check(s.legendColumnRect("Distance").isEmpty() && text(drawn(s), "Summer Distance"), "compared: and for each of both when there is no room for a table");
+}
+
 inline int runTests(const Rides &rides, const QString &only)
 {
     const QVector<QPair<QString, std::function<void()>>> tests {
         { "text", []() { testText(); } }, { "thinning", [&]() { testThinning(rides); } }, { "copies", [&]() { testCopies(rides); } },
         { "shapes", []() { testShapes(); } }, { "kinds", []() { testKinds(); } }, { "mouse", [&]() { testMouse(rides); } }, { "transitions", [&]() { testTransitions(rides); } },
-        { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } } };
+        { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } }, { "compared", []() { testCompared(); } } };
     for (const auto &t : tests) if (only.isEmpty() || t.first == only) t.second();
     printf("%d of %d checks failed\n", gl_failed, gl_checked);
     return gl_failed || !gl_checked ? 1 : 0;
@@ -636,7 +689,7 @@ inline int saveImages(const Rides &rides, const QString &folder)
     Offscreen gpu;
     gpu.size(QSize(1100, 560), 2);
     const QVector<QPair<QString, ChartSpec>> all { { "ride", rideSpec(rides.typical, 7, true) }, { "stress", rideSpec(rides.stress) }, { "scatter", scatterSpec(rides.typical) },
-                                                   { "zones", zonesSpec(rides.typical) }, { "shapes", shapesSpec() }, { "stacked", barsSpec(ChartSpec::Stacked) }, { "pie", pieSpec() }, { "marked", markedSpec() } };
+                                                   { "zones", zonesSpec(rides.typical) }, { "shapes", shapesSpec() }, { "stacked", barsSpec(ChartSpec::Stacked) }, { "pie", pieSpec() }, { "marked", markedSpec() }, { "compared", comparedSpec() } };
     for (const auto &c : all) {
         ChartScene s;
         s.setRect(QRectF(0, 0, 1100, 560));

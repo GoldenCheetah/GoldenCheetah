@@ -30,8 +30,10 @@
 #include "RideCache.h"
 #include "RideFile.h" //for SeriesType
 #include "Utils.h" //for SeriesType
+#include "Specification.h"
 
 #include <gsl/gsl_randist.h>
+#include <optional>
 
 class Context;
 class RideItem;
@@ -186,6 +188,11 @@ public:
     // enables use of cache() command
     UserChart *chart;
 
+    // The activities it may use, instead of those that pass the search box and sidebar now.
+    // Set when it is run for something other than what is selected, see 9.4 of doc/agents/CHARTING.md
+    std::optional<FilterSet> only;
+    FilterSet activityFilter(const Context *context) const;
+
     // Lookup tables
     QMap<QString,QString> lookupMap;
     QMap<QString,bool> lookupType; // true if a number, false if a string
@@ -244,6 +251,10 @@ class DataFilter : public QObject
         Result evaluate(RideItem *rideItem, RideFilePoint *p);
         Result evaluate(DateRange dr, QString filter="");
         Result evaluate(Specification spec, DateRange dr);
+
+        // A program always needs an activity, even when run for a range of dates: the one that is selected,
+        // or the last in the range if none is, or the last there is. NULL when the athlete has none.
+        static RideItem *activityFor(const Context *context, DateRange dr);
         QStringList getErrors() { return errors; };
         void colorSyntax(QTextDocument *content, int pos, bool dark = false);
 

@@ -77,10 +77,8 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
     if (rangemode) {
         if (factivity) {
 
-            FilterSet fs;
-            fs.addFilter(context->isfiltered, context->filters);
-            fs.addFilter(context->ishomefiltered, context->homeFilters);
-            if (rt->chart->myPerspective) fs.addFilter(rt->chart->myPerspective->isFiltered(), rt->chart->myPerspective->filterlist(dr));
+            FilterSet fs = rt->activityFilter(context);
+            if (rt->chart->myPerspective) fs.addFilter(rt->chart->myPerspective->isFiltered(), rt->chart->myPerspective->filterlist(dr, false, QStringList(), context));
             spec.setFilterSet(fs);
 
             // loop through rides for daterange

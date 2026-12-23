@@ -72,6 +72,9 @@ class ChartHost : public QObject
         // from the ride or dates selected, or from what is being compared
         SubjectSet subjects(bool dates) const;
 
+        // is this chart to show what is in the compare pane?
+        bool comparing(bool dates) const;
+
         // colors and fonts, looked up once each time the configuration changes
         static ChartEngine::Theme theme(QColor background, double scale);
 

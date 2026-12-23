@@ -13,7 +13,7 @@ BASELINE_SRC = ../unittests/Charts/baseline/baseline.cpp
 $(OUT)/canvas.o: ../unittests/Charts/baseline/canvas.cpp ../unittests/Charts/engine/offscreen.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o $@ ../unittests/Charts/baseline/canvas.cpp
 
-$(OUT)/baseline.o: $(BASELINE_SRC) ../unittests/Charts/baseline/interaction.h ../unittests/Charts/baseline/definitions.h ../unittests/Charts/baseline/host.h ../unittests/Charts/baseline/engine.h Core/main.cpp
+$(OUT)/baseline.o: $(BASELINE_SRC) ../unittests/Charts/baseline/interaction.h ../unittests/Charts/baseline/definitions.h ../unittests/Charts/baseline/host.h ../unittests/Charts/baseline/compare.h ../unittests/Charts/baseline/engine.h Core/main.cpp
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o $@ $(BASELINE_SRC)
 
 chart-baseline: $(OUT)/baseline.o $(OUT)/canvas.o $(OBJECTS)

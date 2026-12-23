@@ -38,6 +38,7 @@ class ChartSpace;
 class UserChartSettings;
 class UserChartOverviewItem;
 class UserChartWindow;
+class ChartHost;
 class DataFilterEdit;
 class UserChart : public QWidget {
 
@@ -67,8 +68,17 @@ class UserChart : public QWidget {
         void setBackgroundColor(QColor bgcolor);
         void setGraphicsItem(QGraphicsItem *);
 
+        // The window it is in, which says what is being compared. A tile has none, and does not compare
+        void setHost(const ChartHost *x) { host = x; }
+        bool comparing() const;                 // is this chart to show what is being compared?
+        bool compared() const { return compared_; } // and does it now?
+
         // draw again next time a ride is set, even if it is the same one
         void setStale() { stale = true; }
+
+        // number the days, weeks, months or years, and back to the first day of one
+        long groupForDate(int groupby, QDate date);
+        QDate dateForGroup(int groupby, long);
 
     signals:
         void userChartConfigChanged();
@@ -108,6 +118,20 @@ class UserChart : public QWidget {
 
     private:
 
+        // what programs are run for
+        struct Subject {
+            Context *context;
+            RideItem *ride;
+            DateRange range;
+            const FilterSet *only;              // the filters it has, or NULL for those of the window
+            QString id, name;
+            QColor color;
+        };
+        void compute(GenericSeriesInfo &series, const Subject &subject);
+        QStringList categories(const GenericSeriesInfo &series, const GenericAxisInfo &axis) const;
+        void draw(const Subject &subject);
+        void draw(const QVector<Subject> &subjects);
+
         Perspective *perspective_;
         Context *context;
         bool rangemode;
@@ -117,6 +141,9 @@ class UserChart : public QWidget {
         const RideItem *ride;
         DateRange dr;
         int intervals; // remember how many intervals were selected when we last refreshed
+
+        const ChartHost *host;
+        bool compared_;                         // it shows what is in the compare pane, even if that is one thing or none
 
         GenericChart *chart;
         QGraphicsItem *item;

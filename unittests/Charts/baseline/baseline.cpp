@@ -192,13 +192,15 @@ void dump(QTextStream &s, const ChartEngine::ChartView *view)
     using namespace ChartEngine;
     for (int i=0; i<view->count(); i++) {
         const ChartScene *scene = view->scene(i);
-        s << "engine " << (view->renderer() != ChartView::Painter ? "gpu" : "qpainter") << " \"" << scene->spec().title << "\"\n";
+        s << "engine " << (view->renderer() != ChartView::Painter ? "gpu" : "qpainter") << " \"" << scene->spec().title << "\"" << (scene->spec().panel.isEmpty() ? QString() : " " + scene->spec().panel) << "\n";
         for (const AxisSpec &a : scene->spec().axes)
             s << " axis " << (a.vertical ? "y" : "x") << (a.opposite ? " opposite" : "") << " \"" << a.name << "\" kind " << int(a.kind) << (a.log ? " log" : "")
               << " " << num(scene->range(a.id).from) << " " << num(scene->range(a.id).to) << "\n";
         for (const SeriesSpec &c : scene->spec().series) {
             const Column &x = *c.data->column(c.x), &y = *c.data->column(c.y);
-            s << " series " << int(c.type) << " \"" << c.name << "\" colour " << c.color.name(QColor::HexArgb) << " points " << y.count() << "\n";
+            s << " series " << int(c.type) << " \"" << c.name << "\" colour " << c.color.name(QColor::HexArgb) << " points " << y.count();
+            if (!c.subject.isEmpty()) s << " of \"" << c.who << "\" line " << int(c.line) << " symbol " << int(c.symbol) << (c.dates < 0 ? "" : " dated");
+            s << "\n";
             for (int k=0; k<y.count(); k++) s << "  " << (c.x == c.y ? QString::number(k) : num(x[k])) << " " << num(y[k]) << "\n";
         }
     }
@@ -416,6 +418,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "engine.h"
 #include "definitions.h"
 #include "host.h"
+#include "compare.h"
 
 namespace {
 
@@ -461,6 +464,27 @@ void compareDateRanges(AbstractView *view, Context *context)
     context->notifyCompareDateRanges(true);
 }
 
+// two whole rides, or three ranges of dates, and how to select each of them
+QList<Compared> compareWhole(AbstractView *view, Context *context, bool dates, RideItem *ride, RideItem *stress)
+{
+    QList<Compared> subjects;
+    if (!dates) {
+        drop(view, "application/x-gc-intervals", [&](QDataStream &stream) {
+            stream << quint64(context) << int(2);
+            for (RideItem *r : { ride, stress }) stream << QString(r == ride ? "Typical" : "Stress") << quint64(r) << quint64(0) << quint64(1000000) << quint64(0) << quint64(0) << quint64(0) << QUuid();
+        });
+        subjects << Compared { "Typical", QVariant::fromValue<RideItem*>(ride), QDate() } << Compared { "Stress", QVariant::fromValue<RideItem*>(stress), QDate() };
+    } else {
+        const DateRange ranges[] = { DateRange(QDate(2026,7,1), QDate(2026,9,30), "Summer"), DateRange(QDate(2026,10,1), QDate(2026,12,21), "Autumn"), DateRange(QDate(2026,8,12), QDate(2026,9,2), "August") };
+        drop(view, "application/x-gc-seasons", [&](QDataStream &stream) {
+            stream << quint64(context) << int(3);
+            for (const DateRange &r : ranges) stream << r.name << r.from << r.to;
+        });
+        for (const DateRange &r : ranges) subjects << Compared { r.name, QVariant::fromValue<DateRange>(r), r.from };
+    }
+    return subjects;
+}
+
 void run(MainWindow *window, Context *context)
 {
     window->setFixedSize(1600, 1000);
@@ -502,14 +526,25 @@ void run(MainWindow *window, Context *context)
         int perspectives = view->findChildren<Perspective*>().count();
         // then again, comparing. Plan has nothing to compare
         for (bool compared : { false, true }) {
-            if (compared && (v.view == 2 || timing || testing)) continue;
-            if (compared && v.view == 1) compareIntervals(view, context, ride, stress);
-            if (compared && v.view == 0) compareDateRanges(view, context);
+            if (compared && (v.view == 2 || (timing && !only.contains("compare")) || testing)) continue;
+            if (compared && timing) {
+                compareWhole(view, context, v.view == 0, ride, stress);
+                if (v.view == 1) context->notifyCompareIntervals(true); else context->notifyCompareDateRanges(true);
+            } else if (compared && v.view == 1) compareIntervals(view, context, ride, stress);
+            else if (compared) compareDateRanges(view, context);
             settle(500);
             for (int p=0; p<perspectives; p++) {
                 view->perspectiveSelected(p);
                 settle(200);
                 Perspective *page = view->page();
+                // as if someone had searched for something that finds every other activity
+                const bool searched = page->title() == "Programs searched";
+                if (searched) {
+                    QStringList found;
+                    foreach (RideItem *item, context->athlete->rideCache->rides()) if (item->dateTime.date().dayOfYear() % 2) found << item->fileName;
+                    context->setFilter(found);
+                    settle(200);
+                }
                 QList<GcChartWindow*> charts = page->findChildren<GcChartWindow*>();
                 for (int c=0; c<charts.count(); c++) {
                     GcChartWindow *chart = charts[c];
@@ -523,12 +558,22 @@ void run(MainWindow *window, Context *context)
                     fprintf(stderr, "%s\n", name.toLocal8Bit().constData());
                     if (testing) { if (!testEngine(name, chart, context)) test(name, chart, context); }
                     else if (!timing) record(index, name, chart);
+                    else if (compared) {
+                        // as when something is ticked, but only what this chart does then. It is all computed again
+                        settle(300);
+                        const QString change = median(window, [&](int) { emit chart->host()->changed(v.view == 1 ? ChartHost::CompareIntervals : ChartHost::CompareDates); });
+                        const QString drawn = median(window, [&](int i) { redraw(chart, i); });
+                        QWidget *target = hoverTarget(chart);
+                        index << name << "\t" << chart->metaObject()->className() << "\t" << (v.view == 1 ? "2 rides" : "3 ranges") << "\t" << change << "\t" << drawn << "\t" << (target ? hovering(window, target) : "-") << "\t" << QString::number(canvasWaited, 'f', 2) << "\n";
+                        index.flush();
+                    }
                     else if (v.view == 1) timings(index, context, window, name, chart, {
                         { "typical", { "ride", QVariant::fromValue<RideItem*>(ride) } }, { "stress", { "ride", QVariant::fromValue<RideItem*>(stress) } } });
                     else timings(index, context, window, name, chart, {
                         { "6 months", { "dateRange", QVariant::fromValue<DateRange>(range) } },
                         { "3 months", { "dateRange", QVariant::fromValue<DateRange>(DateRange(QDate(2026,9,22), QDate(2026,12,21), "Shorter")) } } });
                 }
+                if (searched) context->clearFilter();
             }
         }
         context->notifyCompareIntervals(false);
@@ -536,6 +581,37 @@ void run(MainWindow *window, Context *context)
         if (testing && v.view != 2) {
             view->perspectiveSelected(perspectives-1);
             settle(200);
+            if (only.isEmpty() || only.contains("compared")) {
+                if (view->page()->title() != "Compared") qFatal("the page of charts to compare is missing");
+                const QList<Compared> subjects = compareWhole(view, context, v.view == 0, ride, stress);
+                // one of them, or all with -1, or none with -2
+                auto tick = [&](int which) {
+                    for (int i=0; i<context->compareIntervals.count(); i++) context->compareIntervals[i].setChecked(which == -1 || i == which);
+                    for (int i=0; i<context->compareDateRanges.count(); i++) context->compareDateRanges[i].setChecked(which == -1 || i == which);
+                };
+                if (v.view == 1) {
+                    // the whole of a ride as an interval, against the ride
+                    results.chart = "activities compared intervals";
+                    for (int i=0; i<2; i++) {
+                        const RideItem *part = context->compareIntervals[i].rideItem, *whole = i ? stress : ride;
+                        QStringList differ;
+                        foreach (const QString &symbol, RideMetricFactory::instance().allMetrics()) {
+                            if (symbol.endsWith("_sustain")) continue; // always 0 for an interval, see SustainMetric.cpp
+                            const double a = const_cast<RideItem*>(part)->getForSymbol(symbol), b = const_cast<RideItem*>(whole)->getForSymbol(symbol);
+                            if (qAbs(a - b) > 1e-5 * qMax(1.0, qAbs(b))) differ << QString("%1 %2 and not %3").arg(symbol).arg(a).arg(b);
+                        }
+                        results.check("the metrics of all of a ride are those of the ride", differ.isEmpty(), differ.join(", "));
+                    }
+                }
+                testCompared(QRegularExpression(only), view->page(), context, v.view == 0, subjects, tick, [&](bool on) { if (v.view == 1) context->notifyCompareIntervals(on); else context->notifyCompareDateRanges(on); });
+                context->compareIntervals.clear();
+                context->compareDateRanges.clear();
+                context->notifyCompareIntervalsChanged();
+                context->notifyCompareDateRangesChanged();
+                if (v.view == 1) context->notifyRideSelected(ride);
+                else context->notifyDateRangeChanged(range);
+                settle(200);
+            }
             testSubjects(view->page(), context, v.view == 0, [&]() { if (v.view == 1) compareIntervals(view, context, ride, stress); else compareDateRanges(view, context); });
         }
     }

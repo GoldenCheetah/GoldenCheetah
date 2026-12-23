@@ -72,12 +72,18 @@ ChartHost::eventFilter(QObject *object, QEvent *event)
     return false;
 }
 
+bool
+ChartHost::comparing(bool dates) const
+{
+    return compares(static_cast<int>(window->type())) == Itself && (dates ? context->isCompareDateRanges : context->isCompareIntervals);
+}
+
 SubjectSet
 ChartHost::subjects(bool dates) const
 {
     SubjectSet set;
     set.generation = generation;
-    set.comparing = dates ? context->isCompareDateRanges : context->isCompareIntervals;
+    set.comparing = comparing(dates);
 
     // the same thing may be in the list more than once
     auto add = [&](ChartSubject subject) {
@@ -100,7 +106,7 @@ ChartHost::subjects(bool dates) const
     if (set.comparing && dates) {
         for (int i=0; i<context->compareDateRanges.count(); i++) {
             const CompareDateRange &range = context->compareDateRanges[i];
-            if (!range.isChecked()) continue;
+            if (!range.isChecked() || !Context::isValid(range.sourceContext)) continue; // they may have been closed
             ChartSubject s = dateRange(range.sourceContext, range.name, range.start, range.end);
             s.color = range.color;
             s.specification = range.specification;
@@ -110,7 +116,7 @@ ChartHost::subjects(bool dates) const
     } else if (set.comparing) {
         for (int i=0; i<context->compareIntervals.count(); i++) {
             const CompareInterval &interval = context->compareIntervals[i];
-            if (!interval.isChecked()) continue;
+            if (!interval.isChecked() || !Context::isValid(interval.sourceContext)) continue;
             ChartSubject s;
             s.kind = ChartSubject::Interval;
             s.athlete = interval.sourceContext;
@@ -171,7 +177,6 @@ ChartHost::compares(int type)
     switch (type) {
 
     case GcWindowTypes::Overview:
-    case GcWindowTypes::UserAnalysis:
     case GcWindowTypes::MetadataWindow:
     case GcWindowTypes::HrPw:
     case GcWindowTypes::Aerolab:
@@ -179,8 +184,7 @@ ChartHost::compares(int type)
 
     case GcWindowTypes::OverviewTrends:
     case GcWindowTypes::OverviewPlan:
-    case GcWindowTypes::UserTrends:
-    case GcWindowTypes::UserPlan:
+    case GcWindowTypes::UserPlan: // which has no compare pane
     case GcWindowTypes::TreeMap:
     case GcWindowTypes::ActivityNavigator:
     case GcWindowTypes::Calendar:
@@ -194,6 +198,8 @@ ChartHost::compares(int type)
     case GcWindowTypes::Python:
     case GcWindowTypes::PythonSeason:
 
+    case GcWindowTypes::UserAnalysis:
+    case GcWindowTypes::UserTrends:
     case GcWindowTypes::AllPlot:
     case GcWindowTypes::CriticalPower:
     case GcWindowTypes::CriticalPowerSummary:

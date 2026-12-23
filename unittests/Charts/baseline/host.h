@@ -16,7 +16,10 @@ void testSubjects(Perspective *page, Context *context, bool dates, std::function
     results.chart = dates ? "trends host" : "activities host";
     GcChartWindow *chart = page->findChild<UserChartWindow*>();
     ChartHost *host = chart->host();
-    auto notice = [&]() { QLabel *l = chart->findChild<QLabel*>("compareNotice"); return l && !l->isHidden(); };
+    GcChartWindow *ignores = NULL;
+    foreach (GcChartWindow *w, page->findChildren<GcChartWindow*>()) if (ChartHost::compares(int(w->type())) == (dates ? ChartHost::IgnoresDates : ChartHost::IgnoresIntervals)) ignores = w;
+    if (!ignores) qFatal("there is no chart that ignores compare");
+    auto notice = [&]() { QLabel *l = ignores->findChild<QLabel*>("compareNotice"); return l && !l->isHidden(); };
 
     const SubjectSet one = host->subjects(dates);
     results.check("one subject when not comparing", !one.comparing && one.subjects.count() == 1 && one.baseline == one.subjects[0].id && one.subjects[0].row == -1
@@ -39,6 +42,7 @@ void testSubjects(Perspective *page, Context *context, bool dates, std::function
     }
     results.check("a subject for each row of the compare pane", same && ids.count() == count && all.baseline == all.subjects[0].id && all.generation > one.generation, QString("%1 subjects").arg(all.subjects.count()));
     results.check("a chart that ignores compare says so", notice());
+    results.check("and has one subject still", ignores->host()->subjects(dates).subjects.count() <= 1 && !chart->findChild<QLabel*>("compareNotice"));
 
     auto tick = [&](bool on) { if (dates) context->compareDateRanges[0].setChecked(on); else context->compareIntervals[0].setChecked(on); };
     tick(false);

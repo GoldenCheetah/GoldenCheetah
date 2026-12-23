@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#ifndef GC_baseline_compare_h
+#define GC_baseline_compare_h
+
+// Checks a User Chart when things are being compared, against what it shows when each
+// of them is selected. Uses the perspective called Compared. Included by baseline.cpp.
+
+#include "ChartHost.h"
+#include "UserChartWindow.h"
+
+namespace {
+
+struct Drawn { ChartEngine::SeriesSpec::Type type; std::vector<double> x, y; QStringList origins; };
+
+std::vector<double> valuesOf(const ChartEngine::Dataset::Handle &data, int column)
+{
+    const auto v = data->column(column)->values();
+    return std::vector<double>(v.begin(), v.end());
+}
+
+// what each series has, by its name
+QMap<QString, Drawn> seriesOf(GcChartWindow *chart)
+{
+    using namespace ChartEngine;
+    QMap<QString, Drawn> all;
+    foreach (ChartWidget *widget, engines(chart)) for (int i=0; i<widget->view()->count(); i++) for (const SeriesSpec &s : widget->view()->scene(i)->spec().series)
+        all[s.name] = Drawn { s.type, valuesOf(s.data, s.x), valuesOf(s.data, s.y), s.data->origins() };
+    return all;
+}
+
+QString textOf(GcChartWindow *chart)
+{
+    QString text;
+    QTextStream s(&text);
+    foreach (ChartWidget *widget, engines(chart)) dump(s, widget->view());
+    return text;
+}
+
+bool same(const std::vector<double> &a, const std::vector<double> &b, double by)
+{
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [&](double p, double q) { return (std::isnan(p) && std::isnan(q)) || qAbs(p - q) <= by; });
+}
+// bars have been moved, so only the values that are there can be compared
+std::vector<double> some(const std::vector<double> &all)
+{
+    std::vector<double> list;
+    for (double v : all) if (std::isfinite(v) && v != 0) list.push_back(v);
+    std::sort(list.begin(), list.end());
+    return list;
+}
+
+struct Compared { QString name; QVariant select; QDate start; }; // how to select it when not comparing
+
+void testCompared(const QRegularExpression &only, Perspective *page, Context *context, bool dates, const QList<Compared> &subjects, std::function<void(int)> tickOnly, std::function<void(bool)> compare)
+{
+    using namespace ChartEngine;
+    const char *property = dates ? "dateRange" : "ride";
+    const QList<GcChartWindow*> charts = page->findChildren<GcChartWindow*>();
+    for (int c=0; c<charts.count(); c++) {
+        if (!only.match(QString("%1-compared-%2").arg(dates ? "trends" : "activities", charts[c]->title())).hasMatch()) continue;
+        page->tabSelected(c);
+        settle(300);
+        UserChartWindow *chart = qobject_cast<UserChartWindow*>(page->currentChart());
+        if (!chart) continue;
+        results.chart = QString("%1 compared %2").arg(dates ? "trends" : "activities", chart->title());
+        auto pick = [&](const Compared &s) { choose(context, chart, { property, s.select }); settle(100); };
+        auto views = [&]() { return engines(chart)[0]->view(); };
+
+        QVector<QMap<QString, Drawn>> alone;
+        QStringList texts;
+        QVector<QImage> images;
+        bool steady;
+        foreach (const Compared &s, subjects) {
+            pick(s);
+            alone << seriesOf(chart);
+            texts << textOf(chart);
+            images << picture(chart, steady);
+        }
+
+        // one: exactly what it is when selected
+        pick(subjects[1]);
+        tickOnly(0);
+        compare(true);
+        settle(300);
+        results.check("a comparison of one is what it is when selected, to the byte", textOf(chart) == texts[0]);
+        results.check("and to the pixel", picture(chart, steady) == images[0]);
+
+        compare(false);
+        settle(300);
+        results.check("and it goes when comparing ends", textOf(chart) == texts[1] && picture(chart, steady) == images[1]);
+
+        // several
+        tickOnly(-1);
+        compare(true);
+        settle(300);
+        picture(chart, steady).save(out.filePath(QString(results.chart).replace(' ', '_') + ".png"));
+        int found = 0, wrong = 0;
+        QStringList which;
+        QSet<QString> colours;
+        const bool pie = alone[0].first().type == SeriesSpec::Pie;
+        for (int p=0; p<views()->count(); p++) {
+            const ChartSpec &spec = views()->scene(p)->spec();
+            for (const SeriesSpec &s : spec.series) {
+                // whose it is, from the series, or from the heading when each has a chart
+                int k = -1;
+                for (int i=0; i<subjects.count(); i++) if ((s.subject.isEmpty() ? spec.panel : s.who).startsWith(subjects[i].name)) k = i;
+                found++;
+                if (k < 0) { wrong++; which << s.id + " is of nobody"; continue; }
+                const Drawn &was = alone[k][s.name];
+                const std::vector<double> x = valuesOf(s.data, s.x), y = valuesOf(s.data, s.y);
+                bool ok;
+                if (s.type == SeriesSpec::Bar || pie) ok = same(some(y), some(was.y), 1e-9);
+                else {
+                    ok = same(y, was.y, 0) && s.data->origins() == was.origins;
+                    if (s.dates < 0) ok = ok && same(x, was.x, 0);
+                    else {
+                        // counted from the start, and in order
+                        ok = ok && same(valuesOf(s.data, s.dates), was.x, 0);
+                        const double start = QDate(1900,1,1).daysTo(subjects[k].start), each = spec.axis(s.xaxis)->name == "Weeks" ? 7 : spec.axis(s.xaxis)->name == "Months" ? 30.4 : 1;
+                        for (size_t i=0; i<x.size(); i++) if (qAbs(x[i] - (was.x[i] - start) / each) > (each > 1 ? 1 : 0)) ok = false;
+                    }
+                }
+                if (!s.subject.isEmpty()) colours << s.color.name();
+                if (!ok) { wrong++; which << s.id; }
+            }
+        }
+        results.check("each subject has the values it has when selected", !wrong && found == alone[0].count() * subjects.count(), QString("%1 of %2. %3").arg(found - wrong).arg(alone[0].count() * subjects.count()).arg(which.join(", ")));
+        const bool overlaid = !views()->scene()->spec().series[0].subject.isEmpty();
+        results.check(overlaid ? "with a color for each" : "with a chart for each", overlaid ? colours.count() == subjects.count() : !views()->scene()->spec().panel.isEmpty() && views()->count() >= subjects.count());
+
+        // told apart by more than color when they share a chart
+        bool apart = true;
+        for (int p=0; overlaid && p<views()->count(); p++) {
+            QMap<QString, QString> looks;
+            for (const SeriesSpec &s : views()->scene(p)->spec().series) looks[s.name] = s.type == SeriesSpec::Scatter ? QString::number(int(s.symbol)) : QString::number(int(s.line));
+            apart &= QSet<QString>(looks.begin(), looks.end()).count() == looks.count();
+        }
+        if (overlaid) results.check("series in one chart have lines or symbols of their own", apart);
+
+        // the date, and a click that goes to the ride
+        if (dates && overlaid) for (int p=0; p<1; p++) {
+            ChartScene &s = *views()->scene(p);
+            const SeriesSpec last = s.spec().series.last();
+            EngineMouse mouse(views());
+            if (last.dates >= 0) {
+                const int i = last.data->column(last.x)->count() / 2;
+                mouse.move(s.position(last.id, i));
+                const QString day = QDate(1900,1,1).addDays(qint64((*last.data->column(last.dates))[i])).toString("dd MMM yy");
+                results.check("the legend has the real date", s.readout(last.id).endsWith("(" + day + ")"), s.readout(last.id));
+                mouse.leave();
+            }
+        }
+
+        // whatever is selected makes no difference
+        const auto data = views()->scene()->spec().series[0].data;
+        pick(subjects[0]);
+        pick(subjects[1]);
+        results.check("selecting something else does not draw it again", views()->scene()->spec().series[0].data == data);
+
+        // the mouse does what it always does
+        if (!dates && overlaid) {
+            const QString chartName = results.chart;
+            for (int p=0; p<qMin(2, views()->count()); p++) testScene(chartName, views(), *views()->scene(p), context, chart->window());
+        }
+
+        tickOnly(-2);
+        compare(true);
+        settle(200);
+        results.check("nothing is drawn when nothing is ticked", seriesOf(chart).isEmpty());
+
+        compare(false);
+        settle(300);
+        results.check("and it is as it was when comparing ends", textOf(chart) == texts[1] && picture(chart, steady) == images[1]);
+
+        // last, as it goes to another view
+        if (dates && overlaid && alone[0].first().type == SeriesSpec::Scatter) {
+            tickOnly(-1);
+            compare(true);
+            settle(300);
+            const SeriesSpec last = views()->scene()->spec().series.last();
+            const QString want = last.data->origins().value(3);
+            context->ride = NULL;
+            EngineMouse mouse(views());
+            mouse.click(views()->scene()->position(last.id, 3));
+            settle(300);
+            results.check("a click goes to the ride", !want.isEmpty() && context->ride && context->ride->fileName == want, context->ride ? context->ride->fileName : "none");
+            compare(false);
+            mainwindows.first()->selectTrends();
+            settle(300);
+        }
+
+        if (!dates) {
+            // no ride is needed for it
+            tickOnly(-1);
+            chart->setProperty("ride", QVariant::fromValue<RideItem*>(NULL));
+            context->ride = NULL;
+            compare(true);
+            settle(200);
+            results.check("it works with no ride selected", !seriesOf(chart).isEmpty());
+            compare(false);
+            settle(200);
+            results.check("and leaves nothing behind", seriesOf(chart).isEmpty());
+            pick(subjects[1]);
+            results.check("until a ride is selected", textOf(chart) == texts[1]);
+        }
+    }
+}
+
+}
+
+#endif
