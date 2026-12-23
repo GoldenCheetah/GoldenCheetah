@@ -27,6 +27,7 @@
 #include <QMap>
 #include <QVector>
 #include <QObject>
+#include <QSharedPointer>
 #include <QRegExp>
 
 class RideItem;
@@ -422,8 +423,9 @@ class RideFile : public QObject // QObject to emit signals
         // this is a workaround to avoid holding
         // state data within each RideFilePoint structure
         // and avoiding impact on existing code
-        EditorData *editorData() { return data; }
-        void setEditorData(EditorData *x) { data = x; }
+        // shared with the editor, which may still show it when the ride is closed
+        QSharedPointer<EditorData> editorData() { return data; }
+        void setEditorData(QSharedPointer<EditorData> x) { data = x; }
 
         // ************************ WARNING ***************************
         // you shouldn't use these routines directly
@@ -483,7 +485,7 @@ class RideFile : public QObject // QObject to emit signals
         QList<RideFileInterval*> intervals_;
         QList<RideFileCalibration*> calibrations_;
         QMap<QString,QString> tags_;
-        EditorData *data;
+        QSharedPointer<EditorData> data;
         WPrime *wprime_;
         double weight_; // cached to save calls to getWeight();
         double totalCount, totalTemp;

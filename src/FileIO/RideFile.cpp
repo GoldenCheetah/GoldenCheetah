@@ -69,7 +69,7 @@ const QChar deltaChar(0x0394);
 
 RideFile::RideFile(const QDateTime &startTime, double recIntSecs) :
             wstale(true), startTime_(startTime), recIntSecs_(recIntSecs),
-            data(NULL), wprime_(NULL),
+            wprime_(NULL),
             weight_(0), totalCount(0), totalTemp(0), dstale(true)
 {
     id_ = QUuid::createUuid().toString();
@@ -86,7 +86,7 @@ RideFile::RideFile(const QDateTime &startTime, double recIntSecs) :
 // when constructing a temporary ridefile when computing intervals
 // and we want to get special fields and ESPECIALLY "CP" and "Weight"
 RideFile::RideFile(RideFile *p) :
-    wstale(true), recIntSecs_(p->recIntSecs_), data(NULL), wprime_(NULL),
+    wstale(true), recIntSecs_(p->recIntSecs_), wprime_(NULL),
     weight_(p->weight_), totalCount(0), totalTemp(0), dstale(true)
 {
     startTime_ = p->startTime_;
@@ -108,7 +108,7 @@ RideFile::RideFile(RideFile *p) :
 }
 
 RideFile::RideFile() : 
-    wstale(true), recIntSecs_(0.0), data(NULL), wprime_(NULL),
+    wstale(true), recIntSecs_(0.0), wprime_(NULL),
     weight_(0), totalCount(0), totalTemp(0), dstale(true)
 {
     id_ = QUuid::createUuid().toString();
@@ -141,7 +141,6 @@ RideFile::~RideFile()
         delete p;
     }
     xdata_.clear();
-    //!!! if (data) delete data; // need a mechanism to notify the editor
 }
 
 void RideFile::setStartTime(const QDateTime &value) {
