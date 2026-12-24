@@ -109,8 +109,6 @@ class MergeActivityWizard : public QWizard
 
     private:
 
-        void mergeRideSamplesByDistance();
-
         SmallPlot *smallPlot1, *smallPlot2;
 
         QPushButton *mergeButton;

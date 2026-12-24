@@ -221,6 +221,7 @@ class RideFile : public QObject // QObject to emit signals
         friend class ErgFile; // access to intervals
         // split and mergers
         friend class MergeActivityWizard;
+        friend class RideMerge;
         friend class SplitActivityWizard;
         friend class SplitConfirm;
         friend class SplitSelect;

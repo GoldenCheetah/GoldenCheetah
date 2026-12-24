@@ -120,6 +120,8 @@ class Bindings {
         bool postProcess(QString processor, PyObject *activity = NULL) const;
         bool saveActivity(PyObject *activity) const;
         bool deleteActivity(PyObject *activity = NULL) const;
+        PyObject* combineActivities(PyObject *source, PyObject *series = NULL, QString strategy = QString("shared"),
+                                    PyObject *offset = NULL, PyObject *activity = NULL) const;
         bool setTag(QString name, QString value, PyObject *activity = NULL) const;
         bool delTag(QString name, PyObject *activity = NULL) const;
         bool hasTag(QString name, PyObject *activity = NULL) const;

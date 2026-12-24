@@ -1265,6 +1265,48 @@ static PyObject *meth_Bindings_deleteActivity(PyObject *sipSelf, PyObject *sipAr
 }
 
 
+PyDoc_STRVAR(doc_Bindings_combineActivities, "combineActivities(self, source: Any, series: Any = None, strategy: str = '', offset: Any = None, activity: Any = None) -> Any");
+
+extern "C" {static PyObject *meth_Bindings_combineActivities(PyObject *, PyObject *, PyObject *);}
+static PyObject *meth_Bindings_combineActivities(PyObject *sipSelf, PyObject *sipArgs, PyObject *sipKwds)
+{
+    PyObject *sipParseErr = SIP_NULLPTR;
+
+    {
+        PyObject * a0;
+        PyObject * a1 = 0;
+        ::QString a2def = QString("shared");
+        ::QString* a2 = &a2def;
+        int a2State = 0;
+        PyObject * a3 = 0;
+        PyObject * a4 = 0;
+        ::Bindings *sipCpp;
+
+        static const char *sipKwdList[] = {
+            sipName_source,
+            sipName_series,
+            sipName_strategy,
+            sipName_offset,
+            sipName_activity,
+        };
+
+        if (sipParseKwdArgs(&sipParseErr, sipArgs, sipKwds, sipKwdList, SIP_NULLPTR, "BP0|P0J1P0P0", &sipSelf, sipType_Bindings, &sipCpp, &a0, &a1, sipType_QString, &a2, &a2State, &a3, &a4))
+        {
+            PyObject * sipRes;
+
+            sipRes = sipCpp->combineActivities(a0, a1, *a2, a3, a4);
+            sipReleaseType(a2, sipType_QString, a2State);
+
+            return sipRes;
+        }
+    }
+
+    sipNoMethod(sipParseErr, sipName_Bindings, sipName_combineActivities, doc_Bindings_combineActivities);
+
+    return SIP_NULLPTR;
+}
+
+
 PyDoc_STRVAR(doc_Bindings_setTag, "setTag(self, name: str, value: str, activity: Any = None) -> bool");
 
 extern "C" {static PyObject *meth_Bindings_setTag(PyObject *, PyObject *, PyObject *);}
@@ -1714,6 +1756,7 @@ static PyMethodDef methods_Bindings[] = {
     {sipName_athlete, meth_Bindings_athlete, METH_VARARGS, doc_Bindings_athlete},
     {sipName_athleteZones, SIP_MLMETH_CAST(meth_Bindings_athleteZones), METH_VARARGS|METH_KEYWORDS, doc_Bindings_athleteZones},
     {sipName_build, meth_Bindings_build, METH_VARARGS, doc_Bindings_build},
+    {sipName_combineActivities, SIP_MLMETH_CAST(meth_Bindings_combineActivities), METH_VARARGS|METH_KEYWORDS, doc_Bindings_combineActivities},
     {sipName_configAxis, SIP_MLMETH_CAST(meth_Bindings_configAxis), METH_VARARGS|METH_KEYWORDS, doc_Bindings_configAxis},
     {sipName_configChart, SIP_MLMETH_CAST(meth_Bindings_configChart), METH_VARARGS|METH_KEYWORDS, doc_Bindings_configChart},
     {sipName_createXDataSeries, SIP_MLMETH_CAST(meth_Bindings_createXDataSeries), METH_VARARGS|METH_KEYWORDS, doc_Bindings_createXDataSeries},
@@ -1766,7 +1809,7 @@ sipClassTypeDef sipTypeDef_goldencheetah_Bindings = {
     {
         sipNameNr_Bindings,
         {0, 0, 1},
-        44, methods_Bindings,
+        45, methods_Bindings,
         0, SIP_NULLPTR,
         {SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR},
     },
