@@ -1096,20 +1096,18 @@ RideImportWizard::abortClicked()
             // process linked defaults
             GlobalContext::context()->rideMetadata->setLinkedDefaults(ride);
 
-            // run the processor first... import
+            // run the processors, they may reject it
             tableWidget->item(i,STATUS_COLUMN)->setText(tr("Processing..."));
-            DataProcessorFactory::instance().autoProcess(ride, "Auto", "Import");
-            ride->recalculateDerivedSeries();
-            // now metrics have been calculated
-            DataProcessorFactory::instance().autoProcess(ride, "Save", "ADD");
+            bool accepted = DataProcessorFactory::instance().importProcess(ride, activitiesTarget);
 
-
-            tableWidget->item(i,STATUS_COLUMN)->setText(tr("Saving file..."));
+            if (accepted) tableWidget->item(i,STATUS_COLUMN)->setText(tr("Saving file..."));
 
             // serialize
             JsonFileReader reader;
             QFile target(tmpActivitiesFulltarget);
-            if (reader.writeRideFile(context, ride, target)) {
+            if (!accepted) {
+                tableWidget->item(i,STATUS_COLUMN)->setText(tr("Rejected by a data processor"));
+            } else if (reader.writeRideFile(context, ride, target)) {
 
                 // now try adding the Ride to the RideCache - since this may fail due to various reason, the activity file
                 // is stored in tmpActivities during this process to understand which file has create the problem when restarting GC
