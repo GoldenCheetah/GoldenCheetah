@@ -27,7 +27,7 @@
 #include "LTMSettings.h"
 #include "ChartHost.h"
 #include "ChartProperties.h"
-#include "ChartView.h"
+#include "Surface.h"
 #include "Perspective.h"
 
 #ifdef GC_HAS_CLOUD_DB
@@ -907,16 +907,18 @@ GcChartWindow::saveImage(QString fileName)
         generator.setTitle(title());
 
         // charts drawn by the GPU are only a picture to anything else
-        const QList<ChartEngine::ChartView*> views = findChildren<ChartEngine::ChartView*>();
+        QList<QPair<QWidget*, ChartEngine::Surface*>> surfaces;
+        foreach (QWidget *widget, findChildren<QWidget*>())
+            if (ChartEngine::Surface *surface = dynamic_cast<ChartEngine::Surface*>(widget)) surfaces << qMakePair(widget, surface);
         QPainter painter(&generator);
-        foreach (ChartEngine::ChartView *view, views) view->showCanvas(false);
+        for (auto &[widget, surface] : surfaces) surface->showCanvas(false);
         render(&painter);
-        foreach (ChartEngine::ChartView *view, views) {
-            view->showCanvas(true);
-            if (!view->isVisible()) continue;
+        for (auto &[widget, surface] : surfaces) {
+            surface->showCanvas(true);
+            if (!widget->isVisible()) continue;
             painter.save();
-            painter.translate(view->mapTo(this, QPoint(0,0)));
-            view->paintTo(painter);
+            painter.translate(widget->mapTo(this, QPoint(0,0)));
+            surface->paintTo(painter);
             painter.restore();
         }
 

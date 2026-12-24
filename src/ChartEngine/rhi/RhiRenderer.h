@@ -6,6 +6,7 @@
 
 #include <QHash>
 #include <QSize>
+#include <map>
 #include <memory>
 #include <rhi/qrhi.h>
 
@@ -23,6 +24,8 @@ struct GpuCounters
 {
     qint64 sampleBytes = 0;     // of samples sent to the GPU
     qint64 textBytes = 0;       // of text sent to it
+    qint64 pictureBytes = 0;    // of pictures sent to it
+    int pictures = 0;           // that it holds
     int passes = 0, draws = 0;  // in the last frame
 };
 
@@ -49,12 +52,13 @@ public:
 private:
     struct Step
     {
-        enum Kind { Paint, Points, Shapes, Texts } kind = Paint;
+        enum Kind { Paint, Points, Shapes, Texts, Pictures } kind = Paint;
         quint32 uniforms = 0;
         int texture = 0;
         QRhiBuffer *x = nullptr, *y = nullptr;
         quint32 offset = 0, count = 0;
         QRect scissor;
+        QRhiShaderResourceBindings *picture = nullptr;
     };
     struct Cover // one line or area going into a coverage texture
     {
@@ -75,6 +79,12 @@ private:
         std::vector<std::unique_ptr<QRhiShaderResourceBindings>> paint;
         std::unique_ptr<QRhiShaderResourceBindings> plain, text;
     };
+    struct Shown // a picture that is on the GPU
+    {
+        std::weak_ptr<const QImage> owner;
+        std::unique_ptr<QRhiTexture> texture;
+        std::unique_ptr<QRhiShaderResourceBindings> base, overlay;
+    };
     struct Glyphs { QRect place; QPointF origin; };
 
     bool compile(Layer &layer, const DrawList &list, QRhiResourceUpdateBatch *updates);
@@ -83,6 +93,7 @@ private:
     void bind(Layer &layer);
     void draw(QRhiCommandBuffer *cb, Layer &layer);
     const Glyphs *glyphs(const Text &text, QRhiResourceUpdateBatch *updates);
+    QRhiShaderResourceBindings *picture(Layer &layer, const Picture &picture, QRhiResourceUpdateBatch *updates);
     std::unique_ptr<QRhiGraphicsPipeline> pipeline(const char *name, QRhiVertexInputLayout inputs, bool textured, bool coverage);
 
     QRhi *rhi_ = nullptr;
@@ -100,8 +111,9 @@ private:
     struct Coverage { std::unique_ptr<QRhiTexture> texture; std::unique_ptr<QRhiTextureRenderTarget> target; };
     std::vector<Coverage> coverage_;
     std::unique_ptr<QRhiRenderPassDescriptor> coveragePass_;
-    std::unique_ptr<QRhiSampler> sampler_;
-    std::unique_ptr<QRhiGraphicsPipeline> curve_, area_, paint_, points_, shape_, text_;
+    std::unique_ptr<QRhiSampler> sampler_, smooth_;
+    std::unique_ptr<QRhiGraphicsPipeline> curve_, area_, paint_, points_, shape_, text_, picture_;
+    std::map<const QImage*, Shown> pictures_;
 
     std::unique_ptr<QRhiTexture> atlas_;
     QHash<QString, Glyphs> placed_;

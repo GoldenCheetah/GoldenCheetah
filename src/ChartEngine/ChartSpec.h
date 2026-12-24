@@ -35,6 +35,8 @@ struct AxisSpec
     bool log = false;                       // to base 10. What is not above zero is not drawn
     QColor labels;                          // when not the colour of the axis
     QStringList categories;                 // the names along it, before those the samples have as keys
+    bool shown = true;                      // or nothing is drawn of it, and no room left for it
+    QString unit;                           // written after a value read from it
     double margin = 0.05;                   // left beyond the data by what fits it, as a part of the range
 };
 
@@ -59,7 +61,7 @@ struct SeriesSpec
     Change change = Crossfade;              // Morph needs keys in the dataset
     QVector<QColor> colors;                 // of each slice
     bool legend = true;                     // has an entry there
-    bool values = false;                    // written beside each sample
+    bool values = false;                    // written beside each sample, or above each bar
     // When several things are compared, whose this is: an id, and its name. The name of the series is then
     // what they have in common. The legend has a row for each subject when there is more than one such name
     QString subject, who;

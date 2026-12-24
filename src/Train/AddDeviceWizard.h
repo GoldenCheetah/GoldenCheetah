@@ -49,7 +49,10 @@
 #include <QFileDialog>
 #include <QCommandLinkButton>
 #include <QScrollArea>
-#include <QtCharts>
+#include <QSpinBox>
+#include <QTableWidget>
+
+namespace ChartEngine { class ChartView; }
 
 class DeviceScanner;
 
@@ -262,8 +265,7 @@ private:
     QPushButton*    virtualPowerCreateButton;
 
     QTableWidget*   virtualPowerTableWidget;
-    QChart*         virtualPowerScatterChart;
-    QChartView*     virtualPowerScatterChartView;
+    ChartEngine::ChartView* virtualPowerChartView;
 
     QLabel*         fitOrderSpinBoxLabel;
     QSpinBox*       fitOrderSpinBox;

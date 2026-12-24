@@ -523,8 +523,8 @@ QT += charts opengl
 
 # Dashboard uses qt charts, so needs at least Qt 5.7
 DEFINES += GC_HAVE_OVERVIEW
-HEADERS += Gui/ChartSpace.h Charts/OverviewItems.h Charts/Overview.h
-SOURCES += Gui/ChartSpace.cpp Charts/OverviewItems.cpp Charts/Overview.cpp
+HEADERS += Gui/ChartPage.h Gui/ChartSpace.h Charts/OverviewItems.h Charts/TileCompare.h Charts/Overview.h
+SOURCES += Gui/ChartPage.cpp Gui/ChartSpace.cpp Charts/OverviewItems.cpp Charts/TileCompare.cpp Charts/Overview.cpp
 
 # generic chart
 DEFINES += GC_HAVE_GENERIC
@@ -538,10 +538,10 @@ SOURCES += Charts/UserChartWindow.cpp Charts/UserChartOverviewItem.cpp Charts/Us
 
 # chart engine. The private headers are for drawing on the GPU, and are used only in ChartEngine/rhi
 QT += gui-private widgets-private
-HEADERS += ChartEngine/ChartSpec.h ChartEngine/Dataset.h ChartEngine/DrawList.h ChartEngine/ChartScene.h ChartEngine/ChartView.h \
+HEADERS += ChartEngine/ChartSpec.h ChartEngine/Dataset.h ChartEngine/DrawList.h ChartEngine/ChartScene.h ChartEngine/ChartGroup.h ChartEngine/ChartView.h ChartEngine/Surface.h \
            ChartEngine/PainterRenderer.h ChartEngine/rhi/RhiCanvas.h ChartEngine/rhi/RhiRenderer.h
-SOURCES += ChartEngine/Dataset.cpp ChartEngine/DrawList.cpp ChartEngine/ChartScene.cpp ChartEngine/ChartView.cpp \
-           ChartEngine/PainterRenderer.cpp ChartEngine/rhi/RhiCanvas.cpp ChartEngine/rhi/ImageCanvas.cpp ChartEngine/rhi/RhiRenderer.cpp
+SOURCES += ChartEngine/Dataset.cpp ChartEngine/DrawList.cpp ChartEngine/ChartScene.cpp ChartEngine/ChartGroup.cpp ChartEngine/ChartView.cpp \
+           ChartEngine/PainterRenderer.cpp ChartEngine/rhi/RhiCanvas.cpp ChartEngine/rhi/RhiRenderer.cpp
 RESOURCES += ChartEngine/rhi/shaders.qrc
 
 ###=====================

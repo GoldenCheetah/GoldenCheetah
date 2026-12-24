@@ -10,11 +10,14 @@ include Makefile
 BASELINE_SRC = ../unittests/Charts/baseline/baseline.cpp
 
 # There is no window for the GPU to draw in off screen, so charts get a canvas that does without
-$(OUT)/canvas.o: ../unittests/Charts/baseline/canvas.cpp ../unittests/Charts/engine/offscreen.h
+$(OUT)/canvas.o: ../unittests/Charts/baseline/canvas.cpp ../unittests/Charts/engine/offscreen.h $(wildcard ChartEngine/*.h ChartEngine/rhi/*.h)
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o $@ ../unittests/Charts/baseline/canvas.cpp
 
-$(OUT)/baseline.o: $(BASELINE_SRC) ../unittests/Charts/baseline/interaction.h ../unittests/Charts/baseline/definitions.h ../unittests/Charts/baseline/host.h ../unittests/Charts/baseline/compare.h ../unittests/Charts/baseline/engine.h Core/main.cpp
+$(OUT)/baseline.o: $(BASELINE_SRC) ../unittests/Charts/baseline/interaction.h ../unittests/Charts/baseline/definitions.h ../unittests/Charts/baseline/host.h ../unittests/Charts/baseline/compare.h ../unittests/Charts/baseline/engine.h ../unittests/Charts/baseline/tiles.h Charts/Overview.h Charts/OverviewItems.h Charts/TileCompare.h Charts/ChartHost.h Charts/UserChartOverviewItem.h Gui/ChartSpace.h Gui/ChartPage.h Gui/AthleteView.h Core/main.cpp $(wildcard ChartEngine/*.h ChartEngine/rhi/*.h)
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o $@ $(BASELINE_SRC)
 
-chart-baseline: $(OUT)/baseline.o $(OUT)/canvas.o $(OBJECTS)
-	$(LINK) $(LFLAGS) -o $(OUT)/chart-baseline $(filter-out main.o RhiCanvas.o,$(OBJECTS)) $(OBJCOMP) $(OUT)/baseline.o $(OUT)/canvas.o $(LIBS)
+.PHONY: chart-baseline
+chart-baseline: $(OUT)/chart-baseline
+
+$(OUT)/chart-baseline: $(OUT)/baseline.o $(OUT)/canvas.o $(OBJECTS)
+	$(LINK) $(LFLAGS) -o $@ $(filter-out main.o RhiCanvas.o,$(OBJECTS)) $(OBJCOMP) $(OUT)/baseline.o $(OUT)/canvas.o $(LIBS)

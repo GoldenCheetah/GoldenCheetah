@@ -76,7 +76,7 @@ class Athlete;
 class AthleteLoader;
 class Context;
 class AthleteTab;
-class GGraphicsView;
+class ChartPage;
 
 
 extern QList<MainWindow *> mainwindows; // keep track of all the MainWindows we have open
@@ -115,7 +115,7 @@ class MainWindow : public QMainWindow
         // have already been opened
         friend class ::ChooseCyclistDialog;
         friend class ::AthleteLoader;
-        friend class ::GGraphicsView;
+        friend class ::ChartPage;
         QMap<QString,AthleteTab*> athletetabs;
         AthleteTab *currentAthleteTab;
         QList<AthleteTab*> tabList;

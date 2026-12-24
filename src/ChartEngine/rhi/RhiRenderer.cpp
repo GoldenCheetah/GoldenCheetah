@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "RhiRenderer.h"
+#include "PainterRenderer.h"
 
 #include <QFile>
 #include <QImage>
@@ -116,7 +117,7 @@ std::unique_ptr<QRhiGraphicsPipeline> RhiRenderer::pipeline(const char *name, QR
         blend.opColor = blend.opAlpha = QRhiGraphicsPipeline::Max;
     }
     p->setTargetBlends({ blend });
-    p->setShaderStages({ { QRhiShaderStage::Vertex, shader(QString(name) + ".vert") }, { QRhiShaderStage::Fragment, shader(QString(name) + ".frag") } });
+    p->setShaderStages({ { QRhiShaderStage::Vertex, shader(QString(textured && !strcmp(name, "picture") ? "text" : name) + ".vert") }, { QRhiShaderStage::Fragment, shader(QString(name) + ".frag") } });
     p->setVertexInputLayout(inputs);
     p->setShaderResourceBindings(textured ? base_.text.get() : base_.plain.get());
     p->setRenderPassDescriptor(coverage ? coveragePass_.get() : pass_);
@@ -153,6 +154,8 @@ void RhiRenderer::initialize(QRhi *rhi, QRhiRenderPassDescriptor *pass, int samp
 
     sampler_.reset(rhi_->newSampler(QRhiSampler::Nearest, QRhiSampler::Nearest, QRhiSampler::None, QRhiSampler::ClampToEdge, QRhiSampler::ClampToEdge));
     sampler_->create();
+    smooth_.reset(rhi_->newSampler(QRhiSampler::Linear, QRhiSampler::Linear, QRhiSampler::None, QRhiSampler::ClampToEdge, QRhiSampler::ClampToEdge));
+    smooth_->create();
     atlas_.reset(rhi_->newTexture(QRhiTexture::RGBA8, QSize(side_, side_)));
     atlas_->create();
 
@@ -200,13 +203,39 @@ void RhiRenderer::initialize(QRhi *rhi, QRhiRenderPassDescriptor *pass, int samp
     texts.setBindings({ { 36, each } });
     texts.setAttributes({ { 0, 0, four, 0 }, { 0, 1, four, 16 }, { 0, 2, one, 32 } });
     text_ = pipeline("text", texts, true, false);
+    picture_ = pipeline("picture", texts, true, false);
+}
+
+QRhiShaderResourceBindings *RhiRenderer::picture(Layer &l, const Picture &p, QRhiResourceUpdateBatch *updates)
+{
+    Shown &s = pictures_[p.image.get()];
+    if (s.owner.lock() != p.image) { // new, or where one that has gone used to be
+        s = Shown();
+        QImage image = p.image->convertToFormat(QImage::Format_RGBA8888_Premultiplied);
+        const int most = rhi_->resourceLimit(QRhi::TextureSizeMax);
+        if (image.width() > most || image.height() > most) image = image.scaled(QSize(most, most), Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        s.texture.reset(rhi_->newTexture(QRhiTexture::RGBA8, image.size()));
+        if (!s.texture->create()) { pictures_.erase(p.image.get()); return nullptr; }
+        s.owner = p.image;
+        updates->uploadTexture(s.texture.get(), image);
+        counters_.pictureBytes += image.sizeInBytes();
+    }
+    auto &bindings = &l == &base_ ? s.base : s.overlay;
+    if (!bindings) {
+        const auto stages = QRhiShaderResourceBinding::VertexStage | QRhiShaderResourceBinding::FragmentStage;
+        bindings.reset(rhi_->newShaderResourceBindings());
+        bindings->setBindings({ QRhiShaderResourceBinding::uniformBufferWithDynamicOffset(0, stages, l.ubuf.get(), sizeof(Uniforms)),
+                                QRhiShaderResourceBinding::sampledTexture(1, QRhiShaderResourceBinding::FragmentStage, s.texture.get(), smooth_.get()) });
+        bindings->create();
+    }
+    return bindings.get();
 }
 
 // Text is drawn once by QPainter, for the screen's own pixels, and kept. So it is
 // as sharp as QPainter's, and is shaped and spaced as it should be
 const RhiRenderer::Glyphs *RhiRenderer::glyphs(const Text &t, QRhiResourceUpdateBatch *updates)
 {
-    const QString key = t.text + QChar(0) + t.font.key() + QChar(0) + QString::number(t.color.rgba()) + QChar(0) + QString::number(t.angle);
+    const QString key = t.text + QChar(0) + t.font.key() + QChar(0) + QString::number(t.color.rgba()) + QChar(0) + QString::number(t.angle) + QChar(0) + QString::number(t.scale);
     auto found = placed_.constFind(key);
     if (found != placed_.constEnd()) return &*found;
 
@@ -214,7 +243,7 @@ const RhiRenderer::Glyphs *RhiRenderer::glyphs(const Text &t, QRhiResourceUpdate
     turn.rotate(t.angle);
     const QFontMetricsF fm(t.font);
     const QRectF box = fm.boundingRect(t.text).united(QRectF(0, -fm.ascent(), fm.horizontalAdvance(t.text), fm.height())).adjusted(-2, -2, 2, 2);
-    QRectF r = QTransform::fromScale(ratio_, ratio_).mapRect(turn.mapRect(box));
+    QRectF r = QTransform::fromScale(ratio_ * t.scale, ratio_ * t.scale).mapRect(turn.mapRect(box));
     const QRect whole = r.toAlignedRect();
     const QSize size = whole.size().boundedTo(QSize(gl_atlas, gl_atlas));
     if (size.width() > side_) return nullptr;
@@ -230,9 +259,7 @@ const RhiRenderer::Glyphs *RhiRenderer::glyphs(const Text &t, QRhiResourceUpdate
         p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
         p.translate(-QPointF(whole.topLeft()) / ratio_);
         p.rotate(t.angle);
-        p.setFont(t.font);
-        p.setPen(t.color);
-        p.drawText(QPointF(0, 0), t.text);
+        paintText(p, t);
     }
     image.convertTo(QImage::Format_RGBA8888_Premultiplied);
     counters_.textBytes += image.sizeInBytes();
@@ -287,7 +314,8 @@ bool RhiRenderer::compile(Layer &l, const DrawList &list, QRhiResourceUpdateBatc
     memset(&blank, 0, sizeof(blank));
     memcpy(blank.proj, proj.constData(), sizeof(blank.proj));
 
-    auto pixels = [&](const QRectF &r) { return QRectF(r.topLeft() * k, r.size() * k).toAlignedRect().intersected(everything); };
+    auto aligned = [&](const QRectF &r) { return QRectF(r.topLeft() * k, r.size() * k).toAlignedRect(); };
+    auto pixels = [&](const QRectF &r) { return aligned(r).intersected(everything); };
     auto keep = [&](const Uniforms &u) {
         const quint32 at = quint32(l.uniforms.size());
         l.uniforms.resize(at + align_);
@@ -315,7 +343,7 @@ bool RhiRenderer::compile(Layer &l, const DrawList &list, QRhiResourceUpdateBatc
     for (const auto &item : list) {
         if (auto c = std::get_if<Curve>(&item)) {
             const CurveSamples some = curveSamples(*c, k);
-            const QRect where = pixels(c->clip);
+            const QRect where = pixels(c->clip).intersected(clip);
             if (some.count < 2 || where.isEmpty() || c->opacity <= 0) continue;
             const int ch = channel(where);
             Uniforms u = blank;
@@ -358,7 +386,9 @@ bool RhiRenderer::compile(Layer &l, const DrawList &list, QRhiResourceUpdateBatc
             set(p.bottom, c->fill && c->bottom.isValid() ? c->bottom : c->color);
             set(p.other, c->unselected);
             set(p.selection, c->from * k, 0, c->to * k, 0);
-            set(p.clip, where.left(), where.top(), where.left() + where.width(), where.top() + where.height());
+            // all of it, as a fill fades from top to bottom however much of it can be seen
+            const QRect whole = aligned(c->clip);
+            set(p.clip, whole.left(), whole.top(), whole.left() + whole.width(), whole.top() + whole.height());
             set(p.line, 0, 0, c->opacity, c->selecting ? 1 : 0);
             Step s;
             s.kind = Step::Paint;
@@ -369,7 +399,7 @@ bool RhiRenderer::compile(Layer &l, const DrawList &list, QRhiResourceUpdateBatc
             l.steps.push_back(s);
 
         } else if (auto c = std::get_if<Points>(&item)) {
-            const QRect where = pixels(c->clip);
+            const QRect where = pixels(c->clip).intersected(clip);
             if (!c->x || !c->y || where.isEmpty() || c->opacity <= 0) continue;
             Uniforms u = blank;
             scale(u.x, c->sx, *c->x);
@@ -431,6 +461,24 @@ bool RhiRenderer::compile(Layer &l, const DrawList &list, QRhiResourceUpdateBatc
             l.texts.append(reinterpret_cast<const char*>(v), sizeof(v));
             l.steps.back().count++;
 
+        } else if (auto c = std::get_if<Picture>(&item)) {
+            if (!c->image || c->image->isNull() || c->opacity <= 0) continue;
+            Step s;
+            s.kind = Step::Pictures;
+            s.picture = picture(l, *c, updates);
+            if (!s.picture) continue;
+            s.uniforms = plain;
+            s.offset = quint32(l.texts.size());
+            s.count = 1;
+            s.scissor = clip;
+            // on whole pixels, or it would be blurred
+            float v[9];
+            set(v, std::round(c->rect.left() * k), std::round(c->rect.top() * k), std::round(c->rect.right() * k), std::round(c->rect.bottom() * k));
+            set(v + 4, 0, 0, 1, 1);
+            v[8] = float(c->opacity);
+            l.texts.append(reinterpret_cast<const char*>(v), sizeof(v));
+            l.steps.push_back(s);
+
         } else if (auto c = std::get_if<Clip>(&item)) {
             clip = c->rect.isEmpty() ? everything : pixels(c->rect);
         }
@@ -472,7 +520,7 @@ void RhiRenderer::draw(QRhiCommandBuffer *cb, Layer &l)
     QRhiGraphicsPipeline *last = nullptr;
     for (const Step &s : l.steps) {
         if (s.scissor.isEmpty()) continue;
-        QRhiGraphicsPipeline *p = s.kind == Step::Paint ? paint_.get() : s.kind == Step::Points ? points_.get() : s.kind == Step::Shapes ? shape_.get() : text_.get();
+        QRhiGraphicsPipeline *p = s.kind == Step::Paint ? paint_.get() : s.kind == Step::Points ? points_.get() : s.kind == Step::Shapes ? shape_.get() : s.kind == Step::Pictures ? picture_.get() : text_.get();
         if (p != last) {
             cb->setGraphicsPipeline(p);
             cb->setViewport({ 0, 0, float(size_.width()), float(size_.height()) });
@@ -481,7 +529,7 @@ void RhiRenderer::draw(QRhiCommandBuffer *cb, Layer &l)
         const QRect &r = s.scissor; // QRhi counts from the bottom
         cb->setScissor({ r.x(), size_.height() - r.y() - r.height(), r.width(), r.height() });
         const QRhiCommandBuffer::DynamicOffset at(0, s.uniforms);
-        cb->setShaderResources(s.kind == Step::Paint ? l.paint[size_t(s.texture)].get() : s.kind == Step::Texts ? l.text.get() : l.plain.get(), 1, &at);
+        cb->setShaderResources(s.kind == Step::Paint ? l.paint[size_t(s.texture)].get() : s.kind == Step::Texts ? l.text.get() : s.kind == Step::Pictures ? s.picture : l.plain.get(), 1, &at);
         if (s.kind == Step::Points) {
             const QRhiCommandBuffer::VertexInput in[] = { { s.x, 0 }, { s.y, 0 } };
             cb->setVertexInput(0, 2, in);
@@ -514,6 +562,9 @@ void RhiRenderer::render(QRhiCommandBuffer *cb, QRhiRenderTarget *target, double
     auto emptyAtlas = [&]() { placed_.clear(); shelf_ = QPoint(); shelfHeight_ = 0; };
     if (ratio_ != ratio) { ratio_ = ratio; emptyAtlas(); changed = true; }
     if (changed) store_->prune();
+    // every time, as what follows the mouse is only in the overlay. That is always compiled again,
+    // and the base either will be or is the list it was compiled from, which holds its pictures
+    for (auto it = pictures_.begin(); it != pictures_.end();) it = it->second.owner.expired() ? pictures_.erase(it) : std::next(it);
 
     // when the text does not fit, start again with more room, up to a point, and with
     // only what is needed now. Samples already sent are not sent again
@@ -570,6 +621,7 @@ void RhiRenderer::render(QRhiCommandBuffer *cb, QRhiRenderTarget *target, double
     draw(cb, base_);
     draw(cb, overlay_);
     cb->endPass();
+    counters_.pictures = int(pictures_.size());
 }
 
 }

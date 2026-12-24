@@ -216,6 +216,158 @@ inline void testShapes()
     check(d.visible < 1, QString("dates in milliseconds are exact when zoomed to 5 seconds: %1% differ").arg(d.visible, 0, 'f', 2));
 }
 
+// a chart on a page that has been scrolled, so that only part of it can be seen
+// a chart that is part of a page is laid out by itself, then moved to its place and made smaller
+inline void testPlaced(const Rides &rides)
+{
+    Offscreen alone, page;
+    const QPoint at(130, 70);
+    const QVector<QPair<QString, ChartSpec>> all { { "a ride", rideSpec(rides.typical, 7, true) }, { "a scatter", scatterSpec(rides.typical) }, { "zones", zonesSpec(rides.typical) }, { "shapes", shapesSpec() },
+                                                   { "stacked bars", barsSpec(ChartSpec::Stacked) }, { "a pie", pieSpec() }, { "markers", markedSpec() }, { "a comparison", comparedSpec() } };
+    for (const auto &c : all) for (double k : { 0.22, 0.5, 1.0 }) {
+        ChartScene s;
+        s.setRect(QRectF(0, 0, 1000, 600));
+        s.setSpec(c.second, false);
+        const QPointF middle = s.plot().center();
+        if (s.press(middle - QPointF(150, 100))) { s.move(middle + QPointF(80, 90)); s.release(middle + QPointF(80, 90)); }
+        s.move(middle);
+        DrawList list { Clip { s.rect() } };
+        s.draw(list);
+        s.drawOverlay(list);
+
+        alone.size(QSize(1000, 600), 2 * k);
+        page.size(QSize(1200, 700), 2);
+        const QImage was = alone.image(list, gl_ground);
+        // something before it, which must stay where it is
+        DrawList both { Shape { Shape::Rect, QPointF(0, 0), QPointF(10, 10), Qt::red, QColor(), 1, {} } };
+        both.insert(both.end(), list.begin(), list.end());
+        place(both, 1, QPointF(at), k);
+        const QImage all = page.image(both, gl_ground), now = all.copy(QRect(at * 2, was.size()));
+        const Difference d = difference(was, now, gl_ground), q = difference(alone.reference(list, gl_ground), page.reference(both, gl_ground).copy(QRect(at * 2, was.size())), gl_ground);
+        check(d.visible == 0 && all.pixelColor(5, 5) == QColor(Qt::red), QString("%1 on a page at %2 is as it was by itself, %3% apart").arg(c.first).arg(k).arg(d.visible, 0, 'f', 2));
+        check(q.visible < 0.5, QString("and so it is when QPainter draws both, %1% apart").arg(q.visible, 0, 'f', 2));
+    }
+
+    // those of a tile share the mouse, but have a release that comes after they have gone
+    ChartGroup group;
+    int told = 0;
+    QObject::connect(&group, &ChartGroup::changed, &group, [&](int) { told++; });
+    group.setCount(2);
+    for (int i = 0; i < 2; i++) { group.scene(i)->setRect(QRectF(500 * i, 0, 500, 400)); group.scene(i)->setSpec(scatterSpec(rides.typical), false); }
+    const QPointF on = group.scene(0)->plot().center();
+    check(group.press(on) && group.move(on + QPointF(500, 50)) && !group.scene(1)->selecting() && told > 0, "a drag that leaves a chart stays with it");
+    group.setCount(1);
+    check(!group.release(on), "and a release does nothing once the charts have changed");
+    group.press(on);
+    group.forget();
+    check(!group.release(on), "or once the page has taken the mouse");
+}
+
+inline void testClips(const Rides &rides)
+{
+    Offscreen gpu;
+    const QSize size(800, 400);
+    for (double ratio : { 1.0, 2.0 }) {
+        gpu.size(size, ratio);
+        Curve area = line(rides.typical, "WATTS", size, 0, 7200), over = line(rides.typical, "HR", size, 0, 7200);
+        area.fill = true;
+        area.base = size.height();
+        area.color = QColor("#ffaa00");
+        area.bottom = QColor(0, 0, 255);
+        Points dots;
+        dots.x = over.x; dots.y = over.y; dots.sx = over.sx; dots.sy = over.sy; dots.clip = over.clip;
+        dots.size = 7;
+        dots.color = QColor(Qt::green);
+        for (const QRectF &seen : { QRectF(100, 120, 300, 90), QRectF(0, 0, 800, 100), QRectF(500, 150, 900, 900) }) {
+            const QString what = QString("ratio %1, %2 by %3").arg(ratio).arg(seen.width()).arg(seen.height());
+            const std::pair<const char*, DrawList> kinds[] = { { "a line", { Clip { seen }, over } }, { "a fill", { Clip { seen }, area } }, { "points", { Clip { seen }, dots } } };
+            for (const auto &[name, list] : kinds) {
+                const QImage image = gpu.image(list, gl_ground);
+                const QRect in = QRectF(seen.topLeft() * ratio, seen.size() * ratio).toAlignedRect();
+                int out = 0, inside = 0;
+                for (int y = 0; y < image.height(); y++) for (int x = 0; x < image.width(); x++)
+                    if (image.pixelColor(x, y).rgb() != gl_ground.rgb()) (in.contains(x, y) ? inside : out)++;
+                check(out == 0 && inside > 0, QString("%1 is only drawn where it can be seen, %2: %3 pixels in, %4 out").arg(name, what).arg(inside).arg(out));
+            }
+        }
+        // and what can be seen is the same as if all of it could
+        const QRect part = QRect(QPoint(0, 100) * ratio, QSize(800, 200) * ratio);
+        const QImage all = gpu.image({ area, over }, gl_ground).copy(part), some = gpu.image({ Clip { QRectF(0, 100, 800, 200) }, area, over }, gl_ground).copy(part);
+        check(all == some, QString("and looks as it does when all of it can, at ratio %1").arg(ratio));
+        // scrolled half off the top
+        Curve up = area;
+        up.clip.translate(0, -200);
+        up.base -= 200;
+        up.sy.pixel -= 200;
+        const QImage scrolled = gpu.image({ up }, gl_ground), still = gpu.image({ area }, gl_ground);
+        const int half = int(200 * ratio);
+        int worst = 0;
+        for (int y = 0; y < half; y++) for (int x = 0; x < still.width(); x++) {
+            const QColor a = still.pixelColor(x, y + half), b = scrolled.pixelColor(x, y);
+            worst = std::max({ worst, std::abs(a.red() - b.red()), std::abs(a.green() - b.green()), std::abs(a.blue() - b.blue()) });
+        }
+        check(worst <= 3, QString("a fill fades the same when it is half off the page, at ratio %1: no pixel is more than %2 of 255 apart").arg(ratio).arg(worst));
+    }
+}
+
+inline void testPictures()
+{
+    Offscreen gpu;
+    for (double ratio : { 1.0, 1.5, 2.0 }) {
+        gpu.size(QSize(600, 300), ratio);
+        auto made = std::make_shared<QImage>(QSize(200, 120) * ratio, QImage::Format_ARGB32_Premultiplied);
+        made->fill(Qt::transparent);
+        {
+            QPainter p(made.get());
+            p.setRenderHint(QPainter::Antialiasing);
+            p.scale(ratio, ratio);
+            p.setBrush(QColor(255, 120, 0, 128));
+            p.drawEllipse(QRectF(5, 5, 90, 90));
+            p.setPen(Qt::white);
+            p.drawText(QPointF(20, 110), "Painted 123");
+        }
+        const Picture one { made, QRectF(QPointF(20, 30), QSizeF(200, 120)) };
+        Picture two = one, big = one;
+        two.rect.translate(180, 60);    // over the first
+        two.opacity = 0.5;
+        big.rect = QRectF(420, 20, 300, 180); // stretched, and over the edge
+        // between shapes and text, in the order that they are given
+        const DrawList list { Shape { Shape::Rect, QPointF(0, 0), QPointF(300, 90), QColor("#204060") }, one, Text { "over", QApplication::font(), Qt::white, QPointF(60, 60) }, two,
+                              Clip { QRectF(400, 0, 200, 100) }, big, Clip {}, Shape { Shape::Rect, QPointF(10, 40), QPointF(60, 60), QColor(Qt::red) } };
+        const qint64 before = gpu.renderer->counters().pictureBytes;
+        const Difference d = difference(gpu.reference(list, gl_ground), gpu.image(list, gl_ground), gl_ground);
+        check(d.visible < 0.2 && near(d.ink, 1, 0.01), QString("pictures look as QPainter draws them at pixel ratio %1: %2% of drawn pixels differ, the most by %3").arg(ratio).arg(d.visible, 0, 'f', 2).arg(d.worst));
+        const Difference sharp = difference(gpu.reference({ one }, gl_ground), gpu.image({ one }, gl_ground), gl_ground);
+        check(sharp.worst <= 3, QString("and are sharp: no pixel is more than %1 of 255 apart").arg(sharp.worst));
+        for (int i = 0; i < 20; i++) { two.rect.translate(3, 1); gpu.draw({ one, two }, { two }, gl_ground); }
+        const qint64 sent = gpu.renderer->counters().pictureBytes - before;
+        check(sent == made->sizeInBytes(), QString("one is sent once, however often it is drawn or moved: %1 KB").arg(sent / 1024));
+    }
+    // each made where the last may have been
+    bool right = true;
+    for (int i = 0; i < 50; i++) {
+        auto p = std::make_shared<QImage>(20, 20, QImage::Format_ARGB32_Premultiplied);
+        const QColor c(i * 5, 255 - i * 5, 100);
+        p->fill(c);
+        right &= gpu.image({ Picture { p, QRectF(0, 0, 40, 40) } }, gl_ground).pixelColor(10, 10) == c;
+    }
+    check(right, "one that takes the place of another is not mistaken for it");
+
+    // a new one each time the mouse moves, over something that does not change
+    auto still = std::make_shared<QImage>(20, 20, QImage::Format_ARGB32_Premultiplied);
+    still->fill(Qt::red);
+    const DrawList under { Picture { still, QRectF(0, 0, 40, 40) } };
+    gpu.draw(under, {}, gl_ground);
+    for (int i = 0; i < 50; i++) {
+        auto p = std::make_shared<QImage>(20, 20, QImage::Format_ARGB32_Premultiplied);
+        p->fill(Qt::blue);
+        gpu.draw(under, { Picture { p, QRectF(100, 0, 40, 40) } }, gl_ground, false);
+    }
+    QImage after;
+    gpu.draw(under, {}, gl_ground, false, &after);
+    check(gpu.renderer->counters().pictures == 1 && after.pixelColor(10, 10) == QColor(Qt::red), QString("those that followed the mouse are let go: %1 held").arg(gpu.renderer->counters().pictures));
+}
+
 inline void testMouse(const Rides &rides)
 {
     ChartScene s;
@@ -378,16 +530,47 @@ inline void testKinds()
     looks(side, "bars");
     looks(percent, "percent bars");
 
+    // as on an Overview tile, with values above them and only one axis
+    ChartSpec zones = barsSpec(ChartSpec::Grouped);
+    zones.series.resize(1);
+    zones.series[0].data = numbers({ { 30, 50, 0, 20 } }, { "Z1", "Z2", "Z3", "Z4" });
+    zones.series[0].x = zones.series[0].y = 0;
+    zones.series[0].values = true;
+    for (AxisSpec &a : zones.axes) if (a.vertical) { a.shown = false; a.unit = " %"; a.decimals = 0; }
+    ChartScene tile;
+    show(tile, zones);
+    const DrawList zoned = drawn(tile);
+    QStringList above;
+    bool over = true;
+    for (const auto &i : zoned) if (auto t = std::get_if<Text>(&i)) if (t->text.endsWith(" %")) {
+        const int bar = above.isEmpty() ? 0 : above.count() == 1 ? 1 : 3; // nothing is written for zero
+        above << t->text;
+        over &= near(t->at.x(), tile.position("b0", bar).x(), 1) && t->at.y() < tile.position("b0", bar).y() && t->at.y() - 10 > tile.rect().top();
+    }
+    check(above == QStringList({ "30 %", "50 %", "20 %" }) && over, "bars: values are written above them with their unit, but not for one that is not there: " + above.join(", "));
+    check(tile.axisRect("minutes").isNull() && tile.plot().left() < side.plot().left() && !words(zoned).contains("10"), "a hidden axis has no labels, and no room is left for it");
+    looks(tile, "bars with values");
+
+    // several share an area
+    ChartGroup group;
+    group.setCount(3);
+    for (int i = 0; i < 3; i++) group.scene(i)->setSpec(barsSpec(ChartSpec::Grouped), false);
+    group.share(QRectF(10, 20, 600, 300), false);
+    check(group.scene(0)->rect() == QRectF(10, 20, 600, 100) && group.scene(2)->rect() == QRectF(10, 220, 600, 100), "charts share an area, one above another");
+    group.share(QRectF(10, 20, 600, 300), true);
+    check(group.scene(1)->rect() == QRectF(210, 20, 200, 300), "or side by side");
+
     // a pie
     ChartScene pie;
     show(pie, pieSpec());
     check(count(drawn(pie), Shape::Slice) == 3, "pie: a slice for each value but zero");
     pie.move(pie.position("pie", 3));
     check(pie.readout("pie") == "20" && pie.readout("pie %") == "20", "pie: hover shows a slice's value and share");
+    check(pie.picked().series == "pie" && pie.picked().sample == 3 && pie.picked().y == 20, "pie: and says which slice it is");
     pie.move(pie.position("pie", 1));
     check(pie.readout("pie") == "50", "pie: and each slice is where it is drawn");
     pie.move(pie.plot().center());
-    check(pie.readout("pie").isEmpty(), "pie: the hole is not a slice");
+    check(pie.readout("pie").isEmpty() && pie.picked().sample == -1, "pie: the hole is not a slice");
     looks(pie, "pie");
     pie.setSpec(pieSpec({ 10, 0, 0, 0 }), false);
     looks(pie, "a pie of one slice");
@@ -676,7 +859,7 @@ inline int runTests(const Rides &rides, const QString &only)
 {
     const QVector<QPair<QString, std::function<void()>>> tests {
         { "text", []() { testText(); } }, { "thinning", [&]() { testThinning(rides); } }, { "copies", [&]() { testCopies(rides); } },
-        { "shapes", []() { testShapes(); } }, { "kinds", []() { testKinds(); } }, { "mouse", [&]() { testMouse(rides); } }, { "transitions", [&]() { testTransitions(rides); } },
+        { "shapes", []() { testShapes(); } }, { "pictures", []() { testPictures(); } }, { "clips", [&]() { testClips(rides); } }, { "placed", [&]() { testPlaced(rides); } }, { "kinds", []() { testKinds(); } }, { "mouse", [&]() { testMouse(rides); } }, { "transitions", [&]() { testTransitions(rides); } },
         { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } }, { "compared", []() { testCompared(); } } };
     for (const auto &t : tests) if (only.isEmpty() || t.first == only) t.second();
     printf("%d of %d checks failed\n", gl_failed, gl_checked);

@@ -18,7 +18,7 @@ class ChartWidget : public QAbstractScrollArea
 
     public:
 
-        ChartWidget(QWidget *parent, bool tile = false); // on an Overview, in its scene
+        ChartWidget(QWidget *parent);
 
         // the charts to show. The first takes the place of the first there was, and so on
         void setSpecs(const QList<ChartEngine::ChartSpec> &specs, bool sideways);

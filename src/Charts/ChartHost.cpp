@@ -124,6 +124,7 @@ ChartHost::subjects(bool dates) const
             s.label = interval.name;
             s.color = interval.color;
             s.row = i;
+            s.ride = interval.rideItem;
             add(s);
         }
     } else if (dates) {
@@ -137,7 +138,18 @@ ChartHost::subjects(bool dates) const
         s.id = ride->fileName;
         s.label = ride->dateTime.toString();
         s.color = ride->color;
+        s.ride = ride;
         add(s);
+    }
+
+    for (ChartSubject &s : set.subjects) {
+        s.name = s.label;
+        for (const ChartSubject &t : set.subjects) {
+            if (t.id == s.id || t.label != s.label) continue;
+            if (s.kind == ChartSubject::DateRange) s.name += " " + s.athlete->athlete->cyclist;
+            else if (s.ride) s.name += " " + s.ride->dateTime.toString("d MMM yy");
+            break;
+        }
     }
 
     // as the charts that compare do now
@@ -176,15 +188,13 @@ ChartHost::compares(int type)
 {
     switch (type) {
 
-    case GcWindowTypes::Overview:
     case GcWindowTypes::MetadataWindow:
     case GcWindowTypes::HrPw:
     case GcWindowTypes::Aerolab:
         return IgnoresIntervals;
 
-    case GcWindowTypes::OverviewTrends:
-    case GcWindowTypes::OverviewPlan:
-    case GcWindowTypes::UserPlan: // which has no compare pane
+    case GcWindowTypes::OverviewPlan: // which has no compare pane
+    case GcWindowTypes::UserPlan:
     case GcWindowTypes::TreeMap:
     case GcWindowTypes::ActivityNavigator:
     case GcWindowTypes::Calendar:
@@ -198,6 +208,8 @@ ChartHost::compares(int type)
     case GcWindowTypes::Python:
     case GcWindowTypes::PythonSeason:
 
+    case GcWindowTypes::Overview:
+    case GcWindowTypes::OverviewTrends:
     case GcWindowTypes::UserAnalysis:
     case GcWindowTypes::UserTrends:
     case GcWindowTypes::AllPlot:

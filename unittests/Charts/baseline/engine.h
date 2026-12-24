@@ -13,28 +13,23 @@
 #include "GenericPlot.h"
 #include "ChartSpace.h"
 #include "WorkoutWizard.h"
+#include "AddDeviceWizard.h"
 
 #include <qpa/qwindowsysteminterface.h>
 
 namespace {
 
 // The mouse, in the coordinates of a chart. For one on a tile the events go to the page,
-// as they do from the system, and have to find their own way from there
+// as they do from the system
 struct EngineMouse
 {
-    ChartEngine::ChartView *view;
-    QGraphicsView *page = NULL;
-    QGraphicsProxyWidget *proxy = NULL;
+    Engine engine;
 
-    explicit EngineMouse(ChartEngine::ChartView *view) : view(view)
-    {
-        proxy = view->window()->graphicsProxyWidget();
-        if (proxy) page = proxy->scene()->views().first();
-    }
-    QWidget *target() const { return page ? page->viewport() : view; }
-    QPointF map(QPointF p) const { return page ? QPointF(page->mapFromScene(proxy->mapToScene(view->mapTo(proxy->widget(), p)))) : p; }
+    explicit EngineMouse(const Engine &engine) : engine(engine) {}
+    QWidget *target() const { return engine.target(); }
+    QPointF map(QPointF p) const { return engine.map(p); }
     // where it is once it is on a whole pixel of the page, which is several of the chart's
-    QPointF snap(QPointF p) const { return page ? view->mapFrom(proxy->widget(), proxy->mapFromScene(page->mapToScene(map(p).toPoint()))) : p; }
+    QPointF snap(QPointF p) const { return engine.tile ? engine.unmap(map(p).toPoint()) : p; }
     void sendTo(QPointF at, QEvent::Type type, Qt::MouseButton button, Qt::MouseButtons buttons, int wait = 5)
     {
         const QPointF global = target()->mapToGlobal(at);
@@ -57,9 +52,9 @@ struct EngineMouse
     void twice(QPointF p) { click(p); send(QEvent::MouseButtonDblClick, p, Qt::LeftButton, Qt::LeftButton); send(QEvent::MouseButtonRelease, p, Qt::LeftButton, Qt::NoButton, 400); }
     void leave()
     {
-        if (page) { sendTo(QPointF(2, 2), QEvent::MouseMove, Qt::NoButton, Qt::NoButton); return; } // off the tile
+        if (engine.tile) { sendTo(QPointF(2, 2), QEvent::MouseMove, Qt::NoButton, Qt::NoButton); return; } // off the tile
         QEvent e(QEvent::Leave);
-        QCoreApplication::sendEvent(view, &e);
+        QCoreApplication::sendEvent(target(), &e);
         settle(5);
     }
     void wheel(QPointF p, int delta)
@@ -70,10 +65,10 @@ struct EngineMouse
     }
 };
 
-void testScene(QString name, ChartEngine::ChartView *view, ChartEngine::ChartScene &s, Context *context, QWidget *window)
+void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, Context *context, QWidget *window)
 {
     using namespace ChartEngine;
-    EngineMouse mouse(view);
+    EngineMouse mouse(engine);
     const QRectF plot = s.plot();
     auto at = [&](double x, double y) { return mouse.snap(QPointF(plot.x() + plot.width() * x, plot.y() + plot.height() * y)); };
     auto values = [&]() { int n = 0; for (const SeriesSpec &c : s.spec().series) n += !s.readout(c.id).isEmpty(); return n; };
@@ -254,14 +249,14 @@ void testScene(QString name, ChartEngine::ChartView *view, ChartEngine::ChartSce
     window->setFixedSize(size - QSize(40, 40));
     settle(100);
     window->setFixedSize(size);
-    settle(mouse.page ? 700 : 100); // tiles slide into place
+    settle(engine.tile ? 700 : 100); // tiles slide into place
     results.check("no samples are copied, or sent to the GPU again", Column::created() == made && RhiRenderer::sampleBytesSent() == sent,
                   QString("%1 columns, %2 bytes").arg(Column::created() - made).arg(RhiRenderer::sampleBytesSent() - sent));
     mouse.leave();
     settle(400);
-    const int frames = view->frames();
+    const int frames = engine.frames();
     settle(300);
-    results.check("nothing is drawn while nothing changes", view->frames() == frames);
+    results.check("nothing is drawn while nothing changes", engine.frames() == frames);
 }
 
 // the plot in the workout wizard, which is not a chart window
@@ -295,6 +290,42 @@ void testWizard(Context *context)
         settle(100);
         results.check("and nothing in it when there are no rows", table->rowCount() == 0 && scene.spec().series[0].data->column(0)->count() == 0, QString("%1 rows, %2 points").arg(table->rowCount()).arg(scene.spec().series[0].data->column(0)->count()));
     }
+    delete wizard;
+    settle(100);
+}
+
+// and the one of virtual power, in the wizard that adds a trainer
+void testDeviceWizard(Context *context)
+{
+    using namespace ChartEngine;
+    results.chart = "device wizard";
+    AddDeviceWizard *wizard = new AddDeviceWizard(context);
+    AddVirtualPower *page = new AddVirtualPower(wizard);
+    page->setParent(NULL); // by itself, as the wizard isn't shown
+    page->resize(900, 700);
+    page->show();
+    settle(300);
+    ChartView *view = page->findChild<ChartView*>();
+    QTableWidget *table = page->findChild<QTableWidget*>();
+    results.check("the GPU draws its plot", view && view->renderer() == ChartView::Gpu && view->frames() > 0);
+    if (view && table) {
+        // 10 W for each kph
+        table->blockSignals(true);
+        table->setRowCount(4);
+        for (int row=0; row<4; row++) for (int c=0; c<2; c++) table->setItem(row, c, new QTableWidgetItem(QString::number((row + 1) * (c ? 100 : 10))));
+        table->blockSignals(false);
+        page->findChild<QDoubleSpinBox*>()->setValue(1);
+        table->item(3, 1)->setText("400.0");
+        settle(500);
+        const ChartSpec &spec = view->scene()->spec();
+        const SeriesSpec *fit = spec.find("fit"), *points = spec.find("points");
+        bool line = fit && fit->data->column(0)->count() > 100;
+        for (int i=0; line && i<fit->data->column(0)->count(); i++) line = qAbs((*fit->data->column(1))[i] - 10 * (*fit->data->column(0))[i]) < 1;
+        results.check("which has the points and where they meet 0, and the curve through them", line && points && points->data->column(0)->count() == 5 && points->data->column(1)->highest() == 400,
+                      QString("%1 points, up to %2 W").arg(points ? points->data->column(0)->count() : 0).arg(fit ? fit->data->column(1)->highest() : 0));
+        page->grab().save(out.filePath("device_wizard.png"));
+    }
+    delete page;
     delete wizard;
     settle(100);
 }
@@ -355,19 +386,18 @@ void testSwitch(UserChart *user)
 }
 
 // CHARTING.md 10.5: what charts on an Overview must leave to it, and to each other
-void testTiles(GcChartWindow *chart, const QList<ChartWidget*> &all)
+void testTiles(GcChartWindow *chart, const QList<Engine> &all)
 {
     using namespace ChartEngine;
     ChartSpace *space = chart->findChild<ChartSpace*>();
-    EngineMouse mouse(all[0]->view());
-    QGraphicsView *page = mouse.page;
-    auto part = [](ChartWidget *w, double x, double y) { const QRectF r = w->view()->scene()->plot(); return QPointF(r.x() + r.width() * x, r.y() + r.height() * y); };
-    auto kind = [](ChartWidget *w) { return w->view()->scene()->spec().series.value(0).type; };
-    auto tileOf = [](ChartWidget *w) { return static_cast<ChartSpaceItem*>(w->window()->graphicsProxyWidget()->QObject::parent()); };
+    EngineMouse mouse(all[0]);
+    auto part = [](const Engine *w, double x, double y) { const QRectF r = w->scene()->plot(); return QPointF(r.x() + r.width() * x, r.y() + r.height() * y); };
+    auto kind = [](const Engine *w) { return w->scene()->spec().series.value(0).type; };
 
-    ChartWidget *lines = NULL, *scatter = NULL, *bars = NULL, *other = NULL;
-    foreach (ChartWidget *w, all) {
-        if (kind(w) == SeriesSpec::Scatter) { if (w->view()->scene()->spec().series[0].data->origins().isEmpty()) scatter = w; } // a click on one that has them leaves this view
+    const Engine *lines = NULL, *scatter = NULL, *bars = NULL, *other = NULL;
+    for (const Engine &each : all) {
+        const Engine *w = &each;
+        if (kind(w) == SeriesSpec::Scatter) { if (w->scene()->spec().series[0].data->origins().isEmpty()) scatter = w; } // a click on one that has them leaves this view
         else if (kind(w) == SeriesSpec::Bar) bars = w;
         else if (kind(w) == SeriesSpec::Line && !lines) lines = w;
         if (w != lines && !other) other = w;
@@ -378,27 +408,27 @@ void testTiles(GcChartWindow *chart, const QList<ChartWidget*> &all)
 
     // a drag that ends over another
     {
-        EngineMouse m(lines->view()), o(other->view());
+        EngineMouse m(*lines), o(*other);
         const QPointF from = m.snap(part(lines, 0.5, 0.5));
         m.move(from);
         m.send(QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::LeftButton);
         for (double x : { 0.55, 0.6, 0.7 }) m.move(part(lines, x, 0.5), true);
         o.move(part(other, 0.5, 0.5), true);
-        const QRectF there = lines->view()->scene()->selection().normalized();
-        const bool alone = !other->view()->scene()->selecting() && space->state == ChartSpace::NONE;
+        const QRectF there = lines->scene()->selection().normalized();
+        const bool alone = !other->scene()->selecting() && space->state == ChartSpace::NONE;
         o.send(QEvent::MouseButtonRelease, part(other, 0.5, 0.5), Qt::LeftButton, Qt::NoButton);
         o.move(part(other, 0.4, 0.5));
         m.move(part(lines, 0.2, 0.5));
-        const QRectF after = lines->view()->scene()->selection().normalized();
+        const QRectF after = lines->scene()->selection().normalized();
         results.check("a drag that crosses into another tile stays with its own chart, which gets the release", there.width() > 50 && alone && after == there);
         m.click(part(lines, 0.01, 0.5));
-        results.check("and a click clears it", !lines->view()->scene()->selecting());
+        results.check("and a click clears it", !lines->scene()->selecting());
     }
 
     // a hand is not perfectly still when it clicks
     if (scatter) {
-        EngineMouse m(scatter->view());
-        ChartScene &s = *scatter->view()->scene();
+        EngineMouse m(*scatter);
+        ChartScene &s = *scatter->scene();
         const QPointF at = m.map(part(scatter, 0.97, 0.03));
         m.sendTo(at, QEvent::MouseMove, Qt::NoButton, Qt::NoButton);
         m.sendTo(at, QEvent::MouseButtonPress, Qt::LeftButton, Qt::LeftButton);
@@ -418,7 +448,7 @@ void testTiles(GcChartWindow *chart, const QList<ChartWidget*> &all)
     window->setFixedSize(size.width(), 600);
     settle(900);
     {
-        EngineMouse m(lines->view());
+        EngineMouse m(*lines);
         const QPointF at = m.map(part(lines, 0.5, 0.3)), lower = m.map(part(lines, 0.5, 0.3)); // the same place on the screen
         auto turn = [&](QPointF p, int delta) {
             QWheelEvent e(p, m.target()->mapToGlobal(p), QPoint(), QPoint(0, delta), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
@@ -429,8 +459,8 @@ void testTiles(GcChartWindow *chart, const QList<ChartWidget*> &all)
         results.check("the wheel over a chart scrolls the page", down > 0 && up == -down, QString("%1 then %2").arg(down).arg(up));
     }
     if (scatter) {
-        EngineMouse m(scatter->view());
-        ChartScene &s = *scatter->view()->scene();
+        EngineMouse m(*scatter);
+        ChartScene &s = *scatter->scene();
         m.drag(part(scatter, 0.97, 0.03), part(scatter, 0.6, 0.3));
         const double wide = s.selection().normalized().width();
         const int moved = scrolled([&]() { m.wheel(s.selection().center(), 120); });
@@ -443,27 +473,28 @@ void testTiles(GcChartWindow *chart, const QList<ChartWidget*> &all)
 
     // every frame while the page zooms, which is a new size for all that is on it
     {
-        const QRectF rect = space->getViewRect();
+        const double zoom = space->zoom();
         QVector<double> times;
-        for (int i=0; i<21; i++) { times << busy(window, [&]() { space->setViewRect(rect.adjusted(0, 0, 40 * (i + 1), 0)); }); settle(1); }
+        for (int i=0; i<21; i++) { times << busy(window, [&]() { space->setZoom(zoom * (1 - 0.005 * (i + 1))); }); settle(1); }
         std::sort(times.begin(), times.end());
-        space->setViewRect(rect);
+        space->setZoom(zoom);
         settle(100);
-        results.check("the page can be zoomed", space->getViewRect() == rect, QString("%1 ms a frame, with %2 charts").arg(times[10], 0, 'f', 1).arg(all.count()));
+        results.check("the page can be zoomed", space->zoom() == zoom, QString("%1 ms a frame, with %2 charts").arg(times[10], 0, 'f', 1).arg(all.count()));
     }
 
     // moving and resizing tiles
     {
-        ChartSpaceItem *tile = tileOf(lines);
-        auto on = [&](double x, double y) { return QPointF(page->mapFromScene(tile->geometry().topLeft() + QPointF(x, y))); };
-        const int deep = tile->deep, height = lines->view()->height();
-        const QPointF edge = on(tile->geometry().width() / 2, tile->geometry().height() - 8), down = edge + QPointF(0, 5.5 * ROWHEIGHT * page->transform().m11());
+        ChartSpaceItem *tile = lines->tile;
+        auto on = [&](double x, double y) { return space->toView(tile->geometry().topLeft() + QPointF(x, y)); };
+        const int deep = tile->deep;
+        const double height = tile->chartsAt.height();
+        const QPointF edge = on(tile->geometry().width() / 2, tile->geometry().height() - 8), down = edge + QPointF(0, 5.5 * ROWHEIGHT * space->zoom());
         mouse.sendTo(edge, QEvent::MouseMove, Qt::NoButton, Qt::NoButton);
         mouse.sendTo(edge, QEvent::MouseButtonPress, Qt::LeftButton, Qt::LeftButton);
         for (double at : { 0.5, 1.0 }) mouse.sendTo(edge + (down - edge) * at, QEvent::MouseMove, Qt::NoButton, Qt::LeftButton);
         mouse.sendTo(down, QEvent::MouseButtonRelease, Qt::LeftButton, Qt::NoButton);
         settle(900);
-        results.check("dragging the bottom of a tile makes it and its chart taller", tile->deep > deep && lines->view()->height() == height + (tile->deep - deep) * ROWHEIGHT, QString("%1 rows, then %2").arg(deep).arg(tile->deep));
+        results.check("dragging the bottom of a tile makes it and its chart taller", tile->deep > deep && tile->chartsAt.height() == height + (tile->deep - deep) * ROWHEIGHT, QString("%1 rows, then %2").arg(deep).arg(tile->deep));
         tile->deep = deep;
         space->updateGeometry();
         space->updateView();
@@ -473,15 +504,15 @@ void testTiles(GcChartWindow *chart, const QList<ChartWidget*> &all)
         mouse.sendTo(title, QEvent::MouseMove, Qt::NoButton, Qt::NoButton);
         mouse.sendTo(title, QEvent::MouseButtonPress, Qt::LeftButton, Qt::LeftButton);
         mouse.sendTo(away, QEvent::MouseMove, Qt::NoButton, Qt::LeftButton, 50);
-        const bool dragging = space->state == ChartSpace::DRAG && !lines->isVisible();
+        const bool dragging = space->state == ChartSpace::DRAG && !tile->chartsShown;
         mouse.sendTo(away, QEvent::MouseButtonRelease, Qt::LeftButton, Qt::NoButton);
         settle(900);
-        results.check("dragging its title moves the tile, and the chart is there when it lands", dragging && space->state == ChartSpace::NONE && lines->isVisible());
+        results.check("dragging its title moves the tile, and the chart is there when it lands", dragging && space->state == ChartSpace::NONE && tile->chartsShown);
     }
 
     // a press that a chart has no use for
     if (bars) {
-        EngineMouse m(bars->view());
+        EngineMouse m(*bars);
         m.click(part(bars, 0.5, 0.5));
         results.check("a click on bars starts nothing", space->state == ChartSpace::NONE);
     }
@@ -489,35 +520,79 @@ void testTiles(GcChartWindow *chart, const QList<ChartWidget*> &all)
                   QString("%1 columns, %2 bytes").arg(Column::created() - made).arg(RhiRenderer::sampleBytesSent() - sent));
 }
 
+// one that is not in view waits until it is
+void testUnseen(GcChartWindow *chart, const QList<Engine> &all)
+{
+    ChartSpace *space = all.first().space;
+    QWidget *window = chart->window();
+    const QSize size = window->size();
+    window->setFixedSize(size.width(), 600);
+    auto taller = [&](int by) { for (const Engine &e : all) e.tile->deep += by; space->updateGeometry(); space->updateView(); settle(900); };
+    taller(20);
+    const Engine *last = NULL;
+    for (const Engine &e : all) { // not one that is the same for every ride
+        const auto type = e.scene()->spec().series.value(0).type;
+        if (!space->inView(e.tile) && (type == ChartEngine::SeriesSpec::Line || type == ChartEngine::SeriesSpec::Scatter)) last = &e;
+    }
+    RideItem *ride = space->currentRideItem, *another = NULL;
+    if (last && ride) {
+        auto data = [&]() { return last->scene()->spec().series[0].data; };
+        foreach (RideItem *item, space->context->athlete->rideCache->rides()) if (item->fileName.startsWith("2026_12_21_09_00_00")) another = item;
+        const auto before = data();
+        chart->setProperty("ride", QVariant::fromValue<RideItem*>(another));
+        settle(300);
+        const bool waits = data() == before;
+        space->scrollTo(int(last->tile->geometry().top()) - SPACING);
+        settle(900);
+        results.check("a tile that can't be seen is not computed until it is scrolled to", waits && data() != before, last->scene()->spec().series[0].name);
+        space->scrollTo(0);
+        settle(600);
+        chart->setProperty("ride", QVariant::fromValue<RideItem*>(ride));
+        settle(300);
+    }
+    taller(-20);
+    window->setFixedSize(size);
+    settle(900);
+}
+
 // false if it is not drawn by the engine
 bool testEngine(QString name, GcChartWindow *chart, Context *context)
 {
     settle(500);
-    const QList<ChartWidget*> all = engines(chart);
-    const bool overview = !all.isEmpty() && EngineMouse(all.first()->view()).page;
-    ChartWidget *rides = NULL;
-    foreach (ChartWidget *widget, all) {
+    seeAll(chart);
+    const QList<Engine> all = engines(chart);
+    const bool overview = !all.isEmpty() && all.first().tile;
+    const Engine *rides = NULL;
+    for (const Engine &engine : all) {
         UserChart *user = NULL;
-        for (QWidget *w = widget; w && !user; w = w->parentWidget()) user = qobject_cast<UserChart*>(w);
-        const QString title = widget->view()->scene()->spec().series.value(0).id;
-        if (title == "Rides" && all.count() > 1) { rides = widget; continue; } // last, as it goes to another view
+        for (QWidget *w = engine.widget; w && !user; w = w->parentWidget()) user = qobject_cast<UserChart*>(w);
+        const QString title = engine.scene()->spec().series.value(0).id;
+        if (title == "Rides" && all.count() > 1) { rides = &engine; continue; } // last, as it goes to another view
         results.chart = name + (overview ? " tile " + title : QString(" engine"));
-        results.check("the GPU draws it", widget->view()->renderer() == (overview ? ChartEngine::ChartView::Image : ChartEngine::ChartView::Gpu) && widget->view()->frames() > 0);
-        for (int i=0; i<widget->view()->count(); i++) testScene(title, widget->view(), *widget->view()->scene(i), context, chart->window());
+        results.check("the GPU draws it", engine.gpu() && engine.frames() > 0);
+        if (overview) { engine.space->scrollTo(int(engine.tile->geometry().top()) - SPACING); settle(500); }
+        for (int i=0; i<engine.count(); i++) testScene(title, engine, *engine.scene(i), context, chart->window());
         if (overview) continue;
-        if (widget->view()->count() > 1) testScroll(widget);
+        if (engine.count() > 1) testScroll(engine.widget);
         if (title == "Rides") continue;
         testSvg(chart);
         if (user) testSwitch(user);
     }
     if (!overview) return !all.isEmpty(); // and they may have been replaced by now
+    all.first().space->scrollTo(0);
+    settle(500);
     results.chart = name + " page";
     testTiles(chart, all);
+    testUnseen(chart, all);
     testSvg(chart);
-    for (QWidget *w = all.first(); w; w = w->parentWidget()) if (UserChart *user = qobject_cast<UserChart*>(w)) { testSwitch(user); break; }
     if (rides) {
         results.chart = name + " tile Rides";
-        testScene("Rides", rides->view(), *rides->view()->scene(), context, chart->window());
+        rides->space->scrollTo(int(rides->tile->geometry().top()) - SPACING);
+        settle(500);
+        testScene("Rides", *rides, *rides->scene(), context, chart->window());
+        // back for the charts after this one
+        if (!rides->space->isVisible()) mainwindows.first()->selectTrends();
+        settle(300);
     }
     return true;
 }

@@ -27,11 +27,12 @@
 #include "RCanvas.h"
 #include "RideMetric.h"
 
-#include "ChartSpec.h"
+#include "ChartGroup.h"
 #include "GenericSelectTool.h"
 #include "GenericLegend.h"
 
 #include <QScrollArea>
+#include <functional>
 
 // a chart annotation
 class GenericAnnotationInfo {
@@ -330,7 +331,10 @@ class GenericChart : public QWidget {
 
         // plot background
         void setBackgroundColor(QColor);
-        void setGraphicsItem(QGraphicsItem *item);
+
+        // to draw on a tile, in this much room, rather than in here
+        void setTile(ChartEngine::ChartGroup *group, std::function<bool()> seen);
+        void setTileSize(QSizeF size);
 
         // post processing clean up / add decorations / helpers etc
         void finaliseChart();
@@ -377,7 +381,9 @@ class GenericChart : public QWidget {
     private:
         Context *context;
         QScrollArea *stackFrame;
-        QGraphicsItem *item;
+        ChartEngine::ChartGroup *tile = NULL;
+        std::function<bool()> seen;
+        QSizeF tileSize;
         bool blocked;
 
         // when they are drawn by the engine

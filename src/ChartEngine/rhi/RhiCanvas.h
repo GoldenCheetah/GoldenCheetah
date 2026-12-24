@@ -9,7 +9,7 @@ class QWidget;
 // The only way in from outside this folder, so that nothing else includes QRhi
 namespace ChartEngine {
 class ChartView;
-QWidget *newRhiCanvas(ChartView *view, std::function<void()> failed);
-QWidget *newImageCanvas(ChartView *view, std::function<void()> failed); // in a QGraphicsScene
+class Surface;
+QWidget *newRhiCanvas(Surface *surface, QWidget *parent, std::function<void()> failed);
 }
 #endif

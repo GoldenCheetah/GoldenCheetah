@@ -10,7 +10,7 @@ thread is busy when a ride or date range is selected, when the chart is drawn
 again, and at each mouse move. It draws to memory, so the cost of putting the
 result on a real screen is not included.
 
---test sends mouse events to User Charts, and checks that they answer as
+--test sends mouse events to User Charts and to the tiles of Overviews, and checks that they answer as
 doc/agents/CHARTING.md 7.1 says. R pages are resized as well. It also loads every chart and
 layout in the repository, and checks that nothing is lost when they are saved.
 
@@ -35,12 +35,13 @@ here = Path(__file__).resolve().parent
 repo = here.parents[2]
 
 def build(folder):
+    folder.mkdir(parents=True, exist_ok=True)
     subprocess.run(['make', '-C', repo/'src', '-f', here/'baseline.mk', 'chart-baseline', f'OUT={folder}', '-j4'], check=True, stdout=subprocess.DEVNULL)
     return folder/'chart-baseline'
 
 timed = ('activities-0-.*-(Overview|Ride|CP|QA|Power|Scatter|HrPw)$|'
          'activities-4-.*-(Seven_series|Scatter|Stacked_bars|User_Charts_on_Overview|Aerolab|Python_lines|R_lines)$|'
-         'trends-0-.*-(Overview|PMC|Power|Workout)$|trends-1-.*-CP$|trends-4-')
+         'trends-0-.*-(Overview|PMC|Power|Workout)$|trends-1-.*-CP$|trends-4-|(activities|trends)-.*-Every_tile$')
 
 def check(athletes, temp):
     """the rides and zones must be the ones every other baseline was made from"""
@@ -67,9 +68,9 @@ def settings(home, old):
     (system/'GoldenCheetah.ini').write_text('\n'.join(lines) + '\n')
 
 # and User Charts when comparing, which are on a page of their own (see compare.h)
-tested = "(activities|trends)-compared|activities-4-.*-(Seven_series|Line_styles|Scatter|Bars|Stacked_panels|Stacked_bars|Pie|Python_lines|R_lines|User_Charts_on_Overview|R_(base|text|raster|grid))$|activities-5-.*-(Annotated|Marked_times|Python_dates|More_tiles)$|trends-4-.*-(Weekly|Rides|User_Charts_on_Overview)$"
+tested = "(activities|trends)-compared|activities-4-.*-(Seven_series|Line_styles|Scatter|Bars|Stacked_panels|Stacked_bars|Pie|Python_lines|R_lines|User_Charts_on_Overview|R_(base|text|raster|grid))$|activities-5-.*-(Annotated|Marked_times|Python_dates|More_tiles)$|trends-4-.*-(Weekly|Rides|User_Charts_on_Overview)$|-(Overview|Every_tile)$"
 
-def record(athletes, results, only, times, test=False, old=False):
+def record(athletes, results, only, times, test=False, old=False, made=None, part=False):
     if results.exists() and any(results.iterdir()): sys.exit(f'{results} is not empty')
     results.mkdir(parents=True, exist_ok=True)
     athletes = athletes.resolve()
@@ -78,7 +79,7 @@ def record(athletes, results, only, times, test=False, old=False):
     with tempfile.TemporaryDirectory(prefix='gc-baseline-') as temp:
         temp = Path(temp).resolve()
         check(athletes, temp)
-        program = build(temp)
+        program = build(made.resolve() if made else temp)
         home = temp/'home'
         settings(home, old)
         layouts = temp/'layouts'
@@ -98,6 +99,7 @@ def record(athletes, results, only, times, test=False, old=False):
                   
                    GC_BASELINE_OUT=str(results.resolve()), GC_BASELINE_LAYOUTS=str(layouts), GC_BASELINE_ONLY=only or (tested if test else timed if times else ''))
         if times: env['GC_BASELINE_TIMES'] = '1'
+        if part: env['GC_BASELINE_PART'] = '1'
         if test: env.update(GC_BASELINE_TEST='1', GC_BASELINE_REPO=str(repo))
         cache = athletes/'ChartTest/cache/rideDB.json'
         before = cache.read_bytes() if cache.exists() else b''
@@ -125,7 +127,10 @@ def compare(old, new):
         if name not in a or name not in b: result = 'only in ' + str(old if name in a else new)
         else:
             same = lambda ext: (old/(name+ext)).read_bytes() == (new/(name+ext)).read_bytes()
-            result = ', '.join(w for w, ext in (('data differs', '.txt'), ('image differs', '.png')) if not same(ext))
+            kinds = [('data differs', '.txt'), ('image differs', '.png')]
+            # older recordings do not have what is on the tiles
+            if all((d/(name+'-tiles.txt')).exists() for d in (old, new)): kinds.append(('tiles differ', '-tiles.txt'))
+            result = ', '.join(w for w, ext in kinds if not same(ext))
         if result: failed += 1; print(f'{name}: {result}')
     print(f'{len(a.keys() & b.keys())} charts compared, {failed} different')
     return failed
@@ -137,8 +142,10 @@ p.add_argument('--only', help='record charts whose name matches this')
 p.add_argument('--times', action='store_true', help='measure, instead of recording')
 p.add_argument('--test', action='store_true', help='check how charts answer the mouse, instead of recording')
 p.add_argument('--old', action='store_true', help='draw User, Python and R charts with QtCharts')
+p.add_argument('--build', type=Path, help='keep the program that does this here, and use it again. Several runs at once can share it once it is made')
+p.add_argument('--part', action='store_true', help='with --test, leave out the checks that are not of one chart, when several runs share the work')
 p.add_argument('--compare', type=Path, nargs=2, metavar=('OLD', 'NEW'))
 args = p.parse_args()
 if args.compare: sys.exit(1 if compare(*args.compare) else 0)
 if not args.results: p.error('say where to put the results')
-record(args.athletes, args.results, args.only, args.times, args.test, args.old)
+record(args.athletes, args.results, args.only, args.times, args.test, args.old, args.build, args.part)

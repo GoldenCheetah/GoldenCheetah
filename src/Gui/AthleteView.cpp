@@ -58,8 +58,8 @@ AthleteView::AthleteView(Context *context) : ChartSpace(context, OverviewScope::
     HelpWhatsThis *help = new HelpWhatsThis(this);
     this->setWhatsThis(help->getWhatsThisText(HelpWhatsThis::ScopeBar_Athletes));
 
-    // fixed width - 1200 col width, 70 margins + scrollbar
-    setFixedZoom(50 + (gl_athletes_per_row*1200) + ((gl_athletes_per_row+1) * 70));
+    // the page gets smaller rather than the cards narrower
+    setNarrowest(1200);
 
     connect(GlobalContext::context(), &GlobalContext::configChanged, this, &AthleteView::configChanged);
 
@@ -205,10 +205,10 @@ AthleteView::configItem(ChartSpaceItem *item, QPoint)
 }
 
 bool
-AthleteView::clickOverride(ChartSpaceItem *item, QGraphicsSceneMouseEvent* event)
+AthleteView::clickOverride(ChartSpaceItem *item, QPointF pos)
 {
     // is the click within the athlete card's override region?
-    if (static_cast<AthleteCard*>(item)->clickWithinAthleteSwitchRegion(event->scenePos())) {
+    if (static_cast<AthleteCard*>(item)->clickWithinAthleteSwitchRegion(pos)) {
 
         // if the athlete is open, then switch
         if (static_cast<AthleteCard*>(item)->isAthleteOpen()) {
@@ -367,12 +367,16 @@ AthleteCard::refreshStats(RideItem * /* item = nullptr */ )
         // update buttons related to unsave activities (if required)
         if (unsavedActivities != preUnsavedActivities) setCurrentAthlete(currentAthlete_);
     }
+
+    saveAllUnsavedRidesButton->setText(tr("Unsaved:")+QString::number(unsavedActivities));
+    saveAllUnsavedRidesButton->setVisible(!drag && context_ && unsavedActivities != 0);
+    update();
 }
 
 bool
-AthleteCard::clickWithinAthleteSwitchRegion(const QPointF& scenePos)
+AthleteCard::clickWithinAthleteSwitchRegion(const QPointF& pagePos)
 {
-    QPointF click(scenePos.x()-geometry().x(), scenePos.y()-geometry().y());
+    QPointF click(pagePos.x()-geometry().x(), pagePos.y()-geometry().y());
 
     QRectF avatarImg(ROWHEIGHT,ROWHEIGHT*2,ROWHEIGHT* gl_avatar_width, ROWHEIGHT* gl_avatar_width);
 
@@ -562,7 +566,7 @@ AthleteCard::loadProgress(QString, double prog)
 }
 
 void
-AthleteCard::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
+AthleteCard::itemPaint(QPainter *painter)
 {
     // lets paint the athlete's avatar
     QRectF img(ROWHEIGHT,ROWHEIGHT*2,ROWHEIGHT* gl_avatar_width, ROWHEIGHT* gl_avatar_width);
@@ -584,13 +588,6 @@ AthleteCard::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWid
         QRectF rectf = QRectF(ROWHEIGHT,geometry().height()-(ROWHEIGHT*4.5), geometry().width()-(ROWHEIGHT*2), ROWHEIGHT*1.5);
         message = QString(tr("Last activity %1 days ago")).arg(lastActivity.daysTo(QDateTime::currentDateTime()));
         painter->drawText(rectf, message, Qt::AlignHCenter | Qt::AlignVCenter);
-    }
-
-    if ((context_) && (unsavedActivities != 0)) {
-        saveAllUnsavedRidesButton->show();
-        saveAllUnsavedRidesButton->setText(tr("Unsaved:")+QString::number(unsavedActivities));
-    } else {
-        saveAllUnsavedRidesButton->hide();
     }
 
     // load status

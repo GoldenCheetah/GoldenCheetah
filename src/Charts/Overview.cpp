@@ -78,6 +78,11 @@ OverviewWindow::OverviewWindow(Context *context, OverviewScope scope, bool blank
         connect(context, SIGNAL(homeFilterChanged()), space, SLOT(filterChanged()));
         connect(this, SIGNAL(perspectiveFilterChanged(QString)), space, SLOT(filterChanged()));
     }
+
+    // and what is being compared, which Plan has none of
+    host()->watch(scope & OverviewScope::ANALYSIS ? ChartHost::CompareIntervals : ChartHost::CompareDates);
+    connect(host(), &ChartHost::changed, space, &ChartSpace::compareChanged);
+
     connect(this, SIGNAL(perspectiveChanged(Perspective*)), space, SLOT(refresh()));
     connect(context, SIGNAL(refreshEnd()), space, SLOT(refresh()));
     connect(context, SIGNAL(estimatesRefreshed()), space, SLOT(refresh()));
@@ -102,8 +107,7 @@ OverviewWindow::addTile()
     if (added) {
 
         // update after config changed
-        if (added->parent->scope & OverviewScope::ANALYSIS && added->parent->currentRideItem) added->setData(added->parent->currentRideItem);
-        if (added->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) added->setDateRange(added->parent->currentDateRange);
+        space->tell(added);
 
         // update geometry
         space->updateGeometry();
@@ -164,8 +168,7 @@ OverviewWindow::importChart()
 
             // initialise to current selected daterange / activity as appropriate
             // need to do after geometry as it won't be visible till added to space
-            if (scope & OverviewScope::ANALYSIS && space->currentRideItem) add->setData(space->currentRideItem);
-            if (scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) add->setDateRange(space->currentDateRange);
+            space->tell(add);
 
             // and update- sometimes a little wonky
             space->updateGeometry();
@@ -675,8 +678,7 @@ OverviewConfigDialog::close()
         item->itemGeometryChanged();
 
         // update after config changed
-        if (item->parent->scope & OverviewScope::ANALYSIS && item->parent->currentRideItem) item->setData(item->parent->currentRideItem);
-        if (item->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) item->setDateRange(item->parent->currentDateRange);
+        item->parent->tell(item);
 
         item=NULL;
     }
