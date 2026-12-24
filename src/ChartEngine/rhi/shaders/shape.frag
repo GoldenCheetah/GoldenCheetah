@@ -28,6 +28,14 @@ void main()
             }
             a *= clamp(on + 0.5, 0.0, 1.0);
         }
+    } else if (vstyle.x > 3.5) {                // card, by how far outside its edge this is
+        vec2 half_ = (vends.zw - vends.xy) * 0.5;
+        float r = min(vstyle.y + vstyle.z, min(half_.x, half_.y));
+        vec2 q = abs(at - (vends.xy + vends.zw) * 0.5) - half_ + r;
+        float beyond = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+        if (vstyle.z > 0.0) a = smoothstep(0.0, 1.0, (vstyle.z - beyond) / (2.0 * vstyle.z));
+        else a = clamp(0.5 - beyond, 0.0, 1.0);
+        if (vstyle.w > 0.0) a *= clamp(beyond + vstyle.w + 0.5, 0.0, 1.0);
     } else if (vstyle.x > 2.5) {                // slice
         vec2 p = at - (vends.xy + vends.zw) * 0.5;
         float r = length(p), outer = (vends.z - vends.x) * 0.5, side = 1e6;

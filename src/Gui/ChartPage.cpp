@@ -14,6 +14,8 @@ using namespace ChartEngine;
 
 static const double gl_wheelscale = 6; // units scrolled for each one of the wheel
 static const int gl_step = 80;         // and for a press of an arrow key
+static const int gl_fade = 300;        // ms
+static const double gl_shade = 40;     // pixels that the shadow of a tile may reach
 
 //
 // A tile, or a part of one
@@ -74,6 +76,17 @@ PageItem::moved()
     if (tile->page) tile->page->redraw();
 }
 
+void
+PageItem::fade()
+{
+    if (picture && page && page->animates()) {
+        before = picture;
+        faded.jump(0);
+        faded.go(1, gl_fade);
+    }
+    update();
+}
+
 bool
 PageItem::isUnderMouse() const
 {
@@ -130,8 +143,15 @@ ChartPage::useCanvas(bool on)
     canvas->setGeometry(view);
     canvas->lower();
     canvas->show();
-    foreach (PageItem *item, tiles) if (item->charts) item->charts->setAnimated(on);
+    foreach (PageItem *item, tiles) if (item->charts) item->charts->setAnimated(animates());
     redraw();
+}
+
+void
+ChartPage::setAnimates(bool on)
+{
+    animated = on;
+    foreach (PageItem *item, tiles) if (item->charts) item->charts->setAnimated(animates());
 }
 
 void
@@ -156,7 +176,7 @@ ChartPage::adopt(PageItem *item)
 {
     if (!item->charts) return;
     item->charts->setGrain(1 / zoom_);
-    item->charts->setAnimated(gpu);
+    item->charts->setAnimated(animates());
     connect(item->charts, &ChartGroup::changed, this, [this](int what) { redraw(what); });
     connect(item->charts, &ChartGroup::holding, this, [this](bool on) { if (on) setCursor(Qt::ClosedHandCursor); else unsetCursor(); });
 }
@@ -231,7 +251,7 @@ ChartPage::scrollTo(int y)
     if (y == viewY) return;
 
     // it is tedious to wait for a small one
-    if (qAbs(viewY - y) < 20) {
+    if (qAbs(viewY - y) < 20 || !animates()) {
         scroller->stop();
         scrolling = false;
         setViewY(y);
@@ -280,7 +300,7 @@ ChartPage::place(const PageItem *item) const
 {
     // everything on it goes with it, so that nothing moves by a pixel against the rest when it scrolls
     const double ratio = devicePixelRatioF();
-    const QPointF at = toView(item->geom.topLeft()) * ratio;
+    const QPointF at = (toView(item->geom.topLeft()) - QPointF(0, item->raised())) * ratio;
     return QRectF(QPointF(std::round(at.x()), std::round(at.y())) / ratio, item->geom.size() * zoom_);
 }
 
@@ -307,6 +327,7 @@ ChartPage::refresh(PageItem *item)
     item->size = item->geom.size();
     item->zoom = scale;
     painted_++;
+    if (item->before && item->before->size() != item->picture->size()) item->before.reset();
 }
 
 void
@@ -346,31 +367,46 @@ ChartPage::frame()
     // after a rest the clock starts again, so that nothing jumps
     const double ms = more && clock.isValid() ? qMin(100.0, clock.nsecsElapsed() / 1e6) : 0;
     clock.start();
+    if (more) dirty |= ChartScene::Everything; // even if this is the last of it
     more = false;
     const QRectF all(QPointF(0, 0), QSizeF(view.size()));
     foreach (PageItem *item, tiles) {
+        more |= item->advance(ms);
+        if (item->before) {
+            if (item->faded.advance(ms)) more = true;
+            else item->before.reset();
+        }
         if (!item->charts || !item->visible || !item->charts->moving() || !place(item).intersects(all)) continue;
         more |= item->charts->advance(ms);
         dirty |= ChartScene::Everything;
     }
+    if (more) dirty |= ChartScene::Everything;
 
     const int what = dirty;
     dirty = 0; // first, as a tile may ask to be painted again while it is
     if ((what & ChartScene::Everything) == ChartScene::Everything) {
         base.clear();
         drawUnder(base);
+        bool between = false;
         foreach (PageItem *item, tiles) {
             if (!item->visible || item->geom.isEmpty()) continue;
             const QRectF at = place(item);
+            if (item->z >= Front && !between) { drawBetween(base); between = true; }
+            if (at.adjusted(-gl_shade, -gl_shade, gl_shade, gl_shade).intersects(all)) item->drawBelow(base, at);
             if (!at.intersects(all)) {
                 // it is painted again when it comes back, unless that is likely to be soon
                 if (!at.intersects(all.adjusted(0, -all.height(), 0, all.height()))) item->picture.reset();
+                item->before.reset();
                 continue;
             }
             refresh(item);
-            base.push_back(Picture { item->picture, QRectF(at.topLeft(), QSizeF(item->picture->size()) / devicePixelRatioF()) });
+            const QRectF to(at.topLeft(), QSizeF(item->picture->size()) / devicePixelRatioF());
+            if (item->before) base.push_back(Picture { item->before, to }); // under it, so that what is the same in both stays as it is
+            base.push_back(Picture { item->picture, to, item->before ? item->faded.now() : 1 });
             drawCharts(base, item, false);
+            item->drawAbove(base, at);
         }
+        if (!between) drawBetween(base);
         revision++;
     }
     if (what) {
@@ -396,6 +432,9 @@ ChartPage::paintTo(QPainter &p)
     foreach (PageItem *item, tiles) {
         const QRectF at = place(item);
         if (!item->visible || !at.intersects(QRectF(view))) continue;
+        DrawList under;
+        item->drawBelow(under, at);
+        ChartEngine::paint(p, under, 1, true);
         p.save();
         p.translate(at.topLeft());
         p.scale(zoom_, zoom_);
@@ -431,6 +470,13 @@ ChartPage::under(QPointF at) const
         if (part->visible && part->geom.contains(on) && (!found.part || part->z >= found.part->z)) found.part = part;
     found.chart = !found.part && found.tile->charts && found.tile->chartsShown && found.tile->chartsAt.contains(on);
     return found;
+}
+
+bool
+ChartPage::answered(QPointF at) const
+{
+    const Under now = under(at);
+    return (now.part && now.part->answers()) || (now.chart && now.tile->chartsAnswer);
 }
 
 void
@@ -511,6 +557,7 @@ ChartPage::mousePressEvent(QMouseEvent *event)
     if (event->button() != Qt::LeftButton || grabbed() || pressed || pressedChart) return;
 
     hover(); // it may have come here without moving
+    if (grabEdge(event)) return;
     const Under now = under(pointer());
     if (now.chart) {
         if (now.tile->chartsAnswer && now.tile->charts->press(onCharts(now.tile, pointer()))) pressedChart = now.tile;
@@ -553,6 +600,7 @@ ChartPage::mouseDoubleClickEvent(QMouseEvent *event)
     mouse = event->globalPosition().toPoint();
     const Under now = under(pointer());
     if (now.chart && now.tile->chartsAnswer && !grabbed()) now.tile->charts->doubleClick(onCharts(now.tile, pointer()));
+    else if (now.tile && !now.chart && !now.part && !grabbed()) doubleClicked(now.tile);
 }
 
 void

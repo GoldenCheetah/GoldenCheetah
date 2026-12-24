@@ -40,6 +40,13 @@ OverviewWindow::OverviewWindow(Context *context, OverviewScope scope, bool blank
     QAction *settings= new QAction(tr("Settings..."));
     addAction(settings);
 
+    QAction *tidy= new QAction(tr("Tidy Tiles"), this);
+    addAction(tidy);
+
+    QAction *undo= new QAction(tr("Undo Move"), this);
+    undo->setEnabled(false);
+    addAction(undo);
+
     // settings
     QWidget *controls=new QWidget(this);
     QFormLayout *formlayout = new QFormLayout(controls);
@@ -91,6 +98,9 @@ OverviewWindow::OverviewWindow(Context *context, OverviewScope scope, bool blank
     connect(addTile, SIGNAL(triggered(bool)), this, SLOT(addTile()));
     connect(importChart, SIGNAL(triggered(bool)), this, SLOT(importChart()));
     connect(settings, SIGNAL(triggered(bool)), this, SLOT(settings()));
+    connect(tidy, &QAction::triggered, space, &ChartSpace::tidy);
+    connect(undo, &QAction::triggered, space, &ChartSpace::undo);
+    connect(space, &ChartSpace::undoChanged, undo, &QAction::setEnabled);
     connect(mincolsEdit, SIGNAL(valueChanged(int)), this, SLOT(setMinimumColumns(int)));
     connect(space, SIGNAL(itemConfigRequested(ChartSpaceItem*, QPoint)), this, SLOT(configItem(ChartSpaceItem*, QPoint)));
 }
@@ -223,6 +233,7 @@ OverviewWindow::getConfiguration() const
         config += "\"deep\":" + QString("%1").arg(item->deep) + ",";
         config += "\"column\":" + QString("%1").arg(item->column) + ",";
         config += "\"order\":" + QString("%1").arg(item->order) + ",";
+        if (item->row >= 0) config += "\"row\":" + QString("%1").arg(item->row) + ",";
 
         if (item->type != OverviewItemType::USERCHART) {
             config += "\"color\":\"" + item->bgcolor + "\",";
@@ -415,6 +426,8 @@ badconfig:
         goto defaultsetup;
     }
 
+    bool rows = true; // does every tile say which it is in?
+
     // does it contain widths (we added this later)
     if (root.contains("widths")) {
 
@@ -576,12 +589,16 @@ badconfig:
 
         // color is common- if we actuall added one...
         if (add) {
+            // releases that know of no rows leave them out
+            rows &= obj.contains("row");
+            add->row = qBound(0, obj["row"].toInt(), 100000);
             if (obj.contains("color") && type != OverviewItemType::USERCHART)  add->bgcolor = obj["color"].toString();
             else add->bgcolor = StandardColor(CCARDBACKGROUND).name();
         }
     }
 
     // put in place
+    if (!rows) foreach (ChartSpaceItem *item, space->allItems()) item->row = -1;
     space->updateGeometry();
 }
 

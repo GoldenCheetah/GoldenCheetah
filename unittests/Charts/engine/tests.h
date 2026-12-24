@@ -182,6 +182,19 @@ inline void testShapes()
         // dashes are measured along x by one and along the line by the other
         check(d.visible < 6 && near(d.ink, 1, 0.03), QString("shapes look as QPainter draws them at pixel ratio %1: %2% of drawn pixels differ, weight %3").arg(ratio).arg(d.visible, 0, 'f', 2).arg(d.ink, 0, 'f', 3));
     }
+    // cards, their shadows and outlines. One is smaller than its corners
+    for (double ratio : { 1.0, 2.0 }) {
+        gpu.size(QSize(1000, 600), ratio);
+        auto card = [](QRectF r, QColor color, double radius, double blur, double ring) { Shape c { Shape::Card, r.topLeft(), r.bottomRight(), color }; c.radius = radius; c.blur = blur; c.ring = ring; return c; };
+        const DrawList cards { card(QRectF(40, 40, 300, 200), QColor("#c0ffffff"), 8, 0, 0), card(QRectF(400, 40, 300, 200), QColor(255, 255, 255, 120), 8, 6, 0), card(QRectF(40, 320, 300, 200), QColor(255, 255, 255, 160), 8, 22, 0),
+                               card(QRectF(400, 320, 300, 200), Qt::white, 8, 0, 2.5), card(QRectF(800, 60, 10, 90), Qt::white, 8, 0, 0) };
+        const Difference d = difference(gpu.reference(cards, gl_ground), gpu.image(cards, gl_ground), gl_ground);
+        check(d.visible < 2 && near(d.ink, 1, 0.01), QString("cards look as QPainter draws them at pixel ratio %1: %2% of drawn pixels differ, the most by %3, weight %4").arg(ratio).arg(d.visible, 0, 'f', 2).arg(d.worst).arg(d.ink, 0, 'f', 3));
+        // made larger and moved as part of a page
+        DrawList placed = { card(QRectF(10, 10, 100, 60), Qt::white, 4, 3, 0) }, large = { card(QRectF(40, 50, 200, 120), Qt::white, 8, 6, 0) };
+        place(placed, 0, QPointF(20, 30), 2);
+        check(difference(gpu.image(placed, gl_ground), gpu.image(large, gl_ground), gl_ground).worst == 0, "and are as large as the page they are on");
+    }
     // On a tile a line may be thinner than a pixel. Those of the grid fade, as with QPainter, but data does not
     gpu.size(QSize(1000, 600), 0.25);
     DrawList thin;
@@ -574,6 +587,24 @@ inline void testKinds()
     looks(pie, "pie");
     pie.setSpec(pieSpec({ 10, 0, 0, 0 }), false);
     looks(pie, "a pie of one slice");
+    // in a small one with a name, the labels of thin slices keep to the plot and clear of each other
+    ChartScene little;
+    ChartSpec named = pieSpec({ 94, 2, 2, 2 });
+    named.panel = "Autumn";
+    named.legend = ChartSpec::Nowhere;
+    little.setRect(QRectF(0, 0, 160, 110));
+    little.setSpec(named, false);
+    const double tall = QFontMetricsF(named.theme.legend).height();
+    std::vector<double> at;
+    bool within = true;
+    QStringList places;
+    for (const auto &i : drawn(little)) if (auto t = std::get_if<Text>(&i)) places << QString("%1 at %2").arg(t->text).arg(t->at.y());
+    for (const auto &i : drawn(little)) if (auto t = std::get_if<Text>(&i)) if (t->text.startsWith("Z")) {
+        within &= t->at.y() - tall / 2 >= little.plot().top() - 0.01 && t->at.y() + tall / 2 <= little.plot().bottom() + 0.01;
+        if (t->align & Qt::AlignRight) for (double y : at) within &= std::abs(y - t->at.y()) >= tall - 0.01;
+        if (t->align & Qt::AlignRight) at.push_back(t->at.y());
+    }
+    check(within && at.size() == 3, QString("pie: the labels of a small one are clear of its name and of each other, in %1 to %2: ").arg(little.plot().top()).arg(little.plot().bottom()) + places.join(", "));
     pie.setSpec(pieSpec({ 60, 20, 10, 10 }), true);
     for (int i = 0; i < 4; i++) pie.advance(16);
     check(pie.moving() && count(drawn(pie), Shape::Slice) == 4, "pie: slices grow from what they were");

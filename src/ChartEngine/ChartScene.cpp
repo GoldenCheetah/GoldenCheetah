@@ -1203,6 +1203,8 @@ void ChartScene::drawPie(DrawList &list, const SeriesSpec &s, double opacity) co
     const Theme &t = spec_.theme;
     const double h = QFontMetricsF(t.legend).height();
     double low[2] = { -1e9, -1e9 }; // the last label on the right, going down, and on the left, going up
+    struct Label { QString name; QPointF from, to; bool right; double y; };
+    std::vector<Label> labels;
     for (int i = 0; i < s.data->column(s.y)->count(); i++) {
         const Wedge w = wedge(s, i);
         if (w.sweep <= 0) continue;
@@ -1220,11 +1222,21 @@ void ChartScene::drawPie(DrawList &list, const SeriesSpec &s, double opacity) co
         const bool right = way.x() >= 0;
         double y = right ? std::max(to.y(), low[0] + h) : low[1] > -1e8 ? std::min(to.y(), low[1] - h) : to.y();
         low[right ? 0 : 1] = y;
-        const QPointF end(to.x() + (right ? 10 : -10), y);
-        const QString name = i < s.data->keys().size() ? s.data->keys()[i] : QString::number(i);
-        list.push_back(Shape { Shape::Line, from, QPointF(to.x(), y), faded(t.marker, opacity), QColor(), 1, {} });
-        list.push_back(Shape { Shape::Line, QPointF(to.x(), y), end, faded(t.marker, opacity), QColor(), 1, {} });
-        list.push_back(Text { name, t.legend, t.marker, end + QPointF(right ? 4 : -4, 0), (right ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter, 0, opacity });
+        labels.push_back({ i < s.data->keys().size() ? s.data->keys()[i] : QString::number(i), from, to, right, y });
+    }
+
+    // Those that went beyond the end of the plot push the others back, or they would be over the title. The first
+    // to be placed is the furthest from that end
+    double top = plot_.top() + h / 2, bottom = plot_.bottom() - h / 2;
+    for (auto l = labels.rbegin(); l != labels.rend(); ++l) {
+        if (l->right) { l->y = std::min(l->y, bottom); bottom = l->y - h; }
+        else { l->y = std::max(l->y, top); top = l->y + h; }
+    }
+    for (const Label &l : labels) {
+        const QPointF end(l.to.x() + (l.right ? 10 : -10), l.y);
+        list.push_back(Shape { Shape::Line, l.from, QPointF(l.to.x(), l.y), faded(t.marker, opacity), QColor(), 1, {} });
+        list.push_back(Shape { Shape::Line, QPointF(l.to.x(), l.y), end, faded(t.marker, opacity), QColor(), 1, {} });
+        list.push_back(Text { l.name, t.legend, t.marker, end + QPointF(l.right ? 4 : -4, 0), (l.right ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter, 0, opacity });
     }
 }
 

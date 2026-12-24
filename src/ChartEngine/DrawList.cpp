@@ -60,6 +60,9 @@ void place(DrawList &list, size_t first, QPointF to, double k)
             c->width *= k;
             dash(c->dash);
             c->hole *= k;
+            c->radius *= k;
+            c->blur *= k;
+            c->ring *= k;
         } else if (auto c = std::get_if<Text>(&list[i])) {
             c->at = point(c->at);
             c->scale *= k;

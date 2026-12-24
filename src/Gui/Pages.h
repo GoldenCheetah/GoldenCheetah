@@ -454,6 +454,7 @@ class ColorsPage : public QWidget
 
         // General stuff
         QCheckBox *antiAliased;
+        QCheckBox *animated;
 #ifndef Q_OS_MACOS // they do scrollbars nicely
         QCheckBox *macForms;
         QCheckBox *rideScroll;
@@ -478,6 +479,7 @@ class ColorsPage : public QWidget
 
         struct {
             bool alias;
+            bool animate;
 #ifndef Q_OS_MACOS
             bool macForms, scroll, head;
 #endif

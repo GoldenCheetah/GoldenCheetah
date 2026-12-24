@@ -523,8 +523,8 @@ QT += opengl
 
 # Overview
 DEFINES += GC_HAVE_OVERVIEW
-HEADERS += Gui/ChartPage.h Gui/ChartSpace.h Charts/OverviewItems.h Charts/TileCompare.h Charts/Overview.h
-SOURCES += Gui/ChartPage.cpp Gui/ChartSpace.cpp Charts/OverviewItems.cpp Charts/TileCompare.cpp Charts/Overview.cpp
+HEADERS += Gui/ChartPage.h Gui/ChartSpace.h Gui/TileGrid.h Charts/OverviewItems.h Charts/TileCompare.h Charts/Overview.h
+SOURCES += Gui/ChartPage.cpp Gui/ChartSpace.cpp Gui/TileGrid.cpp Charts/OverviewItems.cpp Charts/TileCompare.cpp Charts/Overview.cpp
 
 # generic chart
 DEFINES += GC_HAVE_GENERIC

@@ -486,10 +486,10 @@ void testTiles(GcChartWindow *chart, const QList<Engine> &all)
         mouse.sendTo(title, QEvent::MouseMove, Qt::NoButton, Qt::NoButton);
         mouse.sendTo(title, QEvent::MouseButtonPress, Qt::LeftButton, Qt::LeftButton);
         mouse.sendTo(away, QEvent::MouseMove, Qt::NoButton, Qt::LeftButton, 50);
-        const bool dragging = space->state == ChartSpace::DRAG && !tile->chartsShown;
+        const bool dragging = space->state == ChartSpace::DRAG && tile->chartsShown;
         mouse.sendTo(away, QEvent::MouseButtonRelease, Qt::LeftButton, Qt::NoButton);
         settle(900);
-        results.check("dragging its title moves the tile, and the chart is there when it lands", dragging && space->state == ChartSpace::NONE && tile->chartsShown);
+        results.check("dragging its title moves the tile, and the chart stays on it", dragging && space->state == ChartSpace::NONE && tile->chartsShown);
     }
 
     // a press that a chart has no use for

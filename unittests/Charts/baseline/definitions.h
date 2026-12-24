@@ -239,6 +239,7 @@ QStringList lost(const Properties &from, const Properties &to)
         if (!to.contains(name) && retired.contains(name)) continue;
         if (name == "videoLayout") continue; // a position in the athlete's own list of them, which may be shorter
         if (name == "userData") for (QString *text : { &was, &now }) text->remove(QRegularExpression(" zstring=\\\\?\"\\\\?\"")); // written since, when empty too
+        if (name == "config" && !was.contains(QRegularExpression("\\\\?\"row\\\\?\":[0-9]"))) now.remove(QRegularExpression("\\\\?\"row\\\\?\":[0-9]+,")); // of a tile, saved since
         if (!to.contains(name)) list << name + " is gone";
         else if (type == "LTMSettings") {
             QString problem = sameSettings(QByteArray::fromBase64(was.toLatin1()));

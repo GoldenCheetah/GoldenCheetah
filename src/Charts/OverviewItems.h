@@ -127,6 +127,7 @@ class KPIOverviewItem : public ChartSpaceItem
         void setData(RideItem *item);
         void setDateRange(DateRange);
         void setCompared(const QVector<TileSubject> &);
+        bool growsToCompare() const override { return true; }
 
         QWidget *config() { return configwidget ; }
 
@@ -171,7 +172,6 @@ class DataOverviewItem : public ChartSpaceItem
         void setDateRange(DateRange);
         void setCompared(const QVector<TileSubject> &);
         void postProcess(); // work with data returned from program
-        void dragChanged(bool x);
 
         QWidget *config() { return configwidget; }
 
@@ -246,6 +246,7 @@ class RPEOverviewItem : public ChartSpaceItem
         void setData(RideItem *item);
         void setDateRange(DateRange) {} // doesn't support trends view
         void setCompared(const QVector<TileSubject> &);
+        bool growsToCompare() const override { return true; }
 
         QWidget *config() { return configwidget; }
 
@@ -276,6 +277,7 @@ class MetricOverviewItem : public ChartSpaceItem
         void setData(RideItem *item) override;
         void setDateRange(DateRange) override;
         void setCompared(const QVector<TileSubject> &) override;
+        bool growsToCompare() const override { return true; }
 
         virtual void displayTileEditMenu(const QPoint& pos) override;
 
@@ -400,6 +402,7 @@ class MetaOverviewItem : public ChartSpaceItem
         void setData(RideItem *item) override;
         void setDateRange(DateRange) override {} // doesn't support trends view
         void setCompared(const QVector<TileSubject> &) override;
+        bool growsToCompare() const override { return true; }
 
         virtual void displayTileEditMenu(const QPoint& pos) override;
 

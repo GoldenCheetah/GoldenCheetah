@@ -60,6 +60,7 @@ AthleteView::AthleteView(Context *context) : ChartSpace(context, OverviewScope::
 
     // the page gets smaller rather than the cards narrower
     setNarrowest(1200);
+    setClosedUp(true);
 
     connect(GlobalContext::context(), &GlobalContext::configChanged, this, &AthleteView::configChanged);
 
@@ -122,8 +123,6 @@ AthleteView::newAthlete(QString name)
     addItem(row,col,1,gl_athletes_deep,ath);
 
     // setup geometry
-    updateGeometry();
-    // sometimes needs another go to prevent overlapping tiles
     updateGeometry();
 }
 
@@ -369,7 +368,7 @@ AthleteCard::refreshStats(RideItem * /* item = nullptr */ )
     }
 
     saveAllUnsavedRidesButton->setText(tr("Unsaved:")+QString::number(unsavedActivities));
-    saveAllUnsavedRidesButton->setVisible(!drag && context_ && unsavedActivities != 0);
+    saveAllUnsavedRidesButton->setVisible(context_ && unsavedActivities != 0);
     update();
 }
 
@@ -497,7 +496,7 @@ AthleteCard::loadDone(QString name, Context *)
         setShowConfig(true);
         loadProgress_=100;
 
-        if (!drag) openCloseButton->show();
+        openCloseButton->show();
 
         refreshStats();
         update();
@@ -523,24 +522,6 @@ AthleteCard::registerRideEvents(bool enable)
         disconnect(context_, &Context::rideDeleted, this, &AthleteCard::refreshStats);
         disconnect(context_, &Context::rideChanged, this, &AthleteCard::refreshStats);
         disconnect(context_, &Context::rideSaved, this, &AthleteCard::refreshStats);
-    }
-}
-
-void
-AthleteCard::dragChanged(bool drag)
-{
-    if (drag) {
-        // drag started, hide all the buttons for the duration of the drag
-        openCloseButton->hide();
-        backupButton->hide();
-        deleteButton->hide();
-        saveAllUnsavedRidesButton->hide();
-    } else {
-        // drag finished, restore buttons depending on the card state.
-        backupButton->show();
-        openCloseButton->show();
-        if ((loadProgress_ == 100) && (unsavedActivities != 0)) saveAllUnsavedRidesButton->show();
-        if (loadProgress_ == 0) deleteButton->show();
     }
 }
 
@@ -590,7 +571,11 @@ AthleteCard::itemPaint(QPainter *painter)
         painter->drawText(rectf, message, Qt::AlignHCenter | Qt::AlignVCenter);
     }
 
-    // load status
+    // load status, inside the corners of the card
+    QPainterPath inside;
+    const double radius = cornerRadius();
+    inside.addRoundedRect(QRectF(0, 0, geometry().width(), geometry().height()), radius, radius);
+    painter->setClipPath(inside, Qt::IntersectClip);
     QRectF progressbar(0, geometry().height()-gl_progress_width, geometry().width() * (loadProgress_/100), gl_progress_width);
     painter->fillRect(progressbar, QBrush(GColor(CPLOTMARKER)));
 

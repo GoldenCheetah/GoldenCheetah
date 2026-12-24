@@ -577,7 +577,10 @@ Animation explains a change. It is not decoration, and it must never delay a use
 - Durations are 150 to 300 ms. A new change starts from what is on screen and does not queue.
 - **Decided by Mark, 22 December 2026:** new data is animated only when the chart's own Animate setting is on. What the animation should be is open, and
   is to be looked at again with him.
-- One setting turns animation off, following the system's reduced-motion setting where Qt exposes it. Tests always run with it off.
+- **A tile is not a chart in this.** Its numbers, and what is painted by hand, fade from old to new in 300 ms, as Mark chose on 24 December 2026 (M6a). The
+  charts on it still follow the line above.
+- One setting turns animation off: *Animate charts and tiles*, in Appearance (`GC_ANIMATE`). Qt 6.11 does not expose the system's reduced-motion setting.
+  Tests of tiles run with it on, as what moves is part of what they check, and once with it off.
 - Live Train charts stream; they do not animate between samples in version 1.
 
 ---
@@ -785,7 +788,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M4** | User Chart on the Overview | Drawn by the engine, with proper mouse handling | M | Signed off | 22 December 2026 |
 | **M5** | Compare in User Chart | Subjects, legend table, DataFilter context | L | Signed off | 23 December 2026 |
 | **M6** | Overview on `ChartPage` | QtCharts removed. **Earliest point to merge** | L | Signed off | 24 December 2026 |
-| **M6a** | Overview layout, handling and style | Tiles that are easy to place and resize, and look their best. **A prototype to play with comes first** | L | Not started | |
+| **M6a** | Overview layout, handling and style | Tiles that are easy to place and resize, and look their best. **A prototype to play with comes first** | L | Signed off | 24 December 2026 |
 | **M7** | Parameters and `trend()`. Scatter, HrPw, PfPv, Histogram | First built-in charts retired for User Charts (4.5) | XL | Not started | |
 | **M8** | LTM | Trends as User Charts, saved charts converted | XL | Not started | |
 | **M9** | Power Duration | Several simple charts instead of one with every option | L | Not started | |
@@ -822,13 +825,13 @@ Unify Charts: <description> Part x of y
 | 5 | Unify Charts: User Chart on Overview Part 5 of 18 | M4 |
 | 6 | Unify Charts: User Chart compare mode Part 6 of 18 | M5 |
 | 7, 8 | Unify Charts: Overview page / Remove QtCharts | M6 |
-| - | Unify Charts: Overview layout and style | M6a |
-| 9, 10 | Unify Charts: User Chart parameters, Scatter and Histogram / Remove old versions | M7 |
-| 11, 12 | Unify Charts: LTM / Remove old version | M8 |
-| 13, 14 | Unify Charts: Power Duration / Remove old version | M9 |
-| 15, 16 | Unify Charts: AllPlot, Aerolab and small charts / Remove old versions | M10 |
-| 17, 18 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
-| 19 | Unify Charts: Python and R charts on Overview | M12 |
+| 9 | Unify Charts: Overview layout and style Part 9 of 18 | M6a |
+| 10, 11 | Unify Charts: User Chart parameters, Scatter and Histogram / Remove old versions | M7 |
+| 12, 13 | Unify Charts: LTM / Remove old version | M8 |
+| 14, 15 | Unify Charts: Power Duration / Remove old version | M9 |
+| 16, 17 | Unify Charts: AllPlot, Aerolab and small charts / Remove old versions | M10 |
+| 18, 19 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
+| 20 | Unify Charts: Python and R charts on Overview | M12 |
 
 M12 was added after Part 5, and M6a after Part 6, so there are now 20 parts. Titles keep "of 18" until they are all renumbered, as below.
 
@@ -863,13 +866,13 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 
 > **Handover, 24 December 2026**
 >
-> - **Where we are:** M0 to M6 are signed off, and M6 is squashed. See 11.4.
-> - **Next:** M6a, which starts with a prototype for Mark to play with, and is not to start changing tiles before he has.
-> - **Waiting on Mark:** nothing for M6.
+> - **Where we are:** M0 to M6a are signed off and squashed. See 11.4.
+> - **Next:** M7.
+> - **Waiting on Mark:** nothing. Still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
 > - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
 > - **Changed on 23 December:** M7 to M10 retire the built-in charts for pre-built User Charts, instead of porting them (4.5). The review of the layout, which was M13,
 >   is now M6a, with the handling and style of tiles.
-> - What animation should be is to be looked at again with him (8). M6a is the place for that.
+> - What animation of new data in a chart should be is still open (8). Tiles are settled, in M6a.
 > - **Not on the branch:** the recorded M0 baselines (about 140 MB), kept locally. `baseline.py` makes them again from the M0 commit.
 >   To compare M3, use a second set made from the M1 commit with the fixtures from M2 (without `Python same name`, which stops it).
 >   A set from the M5 commit, 260 charts, is kept too, and is the one to compare M6 with.
@@ -1690,7 +1693,7 @@ where the bars are about 5 pixels to the side. That one is drawn by qwt, and hol
 **Found, and not changed:** the Activities tile leaves out the first tenth of the days when x is the date. It is meant to leave out activities with next to nothing, and treats dates the same way.
 It does not when comparing.
 
-**Known, and left for M6a:** in a small donut, the label of a slice can lie over the name of the subject when comparing.
+**Known, and put right in M6a:** in a small donut, the label of a slice could lie over the name of the subject when comparing.
 
 **Not checked:** compare with a second athlete's activities on an Overview, by a check or by eye. An Overview in Plan or the diary, which is not among the recordings, while comparing. Comparing with no activity selected. The real screen, for anything after Mark's look on 23 December. Windows and Linux, other than that CI builds them.
 
@@ -1700,6 +1703,84 @@ It does not when comparing.
 - Building a chart only when it is first seen (10.3) moves to M11, where tabs move to `ChartPage`. Holding settings as text and writing them back can lose them, so it needs care. A User Chart
   tile already waits to compute until it can be seen.
 - The first tenth of the days in the Activities tile is to be fixed apart from this plan.
+
+#### M6a results: signed off by Mark, 24 December 2026
+
+**Chosen by Mark, 24 December 2026**, after using the prototype:
+
+- **Tiles stay where they are put**, on a grid that may have gaps. Others make way when the mouse pauses. Gaps are closed only when asked. When others move matters more than how they are placed, as measured below.
+- **While comparing, tiles with a single value grow** to show everyone, and those below move down. Tables keep their size, as with 5 rides they would be about three times as tall. A saved layout is not changed by it.
+- **All of the look:** rounded corners and shadow, a tile that lifts and keeps its contents, buttons that fade in, numbers and charts that change together, a tile that fills the page.
+
+**As built in the application:**
+
+- **Placing:** `Gui/TileGrid`, which the prototype now uses too. The bottom edge, right edge and corner of a tile set its size, and the gap between two columns their widths. Esc puts a drag back, and
+  Undo Move and Tidy Tiles are in the chart's menu. A new tile goes to the top left.
+- **Tiles that touch are a stack** (Mark, 24 December 2026, after trying it). Those that rest on a tile follow its bottom edge down and up, and the same when its width changes. They close up when it is
+  removed. One with a gap above it stays, until the edge gets to it. A wide tile goes up only as far as those above it in its other columns allow. A tile that is moved away does leave a gap. It is meant to: a tile stays where it is put, and the rest stays too. If in use Mark nearly always tidies after a move, look at it again. A gap that
+  was filled by making a tile taller does not come back when it is made shorter later, other than with undo.
+- **Saved layouts** have a new key, `row`. Without it, rows are worked out from `order`, and tiles are where they were. The M6 build opens a layout with rows, and drops them when it saves.
+- **While comparing**, the KPI, RPE, Metric and Metadata tiles grow. Tiles can't be arranged while any has grown, as the rows seen are not those that are saved. A tooltip says so.
+- **The athlete view** has the look, but its cards always close up, and only their height can be changed.
+- **Buttons** show only while the mouse is over a tile. Three dots take the place of the gear.
+- **A double click on a title** fills the page with the tile. Another, or Esc, puts it back. This is not saved.
+- **In a small donut**, labels now keep clear of the subject's name.
+
+**Timings**, off screen, against the M6 build on the same computer, in ms:
+
+| | M6 | M6a |
+|---|---|---|
+| Choose another activity or date range, Overview | 12.9 to 17.7 | 12.9 to 17.7 |
+| The same, a page with every tile | 6.1 to 6.9 | 6.4 to 7.1 |
+| Draw all of it again, Overview | 6.2 to 6.8 | 6.0 to 6.5 |
+| The same, a page with every tile | 4.6 to 5.4 | 4.3 to 5.1 |
+| Mouse over a tile, once its buttons are there | 0 to 1.2 | 0 to 1.3 |
+| A frame while its buttons fade in, slowest of 15 places | no fade | 1.9 to 2.9 |
+| A frame while every tile fades, or tiles grow and move down | not measured | 1.6 to 2.0, slowest 3.6 |
+| One step of dragging the gap between columns | not measured | 2.8, slowest 4.2 |
+| One step of dragging the largest tile | not measured | 4.2 |
+| One step of changing its size | not measured | 4.6 |
+
+All that is done for every frame is within the 16.7 ms there is. Choosing a date range on the shipped trends
+Overview takes one frame longer than that, as it did in M6.
+
+**Checked**, off screen, on macOS: 737 checks of tiles and of User Charts on the page, the rest of the interaction checks, and 246 of the engine, with none failing. 260 charts were recorded and compared with
+those of M5. Overview pages differ, as they should, and *Tracker* is one. In windows, a pie differs, as its lowest label now keeps inside the plot, and `Images`, which shows the folder. *PMC (TriScore)* and the four
+*Ignores* differ from M5, but not from the M6 build recorded on the same day. Before the look was changed, 20 pages were the same to the pixel as in M6, so layouts load as they were.
+
+**Tried by Mark** on the real screen, with real rides. **Not checked:** the page with QPainter in place of the GPU, other than as it is exported. The athlete view with more than one card.
+
+**The prototype**, 24 December 2026, is `unittests/Charts/layout/`, a program of its own on the chart engine. `main.cpp` says how to run it. It opens the two shipped Overviews, or any
+exported `.gchart` of one, with made up contents. Nothing in `src/` is changed. These can be switched at any time:
+
+- **Tiles:** *as now*, copied from `ChartSpace`. *Stay where they are put*, on a grid that may have gaps, where what is in the way goes down. *Close up*, the same, but tiles then go up to fill gaps.
+- **Others move:** during the drag, when the mouse pauses for a quarter of a second, or on letting go. An outline always shows where the tile will land.
+- **Look:** rounded corners and a shadow, a tile that lifts and keeps its contents while dragged, buttons that fade in, numbers and charts that change together, a tile that fills the page. Light and dark.
+- **Compare:** 2 or 5 rides, with tiles that keep their size or grow.
+
+On the grid what a drag does is always worked out from how things were when it began, so taking a tile back puts all the others back too. A tile's right edge, or its corner, sets how many columns it
+spans. Column widths are changed between columns, and one gives what the other gets. Edges can be taken hold of within 9 pixels, and now it is 4. Esc cancels, and there is undo.
+
+**Measured:** every tile of the shipped layouts dragged to where each of the others is, 848 drags of about half a second, with tiles gliding as they do on screen. Averages for each drag, for activities and trends:
+
+| Tiles | Others start to move, on the way | Others that ended somewhere else | By how many rows in all |
+|---|---|---|---|
+| As now | 12.3, 9.0 | 6.0, 5.6 | 151, 180 |
+| Stay | 25.2, 22.2 | 5.1, 4.8 | 84, 90 |
+| Close up | 14.3, 13.5 | 5.7, 5.2 | 90, 97 |
+
+- **A grid alone does not calm it.** If others make way during the drag, more of them move than now, as each place on the way is made room for and then put back. On letting go it is none, and on a pause only
+  where the mouse stops. Drags of two seconds say the same. When they move matters more than how they are placed.
+- A grid about halves how far things have moved at the end. The number of tiles that move is much the same, as the shipped layouts are full, so a tile that is put among others has to push some down.
+
+**Saved layouts:** both shipped ones start in the same place on a grid, and closing up moves none of their tiles. A grid needs one thing that is not saved now, the row of each tile. It would be a new key, worked out from
+the layout when it is missing. `order` can be written so that an older release, which ignores the key, shows the same tiles in the same columns without the gaps.
+
+**For the engine, if chosen:** frames in the prototype are made of small stretched pictures. The shape for them is not added yet.
+
+**Checked off screen:** 69 checks, of placing, the mouse events a window gets, and everything there is to choose in the window.
+
+**Not checked:** the real screen, so the first start on it is a test. That *as now* does the same as the application during a drag, other than that the code is a copy of it. Older releases with a new key.
 
 ### 11.5 If we stop early
 

@@ -85,6 +85,14 @@ ComparedValues::fit(QSizeF size, const QList<QFont> &fonts) const
     return fit;
 }
 
+double
+ComparedValues::height(double width, const QList<QFont> &fonts) const
+{
+    if (rows.isEmpty()) return 0;
+    const Fit all = fit(QSizeF(width, 1e6), fonts);
+    return all.line * (rows.count() + (headings.isEmpty() ? 0 : 1) + (units != "" ? 1 : 0)) + 1;
+}
+
 void
 ComparedValues::paint(QPainter *painter, const QRectF &area, const QList<QFont> &fonts, const QColor &text) const
 {

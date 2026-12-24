@@ -31,6 +31,7 @@
 #include "ChartHost.h"
 #include "ChartPage.h"
 #include "TileCompare.h"
+#include "TileGrid.h"
 
 // qt
 #include <QtGui>
@@ -82,7 +83,10 @@ class ChartSpaceItem : public PageItem
         // values beside each other, in place of what the tile has when it isn't comparing
         ComparedValues compared;
         bool paintCompared(QPainter *painter) const;
+        virtual bool growsToCompare() const { return false; } // when there are more than there is room for
+        int deepToCompare(double width) const;
         QColor textColor() const;
+        double cornerRadius() const;
         QRectF subjectsArea() const { return QRectF(40, 122, geometry().width() - 80, 56); } // for their names, under the title
         virtual QRectF hotspot() { return QRectF(0,0,0,0); } // don't steal events from this area of the item
         
@@ -109,9 +113,9 @@ class ChartSpaceItem : public PageItem
 
         ChartSpaceItem(ChartSpace *parent, QString name) : PageItem(NULL),
                                        parent(parent), name(name),
-                                       column(0), order(0), deep(5), onscene(false),
-                                       placing(false), drag(false), incorner(false), inedit(false),
-                                       invisible(false), showconfig(true), showedit(false) {
+                                       column(0), order(0), deep(5), row(-1), onscene(false),
+                                       drag(false), incorner(false), inedit(false),
+                                       showconfig(true), showedit(false) {
 
             setZValue(10);
 
@@ -129,9 +133,8 @@ class ChartSpaceItem : public PageItem
         bool inHotspot();
         bool underMouse();
 
-        // when dragging around
+        // off the page, while it is dragged
         void setDrag(bool x);
-        virtual void dragChanged(bool) {}
 
         // my parent
         ChartSpace *parent;
@@ -144,10 +147,10 @@ class ChartSpaceItem : public PageItem
 
         // which column, sequence and size in rows
         int column, span, order, deep;
-        bool onscene, placing, drag;
+        int row;                    // where its top is, or -1 to go by its order
+        bool onscene, drag;
         bool incorner;
         bool inedit;
-        bool invisible;
         bool showconfig;
         bool showedit;
         QString bgcolor;
@@ -155,29 +158,17 @@ class ChartSpaceItem : public PageItem
         // base paint
         void paint(QPainter *painter) override;
         void resized() override { itemGeometryChanged(); }
-};
 
-// we copy the current items and manage their layout (which is an iterative process)
-// and once the layout is done we create an animation to move from the current positions
-// to the new positions using this class to temporarily store new co-ordinates
-class LayoutChartSpaceItem {
+        // its shadow, and buttons that are there when the mouse is
+        void drawBelow(ChartEngine::DrawList &, const QRectF &) const override;
+        void drawAbove(ChartEngine::DrawList &, const QRectF &) const override;
+        double raised() const override { return 3 * lift.now(); }
+        bool advance(double ms) override;
 
-    public:
-        LayoutChartSpaceItem(ChartSpaceItem *from) :
-            column(from->column), span(from->span), order (from->order ), deep(from->deep), onscene(from->onscene),
-            placing(from->placing), drag(from->drag), incorner(from->incorner), inedit(from->inedit), invisible(from->invisible),
-            item(from), geometry(from->geometry()) {}
+    private:
 
-        static bool LayoutChartSpaceItemSort(const LayoutChartSpaceItem left, const LayoutChartSpaceItem right);
-
-        int column, span, order, deep;
-        bool onscene, placing, drag;
-        bool incorner;
-        bool inedit;
-        bool invisible;
-
-        ChartSpaceItem *item;
-        QRectF geometry;
+        void go(ChartEngine::Moving &what, double to, double ms);
+        ChartEngine::Moving lift, near, overConfig, overEdit; // the mouse is over it, and over its buttons
 };
 
 class ChartSpace : public ChartPage
@@ -189,7 +180,7 @@ class ChartSpace : public ChartPage
         ChartSpace(Context *context, OverviewScope scope, GcWindow *window);
 
         // current state for event processing
-        enum { NONE, DRAG, SPAN, XRESIZE, YRESIZE } state;
+        enum State { NONE, DRAG, BOTTOM, SIDE, CORNER, DIVIDER } state;
 
         void setMinimumColumns(int x) { mincols=x; updateGeometry(); updateView(); }
         int minimumColumns() const { return mincols; }
@@ -220,8 +211,18 @@ class ChartSpace : public ChartPage
         // Columns are as wide as what is saved with a layout, times this, so that they fill the page
         double columnStretch() const { return stretch; }
 
+        // Tiles are always as far up as they can go, and only their height can be changed. For
+        // a page whose layout isn't saved
+        void setClosedUp(bool x) { closedup = x; }
+
+        bool canUndo() const { return !undos.isEmpty(); }
+        bool canArrange() const { return !closedup && !grown && !full; }
+
+        std::shared_ptr<const QImage> editIcon(const QColor &) const; // for tiles to draw
+
     signals:
         void itemConfigRequested(ChartSpaceItem*, QPoint);
+        void undoChanged(bool);             // whether there is something to undo
 
     public slots:
 
@@ -244,12 +245,12 @@ class ChartSpace : public ChartPage
         void refresh();
         void configChanged(qint32);
 
-        // scrolling
-        void edgeScroll(bool down);
+        // Close the gaps between tiles, and put back how they were before they were last moved
+        void tidy();
+        void undo();
 
         // set geometry on the widgets (size and pos)
         void updateGeometry(bool animate = true);
-        QList<LayoutChartSpaceItem> layoutItems(); // moves geom and lays out items
 
         // set scale, zoom etc appropriately
         void updateView();
@@ -264,24 +265,23 @@ class ChartSpace : public ChartPage
         // that someone has made narrower themselves stays so
         void setNarrowest(int width);
 
-        // which column are we in for position x
-        int columnForX(int x);
-        // how many items are in this column?
-        int columnCount(int x);
-
     protected:
 
         // moving tiles and changing their size
         bool grabPressed(PageItem *item, QMouseEvent *event) override;
+        bool grabEdge(QMouseEvent *event) override;
         void grabMoved(QMouseEvent *event) override;
         void grabReleased(QMouseEvent *event) override;
         bool grabbed() const override { return state != NONE; }
         void hovered(PageItem *item) override;
         void drawUnder(ChartEngine::DrawList &list) const override;
+        void drawBetween(ChartEngine::DrawList &list) const override;
+        void doubleClicked(PageItem *item) override;
         void viewChanged() override;
-        int bottom() const override;
-        int scrollTime(int distance) const override { return state != NONE ? 300 : ChartPage::scrollTime(distance); }
 
+        bool event(QEvent *) override;
+        void keyPressEvent(QKeyEvent *) override;
+        void hideEvent(QHideEvent *) override;
         void showEvent(QShowEvent *) override;
         void resizeEvent(QResizeEvent *) override;
 
@@ -293,44 +293,62 @@ class ChartSpace : public ChartPage
         QParallelAnimationGroup *group;
         QPropertyAnimation *zoomchange;
 
-        // how much of the page there is, in the units that layouts are saved in
-        QRectF sceneRect;
+        // how much of the page there is, in units
+        double extent = 0;
         double stretch = 1, fits = 0;       // of columns, and the zoom that goes with it
         int narrowest = 800;                // which is as narrow as they can be made
         void fit();
-        void place(LayoutChartSpaceItem &item) const; // from those units to where it goes on the page
+
+        void tellOne(ChartSpaceItem *item);
+        void tellAll();
+
+        // Where tiles are, as it is saved and as it is shown. They are in the order of items
+        TileGrid grid() const;
+        TileGrid shownGrid() const;
+        void use(const TileGrid &);
+        void change(const TileGrid &);      // the same, and it can be undone
+        QRectF rect(const TileGrid &, int item) const;
+        double columnLeft(const TileGrid &, int column) const;
+        int columnsShown(const TileGrid &g) const { return qMin(int(g.columns.count()), qMax(mincols, g.used())); }
+        void moveTiles(const TileGrid &, bool animate, int except = -1);
+        void forgetChanges();
 
         // content
         QVector<int> columns;                // column widths
         QList<ChartSpaceItem*> items;        // tiles
-        QRectF landingzone;                  // where the one that is dragged will be placed
+        bool closedup = false;
+        bool grown = false;                  // some tiles are taller than is saved, as they show what is compared
+        QVector<TileGrid> undos;
 
-        // state data
-        bool yresizecursor;          // is the cursor set to resize?
-        bool xresizecursor;          // is the cursor set to resize?
-        double lasty;                // to see if the mouse is moving up or down
+        // What the mouse has hold of. It is not moved until the mouse has gone a few pixels, and then
+        // where everything would be is worked out from how it was before
+        struct Edge { State what = NONE; int item = -1, column = -1; };
+        struct Grab : Edge {
+            QPointF began, off;             // on the page, and on the tile
+            bool started = false;
+            TileGrid before, now;           // now is how it would be if it was let go
+            QRectF landing;                 // of the tile
+        } held;
+        QTimer pause, scroll;               // others make way when the mouse rests, and the page scrolls near its edges
+        ChartSpaceItem *front = NULL;       // over the others, until it is in its place
+        ChartSpaceItem *full = NULL;        // it fills the page
+        int divider = -1;                   // the mouse is between this column and the next
+        void fill(ChartSpaceItem *);
+        QRectF filled() const;
 
-        union ChartSpaceState {
-            struct {
-                double offx, offy; // mouse grab position on card
-                ChartSpaceItem *item;        // index of card in QList
-                int width;         // how big was I when I started dragging?
-            } drag;
-
-            struct {
-                double posy;
-                int deep;
-                ChartSpaceItem *item;
-            } yresize;
-
-            struct {
-                ChartSpaceItem *item; // span resize
-                double posx;
-                int width;
-                int column;
-            } xresize;
-
-        } stateData;
+        Edge edgeAt(QPointF page) const;
+        void press(const Edge &);
+        void begin();
+        void dragged();
+        void dragTile(TileGrid &);
+        bool newColumn(TileGrid &);
+        void land(const TileGrid &, const QRectF &landing);
+        void letGo();
+        void cancel();
+        void scrollAtEdge();
+        Qt::CursorShape shape = Qt::ArrowCursor;
+        void setShape(Qt::CursorShape);
+        mutable QHash<QRgb, std::shared_ptr<const QImage>> editIcons;
 
         bool stale;
         bool showsCompared = false;  // the tiles show what is being compared
