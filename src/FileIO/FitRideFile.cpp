@@ -5519,8 +5519,9 @@ FitFileReader::toByteArray(Context *context, const RideFile *ride, bool withAlt,
 
     QHash<QString,RideMetricPtr> computed;
     if (context) { // can't do this standalone
-        RideItem *tempItem = new RideItem(const_cast<RideFile*>(ride), context);
-        computed = RideMetric::computeMetrics(tempItem, Specification(), worklist);
+        RideItem tempItem(const_cast<RideFile*>(ride), context);
+        computed = RideMetric::computeMetrics(&tempItem, Specification(), worklist);
+        tempItem.setRide(NULL); // the ride is the caller's, don't let the item delete it
     }
 
     QByteArray array;
