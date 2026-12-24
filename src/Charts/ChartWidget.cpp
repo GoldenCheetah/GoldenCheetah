@@ -2,6 +2,7 @@
 #include "ChartWidget.h"
 #include "ChartView.h"
 #include "Colors.h"
+#include "Settings.h"
 
 #include <QScrollBar>
 
@@ -37,7 +38,7 @@ ChartWidget::setSpecs(const QList<ChartSpec> &specs, bool sideways)
     for (int i=0; i<specs.count(); i++) {
         ChartSpec spec = specs[i];
         spec.title.clear(); // the window has it already
-        view_->scene(i)->setSpec(spec, spec.animate && isVisible());
+        view_->scene(i)->setSpec(spec, spec.animate && isVisible() && appsettings->value(NULL, GC_ANIMATE, true).toBool());
     }
     view_->redraw(ChartScene::Everything);
 }

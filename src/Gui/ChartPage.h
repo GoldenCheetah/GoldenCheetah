@@ -57,6 +57,10 @@ class PageItem : public QObject
         // only what draw() draws has, which costs much less
         void moved();
 
+        // What it shows is about to change all at once, so what it was fades into what it is to be. This
+        // paints it again
+        void fade();
+
         // is the mouse over it?
         bool isUnderMouse() const;
 
@@ -79,6 +83,12 @@ class PageItem : public QObject
         virtual void chartHovered() {}          // the mouse has moved over a chart, or left it
         virtual bool answers() const { return false; } // does this part have a use for the mouse?
 
+        // For a tile, what goes under its picture and over all of it, given where it is in the view. In pixels
+        virtual void drawBelow(ChartEngine::DrawList &, const QRectF &) const {}
+        virtual void drawAbove(ChartEngine::DrawList &, const QRectF &) const {}
+        virtual double raised() const { return 0; }     // how many pixels above its place it is drawn
+        virtual bool advance(double) { return false; }  // by so many ms. True if there is more to come
+
         QRectF geom;
 
     private:
@@ -96,6 +106,9 @@ class PageItem : public QObject
         QSizeF size;
         double zoom = 0;
         bool stale = true;
+
+        std::shared_ptr<const QImage> before;           // while it fades into the picture
+        ChartEngine::Moving faded = 1;
 };
 
 // A page of tiles on one surface, that scrolls up and down. It is drawn by the GPU, or by QPainter when
@@ -146,6 +159,7 @@ class ChartPage : public QWidget, public ChartEngine::Surface
         void paintTo(QPainter &p) override;
         void showCanvas(bool on) override { canvas->setVisible(on); }
         bool usesGpu() const { return gpu; }
+        bool animates() const { return gpu && animated; } // whether anything moves by itself
         int frames() const { return frames_; }
         int painted() const { return painted_; } // how many times a tile has been, since the start
 
@@ -153,6 +167,7 @@ class ChartPage : public QWidget, public ChartEngine::Surface
 
         void addTile(PageItem *item);           // it is not ours, but forgets us when it is deleted
         PageItem *tileAt(QPointF page) const;
+        bool answered(QPointF page) const;      // is there a part or a chart there, that has a use for the mouse?
         void setBackground(const QColor &);
 
         // how tall it all is, in units. How far it can be scrolled follows from that
@@ -162,12 +177,19 @@ class ChartPage : public QWidget, public ChartEngine::Surface
         // Before a tile is told of a press, when no part or chart of it is there. True if that was the start of
         // something else, and the rest of what the mouse does until the button is let go is then for these
         virtual bool grabPressed(PageItem *, QMouseEvent *) { return false; }
+        virtual bool grabEdge(QMouseEvent *) { return false; } // the same, before any part or chart, and between tiles too
         virtual void grabMoved(QMouseEvent *) {}
         virtual void grabReleased(QMouseEvent *) {}
         virtual bool grabbed() const { return false; }
 
         virtual void hovered(PageItem *) {}     // the mouse has moved, over a tile but no part or chart of it, or NULL
         virtual void drawUnder(ChartEngine::DrawList &) const {} // below the tiles, in pixels
+        virtual void drawBetween(ChartEngine::DrawList &) const {} // over them, but for those that are at Front
+        static constexpr int Front = 100;
+        virtual void doubleClicked(PageItem *) {} // on a tile, but not on a part or chart of it
+
+        // The GPU has to draw it too
+        void setAnimates(bool);
         virtual void viewChanged() {}           // scrolled, zoomed or resized
         virtual int scrollTime(int distance) const { return distance < 100 ? 150 : 250; } // in ms
 
@@ -216,7 +238,7 @@ class ChartPage : public QWidget, public ChartEngine::Surface
 
         MainWindow *mainWindow;
         QWidget *canvas = NULL;
-        bool gpu = true;
+        bool gpu = true, animated = true;
         QRect view;                             // all but the scroll bar
         QColor background;
         QList<PageItem*> tiles;                 // the lowest first

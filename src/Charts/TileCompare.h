@@ -52,6 +52,7 @@ struct ComparedValues
         bool changes = true;
     };
     Fit fit(QSizeF size, const QList<QFont> &fonts) const;
+    double height(double width, const QList<QFont> &fonts) const; // to show all of them, as large as the width allows
     void paint(QPainter *painter, const QRectF &area, const QList<QFont> &fonts, const QColor &text) const;
 };
 

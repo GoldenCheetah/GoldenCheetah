@@ -66,13 +66,16 @@ struct Points
 
 struct Shape
 {
-    enum Kind { Rect, Line, Ellipse, Slice } kind = Rect;
+    enum Kind { Rect, Line, Ellipse, Slice, Card } kind = Rect;
     QPointF a, b;                   // corners, or ends. Of the whole circle for a slice
     QColor color, bottom;           // a rectangle fades from one to the other
     double width = 1;               // of a line
     Dash dash;                      // of a line, measured along it
     double start = 0, sweep = 0;    // of a slice, in radians clockwise from the right
     double hole = 0;                // radius of the hole in the middle of a slice
+    double radius = 0;              // of the corners of a card
+    double blur = 0;                // how far its edge fades each way, which makes it a shadow
+    double ring = 0;                // how thick its edge is, inside it, when that is all there is of it
 };
 
 struct Text

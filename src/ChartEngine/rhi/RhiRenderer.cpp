@@ -422,6 +422,7 @@ bool RhiRenderer::compile(Layer &l, const DrawList &list, QRhiResourceUpdateBatc
             float v[16];
             set(v, c->a.x() * k, c->a.y() * k, c->b.x() * k, c->b.y() * k);
             if (c->kind == Shape::Slice) set(v + 4, int(c->kind), c->hole * k, c->start, c->sweep);
+            else if (c->kind == Shape::Card) set(v + 4, int(c->kind), c->radius * k, c->blur * k, c->ring * k);
             else set(v + 4, int(c->kind), c->width * k / 2, c->dash.on * k, c->dash.off * k);
             set(v + 8, c->color);
             if (c->kind == Shape::Line) set(v + 12, c->dash.dot * k, 0, 0, 0);

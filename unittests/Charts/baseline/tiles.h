@@ -16,6 +16,9 @@
 #include "IntervalItem.h"
 #include "AthleteView.h"
 
+// what QtTest uses for its mouse, which is not linked here
+Q_GUI_EXPORT extern void qt_handleMouseEvent(QWindow *window, const QPointF &local, const QPointF &global, Qt::MouseButtons state, Qt::MouseButton button, QEvent::Type type, Qt::KeyboardModifiers mods, int timestamp);
+
 
 READER(SparkPoints, QList<QPointF> Sparkline::*, &Sparkline::points)
 READER(SparkMin, double Sparkline::*, &Sparkline::min)
@@ -227,6 +230,8 @@ void timeTiles(QTextStream &index, QString name, MainWindow *window, ChartSpace 
         ChartSpaceItem *tile = tileOf(space, kind.first, [&](ChartSpaceItem *i) { return kind.first != OverviewItemType::DATATABLE || static_cast<DataOverviewItem*>(i)->multirow; });
         if (!tile) continue;
         mouse.show(tile);
+        mouse.move(mouse.at(tile, 0.1, 0.2));
+        settle(500); // for its buttons to fade in
         QVector<double> times;
         for (int i=0; i<41; i++) {
             const QPointF p = mouse.at(tile, 0.1 + 0.8 * ((i * 7) % 41) / 41.0, 0.2 + 0.7 * i / 41.0);
@@ -244,6 +249,69 @@ void timeTiles(QTextStream &index, QString name, MainWindow *window, ChartSpace 
     }
     space->scrollTo(0);
     settle(500);
+
+    // One step of moving a tile and of changing its size, which paints it again. For the largest that can be seen
+    ChartSpaceItem *big = NULL;
+    foreach (ChartSpaceItem *item, space->allItems())
+        if (space->seen().contains(item->geometry()) && (!big || item->geometry().width() * item->geometry().height() > big->geometry().width() * big->geometry().height())) big = item;
+    if (big) for (bool size : { false, true }) {
+        const QPointF from = size ? mouse.rect(big).bottomRight() - QPointF(2, 2) : mouse.at(big, 0.3, 0) + QPointF(0, 8);
+        mouse.move(from);
+        mouse.press(from);
+        QVector<double> times;
+        for (int i=1; i<=40; i++) {
+            const QPointF p = from + QPointF(i * 3, i * 2) * (size ? -1 : 1);
+            const double ms = busy(window, [&]() { mouse.send(QEvent::MouseMove, p, Qt::NoButton, Qt::LeftButton, 0); });
+            if (i > 3) times << ms;
+        }
+        QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        QCoreApplication::sendEvent(space, &escape);
+        mouse.release(from);
+        settle(500);
+        std::sort(times.begin(), times.end());
+        index << name << "\ttile\t" << (size ? "resize " : "drag ") << big->name << "\t-\t-\t" << QString::number(times[times.count()/2], 'f', 2) << "\t-\tslowest " << QString::number(times[times.count()-2], 'f', 2) << "\n";
+    }
+
+    // a frame while things move: every tile fading, the largest growing with those below going down, and a column's width dragged
+    auto row = [&](QString what, QVector<double> times) {
+        std::sort(times.begin(), times.end());
+        index << name << "\ttile\t" << what << "\t-\t-\t" << QString::number(times[times.count()/2], 'f', 2) << "\t-\tslowest " << QString::number(times.last(), 'f', 2) << "\n";
+    };
+    auto during = [&](QString what, std::function<void()> start) {
+        QVector<double> times;
+        for (int go=0; go<3; go++) {
+            start();
+            settle(20);
+            for (int i=0; i<8; i++) { times << busy(window, [&]() { space->redraw(); }); settle(12); }
+            settle(600);
+        }
+        row(what, times);
+    };
+    during("fade all", [&]() { foreach (ChartSpaceItem *item, space->allItems()) item->fade(); });
+    if (big) {
+        const int deep = big->deep;
+        during("grow", [&]() { big->deep = big->deep == deep ? deep + 6 : deep; space->updateGeometry(); space->updateView(); });
+        big->deep = deep;
+        space->updateGeometry();
+        space->updateView();
+        settle(900);
+        ChartSpaceItem *left = big;
+        foreach (ChartSpaceItem *item, space->allItems()) if (item->column == 0 && item->span == 1 && item->geometry().top() < 2 * SPACING) left = item;
+        const QPointF gap(mouse.rect(left).right() + SPACING * 0.7 * space->zoom(), mouse.rect(left).center().y());
+        mouse.move(gap);
+        mouse.press(gap);
+        QVector<double> times;
+        for (int i=1; i<=30; i++) {
+            const double ms = busy(window, [&]() { mouse.send(QEvent::MouseMove, gap + QPointF(i * 3, 0), Qt::NoButton, Qt::LeftButton, 0); });
+            if (i > 3) times << ms;
+        }
+        const bool changed = space->state == ChartSpace::DIVIDER;
+        QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        QCoreApplication::sendEvent(space, &escape);
+        mouse.release(gap);
+        settle(500);
+        row(changed ? "divider" : "divider, which was missed", times);
+    }
     index.flush();
 }
 
@@ -449,41 +517,214 @@ void testPage(QString name, GcChartWindow *chart, Context *context)
     if (first && second) {
         space->scrollTo(0);
         settle(500);
-        const QString before = chart->property("config").toString();
-        const int deep = first->deep, wide = space->columnWidths()[0];
+        auto config = [&]() { return chart->property("config").toString(); };
+        auto places = [&]() { QVector<QRectF> all; foreach (ChartSpaceItem *item, space->allItems()) all << item->geometry(); return all; };
+        auto apart = [&]() {
+            foreach (ChartSpaceItem *a, space->allItems()) foreach (ChartSpaceItem *b, space->allItems()) if (a != b && a->geometry().intersects(b->geometry())) return false;
+            return true;
+        };
+        auto key = [&](int code, Qt::KeyboardModifiers with = Qt::NoModifier) {
+            QKeyEvent asked(QEvent::ShortcutOverride, code, with), e(QEvent::KeyPress, code, with);
+            asked.ignore();
+            // to whatever a press on the page left with the focus, as a window would
+            QWidget *focused = space->QWidget::window()->focusWidget();
+            if (!focused) return false;
+            QCoreApplication::sendEvent(focused, &asked);
+            QCoreApplication::sendEvent(focused, &e);
+            settle(600);
+            return asked.isAccepted();
+        };
+        chart->setFocus(); // so that it is the press that takes it
+        const bool elsewhere = !space->hasFocus() && space->QWidget::window()->focusWidget() != space;
+        {
+            // as one from the window system, as Qt gives the keyboard for no other
+            QWidget *top = space->QWidget::window();
+            const QPointF at = mouse.at(first, 0.3, 0) + QPointF(0, 8), global = mouse.target()->mapToGlobal(at), local = top->mapFromGlobal(global);
+            qt_handleMouseEvent(top->windowHandle(), local, global, Qt::LeftButton, Qt::LeftButton, QEvent::MouseButtonPress, Qt::NoModifier, 1000);
+            settle(50);
+            qt_handleMouseEvent(top->windowHandle(), local, global, Qt::NoButton, Qt::LeftButton, QEvent::MouseButtonRelease, Qt::NoModifier, 1050);
+            settle(600);
+            QWidget *focused = top->focusWidget();
+            results.check("a press on the page gives it the keyboard", elsewhere && focused == space, QString("%1, then %2").arg(elsewhere ? "elsewhere" : "already here").arg(focused ? focused->metaObject()->className() : "nothing"));
+        }
+        const QString before = config();
+        const QVector<QRectF> placed = places();
+        const int deep = first->deep;
+
+        // saved and loaded again, with rows and as a release without them would save it
+        auto loaded = [&](QString text) {
+            OverviewWindow other(context, space->scope);
+            other.setConfiguration(text);
+            return other.getConfiguration();
+        };
+        results.check("a layout that is loaded and saved again is the same", loaded(before) == before);
+        results.check("and one without rows has its tiles in the same places", loaded(QString(before).remove(QRegularExpression("\"row\":[0-9]+,"))) == before && before.contains("\"row\":"));
+
+        // nothing is drawn once all is still, and what is exported looks like what is on the screen
+        mouse.leave();
+        settle(600);
+        const int frames = space->frames();
+        settle(400);
+        results.check("nothing is drawn while nothing changes", space->frames() == frames, QString("%1 frames").arg(space->frames() - frames));
+        const QImage seen = space->grab().toImage().convertToFormat(QImage::Format_RGB32);
+        QImage exported(seen.size(), QImage::Format_RGB32);
+        exported.setDevicePixelRatio(seen.devicePixelRatio());
+        {
+            QPainter p(&exported);
+            space->paintTo(p);
+        }
+        const QSize size = space->viewSize() * seen.devicePixelRatio();
+        qint64 differ = 0;
+        for (int y=0; y<size.height(); y++) for (int x=0; x<size.width(); x++) {
+            const QRgb a = seen.pixel(x, y), b = exported.pixel(x, y);
+            differ += qMax(qAbs(qRed(a) - qRed(b)), qMax(qAbs(qGreen(a) - qGreen(b)), qAbs(qBlue(a) - qBlue(b)))) > 40;
+        }
+        exported.save(out.filePath(QString("%1_exported.png").arg(name).replace(' ', '_')));
+        results.check("what is exported looks as it does on the screen", differ < 0.02 * size.width() * size.height(), QString("%1% of it differs").arg(100.0 * differ / size.width() / size.height(), 0, 'f', 2));
 
         const QPointF bottom = mouse.rect(first).bottomLeft() + QPointF(mouse.rect(first).width() / 2, -2);
         mouse.drag(bottom, bottom + QPointF(0, mouse.rect(first).height() / 2));
-        results.check("dragging the bottom of a tile makes it taller", first->deep > deep, QString("%1 rows, then %2").arg(deep).arg(first->deep));
-        first->deep = deep;
+        results.check("dragging the bottom of a tile makes it taller", first->deep > deep && apart(), QString("%1 rows, then %2").arg(deep).arg(first->deep));
+        results.check("undo is for the page to do, and puts the layout back", key(Qt::Key_Z, Qt::ControlModifier) && config() == before && places() == placed);
+        results.check("and there is no more to undo", !space->canUndo() && !key(Qt::Key_Z, Qt::ControlModifier));
 
-        const QPointF side = QPointF(mouse.rect(first).right() - 2, mouse.rect(first).top() + mouse.rect(first).height() * 0.7);
-        mouse.drag(side, side + QPointF(mouse.rect(first).width() / 3, 0));
-        const int wider = space->columnWidths()[0];
-        results.check("dragging its side makes the column wider", wider > wide, QString("%1, then %2").arg(wide).arg(wider));
-        QVector<int> widths = space->columnWidths();
-        widths[0] = wide;
-        space->setColumnWidths(widths);
-        space->updateView();
-        settle(900);
-        results.check("and putting both back puts the layout back", chart->property("config").toString() == before);
+        // let go of in between, so it is not only the drag that is put back
+        // (the order, which only older releases use, is put right by the first change to a page where it wasn't)
+        auto unordered = [](QString text) { return text.remove(QRegularExpression("\"order\":[0-9]+,")); };
+        const double rows = ROWHEIGHT * space->zoom();
+        QPointF edge = QPointF(mouse.rect(first).center().x(), mouse.rect(first).bottom() - 2);
+        mouse.drag(edge, edge + QPointF(0, 4 * rows));
+        const bool taller = first->deep == deep + 4 && config() != before && apart();
+        edge = QPointF(mouse.rect(first).center().x(), mouse.rect(first).bottom() - 2);
+        mouse.drag(edge, edge - QPointF(0, 4 * rows));
+        results.check("those below follow the bottom of a tile down, and back up", taller && unordered(config()) == unordered(before) && places() == placed, QString("%1 rows, then %2").arg(deep).arg(first->deep));
+        while (space->canUndo()) space->undo();
+        settle(600);
+
+        const QPointF side = QPointF(mouse.rect(first).right() + 2, mouse.rect(first).top() + mouse.rect(first).height() * 0.7);
+        mouse.drag(side, side + QPointF(mouse.rect(second).width() * 0.8, 0));
+        results.check("dragging its side makes it span the next column", first->span == 2 && apart(), QString("spans %1").arg(first->span));
+        space->undo();
+        settle(600);
+
+        // the middle of the gap, beside anything that is on both sides of it
+        const QVector<int> widths = space->columnWidths();
+        const QPointF gap(mouse.rect(first).right() + SPACING * 0.7 * space->zoom(), mouse.rect(first).center().y());
+        mouse.drag(gap, gap + QPointF(40, 0));
+        const QVector<int> now = space->columnWidths();
+        results.check("dragging the gap between two columns gives one what the other loses", now[0] > widths[0] && now[0] + now[1] == widths[0] + widths[1], QString("%1 and %2, then %3 and %4").arg(widths[0]).arg(widths[1]).arg(now[0]).arg(now[1]));
+        space->undo();
+        settle(600);
 
         const QPointF title = mouse.at(first, 0.3, 0) + QPointF(0, 8), there = mouse.at(second, 0.5, 0.2);
+        const QRectF was = second->geometry();
+        mouse.move(title);
+        mouse.press(title);
+        mouse.move(title + QPointF(2, 0), true);
+        const bool still = first->geometry() == placed[space->allItems().indexOf(first)] && !first->drag;
+        for (int i=1; i<=8; i++) mouse.move(title + (there - title) * i / 8, true);
+        const bool stayed = second->geometry() == was;
+        space->grab().save(out.filePath(QString("%1_dragged.png").arg(name).replace(' ', '_')));
+        settle(700);
+        results.check("a tile is not dragged until the mouse has gone some way", still);
+        results.check("others make way for one that is dragged, only once the mouse rests", stayed && second->geometry().top() > was.top() && config() == before);
+        results.check("escape is for the page to do, and puts all of it back", key(Qt::Key_Escape) && space->state == ChartSpace::NONE && config() == before && places() == placed && !space->canUndo());
+        mouse.release(there);
+
+        // a double click on its title, or escape
+        auto twice = [&](QPointF p) { mouse.click(p); mouse.send(QEvent::MouseButtonDblClick, p, Qt::LeftButton, Qt::LeftButton); mouse.release(p); settle(900); };
+        twice(title);
+        const QRectF large = first->geometry();
+        space->grab().save(out.filePath(QString("%1_filled.png").arg(name).replace(' ', '_')));
+        const bool filled = large.contains(QPointF(space->seen().center())) && large.width() > space->seen().width() * 0.9 && large.height() > space->seen().height() * 0.9;
+        const bool escaped = key(Qt::Key_Escape) && places() == placed;
+        twice(title);
+        twice(mouse.at(first, 0.3, 0) + QPointF(0, 8));
+        results.check("a tile fills the page after a double click on its title, until another or escape", filled && escaped && places() == placed && config() == before);
+
+        mouse.press(title);
+        mouse.move(there, true);
+        space->hide();
+        space->show();
+        settle(900);
+        results.check("and so does hiding the page", space->state == ChartSpace::NONE && !first->drag && config() == before && places() == placed);
+        mouse.release(there);
+
         mouse.drag(title, there);
         results.check("a tile dragged to another column stays there, above what was there", first->column == second->column && first->order < second->order && space->state == ChartSpace::NONE,
                       QString("column %1 order %2, above order %3").arg(first->column).arg(first->order).arg(second->order));
+        results.check("no tile is on top of another", apart());
 
-        bool apart = true;
-        foreach (ChartSpaceItem *a, space->allItems()) foreach (ChartSpaceItem *b, space->allItems()) if (a != b && a->geometry().intersects(b->geometry())) apart = false;
-        results.check("no tile is on top of another", apart);
+        // held at the bottom, the page scrolls until it is let go of, and takes the tile with it
+        {
+            const QPointF held = mouse.at(first, 0.3, 0) + QPointF(0, 8), low(held.x(), space->viewSize().height() - 10);
+            const double from = first->geometry().top();
+            const QString then = config();
+            space->setFocus(); // as a real press would, after the page was hidden
+            mouse.press(held);
+            mouse.move(low, true);
+            settle(800);
+            const int down = space->getViewY();
+            const double to = first->geometry().top();
+            key(Qt::Key_Escape);
+            mouse.release(low);
+            settle(600);
+            const int stopped = space->getViewY();
+            settle(300);
+            results.check("the page scrolls while a tile is held at its edge, and stops with the drag", down > 50 && to > from + down && space->getViewY() == stopped && config() == then,
+                          QString("scrolled %1, tile from %2 to %3, then at %4 and %5, layout %6").arg(down).arg(from).arg(to).arg(stopped).arg(space->getViewY()).arg(config() == then ? "as it was" : "changed"));
+            space->scrollTo(0);
+            settle(500);
+        }
+
+        // with animation turned off, tiles are there at once
+        appsettings->setValue(GC_ANIMATE, false);
+        space->configChanged(CONFIG_APPEARANCE);
+        const QString arranged = config();
+        space->undo();
+        const bool once = places() == placed;
+        appsettings->setValue(GC_ANIMATE, true);
+        space->configChanged(CONFIG_APPEARANCE);
+        results.check("with animation off, tiles are in their places at once", once && config() == before && config() != arranged);
+
+        space->tidy();
+        settle(600);
+        const QString tidied = config();
+        space->tidy();
+        results.check("tidying closes the gaps, and once is enough", apart() && config() == tidied && loaded(tidied) == tidied);
 
         const QString moved = chart->property("config").toString();
         const int count = space->allItems().count();
-        space->removeItem(tileOf(space, first->type));
+        ChartSpaceItem *gone = tileOf(space, first->type), *under = NULL;
+        foreach (ChartSpaceItem *item, space->allItems())
+            if (item->column == gone->column && item->span == 1 && gone->span == 1 && item->row == gone->row + gone->deep + 1) under = item;
+        const int freed = gone->row;
+        space->removeItem(gone);
         space->updateGeometry();
         space->updateView();
         settle(900);
         results.check("a tile can be removed", space->allItems().count() == count - 1 && chart->property("config").toString() != moved);
+        if (under) results.check("and the one below it takes its place", under->row == freed && apart());
+
+        // a new one goes to the top of the first column, as the wizard adds it
+        ChartSpaceItem *added = new MetaOverviewItem(space, "Added", "Sport");
+        space->addItem(0, 0, 1, 7, added);
+        space->updateGeometry();
+        space->updateView();
+        settle(900);
+        results.check("a new tile goes to the top left, and the others make way", added->geometry().topLeft() == QPointF(SPACING, SPACING) && apart());
+
+        // what a tile shows changes by fading, and is in between on the way
+        const QImage old = space->grab().toImage();
+        added->name = "Changed";
+        added->fade();
+        settle(120);
+        const QImage between = space->grab().toImage();
+        settle(500);
+        const QImage after = space->grab().toImage();
+        const int still2 = space->frames();
+        settle(200);
+        results.check("what a tile shows fades into what it is to be, and then is still", between != old && between != after && after != old && space->frames() == still2);
     }
     QObject::disconnect(asking);
     QObject::connect(space, SIGNAL(itemConfigRequested(ChartSpaceItem*,QPoint)), chart, SLOT(configItem(ChartSpaceItem*,QPoint)));
@@ -538,10 +779,10 @@ void testAthletes(MainWindow *window, Context *context)
     mouse.press(title);
     mouse.move(title + QPointF(30, 20), true);
     mouse.move(title + QPointF(60, 40), true);
-    const bool dragging = view->state == ChartSpace::DRAG && !backup->isVisible();
+    const bool dragging = view->state == ChartSpace::DRAG && card->drag && backup->isVisible();
     mouse.release(title + QPointF(60, 40));
     settle(900);
-    results.check("a card can be dragged, and its buttons are back when it lands", dragging && view->state == ChartSpace::NONE && backup->isVisible());
+    results.check("a card can be dragged, with its buttons on it", dragging && view->state == ChartSpace::NONE && !card->drag && backup->isVisible());
 
     // the application expects a close button on the left of each tab, which there is not in the style used off screen
     foreach (QTabBar *bar, window->findChildren<QTabBar*>())
@@ -680,6 +921,9 @@ void testComparedTiles(Perspective *page, Context *context, bool dates, const QL
     QList<int> all;
     for (int i=0; i<subjects.count(); i++) all << i;
     tickOnly(-1);
+    const QString saved = chart->property("config").toString();
+    QMap<ChartSpaceItem*, QRectF> placed;
+    foreach (ChartSpaceItem *item, space->allItems()) placed[item] = item->geometry();
     compare(true);
     settle(300);
     check("each tile has for each subject what it has when selected", all);
@@ -696,6 +940,38 @@ void testComparedTiles(Perspective *page, Context *context, bool dates, const QL
         right &= change == "=" ? by == 0 : qAbs(QString(change).replace(QChar(0x2212), '-').toDouble() - by) < 1e-6;
     }
     results.check("with how much each differs from the first", differences > 3 && right, QString("%1 differences").arg(differences));
+
+    // with five of them, tiles with one value grow and the others only move down
+    QMap<ChartSpaceItem*, ComparedValues> kept;
+    foreach (ChartSpaceItem *item, space->allItems()) {
+        kept[item] = item->compared;
+        if (item->growsToCompare()) while (item->compared.rows.count() < 5) item->compared.rows << item->compared.rows.last();
+    }
+    space->updateGeometry();
+    settle(600);
+    int grew = 0;
+    QStringList not_;
+    foreach (ChartSpaceItem *item, space->allItems()) {
+        const QRectF now = item->geometry();
+        grew += now.height() > placed[item].height();
+        if (item->growsToCompare() ? item->compared.fit(QSizeF(now.width() - ROWHEIGHT, now.height() - ROWHEIGHT*1.6 - 30), { space->midfont, space->smallfont, space->tinyfont }).more > 0
+                                   : now.height() != placed[item].height()) not_ << label(item);
+        foreach (ChartSpaceItem *other, space->allItems()) if (other != item && other->geometry().intersects(now)) not_ << label(item) + " on " + label(other);
+    }
+    results.check("tiles with one value grow to show all of five, and no others do", grew > 0 && not_.isEmpty(), QString("%1 grew. ").arg(grew) + not_.join(", "));
+    look("five");
+    results.check("which is not saved", chart->property("config").toString() == saved);
+    {
+        TileMouse mouse(space);
+        ChartSpaceItem *item = space->allItems().first();
+        const QRectF was = item->geometry();
+        mouse.drag(mouse.at(item, 0.3, 0) + QPointF(0, 8), mouse.at(item, 0.3, 0) + QPointF(200, 200));
+        results.check("and they can't be arranged until it ends", item->geometry() == was && space->state == ChartSpace::NONE);
+        mouse.leave();
+    }
+    foreach (ChartSpaceItem *item, space->allItems()) item->compared = kept[item];
+    space->updateGeometry();
+    settle(600);
 
     const QString compared = contents();
     const int painted = space->painted();
@@ -733,11 +1009,18 @@ void testComparedTiles(Perspective *page, Context *context, bool dates, const QL
     settle(500);
 
     compare(false);
-    settle(300);
+    settle(600);
+    QStringList off;
+    foreach (ChartSpaceItem *item, space->allItems()) {
+        const QRectF now = item->geometry(), was = placed[item];
+        if (now != was) off << QString("%1 at %2,%3 %4x%5 and not %6,%7 %8x%9").arg(label(item)).arg(now.x()).arg(now.y()).arg(now.width()).arg(now.height()).arg(was.x()).arg(was.y()).arg(was.width()).arg(was.height());
+    }
     foreach (ChartSpaceItem *item, space->allItems()) if (item->type == OverviewItemType::DATATABLE) {
         static_cast<DataOverviewItem*>(item)->lastsort = -1;
         static_cast<DataOverviewItem*>(item)->lastorder = Qt::AscendingOrder;
     }
+    if (chart->property("config").toString() != saved) off << "what is saved differs"; // once the table is not sorted by the clicks above
+    results.check("and when it ends they are where they were", off.isEmpty(), off.join("; "));
     pick(subjects[1]);
     pick(subjects[0]);
     settle(1200);

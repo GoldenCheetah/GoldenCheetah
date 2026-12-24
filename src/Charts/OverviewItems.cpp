@@ -570,13 +570,6 @@ DataOverviewItem::create(ChartSpace *parent) {
     else return new DataOverviewItem(parent, "Activities", getLegacyProgram(DATA_TABLE_TRENDS, df.rt, true));
 }
 
-void
-DataOverviewItem::dragChanged(bool x)
-{
-    if (x) scrollbar->hide();
-    else scrollbar->fit();
-}
-
 RouteOverviewItem::RouteOverviewItem(ChartSpace *parent, QString name) : ChartSpaceItem(parent, name)
 {
     this->type = OverviewItemType::ROUTE;
@@ -2819,7 +2812,7 @@ RPEOverviewItem::itemGeometryChanged() {
 
         // make space for the rpe rating widget if needed
         int minh=6;
-        if (!drag && !comparing && geom.height() > (ROWHEIGHT*5)+20) {
+        if (!comparing && geom.height() > (ROWHEIGHT*5)+20) {
             rperating->show();
             rperating->setGeometry(20+(ROWHEIGHT*2), ROWHEIGHT*3, geom.width()-40-(ROWHEIGHT*4), ROWHEIGHT*2);
         } else { // not set for meta or metric
@@ -2828,7 +2821,7 @@ RPEOverviewItem::itemGeometryChanged() {
         minh=7;
 
         // space enough?
-        if (!drag && !comparing && geom.height() > (ROWHEIGHT*minh)) {
+        if (!comparing && geom.height() > (ROWHEIGHT*minh)) {
             sparkline->show();
             sparkline->setGeometry(20, ROWHEIGHT*(minh-2), geom.width()-40, geom.height()-20-(ROWHEIGHT*(minh-2)));
         } else {
@@ -2848,7 +2841,7 @@ KPIOverviewItem::itemGeometryChanged() {
         int minh=6;
 
         // space enough?
-        if (!drag && !comparing && geom.height() > (ROWHEIGHT*minh) && (start != 0 || stop != 0)) {
+        if (!comparing && geom.height() > (ROWHEIGHT*minh) && (start != 0 || stop != 0)) {
             progressbar->setGeometry(20, ROWHEIGHT*(minh-2), geom.width()-40, geom.height()-20-(ROWHEIGHT*(minh-2)));
             progressbar->show();
         } else {
@@ -2902,7 +2895,7 @@ MetricOverviewItem::itemGeometryChanged() {
         int minh=6;
 
         // space enough?
-        if (!drag && !comparing && geom.height() > (ROWHEIGHT*minh)) {
+        if (!comparing && geom.height() > (ROWHEIGHT*minh)) {
             sparkline->show();
             sparkline->setGeometry(20, ROWHEIGHT*(minh-2), geom.width()-40, geom.height()-20-(ROWHEIGHT*(minh-2)));
         } else {
@@ -2925,7 +2918,7 @@ MetaOverviewItem::itemGeometryChanged() {
         int minh=6;
 
         // space enough?
-        if (!drag && !comparing && geom.height() > (ROWHEIGHT*minh)) {
+        if (!comparing && geom.height() > (ROWHEIGHT*minh)) {
             sparkline->show();
             sparkline->setGeometry(20, ROWHEIGHT*(minh-2), geom.width()-40, geom.height()-20-(ROWHEIGHT*(minh-2)));
         } else {
@@ -2943,12 +2936,9 @@ RouteOverviewItem::itemGeometryChanged() {
     QRectF geom = geometry();
 
     // route map needs adding to scene etc
-    if (!drag) {
-        const double names = comparing ? 80 : 0;
-        routeline->show();
-        routeline->setGeometry(20,ROWHEIGHT+40+names, geom.width()-40, geom.height()-(60+ROWHEIGHT+names));
-
-    } else routeline->hide();
+    const double names = comparing ? 80 : 0;
+    routeline->show();
+    routeline->setGeometry(20,ROWHEIGHT+40+names, geom.width()-40, geom.height()-(60+ROWHEIGHT+names));
 }
 
 void
@@ -2956,7 +2946,7 @@ IntervalOverviewItem::itemGeometryChanged() {
 
     QRectF geom = geometry();
 
-    if (!drag) bubble->show();
+    bubble->show();
 
     // disable animation when changing geometry
     bubble->setGeometry(20,20+(ROWHEIGHT*2), geom.width()-40, geom.height()-(40+(ROWHEIGHT*2)));

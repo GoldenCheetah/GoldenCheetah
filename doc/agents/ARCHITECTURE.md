@@ -309,8 +309,16 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   layouts are `.gchart` files in `Resources/charts/`. The athlete view uses the same page:
   - `Gui/ChartPage` is one widget with one GPU surface for all that is on it. It has the zoom, scrolling, mouse and
     export, and knows nothing of columns. What is on it is a `PageItem`: a tile, or a part of one
-  - `Gui/ChartSpace` is the page with columns. `layoutItems()` places tiles, in units that layouts are saved in. `fit()` then
-    stretches the columns to the width, and zooms out only when they would be too narrow
+  - `Gui/ChartSpace` is the page with columns, in units that layouts are saved in. `fit()` stretches the columns to the
+    width, and zooms out only when they would be too narrow
+  - `Gui/TileGrid` places tiles, and knows nothing of widgets. Tiles stay in the row they are put in, and gaps are allowed.
+    What is in the way goes down, and tiles that touch one that is made smaller or removed follow it up. The row is saved as `row`, and worked out from `order` for a layout without it. The
+    athlete view has no gaps (`setClosedUp()`)
+  - what a drag does is always worked out from how tiles were when it began, and is final on release, through `change()`,
+    which can be undone. While comparing, tiles that say `growsToCompare()` are taller. That is never saved
+  - tiles are cards with a shadow (`Shape::Card`), drawn by the engine under the tile's picture. The picture is not
+    clipped, so what is painted up to an edge must keep inside `cornerRadius()`. When it changes, the new one fades in
+  - `GC_ANIMATE` turns off all movement, on the page and in charts
   - a tile's `paint()` uses `QPainter`, into a picture that is kept until `update()`. Its `charts` (`ChartEngine/ChartGroup`)
     are drawn by the engine, over that. Paint only what is there: what is under the mouse comes from `mouse()`, and never
     from `QCursor`
@@ -412,6 +420,8 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
 - `unittests/Charts/engine` is a program to try, test and time the new chart engine
   (`src/ChartEngine/`), apart from the application. It is built by hand, and is not
   part of the unit test build.
+- `unittests/Charts/layout` is a prototype of the Overview, to choose how tiles are placed and look (see `CHARTING.md`
+  §11.4, M6a). It is built by hand too.
 - There are no unit tests for Metrics or FileIO; `test/` holds data files only.
 - `util/check_unsafe_connects.py` flags `connect(sender, signal, [lambda])`
   without a context object. `util/check_unsafe_tree_child.py` flags

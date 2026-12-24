@@ -73,7 +73,6 @@ class AthleteCard : public ChartSpaceItem
     protected:
 
         void itemPaint(QPainter *painter);
-        void dragChanged(bool) override;
         void itemGeometryChanged() override;
         void setData(RideItem *) override {}
         void setDateRange(DateRange) override {}

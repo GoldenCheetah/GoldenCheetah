@@ -2,7 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "common.glsl"
 layout(location = 0) in vec4 ends;
-layout(location = 1) in vec4 style;  // kind, half width, dash on, dash off. Of a slice: kind, hole, start, sweep
+layout(location = 1) in vec4 style;  // kind, half width, dash on, dash off. Of a slice: kind, hole, start, sweep. Of a card: kind, radius, blur, ring
 layout(location = 2) in vec4 first;
 layout(location = 3) in vec4 second; // of a line, the dot
 layout(location = 0) out vec2 at;
@@ -24,6 +24,9 @@ void main()
         d = len > 1e-4 ? d / len : vec2(1.0, 0.0);
         float reach = style.y + 1.0;
         at = (right ? ends.zw + d * reach : ends.xy - d * reach) + vec2(-d.y, d.x) * (low ? reach : -reach);
-    } else at = vec2(right ? ends.z + 1.0 : ends.x - 1.0, low ? ends.w + 1.0 : ends.y - 1.0);
+    } else {
+        float out_ = style.x > 3.5 ? style.z + 1.0 : 1.0; // a shadow goes beyond what it is of
+        at = vec2(right ? ends.z + out_ : ends.x - out_, low ? ends.w + out_ : ends.y - out_);
+    }
     gl_Position = u.proj * vec4(at, 0.0, 1.0);
 }

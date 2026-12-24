@@ -125,6 +125,30 @@ void paintPoints(QPainter &p, const Points &c)
     p.restore();
 }
 
+// A shadow is made of outlines a pixel thick, each a little lighter than the one inside it
+void paintCard(QPainter &p, const Shape &c, double ratio)
+{
+    const QRectF r(c.a, c.b);
+    const double radius = std::min(c.radius + c.blur, std::min(r.width(), r.height()) / 2);
+    auto edge = [&](double beyond) { const double at = std::max(0.0, radius + beyond); QPainterPath path; path.addRoundedRect(r.adjusted(-beyond, -beyond, beyond, beyond), at, at); return path; };
+    if (c.blur <= 0) {
+        QPainterPath path = edge(0);
+        if (c.ring > 0) path = path.subtracted(edge(-c.ring));
+        p.fillPath(path, c.color);
+        return;
+    }
+    const double step = 1 / ratio;
+    p.fillPath(edge(-c.blur), c.color);
+    p.setBrush(Qt::NoBrush);
+    for (double beyond = -c.blur + step / 2; beyond < c.blur; beyond += step) {
+        const double k = (c.blur - beyond) / (2 * c.blur);
+        QColor color = c.color;
+        color.setAlphaF(color.alphaF() * k * k * (3 - 2 * k));
+        p.setPen(QPen(color, step));
+        p.drawPath(edge(beyond));
+    }
+}
+
 }
 
 void paintText(QPainter &p, const Text &t, bool screen)
@@ -177,6 +201,10 @@ void paint(QPainter &p, const DrawList &list, double ratio, bool everything)
                     path.closeSubpath();
                 }
                 p.drawPath(path);
+                continue;
+            }
+            if (c->kind == Shape::Card) {
+                paintCard(p, *c, ratio);
                 continue;
             }
             if (c->bottom.isValid() && c->bottom != c->color) {
