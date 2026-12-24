@@ -29,19 +29,15 @@
 
 #include "ChartHost.h"
 #include "ChartView.h"
-#include "qwt_plot.h"
-#include "qwt_plot_curve.h"
 #include <limits>
 
 
 // hack...  Need to get the CP and zones for metrics
 Context *hackContext;
 
-/// workout plot, drawn by the chart engine, or by qwt when old charts are wanted (see GenericChart.cpp)
+/// workout plot, drawn by the chart engine
 class WorkoutPlot: public QWidget
 {
-    QwtPlot *old = NULL;
-    QwtPlotCurve *workoutCurve = NULL;
     ChartEngine::ChartView *view = NULL;
     ChartEngine::ChartSpec spec;
 
@@ -53,23 +49,6 @@ public:
         layout->setContentsMargins(0,0,0,0);
         setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::MinimumExpanding);
         const QColor line(Qt::blue), brush(124, 91, 31);
-
-        if (appsettings->value(NULL, GC_OLDCHARTS, "").toString() == "*") {
-            old = new QwtPlot();
-            workoutCurve = new QwtPlotCurve();
-            old->setTitle("Workout Chart");
-            workoutCurve->setPen(QPen(line, 1.0));
-            workoutCurve->setBrush(QColor(brush.red(), brush.green(), brush.blue(), 64));
-            workoutCurve->attach(old);
-            old->setAxisTitle(QwtAxis::YLeft, yTitle);
-            old->setAxisTitle(QwtAxis::XBottom, xTitle);
-            if (highest > 0) {
-                old->setAxisScale(QwtAxis::YLeft, 0, highest, 0);
-                old->setAxisScale(QwtAxis::XBottom, 0, longest, 0);
-            }
-            layout->addWidget(old);
-            return;
-        }
 
         using namespace ChartEngine;
         spec.theme = ChartHost::theme(palette().color(QPalette::Window), 1);
@@ -105,13 +84,6 @@ public:
 
     void setData(QVector<double> &xData, QVector<double> &yData)
     {
-        if (old) {
-            old->setAxisAutoScale(QwtAxis::YLeft);
-            old->setAxisAutoScale(QwtAxis::XBottom);
-            workoutCurve->setSamples(xData, yData);
-            old->replot();
-            return;
-        }
         using namespace ChartEngine;
         if (!xData.isEmpty()) for (AxisSpec &a : spec.axes) { a.from.reset(); a.to.reset(); }
         spec.series[0].data = Dataset::make({ Column::make(std::vector<double>(xData.constBegin(), xData.constEnd())),

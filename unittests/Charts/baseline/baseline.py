@@ -51,12 +51,12 @@ def check(athletes, temp):
     wrong = names(fresh) ^ names(used) or [n for n in names(fresh) if (fresh/n).read_bytes() != (used/n).read_bytes()]
     if wrong: sys.exit(f'ChartTest has changed since it was made, so nothing recorded from it could be compared: {sorted(wrong)[:5]}')
 
-def settings(home, old):
+def settings(home):
     """a home folder with nothing of the user's in it, and every question answered"""
     root = home/('Library/GoldenCheetah' if sys.platform == 'darwin' else '.goldencheetah')
     root.mkdir(parents=True)
     (root/'configglobal-general.ini').write_text(
-        '[General]\nlang=en\nunit=Metric\ntelemetryAllowed=false\nlastVersionCheckDate=2099-01-01\npassedDialogDefaultIcons=true\nstartupView=3\n' + ('oldcharts=*\n' if old else ''))
+        '[General]\nlang=en\nunit=Metric\ntelemetryAllowed=false\nlastVersionCheckDate=2099-01-01\npassedDialogDefaultIcons=true\nstartupView=3\n')
     system = home/'.config/goldencheetah.org'
     system.mkdir(parents=True)
     # Python and R charts run if GoldenCheetah was built with them, using the Python it was built with
@@ -70,7 +70,7 @@ def settings(home, old):
 # and User Charts when comparing, which are on a page of their own (see compare.h)
 tested = "(activities|trends)-compared|activities-4-.*-(Seven_series|Line_styles|Scatter|Bars|Stacked_panels|Stacked_bars|Pie|Python_lines|R_lines|User_Charts_on_Overview|R_(base|text|raster|grid))$|activities-5-.*-(Annotated|Marked_times|Python_dates|More_tiles)$|trends-4-.*-(Weekly|Rides|User_Charts_on_Overview)$|-(Overview|Every_tile)$"
 
-def record(athletes, results, only, times, test=False, old=False, made=None, part=False):
+def record(athletes, results, only, times, test=False, made=None, part=False):
     if results.exists() and any(results.iterdir()): sys.exit(f'{results} is not empty')
     results.mkdir(parents=True, exist_ok=True)
     athletes = athletes.resolve()
@@ -81,7 +81,7 @@ def record(athletes, results, only, times, test=False, old=False, made=None, par
         check(athletes, temp)
         program = build(made.resolve() if made else temp)
         home = temp/'home'
-        settings(home, old)
+        settings(home)
         layouts = temp/'layouts'
         layouts.mkdir()
         for view in 'home', 'analysis', 'plan':
@@ -141,11 +141,10 @@ p.add_argument('results', type=Path, nargs='?')
 p.add_argument('--only', help='record charts whose name matches this')
 p.add_argument('--times', action='store_true', help='measure, instead of recording')
 p.add_argument('--test', action='store_true', help='check how charts answer the mouse, instead of recording')
-p.add_argument('--old', action='store_true', help='draw User, Python and R charts with QtCharts')
 p.add_argument('--build', type=Path, help='keep the program that does this here, and use it again. Several runs at once can share it once it is made')
 p.add_argument('--part', action='store_true', help='with --test, leave out the checks that are not of one chart, when several runs share the work')
 p.add_argument('--compare', type=Path, nargs=2, metavar=('OLD', 'NEW'))
 args = p.parse_args()
 if args.compare: sys.exit(1 if compare(*args.compare) else 0)
 if not args.results: p.error('say where to put the results')
-record(args.athletes, args.results, args.only, args.times, args.test, args.old, args.build, args.part)
+record(args.athletes, args.results, args.only, args.times, args.test, args.build, args.part)

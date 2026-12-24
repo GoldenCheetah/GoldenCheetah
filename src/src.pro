@@ -519,9 +519,9 @@ SOURCES += Train/VMProConfigurator.cpp Train/VMProWidget.cpp
 SOURCES += Train/Ftms.cpp
 HEADERS += Train/Ftms.h
 
-QT += charts opengl
+QT += opengl
 
-# Dashboard uses qt charts, so needs at least Qt 5.7
+# Overview
 DEFINES += GC_HAVE_OVERVIEW
 HEADERS += Gui/ChartPage.h Gui/ChartSpace.h Charts/OverviewItems.h Charts/TileCompare.h Charts/Overview.h
 SOURCES += Gui/ChartPage.cpp Gui/ChartSpace.cpp Charts/OverviewItems.cpp Charts/TileCompare.cpp Charts/Overview.cpp
@@ -529,12 +529,12 @@ SOURCES += Gui/ChartPage.cpp Gui/ChartSpace.cpp Charts/OverviewItems.cpp Charts/
 # generic chart
 DEFINES += GC_HAVE_GENERIC
 HEADERS += Charts/UserChartWindow.h Charts/UserChartOverviewItem.h Charts/UserChart.h Charts/UserChartData.h \
-           Charts/GenericChart.h Charts/GenericPlot.h Charts/GenericSelectTool.h Charts/GenericLegend.h \
-	   Charts/GenericAnnotations.h Charts/SeriesIterator.h Charts/ChartHost.h Charts/ChartProperties.h Charts/ChartWidget.h
+           Charts/GenericChart.h \
+	   Charts/ChartHost.h Charts/ChartProperties.h Charts/ChartWidget.h
 
 SOURCES += Charts/UserChartWindow.cpp Charts/UserChartOverviewItem.cpp Charts/UserChart.cpp Charts/UserChartData.cpp \
-           Charts/GenericChart.cpp Charts/GenericPlot.cpp Charts/GenericSelectTool.cpp Charts/GenericLegend.cpp \
-	   Charts/GenericAnnotations.cpp Charts/ChartHost.cpp Charts/ChartProperties.cpp Charts/ChartWidget.cpp
+           Charts/GenericChart.cpp \
+	   Charts/ChartHost.cpp Charts/ChartProperties.cpp Charts/ChartWidget.cpp
 
 # chart engine. The private headers are for drawing on the GPU, and are used only in ChartEngine/rhi
 QT += gui-private widgets-private
@@ -598,7 +598,7 @@ HEADERS += Core/Athlete.h Core/Context.h Core/DataFilter.h Core/FreeSearch.h Cor
            Core/IdleTimer.h Core/IntervalItem.h Core/NamedSearch.h Core/RideCache.h Core/RideCacheModel.h Core/RideDB.h \
            Core/RideItem.h Core/Route.h Core/RouteParser.h Core/Season.h Core/SeasonDialogs.h Core/Seasons.h Core/Secrets.h Core/Settings.h \
            Core/Specification.h Core/TimeUtils.h Core/Units.h Core/UserData.h Core/Utils.h \
-           Core/Measures.h Core/Quadtree.h Core/SplineLookup.h Core/CalendarSync.h
+           Core/Measures.h Core/SplineLookup.h Core/CalendarSync.h
 
 # device and file IO or edit
 HEADERS += FileIO/ArchiveFile.h FileIO/AthleteBackup.h  FileIO/Bin2RideFile.h FileIO/BinRideFile.h \
@@ -711,7 +711,7 @@ SOURCES += Core/Athlete.cpp Core/Context.cpp Core/DataFilter.cpp Core/FreeSearch
            Core/IntervalItem.cpp Core/main.cpp Core/NamedSearch.cpp Core/RideCache.cpp Core/RideCacheModel.cpp Core/RideItem.cpp \
            Core/Route.cpp Core/RouteParser.cpp Core/Season.cpp Core/SeasonDialogs.cpp Core/Seasons.cpp Core/Settings.cpp Core/Specification.cpp \
            Core/TimeUtils.cpp Core/Units.cpp Core/UserData.cpp Core/Utils.cpp \
-           Core/Measures.cpp Core/Quadtree.cpp Core/SplineLookup.cpp Core/CalendarSync.cpp
+           Core/Measures.cpp Core/SplineLookup.cpp Core/CalendarSync.cpp
 
 ## File and Device IO and Editing
 SOURCES += FileIO/ArchiveFile.cpp FileIO/AthleteBackup.cpp FileIO/Bin2RideFile.cpp FileIO/BinRideFile.cpp \

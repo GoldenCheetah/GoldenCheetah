@@ -28,11 +28,16 @@
 #include "RideMetric.h"
 
 #include "ChartGroup.h"
-#include "GenericSelectTool.h"
-#include "GenericLegend.h"
 
-#include <QScrollArea>
 #include <functional>
+
+// keep aligned to library.py
+#define GC_CHART_LINE      1
+#define GC_CHART_SCATTER   2
+#define GC_CHART_BAR       3
+#define GC_CHART_PIE       4
+#define GC_CHART_STACK     5 // stacked bar
+#define GC_CHART_PERCENT   6 // stacked percentage
 
 // a chart annotation
 class GenericAnnotationInfo {
@@ -231,10 +236,6 @@ class GenericAxisInfo {
             return align;
         }
 
-        // series we are associated with
-        QList<QAbstractSeries*> series;
-        QList<QAbstractSeries*> decorations;
-
         // data is all public to avoid tedious get/set
         AxisInfoType type; // what type of axis is this?
         QString name;
@@ -252,39 +253,6 @@ class GenericAxisInfo {
         AxisGroupBy groupby;
 };
 
-// keeping track of all our plots
-class GenericPlot;
-class GenericPlotInfo {
-
-    public:
-
-        // when working out what to do with existing plots
-        enum { init, active, matched, deleteme } state;
-
-        GenericPlotInfo(const ChartEngine::ChartSpec &spec) : state(init), plot(NULL), spec(spec) {}
-
-        // the same series on the same axes, so the plot can be used again
-        bool matches(const GenericPlotInfo &other) const {
-            if (other.spec.series.count() != spec.series.count()) return false;
-            for (const ChartEngine::SeriesSpec &s : spec.series) {
-                const ChartEngine::SeriesSpec *o = other.spec.find(s.id);
-                if (!o || o->xaxis != s.xaxis || o->yaxis != s.yaxis) return false;
-            }
-            return true;
-        }
-
-        static int findPlot(const QList<GenericPlotInfo> &list, const GenericPlotInfo &findme) {
-            for(int i=0; i<list.count(); i++) if (list[i].matches(findme)) return i;
-            return -1;
-        }
-
-        // the plot object created- and then matched against
-        GenericPlot *plot;
-
-        // what it shows
-        ChartEngine::ChartSpec spec;
-};
-
 // The chart. It collects what a User Chart or a script says, describes it as a ChartSpec
 // for each plot, and has them drawn. See doc/agents/CHARTING.md section 5.
 class ChartSpace;
@@ -294,9 +262,6 @@ class GenericChart : public QWidget {
     Q_OBJECT
 
     public:
-
-        friend class GenericSelectTool;
-        friend class GenericLegend;
 
         GenericChart(QWidget *parent, Context *context);
 
@@ -326,9 +291,6 @@ class GenericChart : public QWidget {
         // what the axis just configured counts, in place of its name
         void setAxisTitle(QString title) { if (!newAxes.isEmpty()) newAxes.last().title = title; }
 
-        // is a chart with this title drawn by the engine, or by QtCharts?
-        static bool useEngine(const QString &title);
-
         // plot background
         void setBackgroundColor(QColor);
 
@@ -343,14 +305,9 @@ class GenericChart : public QWidget {
         void configChanged(qint32);
 
         // go to the ride a sample came from, if we were told
-        void sampleClicked(QString series, int sample);
         void sampleClicked(int plot, QString series, int sample);
 
     protected:
-
-        // legend and selector need acces to these
-        QVBoxLayout *mainLayout;
-        QHBoxLayout *lrLayout;
 
         // chart settings
         QString title;
@@ -369,24 +326,21 @@ class GenericChart : public QWidget {
         // when we get new settings/calls we
         // collect together to prepare before
         // actually creating plots since we want
-        // to see the whole picture- try to reuse
-        // plots as much as possible to avoid
-        // the cost of creating new ones.
+        // to see the whole picture
         QList<GenericSeriesInfo> newSeries;
         QList<GenericAxisInfo> newAxes;
 
         // active plots
-        QList<GenericPlotInfo> currentPlots;
+        QList<ChartEngine::ChartSpec> currentPlots;
 
     private:
         Context *context;
-        QScrollArea *stackFrame;
         ChartEngine::ChartGroup *tile = NULL;
         std::function<bool()> seen;
         QSizeF tileSize;
         bool blocked;
 
-        // when they are drawn by the engine
+        // what draws them, when not on a tile
         ChartWidget *engine;
 };
 #endif

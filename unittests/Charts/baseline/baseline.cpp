@@ -27,16 +27,6 @@
 #include <QDropEvent>
 #include <QMimeData>
 
-#include <QAreaSeries>
-#include <QBarSet>
-#include <QAbstractBarSeries>
-#include <QChart>
-#include <QChartView>
-#include <QPieSeries>
-#include <QPieSlice>
-#include <QValueAxis>
-#include <QLogValueAxis>
-#include <QXYSeries>
 #include <QWebEngineView>
 #ifdef GC_WANT_PYTHON
 #include "PythonChart.h"
@@ -132,42 +122,6 @@ void dump(QTextStream &s, const QwtPlot *plot)
         } else if (auto m = dynamic_cast<const QwtPlotMarker*>(item)) {
             // intervals are rounded to 6 digits when the metric cache is saved, and not when they were just found
             s << " at " << QString::number(m->value().x(), 'g', 6) << " " << QString::number(m->value().y(), 'g', 6) << " \"" << QString(m->label().text()).replace("\n","\\n") << "\"\n";
-        } else s << "\n";
-    }
-}
-
-void dump(QTextStream &s, const QXYSeries *xy)
-{
-    s << " points " << xy->count() << "\n";
-    foreach (QPointF p, xy->points()) s << "  " << pt(p) << "\n";
-}
-
-void dump(QTextStream &s, const QChart *chart)
-{
-    s << "qchart \"" << chart->title() << "\"\n";
-    foreach (QAbstractAxis *axis, chart->axes()) {
-        s << " axis " << int(axis->type()) << " " << int(axis->alignment()) << " \"" << axis->titleText() << "\"" << (axis->isVisible() ? "" : " hidden");
-        if (auto v = qobject_cast<QValueAxis*>(axis)) s << " " << num(v->min()) << " " << num(v->max());
-        if (auto v = qobject_cast<QLogValueAxis*>(axis)) s << " " << num(v->min()) << " " << num(v->max());
-        s << "\n";
-    }
-    foreach (QAbstractSeries *series, chart->series()) {
-        s << " series " << int(series->type()) << " \"" << series->name() << "\"" << (series->isVisible() ? "" : " hidden");
-        if (auto xy = qobject_cast<QXYSeries*>(series)) {
-            s << " colour " << xy->color().name(QColor::HexArgb);
-            dump(s, xy);
-        } else if (auto area = qobject_cast<QAreaSeries*>(series)) {
-            s << " colour " << area->color().name(QColor::HexArgb);
-            if (area->upperSeries()) dump(s, area->upperSeries());
-        } else if (auto bars = qobject_cast<QAbstractBarSeries*>(series)) {
-            s << "\n";
-            foreach (QBarSet *set, bars->barSets()) {
-                s << "  set \"" << set->label() << "\" colour " << set->color().name(QColor::HexArgb) << " points " << set->count() << "\n";
-                for (int i=0; i<set->count(); i++) s << "   " << num(set->at(i)) << "\n";
-            }
-        } else if (auto pie = qobject_cast<QPieSeries*>(series)) {
-            s << "\n";
-            foreach (QPieSlice *slice, pie->slices()) s << "  slice \"" << slice->label() << "\" " << num(slice->value()) << "\n";
         } else s << "\n";
     }
 }
@@ -284,10 +238,9 @@ void record(QTextStream &index, QString name, GcChartWindow *chart)
 #ifdef GC_WANT_PYTHON
     foreach (PythonConsole *console, chart->findChildren<PythonConsole*>()) s << console->toPlainText().replace(QRegularExpression("0x[0-9a-f]+|[0-9.]+ seconds"), "...") << "\n";
 #endif
-    int plots = 0, charts = 0, drawn = 0;
+    int plots = 0, drawn = 0;
     foreach (const Engine &e, engines(chart)) { dump(s, e); drawn++; }
     foreach (QwtPlot *plot, chart->findChildren<QwtPlot*>()) if (plot->isVisible()) { dump(s, plot); plots++; }
-    foreach (QChartView *view, chart->findChildren<QChartView*>()) if (view->isVisible()) { dump(s, view->chart()); charts++; }
     s.flush();
 
     // apart from the rest, as what draws them is no part of it
@@ -300,7 +253,7 @@ void record(QTextStream &index, QString name, GcChartWindow *chart)
 
     index << name << "\t" << int(chart->type()) << "\t" << chart->metaObject()->className() << "\t"
           << chart->title() << "\t" << image.width() << "x" << image.height() << "\t"
-          << "qwt=" << plots << " qtcharts=" << charts << (drawn ? QString(" engine=%1").arg(drawn) : QString()) << (web ? " web" : "") << (steady ? "" : " unsteady") << "\n";
+          << "qwt=" << plots << (drawn ? QString(" engine=%1").arg(drawn) : QString()) << (web ? " web" : "") << (steady ? "" : " unsteady") << "\n";
     index.flush();
 }
 
@@ -335,17 +288,11 @@ QString median(QWidget *window, std::function<void(int)> what)
 }
 
 // draw everything again, as after a change of range
-void redraw(GcChartWindow *chart, int i)
+void redraw(GcChartWindow *chart)
 {
     foreach (QwtPlot *plot, chart->findChildren<QwtPlot*>()) if (plot->isVisible()) plot->replot();
     foreach (ChartWidget *widget, chart->findChildren<ChartWidget*>()) if (widget->isVisible()) widget->view()->redraw(ChartEngine::ChartScene::Everything);
     foreach (ChartSpace *space, chart->findChildren<ChartSpace*>()) if (space->isVisible()) space->repaintTiles();
-    foreach (QChartView *view, chart->findChildren<QChartView*>()) {
-        if (!view->isVisible()) continue;
-        foreach (QAbstractAxis *axis, view->chart()->axes(Qt::Horizontal))
-            if (auto v = qobject_cast<QValueAxis*>(axis)) v->setMax(v->max() + (v->max() - v->min()) * (i%2 ? 0.001 : -0.001));
-        view->viewport()->update();
-    }
     chart->update();
 }
 
@@ -425,7 +372,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
             if (!drawn && e.scene()->spec().series.value(0).type != ChartEngine::SeriesSpec::Bar && e.scene()->spec().series.value(0).type != ChartEngine::SeriesSpec::Pie) qFatal("%s was not drawn again when something else was selected", name.toLocal8Bit().constData());
         }
         settle(300);
-        QString drawn = median(window, [&](int i) { redraw(chart, i); });
+        QString drawn = median(window, [&](int i) { redraw(chart); });
         const double waited = canvasWaited;
         QWidget *target = hoverTarget(chart);
         QString hovered = target ? hovering(window, target) : "-";
@@ -598,7 +545,7 @@ void run(MainWindow *window, Context *context)
                         // as when something is ticked, but only what this chart does then. It is all computed again
                         settle(300);
                         const QString change = median(window, [&](int) { emit chart->host()->changed(v.view == 1 ? ChartHost::CompareIntervals : ChartHost::CompareDates); });
-                        const QString drawn = median(window, [&](int i) { redraw(chart, i); });
+                        const QString drawn = median(window, [&](int i) { redraw(chart); });
                         QWidget *target = hoverTarget(chart);
                         index << name << "\t" << chart->metaObject()->className() << "\t" << (v.view == 1 ? "2 rides" : "3 ranges") << "\t" << change << "\t" << drawn << "\t" << (target ? hovering(window, target) : "-") << "\t" << QString::number(canvasWaited, 'f', 2) << "\n";
                         index.flush();

@@ -10,7 +10,6 @@
 #include "ChartView.h"
 #include "rhi/RhiRenderer.h"
 #include "UserChart.h"
-#include "GenericPlot.h"
 #include "ChartSpace.h"
 #include "WorkoutWizard.h"
 #include "AddDeviceWizard.h"
@@ -96,6 +95,9 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
     if (name == "Rides") {
         const int sample = first.data->column(0)->count() / 3;
         const double x = (*first.data->column(first.x))[sample], y = (*first.data->column(first.y))[sample];
+        // from another ride, as the page before may have left this one selected
+        foreach (RideItem *other, context->athlete->rideCache->rides()) if (qAbs(other->getForSymbol("average_power") - y) > 1) { context->notifyRideSelected(other); break; }
+        settle(300);
         RideItem *before = context->ride;
         mouse.click(s.position(first.id, sample));
         settle(300);
@@ -365,26 +367,6 @@ void testScroll(ChartWidget *widget)
     results.check("until there is room again", view->scene(0)->rect().top() == 0);
 }
 
-// with (old) in its sub-title it is drawn by QtCharts, at once, and without it by the engine again
-void testSwitch(UserChart *user)
-{
-    QLineEdit *title = NULL;
-    if (user) foreach (QFormLayout *form, user->settingsTool()->findChildren<QFormLayout*>())
-        foreach (QLineEdit *edit, user->settingsTool()->findChildren<QLineEdit*>())
-            if (QLabel *label = qobject_cast<QLabel*>(form->labelForField(edit))) if (label->text() == "Sub-title") title = edit;
-    if (!title) return; // a script sets it
-    auto drawn = [&]() { int n = 0; foreach (GenericPlot *plot, user->findChildren<GenericPlot*>()) n += plot->isVisible(); return n; };
-    auto engine = [&]() { int n = 0; foreach (ChartWidget *widget, user->findChildren<ChartWidget*>()) n += widget->isVisible() && widget->view()->frames() > 0; return n; };
-    const QString was = title->text();
-    title->setText(was + " (old)");
-    settle(500);
-    const int plots = drawn(), engines = engine();
-    title->setText(was);
-    settle(500);
-    results.check("(old) in its sub-title has QtCharts draw it at once, and taking that out the engine", plots > 0 && engines == 0 && drawn() == 0 && engine() == 1,
-                  QString("%1 plots and %2 engines, then %3 and %4").arg(plots).arg(engines).arg(drawn()).arg(engine()));
-}
-
 // CHARTING.md 10.5: what charts on an Overview must leave to it, and to each other
 void testTiles(GcChartWindow *chart, const QList<Engine> &all)
 {
@@ -576,7 +558,6 @@ bool testEngine(QString name, GcChartWindow *chart, Context *context)
         if (engine.count() > 1) testScroll(engine.widget);
         if (title == "Rides") continue;
         testSvg(chart);
-        if (user) testSwitch(user);
     }
     if (!overview) return !all.isEmpty(); // and they may have been replaced by now
     all.first().space->scrollTo(0);

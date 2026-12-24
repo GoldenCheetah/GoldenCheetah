@@ -176,7 +176,7 @@ UserChart::setRide(const RideItem *item)
 bool
 UserChart::comparing() const
 {
-    return host && host->comparing(rangemode) && GenericChart::useEngine(chartinfo.title);
+    return host && host->comparing(rangemode);
 }
 
 void

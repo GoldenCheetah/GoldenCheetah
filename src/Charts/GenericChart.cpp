@@ -25,32 +25,26 @@
 #include "RideCache.h"
 #include "ChartHost.h"
 #include "ChartWidget.h"
-#include "GenericPlot.h"
 #include "Voronoi.h"
 
 #include <algorithm>
 #include <limits>
-#include <QScrollArea>
+#include <QVBoxLayout>
 
 using namespace ChartEngine;
 
 //
-// The generic chart manages collections of genericplots
-// if the stack option is selected we create a plot for
+// If the stack option is selected we create a plot for
 // each data series.
 //
 // If series do not have a common x-axis we create a
 // separate plot, with series that share a common x-axis
 // sharing the same plot
 //
-// The layout is horizontal or vertical in which case the
-// generic chart will use vbox or hbox layouts. XXX TODO
+// The plots are side by side or one above the other, and
+// scroll when there is no room for them all (see ChartWidget)
 //
-// Charts have a minimum width and height that needs to be
-// honoured too, since multiple series stacked can get
-// cramped, so these are placed into a scroll area
-//
-GenericChart::GenericChart(QWidget *parent, Context *context) : QWidget(parent), context(context), blocked(false), engine(NULL)
+GenericChart::GenericChart(QWidget *parent, Context *context) : QWidget(parent), context(context), blocked(false)
 {
     // a script may never say
     type = GC_CHART_LINE;
@@ -59,41 +53,12 @@ GenericChart::GenericChart(QWidget *parent, Context *context) : QWidget(parent),
     orientation = Qt::Vertical;
     scale = 1;
 
-    // for scrollarea, since we see a little of it.
-    QPalette palette;
-    palette.setBrush(QPalette::Window, QBrush(GColor(CRIDEPLOTBACKGROUND)));
-
-    // main layout for widget
     QVBoxLayout *main=new QVBoxLayout(this);
     main->setSpacing(0);
     main->setContentsMargins(0,0,0,0);
-
-    // main layout used for charts
-    mainLayout = new QVBoxLayout();
-    mainLayout->setSpacing(0);
-    mainLayout->setContentsMargins(0,0,0,0);
-    lrLayout = new QHBoxLayout();
-    mainLayout->addLayout(lrLayout);
-
-    // stack for scrolling
-    QWidget *stackWidget = new QWidget(this);
-    stackWidget->setAutoFillBackground(false);
-    stackWidget->setLayout(mainLayout);
-    stackWidget->setPalette(palette);
-
-    // put everything inside a scrollarea
-    stackFrame = new QScrollArea(this);
-#ifdef Q_OS_WIN
-    QStyle *cde = QStyleFactory::create(OS_STYLE);
-    stackFrame->setStyle(cde);
-#endif
-    stackFrame->setAutoFillBackground(false);
-    stackFrame->setWidgetResizable(true);
-    stackFrame->setFrameStyle(QFrame::NoFrame);
-    stackFrame->setContentsMargins(0,0,0,0);
-    stackFrame->setPalette(palette);
-    main->addWidget(stackFrame);
-    stackFrame->setWidget(stackWidget);
+    engine = new ChartWidget(this);
+    main->addWidget(engine);
+    connect(engine, SIGNAL(clicked(int,QString,int)), this, SLOT(sampleClicked(int,QString,int)));
 
     // watch for color/themes change
     connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
@@ -113,11 +78,7 @@ GenericChart::configChanged(qint32)
     palette.setBrush(QPalette::Window, QBrush(bgcolor));
     setPalette(palette); // propagates to children
 
-    // set style sheets
-#ifndef Q_OS_MACOS
-    stackFrame->setStyleSheet(AbstractView::ourStyleSheet());
-#endif
-    if (engine) engine->setTheme(ChartHost::theme(bgcolor, scale));
+    engine->setTheme(ChartHost::theme(bgcolor, scale));
     for (int i=0; tile && i<tile->count(); i++) tile->scene(i)->setTheme(ChartHost::theme(bgcolor, scale));
     setUpdatesEnabled(true);
 }
@@ -427,8 +388,8 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
         case GenericAxisInfo::CATEGORY: axis.kind = AxisSpec::Category; break;
         default:
             // infer x-axis type from name, helps a little...
-            if (!axis.vertical && !axis.id.compare(GenericPlot::tr("date"), Qt::CaseInsensitive)) axis.kind = AxisSpec::Date;
-            if (!axis.vertical && !axis.id.compare(GenericPlot::tr("time"), Qt::CaseInsensitive)) axis.kind = AxisSpec::Time;
+            if (!axis.vertical && !axis.id.compare(QCoreApplication::translate("GenericPlot", "date"), Qt::CaseInsensitive)) axis.kind = AxisSpec::Date;
+            if (!axis.vertical && !axis.id.compare(QCoreApplication::translate("GenericPlot", "time"), Qt::CaseInsensitive)) axis.kind = AxisSpec::Time;
             break;
         }
         if (info.labelcolorstring != "") axis.labels = RGBColor(QColor(info.labelcolorstring));
@@ -444,31 +405,15 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
 }
 
 void
-GenericChart::sampleClicked(QString series, int sample)
-{
-    for (int i=0; i<currentPlots.count(); i++)
-        if (currentPlots[i].plot == sender()) { sampleClicked(i, series, sample); return; }
-}
-
-void
 GenericChart::sampleClicked(int plot, QString series, int sample)
 {
     if (plot >= currentPlots.count()) return;
-    const SeriesSpec *s = currentPlots[plot].spec.find(series);
+    const SeriesSpec *s = currentPlots[plot].find(series);
     if (!s || sample >= s->data->origins().count()) return;
 
     // click thru. We may be told to draw something else before this returns
     RideItem *ride = context->athlete->rideCache->getRide(s->data->origins().at(sample));
     if (ride) context->notifyRideSelected(ride);
-}
-
-// The engine draws them. To compare it with what there was before, a chart with "(old)"
-// in its title is drawn by QtCharts. The setting is for other text to look for, and * is every chart
-bool
-GenericChart::useEngine(const QString &title)
-{
-    const QString old = appsettings->value(NULL, GC_OLDCHARTS, "(old)").toString();
-    return old != "*" && (old.isEmpty() || !title.contains(old));
 }
 
 // everything has been set, so describe it and draw it
@@ -482,135 +427,26 @@ GenericChart::finaliseChart()
     setUpdatesEnabled(false); // lets not open our kimono here
 
     // one plot for each series if stacked, or otherwise for each x axis
-    QList<GenericPlotInfo> newPlots;
-    foreach (const QList<GenericSeriesInfo> &together, arrange()) newPlots << GenericPlotInfo(describe(together));
+    QList<ChartSpec> plots;
+    foreach (const QList<GenericSeriesInfo> &together, arrange()) plots << describe(together);
 
     if (tile) {
-        tile->setCount(newPlots.count());
+        tile->setCount(plots.count());
         setTileSize(tileSize);
-        for (int i=0; i<newPlots.count(); i++) {
-            ChartSpec spec = newPlots[i].spec;
+        for (int i=0; i<plots.count(); i++) {
+            ChartSpec spec = plots[i];
             spec.title.clear(); // the tile has it already
             tile->scene(i)->setSpec(spec, spec.animate && seen());
         }
         emit tile->changed(ChartScene::Everything);
-
-        currentPlots = newPlots;
-        newAxes.clear();
-        newSeries.clear();
-        setUpdatesEnabled(true);
-        blocked = false;
-        return;
-    }
-
-    if (useEngine(title) && (engine || newPlots.count())) {
-        if (!engine) {
-            engine = new ChartWidget(this);
-            layout()->addWidget(engine);
-            connect(engine, SIGNAL(clicked(int,QString,int)), this, SLOT(sampleClicked(int,QString,int)));
-        }
-        foreach (const GenericPlotInfo &info, currentPlots) delete info.plot;
-        QList<ChartSpec> specs;
-        foreach (const GenericPlotInfo &info, newPlots) specs << info.spec;
-        engine->setSpecs(specs, orientation != Qt::Vertical);
-        stackFrame->hide();
-        engine->show();
-
-        currentPlots = newPlots;
-        newAxes.clear();
-        newSeries.clear();
-        setUpdatesEnabled(true);
-        blocked = false;
-        return;
-    }
-    if (engine) {
-        // it was renamed, or the setting changed
-        currentPlots.clear();
-        delete engine;
-        engine = NULL;
-        stackFrame->show();
-    }
-
-    // lets find existing plots or create new ones
-    // first we mark all existing plots as deleteme
-    for(int i=0; i<currentPlots.count(); i++) currentPlots[i].state = GenericPlotInfo::deleteme;
-
-    // source and target layouts
-    QBoxLayout *source, *target;
-    if (orientation == Qt::Vertical) {
-        source = lrLayout;
-        target = mainLayout;
-    } else {
-        source = mainLayout;
-        target = lrLayout;
-    }
-
-    // match what we want with what we got
-    for(int i=0; i<newPlots.count(); i++) {
-        int index = GenericPlotInfo::findPlot(currentPlots, newPlots[i]);
-
-        // don't reuse bar/pie charts, easier to rebuild
-        if (type == GC_CHART_PIE || type == GC_CHART_BAR || type == GC_CHART_STACK || type == GC_CHART_PERCENT) index = -1;
-
-        if (index <0) {
-            // new one required
-            newPlots[i].plot = new GenericPlot(this, context);
-            connect(newPlots[i].plot, SIGNAL(clicked(QString,int)), this, SLOT(sampleClicked(QString,int)));
-
-            target->addWidget(newPlots[i].plot);
-            target->setStretchFactor(newPlots[i].plot, 10);// make them all the same
-        } else {
-            newPlots[i].plot = currentPlots[index].plot; // reuse
-            newPlots[i].plot->clearAnnotations(); // zap annottions left behind
-            currentPlots[index].state = GenericPlotInfo::matched; // don't deleteme !
-
-            // make sure its in the right layout (might remove and add back to the same layout!)
-            source->removeWidget(newPlots[i].plot);
-            target->addWidget(newPlots[i].plot);
-            target->setStretchFactor(newPlots[i].plot, 10);// make them all the same
-        }
-    }
-
-    // delete all the deleteme plots
-    for(int i=0; i<currentPlots.count(); i++) {
-        if (currentPlots[i].state == GenericPlotInfo::deleteme) {
-            delete currentPlots[i].plot; // will remove from layout too
-        }
-    }
-
-    // update plot to stop the jarring effect as chart
-    // is updated, especially when multiple series in
-    // stack mode. I would expect this to make things
-    // worse but for some reason, it solves the problem.
-    // do not remove !!!
-    //
-    // **REMOVED 31/08/2021** as it is dangerous to do
-    // whilst charts are being destroyed and also
-    // led to a problem with events being ignored
-    // commented out to fix:
-    // https://github.com/GoldenCheetah/GoldenCheetah/issues/4029
-    // Could not recreate the original issue with axis
-    // being painted/repainted in different locations
-    // that this originally "resolved" so seemed save to
-    // remove for now.
-    //QApplication::processEvents();
-
-    // now draw all the newPlots
-    for(int i=0; i<newPlots.count(); i++) {
-        newPlots[i].plot->setSpec(newPlots[i].spec);
-        newPlots[i].state = GenericPlotInfo::active;
-    }
+    } else engine->setSpecs(plots, orientation != Qt::Vertical);
 
     // set current and wipe rest
-    currentPlots=newPlots;
-
-    // and zap the state
+    currentPlots = plots;
     newAxes.clear();
     newSeries.clear();
-
-    // and display
     setUpdatesEnabled(true);
 
     // happy to do again now
-    blocked=false;
+    blocked = false;
 }

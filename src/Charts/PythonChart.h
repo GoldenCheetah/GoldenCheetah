@@ -32,7 +32,6 @@
 #include <string.h>
 #include <QWebEngineView>
 #include <QUrl>
-#include <QtCharts>
 #include <QGraphicsItem>
 #include <QSyntaxHighlighter>
 
