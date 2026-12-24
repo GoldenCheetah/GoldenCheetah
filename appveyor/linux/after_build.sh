@@ -64,6 +64,7 @@ else
 fi
 
 # Generate AppImage
+find appdir/usr appdir/opt -type d -exec chmod a+rx {} +
 wget --no-verbose "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
 chmod a+x appimagetool-x86_64.AppImage
 ./appimagetool-x86_64.AppImage appdir
