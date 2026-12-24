@@ -102,8 +102,8 @@ FitlogFileReader::writeRideFile(Context *context, const RideFile *ride, QFile &f
     QStringList worklist = QStringList();
     for (int i=0; metrics[i];i++) worklist << metrics[i];
 
-    RideItem *tempItem = new RideItem(const_cast<RideFile*>(ride), context);
-    QHash<QString,RideMetricPtr> computed = RideMetric::computeMetrics(tempItem, Specification(), worklist);
+    RideItem tempItem(const_cast<RideFile*>(ride), context, RideItem::Temporary);
+    QHash<QString,RideMetricPtr> computed = RideMetric::computeMetrics(&tempItem, Specification(), worklist);
 
     QDomElement duration = doc.createElement("Duration");
     duration.setAttribute("TotalSeconds", QString("%1").arg(computed.value("workout_time")->value(true)));
@@ -167,8 +167,8 @@ FitlogFileReader::writeRideFile(Context *context, const RideFile *ride, QFile &f
                 continue;
             }
 
-            RideItem *tempItem = new RideItem(const_cast<RideFile*>(&f), context);
-            computed = RideMetric::computeMetrics(tempItem, Specification(), worklist);
+            RideItem lapItem(&f, context, RideItem::Temporary);
+            computed = RideMetric::computeMetrics(&lapItem, Specification(), worklist);
 
             QDomElement lap = doc.createElement("Lap");
             lap.setAttribute("StartTime", ride->startTime().addSecs(interval->start).toString(Qt::ISODate)+"Z");
