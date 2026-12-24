@@ -605,7 +605,7 @@ PlanBundleReader::cleanAndCopyActivity
     Zones const * const zones = context->athlete->zones(rideFile->getTag("Sport", ""));
     if (zones != nullptr) {
         int zonerange = zones->whichRange(rideFile->startTime().date());
-        int cp = zones->getCP(zonerange);
+        int cp = zonerange >= 0 ? zones->getCP(zonerange) : 0;  // no range: keep the overrides unscaled
         scaleOverride(rideFile->metricOverrides, "average_power", baselinePower, cp);
         scaleOverride(rideFile->metricOverrides, "coggan_np", baselinePower, cp);
         scaleOverride(rideFile->metricOverrides, "skiba_xpower", baselinePower, cp);
@@ -993,7 +993,7 @@ writeActivities
         Zones const * const zones = context->athlete->zones(rideFile->getTag("Sport", ""));
         if (zones != nullptr) {
             int zonerange = zones->whichRange(rideFile->startTime().date());
-            int cp = zones->getCP(zonerange);
+            int cp = zonerange >= 0 ? zones->getCP(zonerange) : 0;  // no range: keep the overrides unscaled
             scaleOverride(rideFile->metricOverrides, "average_power", cp, baselinePower);
             scaleOverride(rideFile->metricOverrides, "coggan_np", cp, baselinePower);
             scaleOverride(rideFile->metricOverrides, "skiba_xpower", cp, baselinePower);
