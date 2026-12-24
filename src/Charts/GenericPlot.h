@@ -80,7 +80,7 @@ class GenericPlot : public QWidget {
         friend class GenericLR;
         friend class GenericLegend;
 
-        GenericPlot(QWidget *parent, Context *context, QGraphicsItem *item);
+        GenericPlot(QWidget *parent, Context *context);
 
         // some helper functions
         static QColor seriesColor(QAbstractSeries* series);
@@ -161,7 +161,6 @@ class GenericPlot : public QWidget {
 
     private:
         Context *context;
-        QGraphicsItem *item;
         int charttype;
 
         // curves

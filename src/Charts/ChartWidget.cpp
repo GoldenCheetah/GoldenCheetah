@@ -9,14 +9,14 @@ using namespace ChartEngine;
 
 static const int leastHeight = 225; // of one chart, before scaling for the screen
 
-ChartWidget::ChartWidget(QWidget *parent, bool tile) : QAbstractScrollArea(parent)
+ChartWidget::ChartWidget(QWidget *parent) : QAbstractScrollArea(parent)
 {
     setFrameStyle(QFrame::NoFrame);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     viewport()->setAutoFillBackground(false);
     viewport()->setMouseTracking(true);
 
-    view_ = new ChartView(viewport(), tile ? ChartView::Image : ChartView::Gpu);
+    view_ = new ChartView(viewport());
     view_->setPlaced(true);
     connect(view_, &ChartView::clicked, this, [this](ChartScene *scene, QString series, int sample) {
         for (int i=0; i<view_->count(); i++) {
@@ -65,11 +65,7 @@ ChartWidget::place()
     // this may have shown or hidden the scroll bar, and so have been here already
     const QRect all(QPoint(0, 0), viewport()->size());
     if (view_->geometry() != all) view_->setGeometry(all);
-    const double top = -verticalScrollBar()->value();
-    for (int i=0; i<count; i++) {
-        if (sideways_) view_->scene(i)->setRect(QRectF(double(all.width()) * i / count, top, double(all.width()) / count, tall));
-        else view_->scene(i)->setRect(QRectF(0, top + double(tall) * i / count, all.width(), double(tall) / count));
-    }
+    view_->charts().share(QRectF(0, -verticalScrollBar()->value(), all.width(), tall), sideways_);
     view_->redraw(ChartScene::Everything);
 }
 

@@ -26,7 +26,6 @@
 #include "Utils.h"
 
 #include "ChartSpace.h"
-#include "UserChartOverviewItem.h"
 
 #include "GenericAnnotations.h"
 
@@ -39,7 +38,7 @@ using namespace ChartEngine;
 QString GenericPlot::gl_dateformat = QString("dd MMM yy");
 QString GenericPlot::gl_timeformat = QString("hh:mm:ss");
 
-GenericPlot::GenericPlot(QWidget *parent, Context *context, QGraphicsItem *item) : QWidget(parent), context(context), item(item)
+GenericPlot::GenericPlot(QWidget *parent, Context *context) : QWidget(parent), context(context)
 {
     setAutoFillBackground(true);
 
@@ -73,17 +72,9 @@ GenericPlot::GenericPlot(QWidget *parent, Context *context, QGraphicsItem *item)
     chartview->setRenderHint(QPainter::Antialiasing);
 
     // watch mouse hover etc on the chartview and scene
-    if (item == NULL) {
-        chartview->setMouseTracking(true);
-        chartview->scene()->installEventFilter(this);
-        installEventFilter(this);
-    } else {
-
-        // we get events from the chartspace becuase
-        // when we are embedded via QGraphicsProxyWidget
-        // mouse events go missing.
-        item->scene()->installEventFilter(this);
-    }
+    chartview->setMouseTracking(true);
+    chartview->scene()->installEventFilter(this);
+    installEventFilter(this);
 
     // add selector
     selector = new GenericSelectTool(this);
@@ -122,36 +113,11 @@ GenericPlot::seriesClicked(QAbstractSeries*series, GPointF point)
     if (point.index >= 0) emit clicked(curves.key(series), point.index);
 }
 
-// we can intercept events from the QT Chart's chartview or a chartspace
-bool GenericPlot::eventFilter(QObject *obj, QEvent *e)
-{
+// we can intercept events from the QT Chart's chartview
+bool GenericPlot::eventFilter(QObject *obj, QEvent *e) { return eventHandler(0, obj, e); }
 
-    if (item == NULL)  return eventHandler(0, obj, e);
-
-    // space is non null and not busy dragging and resizing etc
-    if ((e->type() == QEvent::GraphicsSceneMousePress ||
-         e->type() == QEvent::GraphicsSceneMouseRelease ||
-         e->type() == QEvent::GraphicsSceneMouseMove) &&
-
-        // the line below is naughty- it assumes we are embedded via a userchartoverview item- if we
-        // embed R or Python charts on the overview in the future this line will cause a SEGV- I took the
-        // decision that the performance improvement on screen when dragging and moving
-        // overview items was worth the filthy code. if you just delete it (or comment it out)
-        // the code will still be fine, its just here to optimise out unneccessary event processing.
-        static_cast<UserChartOverviewItem*>(static_cast<QGraphicsProxyWidget*>(item)->parent())->chartspace()->state == ChartSpace::NONE &&
-
-        item->sceneBoundingRect().contains(static_cast<QGraphicsSceneMouseEvent*>(e)->scenePos())) {
-
-        // send, as-is, they will have to map co-ordinates
-        return eventHandler(1, obj, e);
-    }
-
-    return false;
-}
-
-// source 0=chart scene, 1= chart space scene
 bool
-GenericPlot::eventHandler(int source, void *, QEvent *e)
+GenericPlot::eventHandler(int, void *, QEvent *e)
 {
     static bool block=false;
 
@@ -165,17 +131,7 @@ GenericPlot::eventHandler(int source, void *, QEvent *e)
          e->type() == QEvent::GraphicsSceneMouseRelease ||
          e->type() == QEvent::GraphicsSceneMouseMove)) {
 
-        // map to the proxy coordinates
-        if (source == 0) { // chartview coordinates already
-            spos = static_cast<QGraphicsSceneMouseEvent*>(e)->scenePos();
-        } else {
-
-            // map to proxy
-            spos = item->mapFromScene(static_cast<QGraphicsSceneMouseEvent*>(e)->scenePos());
-
-            // now add in our relative coordinates wthin the item (our topleft is relative to the proxy topleft)
-            spos -= chartview->geometry().topLeft();
-        }
+        spos = static_cast<QGraphicsSceneMouseEvent*>(e)->scenePos();
     }
 
     // so we want to trigger a scene update?

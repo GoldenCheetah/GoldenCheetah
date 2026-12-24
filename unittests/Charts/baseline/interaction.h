@@ -36,21 +36,13 @@ struct Results {
     }
 } results;
 
-// the mouse, over one plot, in the coordinates of its chart view. On an Overview the
-// events go to the page, since that is the only widget there to receive them
+// the mouse, over one plot, in the coordinates of its chart view
 class Mouse {
     GenericPlot *plot;
-    QGraphicsView *page = NULL;
-    QGraphicsProxyWidget *proxy = NULL;
 
-    QWidget *target() { return page ? page->viewport() : (plot->*get(PlotView()))->viewport(); }
-    QPointF map(QPointF p) {
-        if (!page) return p;
-        QPoint in = (plot->*get(PlotView()))->mapTo(proxy->widget(), p.toPoint());
-        return page->mapFromScene(proxy->mapToScene(in));
-    }
+    QWidget *target() { return (plot->*get(PlotView()))->viewport(); }
     void send(QEvent::Type type, QPointF p, Qt::MouseButton button, Qt::MouseButtons buttons) {
-        QPointF at = map(p), global = target()->mapToGlobal(at);
+        QPointF at = p, global = target()->mapToGlobal(at);
         pointer = global.toPoint();
         QMouseEvent e(type, at, global, button, buttons, Qt::NoModifier);
         QCoreApplication::sendEvent(target(), &e);
@@ -58,13 +50,10 @@ class Mouse {
     }
 
     public:
-        // how far out a position can be, as the mouse moves in whole pixels and a tile may be drawn smaller than it is
-        double step() const { return page ? 2 + 1 / page->transform().m11() : 2; }
-        bool onTile() const { return page; }
+        // how far out a position can be, as the mouse moves in whole pixels
+        double step() const { return 2; }
 
-        Mouse(GenericPlot *plot, QGraphicsView *page = NULL) : plot(plot), page(page) {
-            for (QWidget *w = plot; w && !proxy; w = w->parentWidget()) proxy = w->graphicsProxyWidget();
-        }
+        Mouse(GenericPlot *plot) : plot(plot) {}
         void move(QPointF p, bool held = false) { send(QEvent::MouseMove, p, Qt::NoButton, held ? Qt::LeftButton : Qt::NoButton); }
         void press(QPointF p) { send(QEvent::MouseButtonPress, p, Qt::LeftButton, Qt::LeftButton); }
         void release(QPointF p) { send(QEvent::MouseButtonRelease, p, Qt::LeftButton, Qt::NoButton); }
@@ -74,7 +63,7 @@ class Mouse {
             release(to);
         }
         void wheel(QPointF p, int delta) {
-            QPointF at = map(p);
+            QPointF at = p;
             QWheelEvent e(at, target()->mapToGlobal(at), QPoint(), QPoint(0, delta), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
             QCoreApplication::sendEvent(target(), &e);
             settle(5);
@@ -217,9 +206,7 @@ void testScatter(Plot &p, Mouse &mouse)
     double bigger = (p.tool->*get(ToolRect())).width() / rect.width();
     mouse.wheel(p.at(0.6, 0.3), -120);
     double smaller = (p.tool->*get(ToolRect())).width() / rect.width();
-    // a tile is not sent the wheel. This is how it is today, and not how it should be
-    if (mouse.onTile()) results.check("the wheel leaves a selection on a tile alone", bigger == 1 && smaller == 1);
-    else results.check("the wheel makes a selection larger or smaller", qAbs(bigger - 1.1) < 0.01 && qAbs(smaller - 0.99) < 0.01, QString("x%1 then x%2").arg(bigger).arg(smaller));
+    results.check("the wheel makes a selection larger or smaller", qAbs(bigger - 1.1) < 0.01 && qAbs(smaller - 0.99) < 0.01, QString("x%1 then x%2").arg(bigger).arg(smaller));
     mouse.move(p.at(0.02, 0.03)); mouse.press(p.at(0.02, 0.03)); mouse.release(p.at(0.02, 0.03));
     results.check("click without dragging clears the selection", p.tool->state == GenericSelectTool::INACTIVE);
 }
@@ -357,22 +344,14 @@ void test(QString name, GcChartWindow *chart, Context *context)
         return;
     }
 #endif
-    // on an Overview the plots are in a scene, in the order they were added
-    QList<QPair<GenericPlot*, QGraphicsView*>> plots;
-    foreach (GenericPlot *plot, chart->findChildren<GenericPlot*>()) if (plot->isVisible()) plots.append({ plot, NULL });
-    foreach (QGraphicsView *view, chart->findChildren<QGraphicsView*>()) {
-        if (!view->isVisible() || !view->scene() || qobject_cast<QChartView*>(view)) continue;
-        foreach (QGraphicsItem *item, view->scene()->items(Qt::AscendingOrder)) {
-            QGraphicsProxyWidget *proxy = dynamic_cast<QGraphicsProxyWidget*>(item);
-            if (proxy && proxy->widget()) foreach (GenericPlot *plot, proxy->widget()->findChildren<GenericPlot*>()) plots.append({ plot, view });
-        }
-    }
-    for (auto &each : plots) {
-        Plot p(each.first);
-        Mouse mouse(each.first, each.second);
+    QList<GenericPlot*> plots;
+    foreach (GenericPlot *plot, chart->findChildren<GenericPlot*>()) if (plot->isVisible()) plots << plot;
+    foreach (GenericPlot *each, plots) {
+        Plot p(each);
+        Mouse mouse(each);
         QAbstractSeries *first = p.chart->series().value(0);
         if (!first) continue;
-        results.chart = name + (each.second ? " tile" : "");
+        results.chart = name;
         if (first->type() == QAbstractSeries::SeriesTypeLine) testLine(p, mouse);
         else if (name.endsWith("Rides")) testClickThrough(p, mouse, context);
         else if (first->type() == QAbstractSeries::SeriesTypeScatter) testScatter(p, mouse);

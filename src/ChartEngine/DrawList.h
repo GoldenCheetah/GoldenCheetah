@@ -6,8 +6,10 @@
 
 #include <QColor>
 #include <QFont>
+#include <QImage>
 #include <QRectF>
 #include <QString>
+#include <memory>
 #include <variant>
 
 // What a back-end is asked to draw, in order. Positions are in logical pixels
@@ -82,11 +84,25 @@ struct Text
     Qt::Alignment align = Qt::AlignLeft | Qt::AlignTop; // which part of the text is at that point
     double angle = 0;               // degrees clockwise, about that point
     double opacity = 1;
+    double scale = 1;               // as if on a surface zoomed by this. Not the same as a larger font, whose spacing differs
 };
 
-struct Clip { QRectF rect; };       // for the shapes and text that follow. Empty is no clip
+// Something painted by QPainter, premultiplied. It is sent to the GPU once, so to change
+// what is shown make another. Sharp when it has as many pixels as where it goes
+struct Picture
+{
+    std::shared_ptr<const QImage> image;
+    QRectF rect;
+    double opacity = 1;
+};
 
-using DrawList = std::vector<std::variant<Curve, Points, Shape, Text, Clip>>;
+struct Clip { QRectF rect; };       // for all that follow, as well as any they have of their own. Empty is no clip
+
+using DrawList = std::vector<std::variant<Curve, Points, Shape, Text, Picture, Clip>>;
+
+// Moves everything from the given one on to another place, and makes it larger or smaller about
+// the top left of the surface first. For a chart that was laid out by itself and is part of a page
+void place(DrawList &list, size_t first, QPointF to, double scale);
 
 // the samples a line should be drawn from, which depends on how close together they are
 struct CurveSamples

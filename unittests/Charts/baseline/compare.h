@@ -23,7 +23,7 @@ QMap<QString, Drawn> seriesOf(GcChartWindow *chart)
 {
     using namespace ChartEngine;
     QMap<QString, Drawn> all;
-    foreach (ChartWidget *widget, engines(chart)) for (int i=0; i<widget->view()->count(); i++) for (const SeriesSpec &s : widget->view()->scene(i)->spec().series)
+    foreach (const Engine &e, engines(chart)) for (int i=0; i<e.count(); i++) for (const SeriesSpec &s : e.scene(i)->spec().series)
         all[s.name] = Drawn { s.type, valuesOf(s.data, s.x), valuesOf(s.data, s.y), s.data->origins() };
     return all;
 }
@@ -32,7 +32,7 @@ QString textOf(GcChartWindow *chart)
 {
     QString text;
     QTextStream s(&text);
-    foreach (ChartWidget *widget, engines(chart)) dump(s, widget->view());
+    foreach (const Engine &e, engines(chart)) dump(s, e);
     return text;
 }
 
@@ -64,7 +64,7 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
         if (!chart) continue;
         results.chart = QString("%1 compared %2").arg(dates ? "trends" : "activities", chart->title());
         auto pick = [&](const Compared &s) { choose(context, chart, { property, s.select }); settle(100); };
-        auto views = [&]() { return engines(chart)[0]->view(); };
+        auto views = [&]() { return engines(chart)[0]; };
 
         QVector<QMap<QString, Drawn>> alone;
         QStringList texts;
@@ -98,8 +98,8 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
         QStringList which;
         QSet<QString> colours;
         const bool pie = alone[0].first().type == SeriesSpec::Pie;
-        for (int p=0; p<views()->count(); p++) {
-            const ChartSpec &spec = views()->scene(p)->spec();
+        for (int p=0; p<views().count(); p++) {
+            const ChartSpec &spec = views().scene(p)->spec();
             for (const SeriesSpec &s : spec.series) {
                 // whose it is, from the series, or from the heading when each has a chart
                 int k = -1;
@@ -125,21 +125,21 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
             }
         }
         results.check("each subject has the values it has when selected", !wrong && found == alone[0].count() * subjects.count(), QString("%1 of %2. %3").arg(found - wrong).arg(alone[0].count() * subjects.count()).arg(which.join(", ")));
-        const bool overlaid = !views()->scene()->spec().series[0].subject.isEmpty();
-        results.check(overlaid ? "with a color for each" : "with a chart for each", overlaid ? colours.count() == subjects.count() : !views()->scene()->spec().panel.isEmpty() && views()->count() >= subjects.count());
+        const bool overlaid = !views().scene()->spec().series[0].subject.isEmpty();
+        results.check(overlaid ? "with a color for each" : "with a chart for each", overlaid ? colours.count() == subjects.count() : !views().scene()->spec().panel.isEmpty() && views().count() >= subjects.count());
 
         // told apart by more than color when they share a chart
         bool apart = true;
-        for (int p=0; overlaid && p<views()->count(); p++) {
+        for (int p=0; overlaid && p<views().count(); p++) {
             QMap<QString, QString> looks;
-            for (const SeriesSpec &s : views()->scene(p)->spec().series) looks[s.name] = s.type == SeriesSpec::Scatter ? QString::number(int(s.symbol)) : QString::number(int(s.line));
+            for (const SeriesSpec &s : views().scene(p)->spec().series) looks[s.name] = s.type == SeriesSpec::Scatter ? QString::number(int(s.symbol)) : QString::number(int(s.line));
             apart &= QSet<QString>(looks.begin(), looks.end()).count() == looks.count();
         }
         if (overlaid) results.check("series in one chart have lines or symbols of their own", apart);
 
         // the date, and a click that goes to the ride
         if (dates && overlaid) for (int p=0; p<1; p++) {
-            ChartScene &s = *views()->scene(p);
+            ChartScene &s = *views().scene(p);
             const SeriesSpec last = s.spec().series.last();
             EngineMouse mouse(views());
             if (last.dates >= 0) {
@@ -152,15 +152,15 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
         }
 
         // whatever is selected makes no difference
-        const auto data = views()->scene()->spec().series[0].data;
+        const auto data = views().scene()->spec().series[0].data;
         pick(subjects[0]);
         pick(subjects[1]);
-        results.check("selecting something else does not draw it again", views()->scene()->spec().series[0].data == data);
+        results.check("selecting something else does not draw it again", views().scene()->spec().series[0].data == data);
 
         // the mouse does what it always does
         if (!dates && overlaid) {
             const QString chartName = results.chart;
-            for (int p=0; p<qMin(2, views()->count()); p++) testScene(chartName, views(), *views()->scene(p), context, chart->window());
+            for (int p=0; p<qMin(2, views().count()); p++) testScene(chartName, views(), *views().scene(p), context, chart->window());
         }
 
         tickOnly(-2);
@@ -177,11 +177,11 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
             tickOnly(-1);
             compare(true);
             settle(300);
-            const SeriesSpec last = views()->scene()->spec().series.last();
+            const SeriesSpec last = views().scene()->spec().series.last();
             const QString want = last.data->origins().value(3);
             context->ride = NULL;
             EngineMouse mouse(views());
-            mouse.click(views()->scene()->position(last.id, 3));
+            mouse.click(views().scene()->position(last.id, 3));
             settle(300);
             results.check("a click goes to the ride", !want.isEmpty() && context->ride && context->ride->fileName == want, context->ride ? context->ride->fileName : "none");
             compare(false);

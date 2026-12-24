@@ -21,6 +21,8 @@
 #include "ComparePane.h"
 #include "ChartView.h"
 #include "ChartWidget.h"
+#include "ChartSpace.h"
+#include "OverviewItems.h"
 
 #include <QDropEvent>
 #include <QMimeData>
@@ -170,29 +172,58 @@ void dump(QTextStream &s, const QChart *chart)
     }
 }
 
-// Those drawn by the engine that can be seen, in the chart or on its tiles. A tile is in
-// a scene, so it is no child of the chart
-QList<ChartWidget*> engines(QWidget *chart)
+// Charts drawn by the engine, in a window or on a tile
+struct Engine
 {
-    QList<ChartWidget*> list;
-    foreach (ChartWidget *widget, chart->findChildren<ChartWidget*>()) if (widget->isVisible()) list << widget;
-    foreach (QGraphicsView *view, chart->findChildren<QGraphicsView*>()) {
-        if (!view->isVisible() || !view->scene() || qobject_cast<QChartView*>(view)) continue;
-        foreach (QGraphicsItem *item, view->scene()->items(Qt::AscendingOrder)) {
-            QGraphicsProxyWidget *proxy = dynamic_cast<QGraphicsProxyWidget*>(item);
-            if (proxy && proxy->widget()) foreach (ChartWidget *widget, proxy->widget()->findChildren<ChartWidget*>()) if (widget->isVisible()) list << widget;
-        }
+    ChartWidget *widget = NULL;
+    ChartSpace *space = NULL;
+    ChartSpaceItem *tile = NULL;
+
+    ChartEngine::ChartGroup *charts() const { return widget ? &widget->view()->charts() : tile->charts; }
+    ChartEngine::ChartScene *scene(int i = 0) const { return charts()->scene(i); }
+    int count() const { return charts()->count(); }
+    QWidget *target() const { return widget ? static_cast<QWidget*>(widget->view()) : space; } // of the mouse
+    bool gpu() const { return widget ? widget->view()->renderer() == ChartEngine::ChartView::Gpu : space->usesGpu(); }
+    int frames() const { return widget ? widget->view()->frames() : space->frames(); }
+
+    // from where something is on the chart to where that is on the target, and back
+    QPointF map(QPointF p) const { return widget ? p : space->toView(tile->geometry().topLeft() + tile->chartsAt.topLeft() + p); }
+    QPointF unmap(QPointF p) const { return widget ? p : space->toPage(p) - tile->geometry().topLeft() - tile->chartsAt.topLeft(); }
+};
+
+// those that have something to draw. Zones and donuts are told apart by what is on their tile
+QList<Engine> engines(QWidget *chart)
+{
+    QList<Engine> list;
+    foreach (ChartWidget *widget, chart->findChildren<ChartWidget*>()) if (widget->isVisible()) { Engine e; e.widget = widget; list << e; }
+    foreach (ChartSpace *space, chart->findChildren<ChartSpace*>()) {
+        if (!space->isVisible()) continue;
+        foreach (ChartSpaceItem *item, space->allItems()) if (item->type == OverviewItemType::USERCHART && item->charts->count()) { Engine e; e.space = space; e.tile = item; list << e; }
     }
     return list;
 }
 
+// a tile that has not been seen has nothing on it yet
+void seeAll(QWidget *chart)
+{
+    foreach (ChartSpace *space, chart->findChildren<ChartSpace*>()) {
+        if (!space->isVisible()) continue;
+        settle(500);
+        double tall = 0;
+        foreach (ChartSpaceItem *item, space->allItems()) tall = qMax(tall, item->geometry().bottom());
+        for (double y=0; y<tall; y+=space->seen().height() / 2) { space->setViewY(int(y)); settle(20); }
+        space->setViewY(0);
+        settle(50);
+    }
+}
+
 // drawn by the engine
-void dump(QTextStream &s, const ChartEngine::ChartView *view)
+void dump(QTextStream &s, const Engine &e)
 {
     using namespace ChartEngine;
-    for (int i=0; i<view->count(); i++) {
-        const ChartScene *scene = view->scene(i);
-        s << "engine " << (view->renderer() != ChartView::Painter ? "gpu" : "qpainter") << " \"" << scene->spec().title << "\"" << (scene->spec().panel.isEmpty() ? QString() : " " + scene->spec().panel) << "\n";
+    for (int i=0; i<e.count(); i++) {
+        const ChartScene *scene = e.scene(i);
+        s << "engine " << (e.gpu() ? "gpu" : "qpainter") << " \"" << scene->spec().title << "\"" << (scene->spec().panel.isEmpty() ? QString() : " " + scene->spec().panel) << "\n";
         for (const AxisSpec &a : scene->spec().axes)
             s << " axis " << (a.vertical ? "y" : "x") << (a.opposite ? " opposite" : "") << " \"" << a.name << "\" kind " << int(a.kind) << (a.log ? " log" : "")
               << " " << num(scene->range(a.id).from) << " " << num(scene->range(a.id).to) << "\n";
@@ -209,16 +240,21 @@ void dump(QTextStream &s, const ChartEngine::ChartView *view)
 // grab until it stops changing, since some charts animate or finish later
 QImage picture(QWidget *w, bool &steady)
 {
+    // an Overview zooms and slides into place, and may be late to start when the machine is busy
+    const int wanted = w->findChild<ChartSpace*>() ? 4 : 1;
     QImage last;
     steady = false;
-    for (int i=0; i<40 && !steady; i++) {
+    for (int i=0, still=0; i<40 && !steady; i++) {
         settle(150);
         QImage now = w->grab().toImage();
-        steady = (now == last);
+        still = (now == last) ? still + 1 : 0;
+        steady = (still == wanted);
         last = now;
     }
     return last;
 }
+
+void dumpTiles(QTextStream &s, ChartSpace *space);
 
 void record(QTextStream &index, QString name, GcChartWindow *chart)
 {
@@ -233,6 +269,7 @@ void record(QTextStream &index, QString name, GcChartWindow *chart)
         settle(1500);
     }
 
+    seeAll(chart);
     bool steady;
     QImage image = picture(chart, steady);
     image.save(out.filePath(name + ".png"));
@@ -248,19 +285,18 @@ void record(QTextStream &index, QString name, GcChartWindow *chart)
     foreach (PythonConsole *console, chart->findChildren<PythonConsole*>()) s << console->toPlainText().replace(QRegularExpression("0x[0-9a-f]+|[0-9.]+ seconds"), "...") << "\n";
 #endif
     int plots = 0, charts = 0, drawn = 0;
-    foreach (ChartWidget *widget, engines(chart)) { dump(s, widget->view()); drawn++; }
+    foreach (const Engine &e, engines(chart)) { dump(s, e); drawn++; }
     foreach (QwtPlot *plot, chart->findChildren<QwtPlot*>()) if (plot->isVisible()) { dump(s, plot); plots++; }
     foreach (QChartView *view, chart->findChildren<QChartView*>()) if (view->isVisible()) { dump(s, view->chart()); charts++; }
-    // charts in an Overview tile sit in a scene, inside a proxy
-    foreach (QGraphicsView *view, chart->findChildren<QGraphicsView*>()) {
-        if (!view->isVisible() || !view->scene() || qobject_cast<QChartView*>(view)) continue;
-        foreach (QGraphicsItem *item, view->scene()->items(Qt::AscendingOrder)) {
-            QGraphicsProxyWidget *proxy = dynamic_cast<QGraphicsProxyWidget*>(item);
-            if (!proxy || !proxy->widget()) { if (auto c = dynamic_cast<QChart*>(item)) { dump(s, c); charts++; } continue; }
-            foreach (QChartView *inner, proxy->widget()->findChildren<QChartView*>()) { dump(s, inner->chart()); charts++; }
-        }
-    }
     s.flush();
+
+    // apart from the rest, as what draws them is no part of it
+    if (ChartSpace *space = chart->findChild<ChartSpace*>()) {
+        QFile tiles(out.filePath(name + "-tiles.txt"));
+        if (!tiles.open(QFile::WriteOnly)) qFatal("cannot write to the output folder");
+        QTextStream t(&tiles);
+        dumpTiles(t, space);
+    }
 
     index << name << "\t" << int(chart->type()) << "\t" << chart->metaObject()->className() << "\t"
           << chart->title() << "\t" << image.width() << "x" << image.height() << "\t"
@@ -302,19 +338,11 @@ QString median(QWidget *window, std::function<void(int)> what)
 void redraw(GcChartWindow *chart, int i)
 {
     foreach (QwtPlot *plot, chart->findChildren<QwtPlot*>()) if (plot->isVisible()) plot->replot();
-    foreach (ChartWidget *widget, engines(chart)) widget->view()->redraw(ChartEngine::ChartScene::Everything);
-    foreach (QGraphicsView *view, chart->findChildren<QGraphicsView*>()) {
+    foreach (ChartWidget *widget, chart->findChildren<ChartWidget*>()) if (widget->isVisible()) widget->view()->redraw(ChartEngine::ChartScene::Everything);
+    foreach (ChartSpace *space, chart->findChildren<ChartSpace*>()) if (space->isVisible()) space->repaintTiles();
+    foreach (QChartView *view, chart->findChildren<QChartView*>()) {
         if (!view->isVisible()) continue;
-        QList<QChart*> charts;
-        if (auto c = qobject_cast<QChartView*>(view)) charts << c->chart();
-        else if (view->scene()) {
-            foreach (QGraphicsItem *item, view->scene()->items()) {
-                auto proxy = dynamic_cast<QGraphicsProxyWidget*>(item);
-                if (!proxy || !proxy->widget()) continue;
-                foreach (QChartView *inner, proxy->widget()->findChildren<QChartView*>()) charts << inner->chart();
-            }
-        }
-        foreach (QChart *c, charts) foreach (QAbstractAxis *axis, c->axes(Qt::Horizontal))
+        foreach (QAbstractAxis *axis, view->chart()->axes(Qt::Horizontal))
             if (auto v = qobject_cast<QValueAxis*>(axis)) v->setMax(v->max() + (v->max() - v->min()) * (i%2 ? 0.001 : -0.001));
         view->viewport()->update();
     }
@@ -333,7 +361,7 @@ void hover(QWidget *target, QPointF part)
 // the tile, so there it is the slowest of 15 places spread over the page
 QString hovering(QWidget *window, QWidget *target)
 {
-    if (!dynamic_cast<QGraphicsView*>(target->parentWidget()) || dynamic_cast<QChartView*>(target->parentWidget()))
+    if (!qobject_cast<ChartSpace*>(target))
         return median(window, [&](int i) { hover(target, QPointF(0.2 + 0.025 * i, 0.45)); });
 
     double worst = 0;
@@ -355,6 +383,7 @@ QWidget *hoverTarget(GcChartWindow *chart)
 {
     foreach (QwtPlot *plot, chart->findChildren<QwtPlot*>()) if (plot->isVisible()) return plot->canvas();
     foreach (ChartEngine::ChartView *view, chart->findChildren<ChartEngine::ChartView*>()) if (view->isVisible()) return view;
+    foreach (ChartSpace *space, chart->findChildren<ChartSpace*>()) if (space->isVisible()) return space;
     foreach (QGraphicsView *view, chart->findChildren<QGraphicsView*>()) if (view->isVisible()) return view->viewport();
     return NULL;
 }
@@ -365,6 +394,8 @@ void choose(Context *context, GcChartWindow *chart, QPair<QString,QVariant> subj
     if (subject.first == "ride") context->ride = subject.second.value<RideItem*>();
     chart->setProperty(subject.first.toLatin1(), subject.second);
 }
+
+void timeTiles(QTextStream &index, QString name, MainWindow *window, ChartSpace *space); // in tiles.h
 
 void timings(QTextStream &index, Context *context, MainWindow *window, QString name, GcChartWindow *chart, QList<QPair<QString, QPair<QString,QVariant>>> subjects)
 {
@@ -384,32 +415,35 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
         }
         std::sort(times.begin(), times.end());
         // or it was not the chart that was timed
-        foreach (ChartWidget *widget, engines(chart)) {
-            ChartEngine::ChartView *view = widget->view();
-            const int before = view->frames();
-            const auto data = view->scene()->spec().series.value(0).data;
+        foreach (const Engine &e, engines(chart)) {
+            if (e.tile && !e.space->inView(e.tile)) continue; // it waits until it is
+            const int before = e.frames();
+            const auto data = e.scene()->spec().series.value(0).data;
             busy(window, [&]() { choose(context, chart, other); });
-            const bool drawn = view->frames() > before && (!data || view->scene()->spec().series.value(0).data != data);
+            const bool drawn = e.frames() > before && (!data || e.scene()->spec().series.value(0).data != data);
             busy(window, [&]() { choose(context, chart, here); });
-            if (!drawn && view->scene()->spec().series.value(0).type != ChartEngine::SeriesSpec::Bar && view->scene()->spec().series.value(0).type != ChartEngine::SeriesSpec::Pie) qFatal("%s was not drawn again when something else was selected", name.toLocal8Bit().constData());
+            if (!drawn && e.scene()->spec().series.value(0).type != ChartEngine::SeriesSpec::Bar && e.scene()->spec().series.value(0).type != ChartEngine::SeriesSpec::Pie) qFatal("%s was not drawn again when something else was selected", name.toLocal8Bit().constData());
         }
         settle(300);
         QString drawn = median(window, [&](int i) { redraw(chart, i); });
+        const double waited = canvasWaited;
         QWidget *target = hoverTarget(chart);
         QString hovered = target ? hovering(window, target) : "-";
         if (target) { pointer = QPoint(-10000,-10000); QEvent leave(QEvent::Leave); QCoreApplication::sendEvent(target, &leave); }
         index << name << "\t" << chart->metaObject()->className() << "\t" << subjects[s].first << "\t"
               << QString::number(times[times.count()/2], 'f', 2) << "\t" << drawn << "\t" << hovered;
         if (qobject_cast<ChartEngine::ChartView*>(target)) index << "\t" << QString::number(canvasWaited, 'f', 2);
+        else if (qobject_cast<ChartSpace*>(target)) index << "\t" << QString::number(waited, 'f', 2) << " of redraw";
         else index << "\t-";
         if (ChartSpace *space = chart->findChild<ChartSpace*>()) { // a new size for all that is on it, every time
-            const QRectF rect = space->getViewRect();
-            index << "\t" << median(window, [&](int i) { space->setViewRect(rect.adjusted(0, 0, 40 * (i + 1), 0)); });
-            space->setViewRect(rect);
+            const double zoom = space->zoom();
+            index << "\t" << median(window, [&](int i) { space->setZoom(zoom * (1 - 0.005 * (i + 1))); });
+            space->setZoom(zoom);
         }
         index << "\n";
         index.flush();
     }
+    if (ChartSpace *space = chart->findChild<ChartSpace*>()) if (name.endsWith("Every_tile")) timeTiles(index, name, window, space);
 }
 
 }
@@ -419,6 +453,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "definitions.h"
 #include "host.h"
 #include "compare.h"
+#include "tiles.h"
 
 namespace {
 
@@ -556,7 +591,8 @@ void run(MainWindow *window, Context *context)
                                    .arg(chart->title().replace(QRegularExpression("[^A-Za-z0-9]+"), "_"));
                     if (!only.isEmpty() && !QRegularExpression(only).match(name).hasMatch()) continue;
                     fprintf(stderr, "%s\n", name.toLocal8Bit().constData());
-                    if (testing) { if (!testEngine(name, chart, context)) test(name, chart, context); }
+                    if (testing && (page->title() == "Tiles" || chart->title() == "Overview")) testPage(name, chart, context);
+                    else if (testing) { if (!testEngine(name, chart, context)) test(name, chart, context); }
                     else if (!timing) record(index, name, chart);
                     else if (compared) {
                         // as when something is ticked, but only what this chart does then. It is all computed again
@@ -579,10 +615,14 @@ void run(MainWindow *window, Context *context)
         context->notifyCompareIntervals(false);
         context->notifyCompareDateRanges(false);
         if (testing && v.view != 2) {
-            view->perspectiveSelected(perspectives-1);
+            view->perspectiveSelected(perspectives-2); // the last is of tiles
             settle(200);
             if (only.isEmpty() || only.contains("compared")) {
                 if (view->page()->title() != "Compared") qFatal("the page of charts to compare is missing");
+                if (v.view == 1 && QRegularExpression(only).match("activities-compared-Every tile compared").hasMatch()) {
+                    addCourse(ride->ride(), 1);
+                    addCourse(stress->ride(), 0.6);
+                }
                 const QList<Compared> subjects = compareWhole(view, context, v.view == 0, ride, stress);
                 // one of them, or all with -1, or none with -2
                 auto tick = [&](int which) {
@@ -604,6 +644,8 @@ void run(MainWindow *window, Context *context)
                     }
                 }
                 testCompared(QRegularExpression(only), view->page(), context, v.view == 0, subjects, tick, [&](bool on) { if (v.view == 1) context->notifyCompareIntervals(on); else context->notifyCompareDateRanges(on); });
+                if (QRegularExpression(only).match(v.view == 1 ? "activities-compared-Every tile compared" : "trends-compared-Every tile compared").hasMatch())
+                    testComparedTiles(view->page(), context, v.view == 0, subjects, tick, [&](bool on) { if (v.view == 1) context->notifyCompareIntervals(on); else context->notifyCompareDateRanges(on); });
                 context->compareIntervals.clear();
                 context->compareDateRanges.clear();
                 context->notifyCompareIntervalsChanged();
@@ -612,11 +654,14 @@ void run(MainWindow *window, Context *context)
                 else context->notifyDateRangeChanged(range);
                 settle(200);
             }
-            testSubjects(view->page(), context, v.view == 0, [&]() { if (v.view == 1) compareIntervals(view, context, ride, stress); else compareDateRanges(view, context); });
+            if (!qEnvironmentVariableIsSet("GC_BASELINE_PART")) testSubjects(view->page(), context, v.view == 0, [&]() { if (v.view == 1) compareIntervals(view, context, ride, stress); else compareDateRanges(view, context); });
         }
     }
+    if (qEnvironmentVariableIsSet("GC_BASELINE_PART")) { file.close(); return; }
     if (testing) testVisibility(context);
     if (testing) testWizard(context);
+    testDeviceWizard(context);
+    if (testing) testAthletes(window, context);
     // last, as it leaves charts behind
     if (testing) testDefinitions(context);
     file.close();

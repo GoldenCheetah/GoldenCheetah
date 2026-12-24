@@ -294,20 +294,28 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
     histograms, scatter, Aerolab and several Train plots. qwt is also used
     outside charts: `PDModel` (Metrics), W'bal smoothing (`WPrime`) and
     `RideFile::resample`
-  - **QtCharts** (`GenericPlot`): some Overview tiles, and
-    any chart with `(old)` in its title, to compare it with the engine
-  - **QGraphicsView/QPainter**: Overview (`ChartSpace` tiles), TreeMap, R canvas
+  - **QtCharts**: one plot in `AddDeviceWizard`, and `GenericPlot` for a chart window with `(old)` in its
+    title, to compare it with the engine
+  - **QGraphicsView/QPainter**: TreeMap, R canvas
   - **QtWebEngine**: maps (Leaflet + OSM, QWebChannel bridge), LTM data summary,
     Web/HTML/Video charts, web-mode Python charts
 
   `doc/agents/CHARTING.md` is the strategy for unifying these, which is under way.
   User, Python and R charts are described by a `ChartSpec` (`ChartEngine/ChartSpec.h`),
   which `GenericChart` makes. The engine draws it, on the GPU, through
-  `Charts/ChartWidget`. On an Overview it draws into an image (`ChartEngine/rhi/ImageCanvas`). Every `GcChartWindow` has a
+  `Charts/ChartWidget`. Every `GcChartWindow` has a
   `ChartHost` (`Charts/ChartHost`): one notification of what changed, held back while
   the chart is hidden, plus the theme and what is being compared.
 - **Overview** (`Charts/Overview.h`) is a configurable tile dashboard; built-in
-  layouts are `.gchart` files in `Resources/charts/`.
+  layouts are `.gchart` files in `Resources/charts/`. The athlete view uses the same page:
+  - `Gui/ChartPage` is one widget with one GPU surface for all that is on it. It has the zoom, scrolling, mouse and
+    export, and knows nothing of columns. What is on it is a `PageItem`: a tile, or a part of one
+  - `Gui/ChartSpace` is the page with columns. `layoutItems()` places tiles, in units that layouts are saved in. `fit()` then
+    stretches the columns to the width, and zooms out only when they would be too narrow
+  - a tile's `paint()` uses `QPainter`, into a picture that is kept until `update()`. Its `charts` (`ChartEngine/ChartGroup`)
+    are drawn by the engine, over that. Paint only what is there: what is under the mouse comes from `mouse()`, and never
+    from `QCursor`
+  - a User Chart tile does nothing while it is out of view. `seen()` tells it to catch up
 - **Theming** (`Gui/Colors.h`): a global table of ~110 numbered colour slots
   read with `GColor()`, a fixed list of built-in themes, light/dark inferred from
   background luminance, stylesheets generated in code. High-DPI scaling uses the

@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#ifndef GC_ChartEngine_ChartGroup_h
+#define GC_ChartEngine_ChartGroup_h
+
+#include "ChartScene.h"
+
+#include <QObject>
+#include <QTimer>
+
+// Charts that share the mouse and are moved on together: those of a window, or of one tile
+// on a page. It is no widget, so whoever has it passes on the mouse and draws it. Positions
+// are its own, which on a page are not those of the screen.
+namespace ChartEngine {
+
+class ChartGroup : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit ChartGroup(QObject *parent = nullptr);
+
+    ChartScene *add();
+    void setCount(int count);   // adds or removes the last ones
+    ChartScene *scene(int i = 0) const { return scenes_[size_t(i)].get(); }
+    int count() const { return int(scenes_.size()); }
+
+    // gives each an equal part of this, one above the other or side by side
+    void share(const QRectF &area, bool sideways);
+    void spread(const QRectF &area);    // or in rows, so that each is as nearly square as it can be
+
+    void setAnimated(bool on);
+    void setGrain(double grain); // how many of our pixels there are to one that the mouse moves by
+
+    // moves everything on by this long. True if there is more to come
+    bool moving() const;
+    bool advance(double ms);
+
+    // those that are at least partly in here
+    void draw(DrawList &list, const QRectF &seen) const;
+    void drawOverlay(DrawList &list, const QRectF &seen) const;
+
+    // The mouse. Those that return a bool say whether it was wanted
+    bool move(QPointF at);
+    bool press(QPointF at);
+    bool release(QPointF at);           // whoever hears clicked() may delete this
+    void doubleClick(QPointF at);
+    bool wheel(QPointF at, double steps, bool zoom);
+    void leave();
+    void forget();                      // whatever the mouse was doing, as it has gone elsewhere
+
+signals:
+    void changed(int what);             // a ChartScene::Redraw
+    void holding(bool on);              // the button was kept down, to move what is shown
+    void clicked(ChartEngine::ChartScene *scene, QString series, int sample); // on a point
+
+private:
+    ChartScene *under(QPointF at) const;
+    void tell(int what) { if (what != ChartScene::Nothing) emit changed(what); }
+
+    std::vector<std::unique_ptr<ChartScene>> scenes_;
+    ChartScene *over_ = nullptr, *pressed_ = nullptr;
+    bool animated_ = true;
+    double grain_ = 1;
+    QTimer hold_;
+};
+
+}
+#endif

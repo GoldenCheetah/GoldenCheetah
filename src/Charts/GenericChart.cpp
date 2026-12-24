@@ -50,7 +50,7 @@ using namespace ChartEngine;
 // honoured too, since multiple series stacked can get
 // cramped, so these are placed into a scroll area
 //
-GenericChart::GenericChart(QWidget *parent, Context *context) : QWidget(parent), context(context), item(NULL), blocked(false), engine(NULL)
+GenericChart::GenericChart(QWidget *parent, Context *context) : QWidget(parent), context(context), blocked(false), engine(NULL)
 {
     // a script may never say
     type = GC_CHART_LINE;
@@ -118,6 +118,7 @@ GenericChart::configChanged(qint32)
     stackFrame->setStyleSheet(AbstractView::ourStyleSheet());
 #endif
     if (engine) engine->setTheme(ChartHost::theme(bgcolor, scale));
+    for (int i=0; tile && i<tile->count(); i++) tile->scene(i)->setTheme(ChartHost::theme(bgcolor, scale));
     setUpdatesEnabled(true);
 }
 
@@ -131,9 +132,20 @@ GenericChart::setBackgroundColor(QColor bgcolor)
 }
 
 void
-GenericChart::setGraphicsItem(QGraphicsItem *item)
+GenericChart::setTile(ChartGroup *group, std::function<bool()> seen)
 {
-    this->item = item;
+    tile = group;
+    this->seen = seen;
+    connect(tile, &ChartGroup::clicked, this, [this](ChartScene *scene, QString series, int sample) {
+        for (int i=0; i<tile->count(); i++) if (tile->scene(i) == scene) { sampleClicked(i, series, sample); return; }
+    });
+}
+
+void
+GenericChart::setTileSize(QSizeF size)
+{
+    tileSize = size;
+    if (tile) tile->share(QRectF(QPointF(0, 0), size), orientation != Qt::Vertical);
 }
 
 // set chart settings
@@ -352,7 +364,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
         series.width = int(info.size * scale); // whole pixels
         series.size = info.size * scale;
         series.legend = info.legend;
-        series.values = info.datalabels;
+        series.values = info.datalabels && !bars;
 
         QStringList keys;
         if (bars) {
@@ -473,9 +485,27 @@ GenericChart::finaliseChart()
     QList<GenericPlotInfo> newPlots;
     foreach (const QList<GenericSeriesInfo> &together, arrange()) newPlots << GenericPlotInfo(describe(together));
 
+    if (tile) {
+        tile->setCount(newPlots.count());
+        setTileSize(tileSize);
+        for (int i=0; i<newPlots.count(); i++) {
+            ChartSpec spec = newPlots[i].spec;
+            spec.title.clear(); // the tile has it already
+            tile->scene(i)->setSpec(spec, spec.animate && seen());
+        }
+        emit tile->changed(ChartScene::Everything);
+
+        currentPlots = newPlots;
+        newAxes.clear();
+        newSeries.clear();
+        setUpdatesEnabled(true);
+        blocked = false;
+        return;
+    }
+
     if (useEngine(title) && (engine || newPlots.count())) {
         if (!engine) {
-            engine = new ChartWidget(this, item);
+            engine = new ChartWidget(this);
             layout()->addWidget(engine);
             connect(engine, SIGNAL(clicked(int,QString,int)), this, SLOT(sampleClicked(int,QString,int)));
         }
@@ -524,7 +554,7 @@ GenericChart::finaliseChart()
 
         if (index <0) {
             // new one required
-            newPlots[i].plot = new GenericPlot(this, context, item);
+            newPlots[i].plot = new GenericPlot(this, context);
             connect(newPlots[i].plot, SIGNAL(clicked(QString,int)), this, SLOT(sampleClicked(QString,int)));
 
             target->addWidget(newPlots[i].plot);

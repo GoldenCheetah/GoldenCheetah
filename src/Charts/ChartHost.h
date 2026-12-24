@@ -13,6 +13,7 @@
 class Context;
 class GcChartWindow;
 class QLabel;
+class RideItem;
 
 // One thing a chart is about: an activity, an interval or a date range
 struct ChartSubject
@@ -20,11 +21,13 @@ struct ChartSubject
     enum Kind { Activity, Interval, DateRange };
 
     QString id, label;
+    QString name;                   // the label, with more to tell it from others that have the same one
     QColor color;
     Kind kind = Activity;
     QPointer<Context> athlete;      // whose it is, and NULL once they have been closed
     QDate from, to;                 // of a date range
     Specification specification;    // of a date range
+    RideItem *ride = NULL;          // the activity, or one made of the interval. Not to be kept
     int row = -1;                   // in the list being compared, or -1 for what is selected
 };
 

@@ -235,6 +235,40 @@ def overview(type_, title, charts):
              for i, c in enumerate(charts)]
     return window(type_, title, config=json.dumps(dict(version='2.0', widths=[1200] * 10, CHARTS=tiles)))
 
+# every kind of tile there is, with what they need to have something to show
+def tiles(type_, title, columns, more=()):
+    placed = [dict(dict(span=1, deep=12, datafilter=''), **t, column=c, order=o) for c, column in enumerate(columns) for o, t in enumerate(column)]
+    return window(type_, title, config=json.dumps(dict(version='2.0', widths=[1200] * 10, CHARTS=placed + list(more))))
+
+def table(name, **parts):
+    return dict(type=112, name=name, deep=20, span=2, sortcolumn=-1, sortorder=0, program=rq('{ ' + ' '.join('%s { %s; }' % p for p in parts.items()) + ' }'))
+
+both = [dict(type=103, name='Power zones', series=10, polarized=0), dict(type=103, name='Heart rate polarized', series=3, polarized=1),
+        dict(type=107, name='Goal', program='{ round(Distance); }', units='km', istime=0, start=0, stop=100, deep=9), dict(type=101, name='Work', symbol='total_work', deep=7),
+        dict(type=101, name='Power', symbol='average_power', deep=12)]
+kinds = {
+    'analysis': [
+        [dict(type=100, name='RPE', deep=12), dict(type=105, symbol='coggan_tss', name='', deep=16), dict(type=106, name='Route')], both,
+        [table('Intervals', names='c("Name","Duration","Power")', units='c("","","watts")', values='c(intervalstrings(name), intervalstrings(Duration), intervalstrings(Average_Power))',
+               i='intervalstrings(name)', heat='c(normalize(0,0,intervals(Duration)), normalize(0,0,intervals(Duration)), normalize(0,300,intervals(Average_Power)))'),
+         dict(type=104, name='Efforts', xsymbol='elapsed_time', ysymbol='average_power', zsymbol='workout_time', deep=20, span=2)],
+        [],
+        [table('Totals', names='metricname(Duration, Distance, Work)', units='metricunit(Duration, Distance, Work)', values='asstring(Duration, Distance, Work)') | dict(span=1, deep=10),
+         dict(type=102, name='Workout', symbol='Workout Code', deep=8), dict(type=102, name='Notes', symbol='Notes', deep=8)]],
+    'home': [
+        [dict(type=108, name='Best power', symbol='average_power', deep=20), dict(type=109, name='Workouts', symbol='ride_count', meta='Workout Code', deep=16)], both,
+        [table('Rides', names='c("Date","Distance","Power")', units='c("","km","watts")', values='c(metricstrings(date), metricstrings(Distance), metricstrings(Average_Power))', f='filename()'),
+         dict(type=110, name='Activities', xsymbol='activity_date', ysymbol='average_power', zsymbol='coggan_tss', deep=20, span=2)]],
+}
+every = { view: tiles(type_, 'Every tile', kinds[view]) for view, type_ in (('analysis', 42), ('home', 47)) }
+
+# all of them on one page, with a User Chart, some of them small, and one with a filter of its own
+def compared_tiles(view, type_, chart):
+    small = dict(type=101, span=1, deep=5, symbol='ride_count' if view == 'home' else 'average_hr', datafilter='')
+    more = [dict(type=113, span=2, deep=24, column=3, order=0, settings=json.dumps(chart), datafilter='', name=chart['title']), small | dict(name='Small', column=3, order=1)]
+    if view == 'home': more.append(small | dict(name='Long', column=3, order=2, datafilter='filter:Distance > 50'))
+    return tiles(type_, 'Every tile compared', kinds[view], more)
+
 def perspective(kind, charts, name='Baseline', expression=''):
     return f'<layout name="{name}" style="0" type="{kind}" expression={quoteattr(expression)} trainswitch="0">\n' + ''.join(charts) + '</layout>\n'
 
@@ -252,11 +286,13 @@ extra = {
                                   python('Python axes', python_axes), python('Python dates', python_dates), python('Python same name', python_same),
                                   overview(42, 'More tiles', [panels, marked, styles, annotated])], 'Details')
                 + perspective(2, [user(46, c) for c in programs[:3]], 'Programs')
-                + perspective(2, [user(46, c) for c in (two, own, metrics, scatter, panels, bars('Bars', BAR), stacked, percent, pie)] + [overview(42, 'Ignores', [two])], 'Compared'),
+                + perspective(2, [user(46, c) for c in (two, own, metrics, scatter, panels, bars('Bars', BAR), stacked, percent, pie)] + [window(1, 'Ignores'), compared_tiles('analysis', 42, two)], 'Compared')
+                + perspective(2, [every['analysis']], 'Tiles'),
     'home': perspective(8, [user(45, weekly), overview(47, 'User Charts on Overview', [weekly, pie, rides]), user(45, rides)])
                 # the same three times: as it is, with a filter on the perspective, and with something typed in the search box (see baseline.cpp)
                 + ''.join(perspective(8, [user(45, c) for c in programs], name, filter)
                           for name, filter in (('Programs', ''), ('Programs filtered', 'Distance > 50'), ('Programs searched', '')))
                 + perspective(8, [user(45, c) for c in (days, weekly, dated('Months', LINE, 3), rides, dated('Weekly bars', BAR, 2), dated('Monthly stack', STACK, 3), dated('Days percent', PERCENT, 0),
-                                                        program('Power zones', 'zones(power, name)', 'zones(power, percent)'), zones)] + [overview(47, 'Ignores', [weekly])], 'Compared'),
+                                                        program('Power zones', 'zones(power, name)', 'zones(power, percent)'), zones)] + [window(18, 'Ignores'), compared_tiles('home', 47, weekly)], 'Compared')
+                + perspective(8, [every['home']], 'Tiles'),
 }

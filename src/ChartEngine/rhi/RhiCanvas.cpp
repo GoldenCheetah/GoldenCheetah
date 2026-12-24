@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "RhiCanvas.h"
 #include "RhiRenderer.h"
-#include "../ChartView.h"
+#include "../Surface.h"
 
 #include <QEvent>
 #include <QRhiWidget>
@@ -16,7 +16,7 @@ namespace {
 class RhiCanvas : public QRhiWidget
 {
 public:
-    explicit RhiCanvas(ChartView *view) : view_(view) {}
+    explicit RhiCanvas(Surface *surface) : surface_(surface) {}
     ~RhiCanvas() override { renderer_.reset(); }
 
 protected:
@@ -40,30 +40,30 @@ protected:
 
     void render(QRhiCommandBuffer *cb) override
     {
-        const ChartView::Frame f = view_->frame();
+        const Surface::Frame f = surface_->frame();
         renderer_->render(cb, renderTarget(), devicePixelRatioF(), f.background, f.base, f.revision, f.overlay);
-        view_->drawn();
+        surface_->drawn();
     }
 
     // moved to another window, which has a device of its own
     void releaseResources() override { renderer_.reset(); rhi_ = nullptr; }
 
 private:
-    ChartView *view_;
+    Surface *surface_;
     QRhi *rhi_ = nullptr;
     std::unique_ptr<RhiRenderer> renderer_;
 };
 
 }
 
-QWidget *newRhiCanvas(ChartView *view, std::function<void()> failed)
+QWidget *newRhiCanvas(Surface *surface, QWidget *parent, std::function<void()> failed)
 {
     // Given its parent once it is made. If its constructor is given it, a window that
     // is already open does not notice that it now has to be drawn by the GPU
-    RhiCanvas *canvas = new RhiCanvas(view);
-    canvas->setParent(view);
+    RhiCanvas *canvas = new RhiCanvas(surface);
+    canvas->setParent(parent);
     // it is told while it is painting, so it cannot be deleted there and then
-    QObject::connect(canvas, &QRhiWidget::renderFailed, view, failed, Qt::QueuedConnection);
+    QObject::connect(canvas, &QRhiWidget::renderFailed, parent, failed, Qt::QueuedConnection);
     return canvas;
 }
 

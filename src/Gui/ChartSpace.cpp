@@ -21,18 +21,22 @@
 #include "AbstractView.h"
 #include "Athlete.h"
 #include "RideCache.h"
+#include "DataFilter.h"
+#include "SearchFilterBox.h"
 #include "Colors.h"
 
 #include <cmath>
-#include <QGraphicsSceneMouseEvent>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QJsonValue>
 
-double gl_major;
-static double gl_wheelscale = 6; // rate we scroll for wheel events
 static double gl_near = 20; // close to boundary in pixels (will be factored by dpiXFactor)
+
+// How many pixels there are to a unit, unless there are too many columns to fit in at that. It is about
+// what a page of 5 columns had in a window of 1400 pixels when the whole of it was scaled to fit
+static const double gl_zoom = 0.22;
+static const double gl_squeeze = 0.75; // how far columns are squeezed before the page is made smaller
 
 static QIcon grayConfig, whiteConfig, accentConfig;
 static QIcon grayEdit, whiteEdit, accentEdit;
@@ -40,57 +44,22 @@ static QIcon grayEdit, whiteEdit, accentEdit;
 ChartSpaceItemRegistry *ChartSpaceItemRegistry::_instance;
 
 ChartSpace::ChartSpace(Context *context, OverviewScope scope, GcWindow *window) :
-    state(NONE), context(context), scope(scope), mincols(5), window(window), group(NULL), fixedZoom(0), _viewY(0),
-    yresizecursor(false), xresizecursor(false), block(false), scrolling(false),
-    setscrollbar(false), lasty(-1)
+    ChartPage(context->mainWindow, NULL), state(NONE), context(context), scope(scope), mincols(5), window(window), group(NULL),
+    yresizecursor(false), xresizecursor(false), lasty(-1)
 {
     setContentsMargins(0,0,0,0);
-
-    QHBoxLayout *main = new QHBoxLayout;
-    main->setSpacing(0);
-    main->setContentsMargins(0,0,0,0);
-
-    // add a view and scene and centre
-    scene = new QGraphicsScene(this);
-    view = new GGraphicsView(context->mainWindow, this);
-
-    view->viewport()->setAttribute(Qt::WA_AcceptTouchEvents, false); // stops it stealing focus on mouseover
-    scrollbar = new QScrollBar(Qt::Vertical, this);
-
-    // how to move etc
-    //view->setDragMode(QGraphicsView::ScrollHandDrag);
-    view->setRenderHint(QPainter::Antialiasing, true);
-    view->setFrameStyle(QFrame::NoFrame);
-    view->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    view->setScene(scene);
-
-    // layout
-    main->addWidget(view);
-    main->addWidget(scrollbar);
-
-    // all the widgets
-    setLayout(main);
 
     // by default these are the column sizes (user can adjust)
     columns << 1200 << 1200 << 1200 << 1200 << 1200 << 1200 << 1200 << 1200 << 1200 << 1200;
 
     // for changing the view
     group = new QParallelAnimationGroup(this);
-    viewchange = new QPropertyAnimation(this, "viewRect");
-    viewchange->setEasingCurve(QEasingCurve(QEasingCurve::OutQuint));
-
-    // for scrolling the view
-    scroller = new QPropertyAnimation(this, "viewY");
-    scroller->setEasingCurve(QEasingCurve(QEasingCurve::Linear));
-
-    // watch the view for mouse events
-    view->setMouseTracking(true);
-    scene->installEventFilter(this);
+    zoomchange = new QPropertyAnimation(this, "zoom", this);
+    zoomchange->setEasingCurve(QEasingCurve(QEasingCurve::OutQuint));
+    zoomchange->setDuration(400); // tempting to make this longer but feels ponderous at longer durations
 
     // once all widgets created we can connect the signals
     connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
-    connect(scroller, SIGNAL(finished()), this, SLOT(scrollFinished()));
-    connect(scrollbar, SIGNAL(valueChanged(int)), this, SLOT(scrollbarMoved(int)));
 
     // set the widgets etc
     configChanged(CONFIG_APPEARANCE);
@@ -110,8 +79,59 @@ ChartSpace::addItem(int order, int column, int span, int deep, ChartSpaceItem *i
     item->column = column;
     item->deep = deep;
     items.append(item);
-    if (scope&OverviewScope::ANALYSIS && currentRideItem) item->setData(currentRideItem);
-    if (scope&(OverviewScope::TRENDS | OverviewScope::PLAN)) item->setDateRange(currentDateRange);
+    tell(item);
+}
+
+const ChartHost *
+ChartSpace::host() const
+{
+    GcChartWindow *chart = qobject_cast<GcChartWindow*>(window);
+    return chart ? chart->host() : NULL;
+}
+
+bool
+ChartSpace::comparing() const
+{
+    return host() && host()->comparing(!(scope & OverviewScope::ANALYSIS));
+}
+
+QVector<TileSubject>
+ChartSpace::subjects(const ChartSpaceItem *item) const
+{
+    QVector<TileSubject> list;
+    const bool dates = !(scope & OverviewScope::ANALYSIS);
+    foreach (const ChartSubject &s, host()->subjects(dates).subjects) {
+        TileSubject subject { s.name, s.color, s.athlete, s.ride, DateRange(), FilterSet() };
+        if (dates) {
+            subject.range = DateRange(s.from, s.to, s.label);
+            subject.ride = DataFilter::activityFor(s.athlete, subject.range);
+            subject.only = Specification(s.specification).filterSet();
+            subject.only.addFilter(item->datafilter != "", SearchFilterBox::matches(s.athlete, item->datafilter));
+        }
+        if (subject.ride || dates) list << subject;
+    }
+    return list;
+}
+
+void
+ChartSpace::tell(ChartSpaceItem *item)
+{
+    const bool was = item->comparing;
+    item->comparing = comparing();
+    if (was != item->comparing) item->itemGeometryChanged(); // it has other parts
+
+    if (item->comparing) item->setCompared(subjects(item));
+    else if (scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) item->setDateRange(currentDateRange);
+    else if (scope & OverviewScope::ANALYSIS && (currentRideItem || was)) item->setData(currentRideItem);
+    showsCompared |= item->comparing;
+    item->update();
+}
+
+void
+ChartSpace::compareChanged()
+{
+    // something may be added to the list before it is used
+    if (comparing() || showsCompared) refresh();
 }
 
 void
@@ -120,7 +140,6 @@ ChartSpace::removeItem(ChartSpaceItem *item)
     for(int i=0; i<items.count(); i++) {
         ChartSpaceItem *p = items.at(i);
         if (p == item) {
-            scene->removeItem(p);
             items.removeAt(i);
             delete p;
             return;
@@ -143,15 +162,19 @@ ChartSpace::rideSelected(RideItem *item)
         return;
     }
 
+    // ok, remember we did this one. First, as those that can't be seen will ask for it later
+    currentRideItem = item;
+    const bool same = showsCompared && comparing() && !stale; // whichever is selected
+    stale=false;
+    showsCompared = comparing();
+    if (same) return;
+
     // ride item changed
-    foreach(ChartSpaceItem *ChartSpaceItem, items) ChartSpaceItem->setData(item);
+    foreach(ChartSpaceItem *item, items) tell(item);
 
     // update
+    repaintTiles();
     updateView();
-
-    // ok, remember we did this one
-    currentRideItem = item;
-    stale=false;
 }
 
 void
@@ -181,10 +204,15 @@ ChartSpace::dateRangeChanged(DateRange dr)
         return;
     }
 
+    // they have dates and filters of their own
+    if (showsCompared && comparing() && !stale) return;
+    showsCompared = comparing();
+
     // ride item changed
-    foreach(ChartSpaceItem *ChartSpaceItem, items) ChartSpaceItem->setDateRange(dr);
+    foreach(ChartSpaceItem *item, items) tell(item);
 
     // update
+    repaintTiles();
     updateView();
 
     // ok, remember we did this one
@@ -195,6 +223,21 @@ QColor
 ChartSpaceItem::color()
 {
     return QColor(bgcolor);
+}
+
+QColor
+ChartSpaceItem::textColor() const
+{
+    return GCColor::luminance(RGBColor(const_cast<ChartSpaceItem*>(this)->color())) < 127 ? QColor(200,200,200) : QColor(70,70,70);
+}
+
+bool
+ChartSpaceItem::paintCompared(QPainter *painter) const
+{
+    if (!comparing) return false;
+    const double top = ROWHEIGHT * 1.6; // clear of the title and the buttons
+    compared.paint(painter, QRectF(ROWHEIGHT/2, top, geometry().width() - ROWHEIGHT, geometry().height() - top - 30), { parent->midfont, parent->smallfont, parent->tinyfont }, textColor());
+    return true;
 }
 
 void
@@ -212,43 +255,20 @@ ChartSpaceItem::setDrag(bool x)
     drag = x;
 
     // hide stuff
+    chartsShown = !drag;
     dragChanged(drag);
-    if (!drag) geometryChanged();
-}
-
-void
-ChartSpaceItem::geometryChanged()
-{
-    itemGeometryChanged();
+    if (!drag) itemGeometryChanged();
+    update();
 }
 
 bool
-ChartSpaceItem::sceneEvent(QEvent *event)
+ChartSpaceItem::mouse(const PageMouse &event)
 {
-    // skip whilst dragging and resizing
-    if (parent->state != ChartSpace::NONE) return false;
-
-    // repaint when mouse enters and leaves
-    if (event->type() == QEvent::GraphicsSceneHoverLeave ||
-        event->type() == QEvent::GraphicsSceneHoverEnter) {
-
-        // force repaint
-        update();
-        scene()->update();
-
-    // repaint when in the corner
-    } else if (event->type() == QEvent::GraphicsSceneHoverMove && inCorner() != incorner) {
-
+    // the buttons in its corner look different when the mouse is over it, and over them
+    if (event.type == PageMouse::Enter || event.type == PageMouse::Leave || inCorner() != incorner || inEdit() != inedit) {
         incorner = inCorner();
+        inedit = inEdit();
         update();
-        scene()->update();
-
-    // repaint when in the edit
-    } else if (event->type() == QEvent::GraphicsSceneHoverMove && inEdit() != inedit) {
-
-         inedit = inEdit();
-         update();
-         scene()->update();
     }
     return false;
 }
@@ -256,10 +276,9 @@ ChartSpaceItem::sceneEvent(QEvent *event)
 bool
 ChartSpaceItem::inHotspot()
 {
-    if (showconfig == false && showedit == false) return false;
+    if (showconfig == false && showEdit() == false) return false;
 
-    QPoint vpos = parent->view->mapFromGlobal(QCursor::pos());
-    QPointF spos = parent->view->mapToScene(vpos);
+    QPointF spos = parent->pointer();
 
     QRectF spot(hotspot().topLeft()+geometry().topLeft(), hotspot().bottomRight()+geometry().topLeft());
     if (spot.width() >0 && spot.contains(spos.x(), spos.y()))  return true;
@@ -271,8 +290,7 @@ ChartSpaceItem::inCorner()
 {
     if (showconfig == false) return false;
 
-    QPoint vpos = parent->view->mapFromGlobal(QCursor::pos());
-    QPointF spos = parent->view->mapToScene(vpos);
+    QPointF spos = parent->pointer();
 
     if (geometry().contains(spos.x(), spos.y())) {
         if (spos.y() - geometry().top() < (ROWHEIGHT+40) &&
@@ -286,10 +304,9 @@ ChartSpaceItem::inCorner()
 bool
 ChartSpaceItem::inEdit()
 {
-    if (showedit == false) return false;
+    if (showEdit() == false) return false;
 
-    QPoint vpos = parent->view->mapFromGlobal(QCursor::pos());
-    QPointF spos = parent->view->mapToScene(vpos);
+    QPointF spos = parent->pointer();
 
     if (geometry().contains(spos.x(), spos.y())) {
         if (spos.y() - geometry().top() < (ROWHEIGHT + 40) &&
@@ -304,8 +321,7 @@ ChartSpaceItem::inEdit()
 bool
 ChartSpaceItem::underMouse()
 {
-    QPoint vpos = parent->view->mapFromGlobal(QCursor::pos());
-    QPointF spos = parent->view->mapToScene(vpos);
+    QPointF spos = parent->pointer();
 
     if (geometry().contains(spos.x(), spos.y())) return true;
     return false;
@@ -313,7 +329,7 @@ ChartSpaceItem::underMouse()
 
 // ChartSpaceItems need to show they are in config mode
 void
-ChartSpaceItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt, QWidget *widget) {
+ChartSpaceItem::paint(QPainter *painter) {
 
     if (drag) painter->setBrush(QBrush(GColor(CPLOTMARKER)));
     else painter->setBrush(RGBColor(color()));
@@ -327,8 +343,7 @@ ChartSpaceItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt, QW
     //XXXpainter->drawLine(QLineF(0,ROWHEIGHT*2,geometry().width(),ROWHEIGHT*2));
     //painter->fillRect(QRectF(0,0,geometry().width()+1,geometry().height()+1), brush);
     //titlefont.setWeight(QFont::Bold);
-    if (GCColor::luminance(RGBColor(color())) < 127) painter->setPen(QColor(200,200,200));
-    else painter->setPen(QColor(70,70,70));
+    painter->setPen(textColor());
 
     painter->setFont(parent->titlefont);
     painter->drawText(QPointF(ROWHEIGHT /2.0f, QFontMetrics(parent->titlefont, parent->device()).height()), name);
@@ -370,7 +385,7 @@ ChartSpaceItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt, QW
     }
 
     // edit icon
-    if (showedit) {
+    if (showEdit()) {
         if (parent->state != ChartSpace::DRAG && underMouse()) {
 
             if (inEdit()) {
@@ -412,7 +427,7 @@ ChartSpaceItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt, QW
 
     // item paints itself and can completely repaint everything
     // including the title etc, in case this is useful
-    itemPaint(painter, opt, widget);
+    itemPaint(painter);
 
 }
 
@@ -600,8 +615,50 @@ again:
     return items;
 }
 
+// how wide the columns are to be, and the page, so that they fill it
 void
-ChartSpace::updateGeometry()
+ChartSpace::fit()
+{
+    // moving something about would be hard if the page changed under it. It is done when they let go
+    if (state != NONE && fits > 0) return;
+
+    // those in use, and as many as were asked for
+    int count = qMin(mincols, int(columns.count()));
+    foreach (ChartSpaceItem *item, items) count = qMax(count, qMin(item->column + item->span, int(columns.count())));
+    double content = 0, least = columns[0];
+    for (int i=0; i<count; i++) { content += columns[i]; least = qMin(least, double(columns[i])); }
+    if (content <= 0) return;
+
+    const double gaps = (count + 1) * SPACING, room = viewSize().width(), zoom = gl_zoom * dpiXFactor;
+    stretch = (room / zoom - gaps) / content;
+    fits = zoom;
+    const double floor = qBound(gl_squeeze, narrowest / least, 1.0);
+    if (stretch < floor) {
+        stretch = floor;
+        fits = room / (content * stretch + gaps);
+    }
+}
+
+void
+ChartSpace::place(LayoutChartSpaceItem &item) const
+{
+    // the gaps between them stay the same, and so do rows
+    double x = SPACING, width = 0;
+    for (int i=0; i<item.column && i<columns.count(); i++) x += columns[i] * stretch + SPACING;
+    for (int i=item.column; i<item.column + item.span && i<columns.count(); i++) width += columns[i] * stretch + (i > item.column ? SPACING : 0);
+    item.geometry = QRectF(x, item.geometry.y(), width, item.geometry.height());
+}
+
+void
+ChartSpace::setNarrowest(int width)
+{
+    narrowest = width;
+    updateGeometry(false);
+    updateView();
+}
+
+void
+ChartSpace::updateGeometry(bool animate)
 {
     // can't update geom if nothing to see.
     if (items.count() == 0) return;
@@ -613,17 +670,23 @@ ChartSpace::updateGeometry()
     delete group;
     group = new QParallelAnimationGroup(this);
 
-    foreach(LayoutChartSpaceItem item, layoutItems()) {
+    QList<LayoutChartSpaceItem> layout = layoutItems();
+    foreach (const LayoutChartSpaceItem &item, layout) item.item->column = item.column;
+    fit();
 
-        item.item->column = item.column;
+    for (LayoutChartSpaceItem &item : layout) {
 
-        // add to scene if new
+        place(item);
+
+        // add to the page if new
         if (!item.onscene) {
-            scene->addItem(item.item);
             item.item->setGeometry(item.geometry);
             item.item->onscene = true;
+            addTile(item.item);
 
         } else if (item.invisible == false && item.geometry != item.item->geometry()) {
+
+            if (!animate || !isVisible()) { item.item->setGeometry(item.geometry); continue; }
 
             // we've got an animation to perform -- because we are moving an item
             animated = true;
@@ -641,25 +704,14 @@ ChartSpace::updateGeometry()
             } else animation->setEasingCurve(QEasingCurve(QEasingCurve::OutQuint));
 
             group->addAnimation(animation);
-        } else if (item.invisible) {
-            if (landingzone == nullptr) {
-                QColor bgColor = GColor(CCARDBACKGROUND);
-                bgColor.setAlpha(200);
-                QPen pen(bgColor);
-                pen.setWidth(10 * dpiXFactor);
-                bgColor.setAlpha(100);
-                QBrush brush(bgColor);
-                landingzone = scene->addRect(item.geometry, pen, brush);
-            } else if (landingzone->rect() != item.geometry) {
-                landingzone->setRect(item.geometry);
-            }
+        } else if (item.invisible && landingzone != item.geometry) {
+            landingzone = item.geometry;
+            redraw();
         }
     }
 
-    //fprintf(stderr, "AFTER: ");
-    //foreach(ChartSpaceItem *item, items)  fprintf(stderr, "%d:%d ", item->column, item->order);
-    //fprintf(stderr, "\n"); fflush(stderr);
-
+    // once they have stopped, there may be others to see
+    connect(group, &QParallelAnimationGroup::finished, this, &ChartSpace::viewChanged);
     if (animated) group->start();
 }
 
@@ -687,8 +739,7 @@ ChartSpace::configChanged(qint32 why)
     tinyfont.setHintingPreference(QFont::HintingPreference::PreferNoHinting);
 
     setProperty("color", GColor(COVERVIEWBACKGROUND));
-    view->setBackgroundBrush(QBrush(GColor(COVERVIEWBACKGROUND)));
-    scene->setBackgroundBrush(QBrush(GColor(COVERVIEWBACKGROUND)));
+    setBackground(GColor(COVERVIEWBACKGROUND));
     scrollbar->setStyleSheet(AbstractView::ourStyleSheet());
 
     // text edit colors
@@ -716,64 +767,86 @@ ChartSpace::configChanged(qint32 why)
 
     foreach(ChartSpaceItem *item, items) item->configChanged(why);
 
-    repaint();
-}
-
-void
-ChartSpace::setFixedZoom(int zoom)
-{
-    fixedZoom=zoom;
-    updateView();
+    repaintTiles();
 }
 
 void
 ChartSpace::updateView()
 {
-    scene->setSceneRect(sceneRect);
-    scene->update();
+    setTall(sceneRect.height());
 
-    if (items.count() == 0) {
-        scrollbar->setEnabled(false);
-        return;
-    }
-
-    // don'r scale whilst resizing on x?
-    if (scrolling || (state != SPAN && state != YRESIZE && state != XRESIZE && state != DRAG)) {
-
-        // much of a resize / change ?
-        double dx = fabs(viewRect.x() - sceneRect.x());
-        double dy = fabs(viewRect.y() - sceneRect.y());
-        double vy = fabs(viewRect.y()-double(_viewY));
-        double dwidth = fabs(viewRect.width() - sceneRect.width());
-        double dheight = fabs(viewRect.height() - sceneRect.height());
-
-        // scale immediately if not a bit change
-        // otherwise it feels unresponsive
-        if (viewRect.width() == 0 || (vy < 20 && dx < 20 && dy < 20 && dwidth < 20 && dheight < 20)) {
-            setViewRect(sceneRect);
-        } else {
-
-            // tempting to make this longer but feels ponderous at longer durations
-            viewchange->setDuration(400);
-            viewchange->setStartValue(viewRect);
-            viewchange->setEndValue(sceneRect);
-            viewchange->start();
+    if (fits > 0 && zoom() != fits) {
+        // straight away if it isn't by much, or it feels unresponsive
+        if (!isVisible() || qAbs(fits / zoom() - 1) < 0.01) {
+            zoomchange->stop();
+            setZoom(fits);
+        } else if (zoomchange->state() != QAbstractAnimation::Running || zoomchange->endValue().toDouble() != fits) {
+            zoomchange->stop();
+            zoomchange->setStartValue(zoom());
+            zoomchange->setEndValue(fits);
+            zoomchange->start();
         }
     }
 
-    if (view->sceneRect().height() >= scene->sceneRect().height()) {
-        scrollbar->setEnabled(false);
-    } else {
+    // not beyond the end, which may have moved
+    if (state == NONE && !scrolling && getViewY() > bottom()) setViewY(bottom());
+    viewChanged();
+    redraw();
+}
 
-        // now set scrollbar
-        setscrollbar = true;
-        scrollbar->setMinimum(0);
-        scrollbar->setMaximum(scene->sceneRect().height()-view->sceneRect().height());
-        scrollbar->setValue(_viewY);
-        scrollbar->setPageStep(view->sceneRect().height());
-        scrollbar->setEnabled(true);
-        setscrollbar = false;
+void
+ChartSpace::resizeEvent(QResizeEvent *event)
+{
+    ChartPage::resizeEvent(event);
+    zoomchange->stop();
+    updateGeometry(false);
+    if (fits > 0) setZoom(fits); // at once, or it is always behind
+    updateView();
+}
+
+void
+ChartSpace::showEvent(QShowEvent *event)
+{
+    ChartPage::showEvent(event);
+    updateGeometry(false);
+    updateView();
+}
+
+void
+ChartSpace::viewChanged()
+{
+    // one that is dragged stays under the mouse
+    if (state == DRAG) {
+        const QPointF pos = pointer();
+        stateData.drag.item->setPos(pos.x()-stateData.drag.offx, pos.y()-stateData.drag.offy);
     }
+
+    if (!isVisible()) return;
+    foreach (ChartSpaceItem *item, items) if (item->onscene && inView(item)) item->seen();
+}
+
+int
+ChartSpace::bottom() const
+{
+    // except when we're resizing on Y as we are expanding the page by increasing the size of an object
+    return state == YRESIZE ? 1000000 : ChartPage::bottom();
+}
+
+void
+ChartSpace::drawUnder(ChartEngine::DrawList &list) const
+{
+    if (landingzone.isNull()) return;
+    using ChartEngine::Shape;
+    QColor color = GColor(CCARDBACKGROUND);
+    const QRectF zone = toView(landingzone);
+    const double edge = 10 * dpiXFactor * zoom() / 2;
+    const QRectF out = zone.adjusted(-edge, -edge, edge, edge), in = zone.adjusted(edge, edge, -edge, -edge);
+    auto fill = [&](QPointF a, QPointF b, int alpha) { color.setAlpha(alpha); list.push_back(Shape { Shape::Rect, a, b, color, QColor(), 1, {} }); };
+    fill(in.topLeft(), in.bottomRight(), 100);
+    fill(out.topLeft(), QPointF(out.right(), in.top()), 200);
+    fill(QPointF(out.left(), in.bottom()), out.bottomRight(), 200);
+    fill(QPointF(out.left(), in.top()), in.bottomLeft(), 200);
+    fill(in.topRight(), QPointF(out.right(), in.bottom()), 200);
 }
 
 void
@@ -786,91 +859,20 @@ ChartSpace::edgeScroll(bool down)
     // is moving away. Needs to work in normal and full screen.
     if (state == DRAG || state == YRESIZE) {
 
-        QPointF pos =this->mapFromGlobal(QCursor::pos());
+        QPointF pos = viewPointer();
 
         if (!down && pos.y() <= 0) {
 
             // at the top of the screen, go up a qtr of a screen
-            scrollTo(_viewY - (view->sceneRect().height()/4));
+            scrollTo(getViewY() - (seen().height()/4));
 
         } else if (down && (geometry().height()-pos.y()) <= 0) {
 
             // at the bottom of the screen, go down a qtr of a screen
-            scrollTo(_viewY + (view->sceneRect().height()/4));
+            scrollTo(getViewY() + (seen().height()/4));
 
         }
     }
-}
-
-void
-ChartSpace::scrollTo(int newY)
-{
-
-    // bound the target to the top or a screenful from the bottom, except when we're
-    // resizing on Y as we are expanding the scene by increasing the size of an object
-    if ((state != YRESIZE) && (newY +view->sceneRect().height()) > sceneRect.bottom())
-        newY = sceneRect.bottom() - view->sceneRect().height();
-    if (newY < 0)
-        newY = 0;
-
-    if (_viewY != newY) {
-
-        if (abs(_viewY - newY) < 20) {
-
-            // for small scroll increments just do it, its tedious to wait for animations
-            _viewY = newY;
-            updateView();
-
-        } else {
-
-            // disable other view updates whilst scrolling
-            scrolling = true;
-
-            // make it snappy for short distances - ponderous for drag scroll
-            // and vaguely snappy for page by page scrolling
-            if (state == DRAG || state == YRESIZE) scroller->setDuration(300);
-            else if (abs(_viewY-newY) < 100) scroller->setDuration(150);
-            else scroller->setDuration(250);
-            scroller->setStartValue(_viewY);
-            scroller->setEndValue(newY);
-            scroller->start();
-        }
-    }
-}
-
-void
-ChartSpace::setViewRect(QRectF rect)
-{
-    viewRect = rect;
-    if (fixedZoom) viewRect.setWidth(fixedZoom);
-
-    // fit to scene width XXX need to fix scrollbars.
-    double scale = view->frameGeometry().width() / viewRect.width();
-    QRectF scaledRect(0,_viewY, fixedZoom ? fixedZoom :viewRect.width(), view->frameGeometry().height() / scale);
-
-    // fprintf(stderr, "setViewRect: scale=%f, scaledRect=%f,%f width=%f height=%f\n", scale, scaledRect.x(), scaledRect.y(), scaledRect.width(), scaledRect.height()); fflush(stderr);
-
-    // scale to selection
-    view->scale(scale,scale);
-    view->setSceneRect(scaledRect);
-    view->fitInView(scaledRect, Qt::KeepAspectRatio);
-
-    // if we're dragging, as the view changes it can be really jarring
-    // as the dragged item is not under the mouse then snaps back
-    // this might need to be cleaned up as a little too much of spooky
-    // action at a distance going on here !
-    if (state == DRAG) {
-
-        // update drag point
-        QPoint vpos = view->mapFromGlobal(QCursor::pos());
-        QPointF pos = view->mapToScene(vpos);
-
-        // move the ChartSpaceItem being dragged
-        stateData.drag.item->setPos(pos.x()-stateData.drag.offx, pos.y()-stateData.drag.offy);
-    }
-
-    view->update();
-
 }
 
 int
@@ -885,515 +887,334 @@ ChartSpace::columnCount(int col)
 }
 
 bool
-ChartSpace::eventFilter(QObject *, QEvent *event)
+ChartSpace::grabPressed(PageItem *on, QMouseEvent *event)
 {
-    if (block || (event->type() != QEvent::KeyPress && event->type() != QEvent::GraphicsSceneWheel &&
-                  event->type() != QEvent::GraphicsSceneMousePress && event->type() != QEvent::GraphicsSceneMouseRelease &&
-                  event->type() != QEvent::GraphicsSceneMouseMove)) {
-        return false;
+    ChartSpaceItem *item = static_cast<ChartSpaceItem*>(on);
+    const QPointF pos = pointer();
+
+    // the item may have a hotspot it wants us to honour
+    if (item->inHotspot()) return false;
+
+    // trigger config. so drop out completely as
+    // we may end up deleting the item etc
+    if (item->inCorner()) {
+        emit itemConfigRequested(item, event->globalPosition().toPoint());
+        return true;
     }
-    block = true;
-    bool returning = false;
 
-    // we only filter out keyboard shortcuts for undo redo etc
-    // in the qwkcode editor, anything else is of no interest.
-    if (event->type() == QEvent::KeyPress) {
+    // trigger date edit menu
+    if (item->inEdit()) {
+        item->displayTileEditMenu(event->globalPosition().toPoint());
+        return true;
+    }
 
-        // we care about cmd / ctrl
-        Qt::KeyboardModifiers kmod = static_cast<QInputEvent*>(event)->modifiers();
-        bool ctrl = (kmod & Qt::ControlModifier) != 0;
+    // are we on the boundary of the ChartSpaceItem?
+    double offx = pos.x()-item->geometry().x();
+    double offy = pos.y()-item->geometry().y();
 
-        switch(static_cast<QKeyEvent*>(event)->key()) {
+    if (clickOverride(item, pos)) {
 
-        case Qt::Key_Y:
-            if (ctrl) {
-                //workout->redo();
-                returning = true; // we grab all key events
-            }
-            break;
+        // thanks we'll take that
 
-        case Qt::Key_Z:
-            if (ctrl) {
-                //workout->undo();
-                returning=true;
-            }
-            break;
+    } else if (item->geometry().height()-offy < (gl_near*dpiXFactor)) {
 
-        case Qt::Key_Home:
-            scrollTo(0);
-            break;
+        releaseMouse();
+        state = YRESIZE;
 
-        case Qt::Key_End:
-            scrollTo(scene->sceneRect().bottom());
-            break;
+        stateData.yresize.item = item;
+        stateData.yresize.deep = item->deep;
+        stateData.yresize.posy = pos.y();
 
-        case Qt::Key_PageDown:
-            scrollTo(_viewY + view->sceneRect().height());
-            break;
+    } else if (item->geometry().width()-offx < (gl_near*dpiXFactor)) {
 
-        case Qt::Key_PageUp:
-            scrollTo(_viewY - view->sceneRect().height());
-            break;
+        // We can span resize a specific chartspaceitem
+        // by pressing SHIFT when we click
+        releaseMouse();
+        if (event->modifiers() & Qt::ShiftModifier) state = SPAN;
+        else state = XRESIZE;
 
-        case Qt::Key_Down:
-            scrollTo(_viewY + ROWHEIGHT);
-            break;
+        stateData.xresize.item = item;
+        stateData.xresize.column = item->column+item->span-1;
+        stateData.xresize.width = columns[item->column];
+        stateData.xresize.posx = pos.x();
 
-        case Qt::Key_Up:
-            scrollTo(_viewY - ROWHEIGHT);
-            break;
-        }
+    } else {
 
-    } else  if (event->type() == QEvent::GraphicsSceneWheel) {
+        // we're grabbing a ChartSpaceItem, so lets
+        // work out the offset so we can move
+        // it around when we start dragging
+        releaseMouse();
+        state = DRAG;
 
-        // take it as applied
-        QGraphicsSceneWheelEvent *w = static_cast<QGraphicsSceneWheelEvent*>(event);
+        item->invisible = true;
+        item->setDrag(true);
+        item->setZValue(100);
 
-        // give child a chance to process this
-        QPointF pos = w->scenePos();
-        QGraphicsItem *gritem = scene->itemAt(pos, view->transform());
-        ChartSpaceItem *item = static_cast<ChartSpaceItem*>(gritem);
+        stateData.drag.item = item;
+        stateData.drag.offx = offx;
+        stateData.drag.offy = offy;
+        stateData.drag.width = columns[item->column];
+        landingzone = QRectF();
+    }
+    return true;
+}
 
-        // give item a chance to process before we snag it
-        w->ignore();
-        if (items.contains(item)) item->wheelEvent(w);
-        else if (gritem && gritem->isWidget()) {
+void
+ChartSpace::grabReleased(QMouseEvent *)
+{
+    landingzone = QRectF();
 
-            // a chart on a tile, which must not get it a second time from the scene
-            w->setPos(gritem->mapFromScene(pos));
-            scene->sendEvent(gritem, w);
-            returning = w->isAccepted();
-        }
+    // set back to visible if dragging
+    ChartSpaceItem *dragged = NULL;
+    if (state == DRAG) {
+        dragged = stateData.drag.item;
+        dragged->invisible = false;
+        dragged->setZValue(10);
+        dragged->placing = true;
+    }
 
-        // we still get to process it if they didn't accept it
-        if (!w->isAccepted()) {
-            scrollTo(_viewY - (w->delta()*gl_wheelscale));
-            event->accept();
-            returning = true;
-        }
+    // end state;
+    state = NONE;
 
-    } else  if (event->type() == QEvent::GraphicsSceneMousePress) {
+    // drop it down
+    updateGeometry();
+    updateView();
 
-        // we will process clicks when configuring so long as we're
-        // not in the middle of something else - this is to start
-        // dragging a ChartSpaceItem around
-        if (state == NONE) {
+    // clear drag status once its been placed, regardless
+    // we need to leave the item marked as dragging until
+    // it has been placed, since it may overlap with another
+    // tile based upon where the user dragged it to
+    // and we don't want to move tiles out of the way of where
+    // it currently is (unplaced, hovering over something)
+    // when they release it to drop into place
+    if (dragged) dragged->setDrag(false);
+}
 
-            // where am i ?
-            QPointF pos = static_cast<QGraphicsSceneMouseEvent*>(event)->scenePos();
-            QGraphicsItem *gritem = scene->itemAt(pos, view->transform());
-            ChartSpaceItem *item = static_cast<ChartSpaceItem*>(gritem);
+void
+ChartSpace::hovered(PageItem *item)
+{
+    // are we on the boundary of the ChartSpaceItem?
+    const QPointF off = item ? pointer() - item->geometry().topLeft() : QPointF();
+    const bool y = item && item->geometry().height()-off.y() < (gl_near*dpiXFactor);
+    const bool x = item && !y && item->geometry().width()-off.x() < (gl_near*dpiXFactor);
+    if (y == yresizecursor && x == xresizecursor) return;
+    yresizecursor = y;
+    xresizecursor = x;
+    if (x || y) setCursor(y ? Qt::SizeVerCursor : Qt::SizeHorCursor);
+    else unsetCursor();
+}
 
-            // ignore other scene elements (e.g. charts)
-            if (!items.contains(item)) item=NULL;
+void
+ChartSpace::grabMoved(QMouseEvent *)
+{
+    // where is the mouse now?
+    const QPointF pos = pointer();
 
-            // the item may have a hotspot it wants us to honour
-            if (item && item->inHotspot()) item=NULL;
+    // check for autoscrolling at edges
+    if (state == DRAG || state == YRESIZE) edgeScroll(lasty < pos.y());
 
-            // trigger config. so drop out completely as
-            // we may end up deleting the item etc
-            // so we explicity unblock too
-            if (item && item->inCorner()) {
+    // remember pos
+    lasty = pos.y();
 
-                block = false; // reeentry is allowed
-                emit itemConfigRequested(item, static_cast<QGraphicsSceneMouseEvent*>(event)->screenPos());
-                return true;
-            }
+    if (state == DRAG && !scrolling) {          // dragging?
+        // whilst mouse moves, only update geom when changed
+        bool changed = false;
 
-            // trigger date edit menu
-            if (item && item->inEdit()) {
+        // move the ChartSpaceItem being dragged
+        stateData.drag.item->setPos(pos.x() - stateData.drag.offx, pos.y() - stateData.drag.offy);
 
-                block = false; // reeentry is allowed
-                item->displayTileEditMenu(static_cast<QGraphicsSceneMouseEvent*>(event)->screenPos());
-                return true;
-            }
-
-            // only respond to clicks not in config corner or edit button
-            if (item && !item->inCorner() && !item->inEdit()) {
-
-               // are we on the boundary of the ChartSpaceItem?
-               double offx = pos.x()-item->geometry().x();
-               double offy = pos.y()-item->geometry().y();
-
-               if (clickOverride(item, static_cast<QGraphicsSceneMouseEvent*>(event))) {
-
-                    // thanks we'll take that
-                    event->accept();
-                    returning = true;
-
-               } else if (item->geometry().height()-offy < (gl_near*dpiXFactor)) {
-
-                    // We can span resize a specific chartspaceitem
-                    // by pressing SHIFT when we click
-                    state = YRESIZE;
-
-                    stateData.yresize.item = item;
-                    stateData.yresize.deep = item->deep;
-                    stateData.yresize.posy = pos.y();
-
-                    // thanks we'll take that
-                    event->accept();
-                    returning = true;
-
-               } else if (item->geometry().width()-offx < (gl_near*dpiXFactor)) {
-
-                    if (QGuiApplication::queryKeyboardModifiers() & Qt::ShiftModifier)  state = SPAN;
-                    else state = XRESIZE;
-
-                    stateData.xresize.item = item;
-                    stateData.xresize.column = item->column+item->span-1;
-                    stateData.xresize.width = columns[item->column];
-                    stateData.xresize.posx = pos.x();
-
-                    // thanks we'll take that
-                    event->accept();
-                    returning = true;
-
-               } else {
-
-                    // we're grabbing a ChartSpaceItem, so lets
-                    // work out the offset so we can move
-                    // it around when we start dragging
-                    state = DRAG;
-
-                    // warn items we are dragging, they may temporarily
-                    // hide widgets to make things faster
-                    foreach(ChartSpaceItem *item, items) item->dragging(true);
-
-                    item->invisible = true;
-                    item->setDrag(true);
-                    item->setZValue(100);
-
-                    stateData.drag.item = item;
-                    stateData.drag.offx = offx;
-                    stateData.drag.offy = offy;
-                    stateData.drag.width = columns[item->column];
-
-                    // thanks we'll take that
-                    event->accept();
-                    returning = true;
-
-                    // what is the offset?
-                    //updateGeometry();
-                    scene->update();
-                    view->update();
+        // Nothing to do when mouse is over the landingzone
+        if (   landingzone.isNull()
+            || ! landingzone.contains(pos)) {
+            // What is my target column? Because of spans we can't rely only on overlaps
+            int x = SPACING;
+            int targetcol = -1;
+            for (int i = 0; i < 10; i++) {
+                if (pos.x() > x && pos.x() < (x + columns[i] * stretch + SPACING)) {
+                    targetcol = i;
+                    break;
                 }
-            }
-        }
-
-    } else if (event->type() == QEvent::GraphicsSceneMouseRelease) {
-
-        // stop dragging
-        if (state == DRAG || state == YRESIZE || state == SPAN || state == XRESIZE) {
-            if (landingzone != nullptr) {
-                scene->removeItem(landingzone);
-                delete landingzone;
-                landingzone = nullptr;
+                x += columns[i] * stretch + SPACING;
             }
 
-            // we want this one
-            event->accept();
-            returning = true;
-
-            // set back to visible if dragging
-            bool wasdrag=false;
-            if (state == DRAG) {
-                wasdrag=true;
-                stateData.drag.item->invisible = false;
-                stateData.drag.item->setZValue(10);
-                stateData.drag.item->placing = true;
-            }
-
-            if (state == DRAG) {
-                // tell items we are done dragging, they may temporarily
-                // hide widgets to make things faster, we need to show them again
-                foreach(ChartSpaceItem *item, items) item->dragging(false);
-            }
-
-            // end state;
-            state = NONE;
-
-            // drop it down
-            updateGeometry();
-            updateView();
-
-            // clear drag status once its been placed, regardless
-            // we need to leave the item marked as dragging until
-            // it has been placed, since it may overlap with another
-            // tile based upon where the user dragged it to
-            // and we don't want to move tiles out of the way of where
-            // it currently is (unplaced, hovering over something)
-            // when they release it to drop into place
-            if (wasdrag) stateData.drag.item->setDrag(false);
-        }
-
-    } else if (event->type() == QEvent::GraphicsSceneMouseMove) {
-
-        // where is the mouse now?
-        QPointF pos = static_cast<QGraphicsSceneMouseEvent*>(event)->scenePos();
-
-        // check for autoscrolling at edges
-        if (state == DRAG || state == YRESIZE) edgeScroll(lasty < pos.y());
-
-        // remember pos
-        lasty = pos.y();
-
-        if (state == NONE) {                 // hovering
-
-            // where am i ?
-            QGraphicsItem *gritem = scene->itemAt(pos, view->transform());
-            ChartSpaceItem *item = static_cast<ChartSpaceItem*>(gritem);
-
-            // ignore other scene elements (e.g. charts)
-            if (!items.contains(item)) item=NULL;
-
-            if (item) {
-
-                // are we on the boundary of the ChartSpaceItem?
-                double offx = pos.x()-item->geometry().x();
-                double offy = pos.y()-item->geometry().y();
-
-                if (yresizecursor == false && item->geometry().height()-offy < (gl_near*dpiXFactor)) {
-
-                    yresizecursor = true;
-                    view->viewport()->setCursor(QCursor(Qt::SizeVerCursor));
-
-                } else if (yresizecursor == true && item->geometry().height()-offy > (gl_near*dpiXFactor)) {
-
-                    yresizecursor = false;
-                    view->viewport()->setCursor(QCursor(Qt::ArrowCursor));
-
-                }
-
-                if (xresizecursor == false && item->geometry().width()-offx < (gl_near*dpiXFactor)) {
-
-                    xresizecursor = true;
-                    view->viewport()->setCursor(QCursor(Qt::SizeHorCursor));
-
-                } else if (xresizecursor == true && item->geometry().width()-offx > (gl_near*dpiXFactor)) {
-
-                    xresizecursor = false;
-                    view->viewport()->setCursor(QCursor(Qt::ArrowCursor));
-
-                }
-
-            } else {
-
-                // not hovering over tile, so if still have a resize cursor
-                // set it back to the normal arrow pointer
-                if (yresizecursor || xresizecursor || cursor().shape() != Qt::ArrowCursor) {
-                    xresizecursor = yresizecursor = false;
-                    view->viewport()->setCursor(QCursor(Qt::ArrowCursor));
+            // Do we overlap?
+            ChartSpaceItem *over = nullptr;
+            for (ChartSpaceItem *item : items) {
+                if (item->geometry().contains(pos) && item != stateData.drag.item && item->column == targetcol) {
+                    over = item;
+                    break;
                 }
             }
 
-        } else if (state == DRAG && !scrolling) {          // dragging?
-            // whilst mouse moves, only update geom when changed
-            bool changed = false;
-
-            // move the ChartSpaceItem being dragged
-            stateData.drag.item->setPos(pos.x() - stateData.drag.offx, pos.y() - stateData.drag.offy);
-
-            // Nothing to do when mouse is over the landingzone
-            if (   landingzone == nullptr
-                || ! landingzone->contains(pos)) {
-                // What is my target column? Because of spans we can't rely only on overlaps
-                int x = SPACING;
-                int targetcol = -1;
-                for (int i = 0; i < 10; i++) {
-                    if (pos.x() > x && pos.x() < (x + columns[i] + SPACING)) {
-                        targetcol = i;
-                        break;
-                    }
-                    x += columns[i] + SPACING;
+            // Find
+            // * the highest column in active use
+            // * all items currently placed in targetcol (excluding the dragged item)
+            // This excludes items "only" spanning over this column
+            QList<ChartSpaceItem*> columnItems;
+            int highestcol = -1;
+            for (ChartSpaceItem *item : items) {
+                if (item->column == targetcol && item != stateData.drag.item) {
+                    columnItems << item;
                 }
+                highestcol = std::max(highestcol, item->column + item->span - 1);
+            }
+            std::sort(columnItems.begin(), columnItems.end(), LayoutChartSpaceItem::LayoutChartSpaceItemSort);
 
-                // Do we overlap?
-                ChartSpaceItem *over = nullptr;
-                for (QGraphicsItem *p : scene->items(pos)) {
-                    if (p != landingzone) {
-                        ChartSpaceItem *testItem = static_cast<ChartSpaceItem*>(p);
-                        if (items.contains(testItem) && testItem != stateData.drag.item && testItem->column == targetcol) {
-                            over = testItem;
-                            break;
-                        }
-                    }
-                }
+            // Correct targetcol if it exceeds highestcol with a (then) empty highestcol
+            targetcol = std::min(targetcol, highestcol + 1);
+            if (   highestcol >= 0
+                && targetcol > highestcol
+                && columnCount(highestcol) == 1
+                && stateData.drag.item->column == highestcol) {
+                targetcol = highestcol;
+            }
 
-                // Find
-                // * the highest column in active use
-                // * all items currently placed in targetcol (excluding the dragged item)
-                // This excludes items "only" spanning over this column
-                QList<ChartSpaceItem*> columnItems;
-                int highestcol = -1;
-                for (ChartSpaceItem *item : items) {
-                    if (item->column == targetcol && item != stateData.drag.item) {
-                        columnItems << item;
-                    }
-                    highestcol = std::max(highestcol, item->column + item->span - 1);
-                }
-                std::sort(columnItems.begin(), columnItems.end(), LayoutChartSpaceItem::LayoutChartSpaceItemSort);
-
-                // Correct targetcol if it exceeds highestcol with a (then) empty highestcol
-                targetcol = std::min(targetcol, highestcol + 1);
-                if (   highestcol >= 0
-                    && targetcol > highestcol
-                    && columnCount(highestcol) == 1
-                    && stateData.drag.item->column == highestcol) {
-                    targetcol = highestcol;
-                }
-
-                if (over != nullptr) {
-                    if (pos.y() - over->geometry().y() > over->geometry().height() / 2) {
-                        // place below the one its over
-                        if (   stateData.drag.item->column != over->column
-                            || stateData.drag.item->order <= over->order) {
-                            stateData.drag.item->column = over->column;
-                            stateData.drag.item->order = over->order + 1;
-                            changed = true;
-                            for (int i = columnItems.indexOf(over); i < columnItems.count(); i++) {
-                                if (   columnItems[i]->order > over->order
-                                    && columnItems[i] != stateData.drag.item) {
-                                    columnItems[i]->order += 1;
-                                }
-                            }
-                        }
-                    } else {
-                        // place above the one its over
-                        if (   stateData.drag.item->column != over->column
-                            || stateData.drag.item->order >= over->order) {
-                            stateData.drag.item->column = over->column;
-                            stateData.drag.item->order = over->order;
-                            changed = true;
-                            for (ChartSpaceItem *colItem : columnItems) {
-                                if (   colItem->order >= (over->order)
-                                    && colItem != stateData.drag.item) {
-                                    colItem->order += 1;
-                                }
+            if (over != nullptr) {
+                if (pos.y() - over->geometry().y() > over->geometry().height() / 2) {
+                    // place below the one its over
+                    if (   stateData.drag.item->column != over->column
+                        || stateData.drag.item->order <= over->order) {
+                        stateData.drag.item->column = over->column;
+                        stateData.drag.item->order = over->order + 1;
+                        changed = true;
+                        for (int i = columnItems.indexOf(over); i < columnItems.count(); i++) {
+                            if (   columnItems[i]->order > over->order
+                                && columnItems[i] != stateData.drag.item) {
+                                columnItems[i]->order += 1;
                             }
                         }
                     }
                 } else {
-                    if (targetcol < 0) {
-                        // create a new column to the right?
-                        if (highestcol < 9 && columnCount(0) > 1) {
-                            // Drop as new first column
-                            // don't keep moving - if we're already alone in column 0 then no move is needed
-                            // new col to left
-                            for (ChartSpaceItem *item : items) {
-                                item->column += 1;
-                            }
-                            stateData.drag.item->column = 0;
-                            stateData.drag.item->order = 0;
-
-                            // shift columns widths to the right
-                            for (int i = 9; i > 0; i--) {
-                                columns[i] = columns[i - 1];
-                            }
-                            columns[0] = stateData.drag.width;
-
-                            changed = true;
-                        }
-                    } else if (targetcol <= 9) {
-                        if (columnItems.count() > 0) {
-                            if (pos.y() > columnItems.last()->geometry().bottom()) {
-                                // Append below last
-                                if (   stateData.drag.item->column != targetcol
-                                    || (   stateData.drag.item->column == targetcol
-                                        && stateData.drag.item->order <= columnItems.last()->order)) {
-                                    stateData.drag.item->column = targetcol;
-                                    stateData.drag.item->order = columnItems.last()->order + 1;
-                                    changed = true;
-                                }
-                            } else {
-                                // Insert above item
-                                for (ChartSpaceItem *colItem : columnItems) {
-                                    if (! changed && pos.y() < colItem->geometry().top()) {
-                                        if (   stateData.drag.item->column != targetcol
-                                            || (   stateData.drag.item->column == targetcol
-                                                && stateData.drag.item->order >= colItem->order)) {
-                                            stateData.drag.item->column = targetcol;
-                                            stateData.drag.item->order = colItem->order;
-                                            changed = true;
-                                        }
-                                        if (! changed) {
-                                            break;
-                                        }
-                                    }
-                                    if (changed) {
-                                        ++colItem->order;
-                                    }
-                                }
-                            }
-                        } else {
-                            // Add as first item
-                            if (   stateData.drag.item->column != targetcol
-                                || stateData.drag.item->order != 0) {
-                                stateData.drag.item->column = targetcol;
-                                stateData.drag.item->order = 0;
-                                changed = true;
+                    // place above the one its over
+                    if (   stateData.drag.item->column != over->column
+                        || stateData.drag.item->order >= over->order) {
+                        stateData.drag.item->column = over->column;
+                        stateData.drag.item->order = over->order;
+                        changed = true;
+                        for (ChartSpaceItem *colItem : columnItems) {
+                            if (   colItem->order >= (over->order)
+                                && colItem != stateData.drag.item) {
+                                colItem->order += 1;
                             }
                         }
                     }
                 }
+            } else {
+                if (targetcol < 0) {
+                    // create a new column to the right?
+                    if (highestcol < 9 && columnCount(0) > 1) {
+                        // Drop as new first column
+                        // don't keep moving - if we're already alone in column 0 then no move is needed
+                        // new col to left
+                        for (ChartSpaceItem *item : items) {
+                            item->column += 1;
+                        }
+                        stateData.drag.item->column = 0;
+                        stateData.drag.item->order = 0;
+
+                        // shift columns widths to the right
+                        for (int i = 9; i > 0; i--) {
+                            columns[i] = columns[i - 1];
+                        }
+                        columns[0] = stateData.drag.width;
+
+                        changed = true;
+                    }
+                } else if (targetcol <= 9) {
+                    if (columnItems.count() > 0) {
+                        if (pos.y() > columnItems.last()->geometry().bottom()) {
+                            // Append below last
+                            if (   stateData.drag.item->column != targetcol
+                                || (   stateData.drag.item->column == targetcol
+                                    && stateData.drag.item->order <= columnItems.last()->order)) {
+                                stateData.drag.item->column = targetcol;
+                                stateData.drag.item->order = columnItems.last()->order + 1;
+                                changed = true;
+                            }
+                        } else {
+                            // Insert above item
+                            for (ChartSpaceItem *colItem : columnItems) {
+                                if (! changed && pos.y() < colItem->geometry().top()) {
+                                    if (   stateData.drag.item->column != targetcol
+                                        || (   stateData.drag.item->column == targetcol
+                                            && stateData.drag.item->order >= colItem->order)) {
+                                        stateData.drag.item->column = targetcol;
+                                        stateData.drag.item->order = colItem->order;
+                                        changed = true;
+                                    }
+                                    if (! changed) {
+                                        break;
+                                    }
+                                }
+                                if (changed) {
+                                    ++colItem->order;
+                                }
+                            }
+                        }
+                    } else {
+                        // Add as first item
+                        if (   stateData.drag.item->column != targetcol
+                            || stateData.drag.item->order != 0) {
+                            stateData.drag.item->column = targetcol;
+                            stateData.drag.item->order = 0;
+                            changed = true;
+                        }
+                    }
+                }
             }
+        }
 
-            if (changed || landingzone == nullptr) {
-                // drop it down
-                updateGeometry();
-                updateView();
-            }
-        } else if (state == YRESIZE) {
-
-            // resize in rows, so in 75px units
-            int addrows = (pos.y() - stateData.yresize.posy) / ROWHEIGHT;
-            int setdeep = stateData.yresize.deep + addrows;
-
-            //min height
-            if (setdeep < 5) setdeep=5; // min of 5 rows
-
-            stateData.yresize.item->deep = setdeep;
-
+        if (changed || landingzone.isNull()) {
             // drop it down
             updateGeometry();
             updateView();
-
-        } else if (state == SPAN) {
-
-            QPointF pos = static_cast<QGraphicsSceneMouseEvent*>(event)->scenePos();
-
-            // which column is the cursor currently in?
-            int col = columnForX(pos.x());
-            int span = stateData.xresize.item->span;
-            int newspan = col-stateData.xresize.item->column+1;
-            if (span != newspan) stateData.xresize.item->span = newspan;
-
-            // animate
-            updateGeometry();
-            updateView();
-
-
-        } else if ( state == XRESIZE) {
-
-            // multiples of 50 (smaller than margin)
-            int addblocks = (pos.x() - stateData.xresize.posx) / 50;
-            int setcolumn = stateData.xresize.width + (addblocks * 50);
-
-            // min max width
-            if (setcolumn < 800) setcolumn = 800;
-            if (setcolumn > 4400) setcolumn = 4400;
-
-            columns[stateData.xresize.column] = setcolumn;
-
-            // animate
-            updateGeometry();
-            updateView();
         }
-    }
+    } else if (state == YRESIZE) {
 
-    block = false;
-    return returning;
+        // resize in rows, so in 75px units
+        int addrows = (pos.y() - stateData.yresize.posy) / ROWHEIGHT;
+        int setdeep = stateData.yresize.deep + addrows;
+
+        //min height
+        if (setdeep < 5) setdeep=5; // min of 5 rows
+
+        stateData.yresize.item->deep = setdeep;
+
+        // drop it down
+        updateGeometry();
+        updateView();
+
+    } else if (state == SPAN) {
+
+        // which column is the cursor currently in?
+        int col = columnForX(pos.x());
+        int span = stateData.xresize.item->span;
+        int newspan = col-stateData.xresize.item->column+1;
+        if (span != newspan) stateData.xresize.item->span = newspan;
+
+        // animate
+        updateGeometry();
+        updateView();
+
+
+    } else if ( state == XRESIZE) {
+
+        // multiples of 50 (smaller than margin)
+        int addblocks = (pos.x() - stateData.xresize.posx) / stretch / 50;
+        int setcolumn = stateData.xresize.width + (addblocks * 50);
+
+        // min max width
+        if (setcolumn < 800) setcolumn = 800;
+        if (setcolumn > 4400) setcolumn = 4400;
+
+        columns[stateData.xresize.column] = setcolumn;
+
+        // animate
+        updateGeometry();
+        updateView();
+    }
 }
+
 
 // for x position, which column is that (starting at column 0) ?
 // used when span resizing a chartspace item
@@ -1404,22 +1225,10 @@ ChartSpace::columnForX(int x)
     int offset = SPACING;
     for(int i=0; i<columns.count(); i++) {
         if (x > offset) returning = i;
-        offset += columns[i] + SPACING;
+        offset += columns[i] * stretch + SPACING;
     }
 
     return returning;
-}
-
-void
-ChartSpaceItem::clicked()
-{
-    if (isVisible()) hide();
-    else show();
-
-    //if (brush.color() == GColor(CChartSpaceItemBACKGROUND)) brush.setColor(Qt::red);
-    //else brush.setColor(GColor(CChartSpaceItemBACKGROUND));
-
-    update(geometry());
 }
 
 ChartSpaceItemDetail

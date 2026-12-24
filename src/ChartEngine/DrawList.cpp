@@ -31,6 +31,46 @@ CurveSamples curveSamples(const Curve &c, double pixelRatio, bool everything)
     return out;
 }
 
+void place(DrawList &list, size_t first, QPointF to, double k)
+{
+    auto point = [&](QPointF p) { return p * k + to; };
+    auto area = [&](const QRectF &r) { return QRectF(point(r.topLeft()), r.size() * k); };
+    auto across = [&](Scale &s) { s.pixel = s.pixel * k + to.x(); s.scale *= k; };
+    auto down = [&](Scale &s) { s.pixel = s.pixel * k + to.y(); s.scale *= k; };
+    auto dash = [&](Dash &d) { d.on *= k; d.off *= k; d.dot *= k; };
+    for (size_t i = first; i < list.size(); i++) {
+        if (auto c = std::get_if<Curve>(&list[i])) {
+            across(c->sx);
+            down(c->sy);
+            c->clip = area(c->clip);
+            c->base = c->base * k + to.y();
+            c->width *= k;
+            dash(c->dash);
+            c->from = c->from * k + to.x();
+            c->to = c->to * k + to.x();
+        } else if (auto c = std::get_if<Points>(&list[i])) {
+            across(c->sx);
+            down(c->sy);
+            c->clip = area(c->clip);
+            c->size *= k;
+            c->selection = area(c->selection);
+        } else if (auto c = std::get_if<Shape>(&list[i])) {
+            c->a = point(c->a);
+            c->b = point(c->b);
+            c->width *= k;
+            dash(c->dash);
+            c->hole *= k;
+        } else if (auto c = std::get_if<Text>(&list[i])) {
+            c->at = point(c->at);
+            c->scale *= k;
+        } else if (auto c = std::get_if<Picture>(&list[i])) {
+            c->rect = area(c->rect);
+        } else if (auto c = std::get_if<Clip>(&list[i])) {
+            if (!c->rect.isEmpty()) c->rect = area(c->rect);
+        }
+    }
+}
+
 QPointF textOffset(const Text &t)
 {
     const QFontMetricsF fm(t.font);
@@ -40,7 +80,7 @@ QPointF textOffset(const Text &t)
     else if (t.align & Qt::AlignHCenter) x = -w / 2;
     if (t.align & Qt::AlignVCenter) y = fm.capHeight() / 2; // the middle of the digits, not of the line
     else if (t.align & Qt::AlignBottom) y = -fm.descent();
-    return QPointF(x, y);
+    return QPointF(x, y) * t.scale;
 }
 
 }

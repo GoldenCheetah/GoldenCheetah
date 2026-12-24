@@ -10,6 +10,9 @@ namespace ChartEngine {
 
 namespace {
 
+constexpr double gl_smalltext = 12; // pixels of the screen above the line
+
+
 QPen pen(const QColor &color, double width, const Dash &dash)
 {
     QPen p(color, width, Qt::SolidLine, dash.off > 0 ? Qt::FlatCap : Qt::RoundCap, Qt::RoundJoin);
@@ -124,6 +127,22 @@ void paintPoints(QPainter &p, const Points &c)
 
 }
 
+void paintText(QPainter &p, const Text &t, bool screen)
+{
+    p.scale(t.scale, t.scale);
+    // to pixels of the screen, whatever it was that scaled it
+    const double scale = std::sqrt(std::abs(p.deviceTransform().determinant()));
+    if (screen && scale < 1 && QFontMetricsF(t.font).ascent() * scale < gl_smalltext) {
+        QPainterPath path;
+        path.addText(QPointF(0, 0), t.font, t.text);
+        p.fillPath(path, t.color);
+        return;
+    }
+    p.setFont(t.font);
+    p.setPen(t.color);
+    p.drawText(QPointF(0, 0), t.text);
+}
+
 void paint(QPainter &p, const DrawList &list, double ratio, bool everything)
 {
     p.save();
@@ -178,9 +197,16 @@ void paint(QPainter &p, const DrawList &list, double ratio, bool everything)
             p.setOpacity(p.opacity() * c->opacity);
             p.translate(std::round(at.x()) / ratio, std::round(at.y()) / ratio);
             p.rotate(c->angle);
-            p.setFont(c->font);
-            p.setPen(c->color);
-            p.drawText(QPointF(0, 0), c->text);
+            paintText(p, *c, !everything);
+            p.restore();
+        } else if (auto c = std::get_if<Picture>(&item)) {
+            if (!c->image || c->image->isNull() || c->opacity <= 0) continue;
+            p.save();
+            p.setOpacity(p.opacity() * c->opacity);
+            p.setRenderHint(QPainter::SmoothPixmapTransform);
+            // on whole pixels, as the GPU draws it
+            const QRectF to(QPointF(std::round(c->rect.left() * ratio), std::round(c->rect.top() * ratio)), QPointF(std::round(c->rect.right() * ratio), std::round(c->rect.bottom() * ratio)));
+            p.drawImage(QRectF(to.topLeft() / ratio, to.size() / ratio), *c->image, QRectF(c->image->rect()));
             p.restore();
         } else if (auto c = std::get_if<Clip>(&item)) {
             if (clipped) p.restore();

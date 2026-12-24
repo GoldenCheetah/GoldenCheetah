@@ -23,16 +23,12 @@
 #include "ChartSpace.h"
 #include "MetricSelect.h"
 #include "DataFilter.h"
-#include <QGraphicsItem>
 #include "MetadataDialog.h"
 #include "MetricOverrideDialog.h"
 #include "Colors.h"
 
-// qt charts for zone chart
-#include <QtCharts>
-#include <QBarSet>
-#include <QBarSeries>
-#include <QLineSeries>
+#include <QPropertyAnimation>
+#include <QSequentialAnimationGroup>
 #include <QCursor>
 
 // subwidgets for viz inside each overview item
@@ -126,15 +122,19 @@ class KPIOverviewItem : public ChartSpaceItem
         KPIOverviewItem(ChartSpace *parent, QString name, double start, double stop, QString program, QString units, bool istime);
         ~KPIOverviewItem();
 
-        void itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *);
+        void itemPaint(QPainter *painter);
         void itemGeometryChanged();
         void setData(RideItem *item);
         void setDateRange(DateRange);
+        void setCompared(const QVector<TileSubject> &);
 
         QWidget *config() { return configwidget ; }
 
         // create and config
         static ChartSpaceItem *create(ChartSpace *parent) { return new KPIOverviewItem(parent, "CP Estimate", 0, 360, "{ round(estimate(cp3,cp)); }", "watts", false); }
+
+        QString evaluate(Context *, RideItem *, const Specification &, DateRange, const FilterSet *only=NULL);
+        void setValue(QString);
 
         // settings
         double start, stop;
@@ -162,14 +162,14 @@ class DataOverviewItem : public ChartSpaceItem
         DataOverviewItem(ChartSpace *parent, QString name, QString program);
         ~DataOverviewItem();
 
-        bool sceneEvent(QEvent *event); // click thru
-        void wheelEvent(QGraphicsSceneWheelEvent *event);
+        bool mouse(const PageMouse &event); // click thru
 
-        void itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *);
+        void itemPaint(QPainter *painter);
         QRectF hotspot();
         void itemGeometryChanged();
         void setData(RideItem *item);
         void setDateRange(DateRange);
+        void setCompared(const QVector<TileSubject> &);
         void postProcess(); // work with data returned from program
         void dragChanged(bool x);
 
@@ -187,26 +187,43 @@ class DataOverviewItem : public ChartSpaceItem
 
         // settings
         QString program;
-        Leaf *fnames, *funits, *fvalues, *ffiles, *fintervals, *fheat;
+
+        // what it returns
+        struct Table { QVector<QString> names, units, values, files, intervals; QVector<double> heat; };
+        Table evaluate(Context *, RideItem *, const Specification &, DateRange, const FilterSet *only=NULL);
+        void setTable(const Table &);
 
         // the data
         QVector<QString> names, units, values, files, intervals;
         QVector<double> heat;
+        QVector<QColor> owners;         // of each row, when comparing
+        QVector<TileSubject> compareNames;
 
         // display control
         bool multirow;
         QList<double> columnWidths;
         OverviewItemConfig *configwidget;
 
-        bool click; // for clickthru
-        RideItem *clickthru;
+        // where things are, for painting them and for finding what the mouse is over
+        struct Layout {
+            QRectF area, heading, data;  // of the tile
+            double lineheight, hspace;
+            int startrow;                // the first one, when scrolled
+        };
+        Layout layoutTable() const;
+
+        // a heading or a row, when there are several, and the area of it
+        struct Hit { int column = -1, row = -1; QRectF area; };
+        Hit hitTest(const Layout &layout, QPointF pos) const;
+        bool hasFile(int row) const { return row >= 0 && row < files.count() && files[row] != ""; }
+
+        Hit pressed;           // what a click began on
+        Hit over;              // what the mouse was over when we last looked
         QString hovered;       // we got told it was hovered
-        QString hoverinterval; // last interval we hovered on in paint
         QString hoversignal;   // last interval we signalled for hover
-        int sortcolumn; // for sorting a column
 
         // watching cursor moves when scrolling
-        QPoint globalpos;
+        QPoint enteredat;
 
         int lastsort; // the column we last sorted on
         Qt::SortOrder lastorder; // the order we last sorted on
@@ -224,10 +241,11 @@ class RPEOverviewItem : public ChartSpaceItem
         RPEOverviewItem(ChartSpace *parent, QString name);
         ~RPEOverviewItem();
 
-        void itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *);
+        void itemPaint(QPainter *painter);
         void itemGeometryChanged();
         void setData(RideItem *item);
         void setDateRange(DateRange) {} // doesn't support trends view
+        void setCompared(const QVector<TileSubject> &);
 
         QWidget *config() { return configwidget; }
 
@@ -253,10 +271,11 @@ class MetricOverviewItem : public ChartSpaceItem
         MetricOverviewItem(ChartSpace *parent, QString name, QString symbol);
         ~MetricOverviewItem();
 
-        void itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) override;
+        void itemPaint(QPainter *painter) override;
         void itemGeometryChanged() override;
         void setData(RideItem *item) override;
         void setDateRange(DateRange) override;
+        void setCompared(const QVector<TileSubject> &) override;
 
         virtual void displayTileEditMenu(const QPoint& pos) override;
 
@@ -326,11 +345,12 @@ class TopNOverviewItem : public ChartSpaceItem
         int getTransition() const {return transition;}
         void setTransition(int x) { if (transition !=x) {transition=x; update();}}
 
-        bool sceneEvent(QEvent *event) override;
-        void itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) override;
+        bool mouse(const PageMouse &event) override;
+        void itemPaint(QPainter *painter) override;
         void itemGeometryChanged() override;
         void setData(RideItem *) override {} // doesn't support analysis view
         void setDateRange(DateRange) override;
+        void setCompared(const QVector<TileSubject> &) override;
         QRectF hotspot() override;
 
         QWidget *config() override { return configwidget; }
@@ -344,6 +364,10 @@ class TopNOverviewItem : public ChartSpaceItem
         QString units;
 
         QList<topnentry> ranked;
+        QVector<TileSubject> compareNames;
+        void clear();
+        void add(Context *, const Specification &, const TileSubject *); // whose they are, when comparing
+        void rank();
 
         // maximums to index from
         QString maxvalue;
@@ -354,8 +378,10 @@ class TopNOverviewItem : public ChartSpaceItem
         QPropertyAnimation *animator;
 
         // interaction
-        bool click = false;
-        RideItem *clickthru = nullptr;
+        QRectF itemArea(int i) const;    // of the tile
+        int itemAt(QPointF pos) const;   // or -1
+        RideItem *pressed = nullptr;     // what a click began on
+        int over = -1;                   // what the mouse was over when we last looked
 
         OverviewItemConfig *configwidget;
 };
@@ -369,10 +395,11 @@ class MetaOverviewItem : public ChartSpaceItem
         MetaOverviewItem(ChartSpace *parent, QString name, QString symbol);
         ~MetaOverviewItem();
 
-        void itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) override;
+        void itemPaint(QPainter *painter) override;
         void itemGeometryChanged() override;
         void setData(RideItem *item) override;
         void setDateRange(DateRange) override {} // doesn't support trends view
+        void setCompared(const QVector<TileSubject> &) override;
 
         virtual void displayTileEditMenu(const QPoint& pos) override;
 
@@ -414,10 +441,11 @@ class PMCOverviewItem : public ChartSpaceItem
         PMCOverviewItem(ChartSpace *parent, QString symbol);
         ~PMCOverviewItem();
 
-        void itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *);
+        void itemPaint(QPainter *painter);
         void itemGeometryChanged();
         void setData(RideItem *item);
         void setDateRange(DateRange) {} // doesn't support trends view
+        void setCompared(const QVector<TileSubject> &);
 
         QWidget *config() { return configwidget ; }
 
@@ -440,11 +468,11 @@ class ZoneOverviewItem : public ChartSpaceItem
         ZoneOverviewItem(ChartSpace *parent, QString name, RideFile::seriestype, bool polarized);
         ~ZoneOverviewItem();
 
-        void itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) override;
+        void itemPaint(QPainter *painter) override;
         void itemGeometryChanged() override;
         void setData(RideItem *item) override;
         void setDateRange(DateRange) override;
-        void dragChanged(bool x) override;
+        void setCompared(const QVector<TileSubject> &) override;
 
         QWidget *config() override { return configwidget; }
 
@@ -455,11 +483,15 @@ class ZoneOverviewItem : public ChartSpaceItem
         RideFile::seriestype series;
         bool polarized;
 
-        QChart *chart;
-        QBarSet *barset;
-        QBarSeries *barseries;
+        // the percentage of the time that was in each
         QStringList categories;
-        QBarCategoryAxis *barcategoryaxis;
+        QVector<double> percents;
+        QVector<double> percentsFor(const Context *, const Specification &) const;
+        QVector<double> percentsFor(const Context *, RideItem *) const;
+        QVector<QVector<double>> others;    // and for each of those being compared
+        bool valuesFit() const, valuesShown = true;
+        QVector<TileSubject> compareNames;
+        void draw();
 
         OverviewItemConfig *configwidget;
 };
@@ -481,11 +513,12 @@ class DonutOverviewItem : public ChartSpaceItem
         DonutOverviewItem(ChartSpace *parent, QString name, QString symbol, QString meta);
         ~DonutOverviewItem();
 
-        void itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *);
+        void itemPaint(QPainter *painter);
         void itemGeometryChanged();
         void setData(RideItem *) {} // trends view only
         void setDateRange(DateRange);
-        void dragChanged(bool x);
+        void setCompared(const QVector<TileSubject> &);
+        void chartHovered();
 
         QWidget *config() { return configwidget ; }
 
@@ -496,20 +529,20 @@ class DonutOverviewItem : public ChartSpaceItem
         QString symbol, meta;
         const RideMetric *metric;
 
-        // Categories and values
-        QVector<aggmeta> values;
-        QString value, valuename; // currently hovered...
-
-        // Viz
-        QChart *chart;
-        QBarSet *barset;
-        QBarSeries *barseries;
-        QBarCategoryAxis *barcategoryaxis;
+        // Categories and values, and what is shown of them, as the smallest are added together
+        struct Breakdown {
+            QString name;               // of whose it is, when comparing
+            QVector<aggmeta> values;
+            QStringList slices;
+            QVector<double> percents;
+        };
+        Breakdown breakdown(const Context *, const Specification &) const;
+        QVector<Breakdown> shown;       // one, or one for each of those being compared
+        QString value, valuename;       // currently hovered...
+        QRectF valueAt;
+        void draw();
 
         OverviewItemConfig *configwidget;
-
-    public slots:
-        void hoverSlice(QPieSlice *slice, bool state);
 };
 
 class RouteOverviewItem : public ChartSpaceItem
@@ -521,10 +554,11 @@ class RouteOverviewItem : public ChartSpaceItem
         RouteOverviewItem(ChartSpace *parent, QString name);
         ~RouteOverviewItem();
 
-        void itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *);
+        void itemPaint(QPainter *painter);
         void itemGeometryChanged();
         void setData(RideItem *item);
         void setDateRange(DateRange) {} // doesn't support trends view
+        void setCompared(const QVector<TileSubject> &);
 
         QWidget *config() { return configwidget; }
 
@@ -532,10 +566,12 @@ class RouteOverviewItem : public ChartSpaceItem
         static ChartSpaceItem *create(ChartSpace *parent) { return new RouteOverviewItem(parent, tr("Route")); }
 
         Routeline *routeline;
+        QVector<TileSubject> compareNames;
 
         OverviewItemConfig *configwidget;
 };
 
+class BPointF;
 class IntervalOverviewItem : public ChartSpaceItem
 {
     Q_OBJECT
@@ -545,11 +581,16 @@ class IntervalOverviewItem : public ChartSpaceItem
         IntervalOverviewItem(ChartSpace *parent, QString name, QString xs, QString ys, QString zs);
         ~IntervalOverviewItem();
 
-        void itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *);
+        void itemPaint(QPainter *painter);
         void itemGeometryChanged();
         void setData(RideItem *item);
         void setData(RideItem *item, bool animate);
+        void add(QList<BPointF> &points, const Context *, const Specification &, const TileSubject *) const;
+        void setActivities(const QList<QList<BPointF>> &all);
+        bool setMetrics();              // false if we don't have them
+        QVector<TileSubject> compareNames;
         void setDateRange(DateRange);
+        void setCompared(const QVector<TileSubject> &);
 
         QWidget *config() { return configwidget; }
 
@@ -594,9 +635,8 @@ public:
 
 
 // bubble chart, very very basic just a visualisation
-class BubbleViz : public QObject, public QGraphicsItem
+class BubbleViz : public PageItem
 {
-    // need to be a qobject for metaproperties
     Q_OBJECT
 
     // want a meta property for property animation
@@ -608,53 +648,50 @@ class BubbleViz : public QObject, public QGraphicsItem
         BubbleViz(IntervalOverviewItem *parent, QString name=""); // create and say how many days
         ~BubbleViz();
 
-        // we monkey around with this *A LOT*
-        void setGeometry(double x, double y, double width, double height);
-        QRectF geometry() { return geom; }
-
         // set hover signal for intervals
         void setIntervalHoverSignal(bool x) { intervalsignal=x; }
 
         // transition animation 0-255
         int getTransition() const {return transition;}
-        void setTransition(int x) { if (transition !=x) {transition=x; update();}}
+        void setTransition(int x) { if (transition !=x) {transition=x; if (x == 256) oldpoints.clear(); moved();}}
 
         // axes
         QPointF getYAxis() const { return QPointF(miny,maxy); }
-        void setYAxis(QPointF x) { miny=x.x(); maxy=x.y(); update(); }
+        void setYAxis(QPointF x) { miny=x.x(); maxy=x.y(); moved(); }
         QPointF getXAxis() const { return QPointF(minx,maxx); }
-        void setXAxis(QPointF x) { minx=x.x(); maxx=x.y(); update(); }
+        void setXAxis(QPointF x) { minx=x.x(); maxx=x.y(); moved(); }
 
         // null members for now just get hooked up
         void setPoints(QList<BPointF>points, double minx, double maxx, double miny, double maxy, bool animate=true);
 
-        void setAxisNames(QString xlabel, QString ylabel) { this->xlabel=xlabel; this->ylabel=ylabel; update(); }
+        void setAxisNames(QString xlabel, QString ylabel) { this->xlabel=xlabel; this->ylabel=ylabel; moved(); }
 
-        // needed as pure virtual in QGraphicsItem
-        QVariant itemChange(GraphicsItemChange change, const QVariant &value);
-        void paint(QPainter*, const QStyleOptionGraphicsItem *, QWidget*);
-        QRectF boundingRect() const { return QRectF(parent->geometry().x() + geom.x(),
-                                                    parent->geometry().y() + geom.y(),
-                                                    geom.width(), geom.height());
-        }
+        bool draws() const override { return true; }
+        void draw(ChartEngine::DrawList &) const override;
 
         // watch hovering
-        bool sceneEvent(QEvent *event);
+        bool mouse(const PageMouse &event) override;
+        bool answers() const override { return true; }
 
     private:
         IntervalOverviewItem *parent;
-        QRectF geom;
         QString name;
 
         // where is the cursor?
         bool hover;
-        bool click;
-        RideItem *clickthru;
+        RideItem *pressed = nullptr;    // what a click began on
         QPointF plotpos;
+        QRectF plotArea() const;        // on the tile
+        double bubbleArea() const;      // of one of average size
+        double areaOf(double z, double mean) const;
+        double radiusOf(double z, double mean) const;
+        static double radiusOf(double area) { return sqrt(area / 3.1415927f); }
+        int nearest() const;            // the point the mouse is over, or -1
+        int over = -1;                  // and what that was when we last looked
 
         // we should signal interval hovers?
         bool intervalsignal;
-        QString intervalhover, lastintervalsignal;
+        QString lastintervalsignal;
 
         // for animated transition
         QList <BPointF> oldpoints; // for animation
@@ -672,28 +709,20 @@ class BubbleViz : public QObject, public QGraphicsItem
 };
 
 // RPE rating viz and widget to set value
-class RPErating : public QGraphicsItem
+class RPErating : public PageItem
 {
+    Q_OBJECT
 
     public:
         RPErating(RPEOverviewItem *parent, QString name=""); // create and say how many days
 
-        // we monkey around with this *A LOT*
-        void setGeometry(double x, double y, double width, double height);
-        QRectF geometry() { return geom; }
-
         void setValue(QString);
 
-        // needed as pure virtual in QGraphicsItem
-        QVariant itemChange(GraphicsItemChange change, const QVariant &value);
-        void paint(QPainter*, const QStyleOptionGraphicsItem *, QWidget*);
-        QRectF boundingRect() const { return QRectF(parent->geometry().x() + geom.x(),
-                                                    parent->geometry().y() + geom.y(),
-                                                    geom.width(), geom.height());
-        }
+        void paint(QPainter *) override;
 
         // for interaction
-        bool sceneEvent(QEvent *event);
+        bool mouse(const PageMouse &event) override;
+        bool answers() const override { return true; }
         void cancelEdit();
         void applyEdit();
 
@@ -701,7 +730,6 @@ class RPErating : public QGraphicsItem
         RPEOverviewItem *parent;
         QString name;
         QString description;
-        QRectF geom;
         QString value, oldvalue;
         QColor color;
 
@@ -711,48 +739,41 @@ class RPErating : public QGraphicsItem
 };
 
 // tufte style sparkline to plot metric history
-class Sparkline : public QGraphicsItem
+class Sparkline : public PageItem
 {
-    public:
-        Sparkline(QGraphicsWidget *parent, QString name="", bool bigdot=true); // create and say how many days
+    Q_OBJECT
 
-        // we monkey around with this *A LOT*
-        void setGeometry(double x, double y, double width, double height);
-        QRectF geometry() { return geom; }
+    public:
+        Sparkline(PageItem *parent, QString name="", bool bigdot=true); // create and say how many days
 
         void setDays(int n) { sparkdays=n; } // defaults to SPARKDAYS
         void setFill(bool x) { fill = x; }
         void setPoints(QList<QPointF>);
         void setRange(double min, double max); // upper lower
 
-        // needed as pure virtual in QGraphicsItem
-        QVariant itemChange(GraphicsItemChange change, const QVariant &value);
-        void paint(QPainter*, const QStyleOptionGraphicsItem *, QWidget*);
-        QRectF boundingRect() const { return QRectF(parent->geometry().x() + geom.x(),
-                                                    parent->geometry().y() + geom.y(),
-                                                    geom.width(), geom.height());
-        }
+        bool draws() const override { return true; }
+        void draw(ChartEngine::DrawList &) const override;
 
     private:
-        QGraphicsWidget *parent;
-        QRectF geom;
         QString name;
         double min, max;
         int sparkdays;
         bool bigdot;
         bool fill;
         QList<QPointF> points;
+        ChartEngine::Column::Handle xs, ys;
 };
 
 // vertical scrollbar
-class VScrollBar : public QGraphicsItem
+class VScrollBar : public PageItem
 {
-    public:
-        VScrollBar(QGraphicsWidget *parent, ChartSpace *space); // create empty, geometry and boundary gets changed all the time
+    Q_OBJECT
 
-        // we monkey around with this *A LOT*
+    public:
+        VScrollBar(PageItem *parent, ChartSpace *space); // create empty, geometry and boundary gets changed all the time
+
+        // wherever it is put, it starts from the top again
         void setGeometry(double x, double y, double width, double height);
-        QRectF geometry() { return geom; }
 
         // the size of the scroll area
         void setAreaHeight(double n);
@@ -767,27 +788,20 @@ class VScrollBar : public QGraphicsItem
 
         bool isDragging() { return state == DRAG; }
 
-        // needed as pure virtual in QGraphicsItem
-        QRectF boundingRect() const override { return geom; }
-        QVariant itemChange(GraphicsItemChange change, const QVariant &value) override
-        {
-            if (change == ItemPositionChange && parent->scene())  prepareGeometryChange();
-            return QGraphicsItem::itemChange(change, value);
-        }
-
-        // the usual
-        void paint(QPainter*, const QStyleOptionGraphicsItem *, QWidget*) override;
+        void paint(QPainter *) override;
 
         // spotting mouse events hover, click move and wheel (but only in small area of scrollbar)
-        bool sceneEvent(QEvent *event) override;
+        bool mouse(const PageMouse &event) override;
+        bool answers() const override { return true; }
 
-        bool canscroll; // can we do scrolling?
+        // only there when it is needed, so that otherwise what is under it has the mouse
+        void fit() { setVisible(canscroll()); }
+        bool canscroll() const { return geom.height() > 0 && geom.height() < height; } // is there more than fits?
 
     private:
 
-        QGraphicsWidget *parent;
+        PageItem *parent;
         ChartSpace *space;
-        QRectF geom;
         double height;
         bool hover; // is mouse in our rect?
         bool barhover; // is mouse over the scrollbar itself?
@@ -798,122 +812,91 @@ class VScrollBar : public QGraphicsItem
 };
 
 // visualisation of a GPS route as a shape
-class Routeline : public QObject, public QGraphicsItem
+class Routeline : public PageItem
 {
     Q_OBJECT
     Q_PROPERTY(int transition READ getTransition WRITE setTransition)
 
     public:
-        Routeline(QGraphicsWidget *parent, QString name=""); // create and say how many days
+        Routeline(PageItem *parent, QString name=""); // create and say how many days
         ~Routeline();
 
         // transition animation 0-255
         int getTransition() const {return transition;}
-        void setTransition(int x) { if (transition !=x) {transition=x; update();}}
+        void setTransition(int x) { if (transition !=x) {transition=x; if (x == 256) before.clear(); moved();}}
 
-        // we monkey around with this *A LOT*
-        void setGeometry(double x, double y, double width, double height);
-        QRectF geometry() { return geom; }
+        // one route, as longitude and how far south, both in degrees on a map
+        struct Track {
+            ChartEngine::Column::Handle x, y;   // none if it has no positions
+            QRectF bounds;
+            QColor color;
+        };
+        static Track track(RideFile *ride, QColor color);
+        void setTracks(const QVector<Track> &);
 
-        void setData(RideItem *item);
-
-        // needed as pure virtual in QGraphicsItem
-        QVariant itemChange(GraphicsItemChange change, const QVariant &value);
-        void paint(QPainter*, const QStyleOptionGraphicsItem *, QWidget*);
-        QRectF boundingRect() const { return QRectF(parent->geometry().x() + geom.x(),
-                                                    parent->geometry().y() + geom.y(),
-                                                    geom.width(), geom.height());
-        }
+        bool draws() const override { return true; }
+        void draw(ChartEngine::DrawList &) const override;
 
     private:
-        QGraphicsWidget *parent;
-        QRectF geom;
         QString name;
-        QPainterPath path, oldpath;
-        double width, height; // size of painterpath, so we scale to fit on paint
+        QVector<Track> tracks, before;
+        void draw(ChartEngine::DrawList &, const QVector<Track> &, double opacity) const;
 
         // animating
-        int transition;
+        int transition = 256;
         QPropertyAnimation *animator;
-        double owidth, oheight; // size of painterpath, so we scale to fit on paint
 };
 
 // progress bar to show percentage progress from start to goal
-class ProgressBar : public QObject, public QGraphicsItem
+class ProgressBar : public PageItem
 {
     Q_OBJECT
     Q_PROPERTY(double value READ getCurrentValue WRITE setCurrentValue)
 
     public:
-        ProgressBar(QGraphicsWidget *parent, double start, double stop, double value);
+        ProgressBar(PageItem *parent, double start, double stop, double value);
         ~ProgressBar();
 
         void setValue(double start, double stop, double value);
 
-        // we monkey around with this *A LOT*
-        void setGeometry(double x, double y, double width, double height);
-        QRectF geometry() { return geom; }
-
-        // needed as pure virtual in QGraphicsItem
-        QVariant itemChange(GraphicsItemChange change, const QVariant &value);
-        void paint(QPainter*, const QStyleOptionGraphicsItem *, QWidget*);
-        QRectF boundingRect() const { return QRectF(parent->geometry().x() + geom.x(),
-                                                    parent->geometry().y() + geom.y(),
-                                                    geom.width(), geom.height());
-        }
+        void paint(QPainter *) override;
 
         // transition animation between old and new values
         double getCurrentValue() const {return value;}
         void setCurrentValue(double x) { if (value !=x) {value=x; update();}}
 
     private:
-        QGraphicsWidget *parent;
-        QRectF geom;
-
         double start, stop, value;
 
         QPropertyAnimation *animator;
 };
 
 // simple button to use on graphics views
-class Button : public QObject, public QGraphicsItem
+class Button : public PageItem
 {
     Q_OBJECT
 
     public:
-        Button(QGraphicsItem *parent, QString text);
+        Button(PageItem *parent, QString text);
 
         void setText(QString text) { this->text = text; update(); }
         void setFont(QFont font) { this->font = font; }
         void setBkgdColor(const QColor& color) { bkgdColor = color; update(); }
         void resetBkgdColor() { bkgdColor = GColor(CCARDBACKGROUND); update(); }
 
-        // we monkey around with this *A LOT*
-        void setGeometry(double x, double y, double width, double height);
-        QRectF geometry() { return geom; }
-
-
-        // needed as pure virtual in QGraphicsItem
-        void paint(QPainter*, const QStyleOptionGraphicsItem *, QWidget*);
-
-        QRectF boundingRect() const {
-            QPointF pos=mapToParent(geom.x(), geom.y());
-            return QRectF(pos.x(), pos.y(), geom.width(), geom.height());
-        }
+        void paint(QPainter *) override;
 
         // for interaction
-        bool sceneEvent(QEvent *event);
+        bool mouse(const PageMouse &event) override;
+        bool answers() const override { return true; }
 
     signals:
         void clicked();
 
     private:
-        QGraphicsItem *parent;
         QString text;
         QFont font;
         QColor bkgdColor;
-
-        QRectF geom;
         enum { None, Clicked } state;
 };
 

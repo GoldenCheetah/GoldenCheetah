@@ -523,10 +523,11 @@ void ChartScene::layout()
         return;
     }
     r.setTop(r.top() + labels.height() / 2);
+    for (const SeriesSpec &s : spec_.series) if (s.type == SeriesSpec::Bar && s.values) { r.setTop(r.top() + names.height()); break; }
 
     // the axes that are not vertical, then each vertical one outside the last
     for (const AxisSpec &a : spec_.axes) {
-        if (a.vertical) continue;
+        if (a.vertical || !a.shown) continue;
         const double h = gl_tick + labels.height() * (a.name.isEmpty() ? 1 : 2);
         if (a.opposite) r.setTop(r.top() + h); else r.setBottom(r.bottom() - h);
     }
@@ -534,7 +535,7 @@ void ChartScene::layout()
     double left = r.left(), right = r.right();
     QHash<QString, double> widths;
     for (const AxisSpec &a : spec_.axes) {
-        if (!a.vertical) continue;
+        if (!a.vertical || !a.shown) continue;
         const Range target = range(a.id);
         double w = 0;
         for (double v : ticks(a, target)) w = std::max(w, labels.horizontalAdvance(format(a, v)));
@@ -558,6 +559,7 @@ void ChartScene::layout()
     right = plot_.right();
     for (const AxisSpec &a : spec_.axes) {
         QRectF &at = axes_[a.id].rect;
+        if (!a.shown) { at = QRectF(); continue; }
         const double h = gl_tick + labels.height() * (a.name.isEmpty() ? 1 : 2);
         if (!a.vertical) at = QRectF(plot_.left(), a.opposite ? plot_.top() - h : plot_.bottom(), plot_.width(), h);
         else if (a.opposite) { at = QRectF(right, plot_.top(), widths[a.id], plot_.height()); right += widths[a.id]; }
@@ -751,7 +753,7 @@ void ChartScene::hover()
             const double r = std::hypot(p.x(), p.y());
             if (w.sweep <= 0 || r > w.radius || r < w.radius * gl_hole) continue;
             const double turn = std::atan2(p.y(), p.x()) - w.start;
-            if (turn - 2 * M_PI * std::floor(turn / (2 * M_PI)) <= w.sweep) hovered_[s.id] = i;
+            if (turn - 2 * M_PI * std::floor(turn / (2 * M_PI)) <= w.sweep) { hovered_[s.id] = i; pick_ = { s.id, i, 0, (*s.data->column(s.y))[i] }; }
         }
         return;
     }
@@ -1035,7 +1037,7 @@ ChartScene::Stats ChartScene::measure(const SeriesSpec &s, Range rx, Range ry) c
 QString ChartScene::value(const AxisSpec &a, double v) const
 {
     if (!std::isfinite(v)) return QString();
-    return a.kind == AxisSpec::Time ? duration(v) : a.kind == AxisSpec::Date ? day(v) : number(v, a.decimals);
+    return a.kind == AxisSpec::Time ? duration(v) : a.kind == AxisSpec::Date ? day(v) : number(v, a.decimals) + a.unit;
 }
 
 QString ChartScene::readout(const QString &id) const
@@ -1185,6 +1187,15 @@ void ChartScene::drawBars(DrawList &list, const SeriesSpec &s, double opacity) c
         const double top = std::min(from, to) + apart, bottom = std::max(from, to) - apart;
         if (bottom > top) list.push_back(Shape { Shape::Rect, QPointF(x + 1, top), QPointF(x + w - 1, bottom), faded(s.color, beside ? opacity : std::min(1.0, opacity * 4)), QColor(), 1, {} });
     }
+    if (!s.values || !beside) return;
+    list.push_back(Clip { rect_ }); // the highest may be above the plot
+    for (int i = 0; i < s.data->column(s.y)->count(); i++) {
+        if ((*s.data->column(s.y))[i] == 0) continue; // there is no bar for it to be above
+        const double at = sy.map(toScale(*y, barEnds(s, i, false).to));
+        if (std::isfinite(at)) list.push_back(Text { value(*y, (*s.data->column(s.y))[i]), spec_.theme.legend, s.color,
+                                                     QPointF(sx.map(i) - all / 2 + (index + 0.5) * w, at - 3), Qt::AlignHCenter | Qt::AlignBottom, 0, opacity });
+    }
+    list.push_back(Clip { plot_ });
 }
 
 void ChartScene::drawPie(DrawList &list, const SeriesSpec &s, double opacity) const
@@ -1414,7 +1425,7 @@ void ChartScene::draw(DrawList &list) const
     // the grid is that of the first y axis, and of the x axis of a scatter chart
     bool did = pie();
     for (const AxisSpec &a : spec_.axes) {
-        if (a.kind == AxisSpec::Category || (a.vertical ? did : !scatter())) continue;
+        if (!a.shown || a.kind == AxisSpec::Category || (a.vertical ? did : !scatter())) continue;
         const Scale s = scale(a.id);
         for (double v : ticks(a, shown(a.id))) {
             const double p = s.map(v);
@@ -1430,7 +1441,7 @@ void ChartScene::draw(DrawList &list) const
     drawSelection(list);
 
     list.push_back(Clip { rect_ });
-    if (!pie()) for (const AxisSpec &a : spec_.axes) drawAxis(list, a);
+    if (!pie()) for (const AxisSpec &a : spec_.axes) if (a.shown) drawAxis(list, a);
     for (const LegendItem &i : legend_) {
         if (!i.note.isEmpty()) {
             list.push_back(Text { i.note, t.legend, i.color, i.rect.topLeft() + QPointF(10, 1), Qt::AlignLeft | Qt::AlignTop });

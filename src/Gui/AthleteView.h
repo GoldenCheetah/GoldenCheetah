@@ -43,7 +43,7 @@ protected:
 
     uint32_t openAthletes();
 
-    bool clickOverride(ChartSpaceItem*, QGraphicsSceneMouseEvent*) override;
+    bool clickOverride(ChartSpaceItem*, QPointF) override;
 
 protected slots:
 
@@ -72,11 +72,12 @@ class AthleteCard : public ChartSpaceItem
 
     protected:
 
-        void itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *);
+        void itemPaint(QPainter *painter);
         void dragChanged(bool) override;
         void itemGeometryChanged() override;
         void setData(RideItem *) override {}
         void setDateRange(DateRange) override {}
+        void setCompared(const QVector<TileSubject> &) override {} // it is never asked to
         void configChanged(qint32) override;
         QWidget *config() { return new OverviewItemConfig(this); }
 
@@ -86,7 +87,7 @@ class AthleteCard : public ChartSpaceItem
         void openingAthlete(QString, Context*);
         void closingAthlete(QString, Context*);
 
-        bool clickWithinAthleteSwitchRegion(const QPointF& scenePos);
+        bool clickWithinAthleteSwitchRegion(const QPointF& pagePos);
 
         // accessible via AthleteView equivalents
         bool setBootStrapAthlete(Context *context);

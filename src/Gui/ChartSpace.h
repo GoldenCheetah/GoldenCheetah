@@ -28,15 +28,12 @@
 #include "Athlete.h"
 #include "RideItem.h"
 
-// QGraphics
-#include <QGraphicsScene>
-#include <QGraphicsView>
-#include <QGraphicsWidget>
-#include <QGraphicsDropShadowEffect>
+#include "ChartHost.h"
+#include "ChartPage.h"
+#include "TileCompare.h"
 
 // qt
 #include <QtGui>
-#include <QScrollBar>
 #include <QIcon>
 #include <QTimer>
 #include <QPoint>
@@ -61,27 +58,8 @@ inline constexpr bool operator&(OverviewScope Lhs, OverviewScope Rhs) {
     return static_cast<std::underlying_type_t<OverviewScope>>(Lhs) & static_cast<std::underlying_type_t<OverviewScope>>(Rhs);
 }
 
-// we need to intercept the graphics scene drag and drop
-// events and send them to MainWindow
-class GGraphicsView : public QGraphicsView
-{
-    public:
-        GGraphicsView(MainWindow *mainWindow, QWidget *parent) : QGraphicsView(parent), mainWindow_(mainWindow) {
-            setAcceptDrops(true);
-        }
-
-    protected:
-        void dragEnterEvent(QDragEnterEvent *event) { mainWindow_->dragEnterEvent(event); }
-        void dragLeaveEvent(QDragLeaveEvent *event) { mainWindow_->dragLeaveEvent(event); }
-        void dropEvent(QDropEvent *event) { mainWindow_->dropEvent(event); }
-        void dragMoveEvent(QDragMoveEvent *event) { mainWindow_->dragMoveEvent(event); }
-
-    private:
-        MainWindow *mainWindow_;
-};
-
 // must be subclassed to add items to a ChartSpace
-class ChartSpaceItem : public QGraphicsWidget
+class ChartSpaceItem : public PageItem
 {
     Q_OBJECT
 
@@ -90,11 +68,22 @@ class ChartSpaceItem : public QGraphicsWidget
     public:
 
         // When subclassing you must reimplement these
-        virtual void itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) =0;
+        virtual void itemPaint(QPainter *painter) =0;
         virtual void itemGeometryChanged() =0;
         virtual void setData(RideItem *item)=0;
         virtual void setDateRange(DateRange )=0;
         virtual QColor color();
+
+        // Show these in place of what is selected. When there is one it is what was ticked, and there may be none.
+        // Nothing is said when it ends but what is selected, and comparing is false by then
+        virtual void setCompared(const QVector<TileSubject> &) = 0;
+        bool comparing = false;
+
+        // values beside each other, in place of what the tile has when it isn't comparing
+        ComparedValues compared;
+        bool paintCompared(QPainter *painter) const;
+        QColor textColor() const;
+        QRectF subjectsArea() const { return QRectF(40, 122, geometry().width() - 80, 56); } // for their names, under the title
         virtual QRectF hotspot() { return QRectF(0,0,0,0); } // don't steal events from this area of the item
         
         // Override to display tile specific edit menu
@@ -109,60 +98,36 @@ class ChartSpaceItem : public QGraphicsWidget
 
         // turn off/on the edit corner button
         void setShowEdit(bool x) { showedit = x; update(); }
-        bool showEdit() const { return showedit; }
+        bool showEdit() const { return showedit && !comparing; } // what is compared can't be
 
-        // let item know that dragging is in process
-        // for some widgets (e.g. UserChart) this means
-        // its best to hide the widgets as rendering into
-        // the scene can be really slow. For other widgets
-        // it can be safely ignored.
-        virtual void dragging(bool) { }
+        // it can be seen, after it could not or after something else was selected. What is
+        // slow to work out waits until then
+        virtual void seen() { }
 
         // what type am I- managed by user
         int type;
 
-        ChartSpaceItem(ChartSpace *parent, QString name) : QGraphicsWidget(NULL),
+        ChartSpaceItem(ChartSpace *parent, QString name) : PageItem(NULL),
                                        parent(parent), name(name),
                                        column(0), order(0), deep(5), onscene(false),
                                        placing(false), drag(false), incorner(false), inedit(false),
                                        invisible(false), showconfig(true), showedit(false) {
-
-            setAutoFillBackground(false);
-            setFlags(flags() | QGraphicsItem::ItemClipsToShape); // don't paint outside the card
-            setAcceptHoverEvents(true);
 
             setZValue(10);
 
             // a sensible default?
             span = 1;
             type = 0;
-            delcounter=0;
-
-#if 0
-            effect = new QGraphicsDropShadowEffect();
-            effect->setXOffset(6);
-            effect->setYOffset(6);
-            effect->setColor(QColor(127,127,127,64));
-            effect->setBlurRadius(10);
-            this->setGraphicsEffect(effect);
-#endif
 
             bgcolor = StandardColor(CCARDBACKGROUND).name();
-
-            // watch geom changes
-            connect(this, SIGNAL(geometryChanged()), SLOT(geometryChanged()));
         }
 
         // watch mouse enter/leave
-        bool sceneEvent(QEvent *event);
+        bool mouse(const PageMouse &event) override;
         bool inCorner();
         bool inEdit();
         bool inHotspot();
         bool underMouse();
-
-        // keep track of reuse of xyseries and delete to
-        // try and minimise memory leak in Qt Chart
-        int delcounter;
 
         // when dragging around
         void setDrag(bool x);
@@ -170,9 +135,6 @@ class ChartSpaceItem : public QGraphicsWidget
 
         // my parent
         ChartSpace *parent;
-
-        // what to do if clicked XXX just a hack for now
-        void clicked();
 
         // name
         QString name;
@@ -189,14 +151,10 @@ class ChartSpaceItem : public QGraphicsWidget
         bool showconfig;
         bool showedit;
         QString bgcolor;
-        QGraphicsDropShadowEffect *effect;
 
         // base paint
-        void paint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *);
-
-    public slots:
-
-        void geometryChanged();
+        void paint(QPainter *painter) override;
+        void resized() override { itemGeometryChanged(); }
 };
 
 // we copy the current items and manage their layout (which is an iterative process)
@@ -222,17 +180,13 @@ class LayoutChartSpaceItem {
         QRectF geometry;
 };
 
-class ChartSpace : public QWidget
+class ChartSpace : public ChartPage
 {
     Q_OBJECT
-
-    Q_PROPERTY(QRectF viewRect READ getViewRect WRITE setViewRect)
-    Q_PROPERTY(int viewY READ getViewY WRITE setViewY)
 
     public:
 
         ChartSpace(Context *context, OverviewScope scope, GcWindow *window);
-        QGraphicsScene *getScene() { return scene; }
 
         // current state for event processing
         enum { NONE, DRAG, SPAN, XRESIZE, YRESIZE } state;
@@ -245,7 +199,6 @@ class ChartSpace : public QWidget
         OverviewScope scope;
         int mincols;
 
-        QGraphicsView *view;
         QFont titlefont, bigfont, midfont, smallfont, tinyfont;
 
         // the item we are currently showing
@@ -253,17 +206,30 @@ class ChartSpace : public QWidget
         DateRange currentDateRange;
 
         // to get paint device
-        QGraphicsView *device() { return view; }
+        QWidget *device() { return this; }
         const QList<ChartSpaceItem*> allItems() { return items; }
 
         // window we are rendered in
         GcWindow *window;
 
+        // The window it is in says what is being compared. The athlete view has none
+        const ChartHost *host() const;
+        bool comparing() const;
+        QVector<TileSubject> subjects(const ChartSpaceItem *item) const;
+
+        // Columns are as wide as what is saved with a layout, times this, so that they fill the page
+        double columnStretch() const { return stretch; }
 
     signals:
         void itemConfigRequested(ChartSpaceItem*, QPoint);
 
     public slots:
+
+        // Set what a tile shows, from what is selected or being compared
+        void tell(ChartSpaceItem *item);
+
+        // what is ticked has changed, or whether to compare
+        void compareChanged();
 
         // user selection
         void rideSelected(RideItem *item);
@@ -274,30 +240,15 @@ class ChartSpace : public QWidget
         QVector<int> columnWidths() { return columns; }
         void setColumnWidths(QVector<int> x) { columns =x; updateGeometry(); }
 
-        // for smooth scrolling
-        void setViewY(int x) { if (_viewY != x) {_viewY =x; updateView();} }
-        int getViewY() const { return _viewY; }
-
-        // for smooth scaling
-        void setViewRect(QRectF);
-        QRectF getViewRect() const { return viewRect; }
-
         // trap signals
         void refresh();
         void configChanged(qint32);
 
-        // scale on first show
-        void showEvent(QShowEvent *) { updateView(); }
-        void resizeEvent(QResizeEvent *) { updateView(); }
-
         // scrolling
         void edgeScroll(bool down);
-        void scrollTo(int y);
-        void scrollFinished() { scrolling = false; updateView(); }
-        void scrollbarMoved(int x) { if (!scrolling && !setscrollbar) { setViewY(x); }}
 
         // set geometry on the widgets (size and pos)
-        void updateGeometry();
+        void updateGeometry(bool animate = true);
         QList<LayoutChartSpaceItem> layoutItems(); // moves geom and lays out items
 
         // set scale, zoom etc appropriately
@@ -309,10 +260,9 @@ class ChartSpace : public QWidget
         // remove an item
         void removeItem(ChartSpaceItem *item);
 
-        // mostly for athlete view, we just set a fixed
-        // zoom width, so we don't get a massive athlete
-        // card when only one athlete
-        void setFixedZoom(int width);
+        // Columns are not made narrower than this to fit them all in, the page is made smaller instead. One
+        // that someone has made narrower themselves stays so
+        void setNarrowest(int width);
 
         // which column are we in for position x
         int columnForX(int x);
@@ -321,39 +271,43 @@ class ChartSpace : public QWidget
 
     protected:
 
-        // process events
-        bool eventFilter(QObject *, QEvent *event);
+        // moving tiles and changing their size
+        bool grabPressed(PageItem *item, QMouseEvent *event) override;
+        void grabMoved(QMouseEvent *event) override;
+        void grabReleased(QMouseEvent *event) override;
+        bool grabbed() const override { return state != NONE; }
+        void hovered(PageItem *item) override;
+        void drawUnder(ChartEngine::DrawList &list) const override;
+        void viewChanged() override;
+        int bottom() const override;
+        int scrollTime(int distance) const override { return state != NONE ? 300 : ChartPage::scrollTime(distance); }
 
-        virtual bool clickOverride(ChartSpaceItem*, QGraphicsSceneMouseEvent*) { return false; }
+        void showEvent(QShowEvent *) override;
+        void resizeEvent(QResizeEvent *) override;
+
+        virtual bool clickOverride(ChartSpaceItem*, QPointF) { return false; } // on the page
 
     private:
 
-        // gui setup
-        QGraphicsScene *scene;
-        QScrollBar *scrollbar;
-
         // for animating transitions
         QParallelAnimationGroup *group;
-        QPropertyAnimation *viewchange;
-        QPropertyAnimation *scroller;
+        QPropertyAnimation *zoomchange;
 
-        // scene and view
-        int fixedZoom;
-        int _viewY;
+        // how much of the page there is, in the units that layouts are saved in
         QRectF sceneRect;
-        QRectF viewRect;
+        double stretch = 1, fits = 0;       // of columns, and the zoom that goes with it
+        int narrowest = 800;                // which is as narrow as they can be made
+        void fit();
+        void place(LayoutChartSpaceItem &item) const; // from those units to where it goes on the page
 
         // content
         QVector<int> columns;                // column widths
         QList<ChartSpaceItem*> items;        // tiles
-        QGraphicsRectItem *landingzone = nullptr;   // marker where the dragged ChartSpaceItem will be placed
+        QRectF landingzone;                  // where the one that is dragged will be placed
 
         // state data
         bool yresizecursor;          // is the cursor set to resize?
         bool xresizecursor;          // is the cursor set to resize?
-        bool block;                  // block event processing
-        bool scrolling;              // scrolling the view?
-        bool setscrollbar;           // distinguish between user and program actions
         double lasty;                // to see if the mouse is moving up or down
 
         union ChartSpaceState {
@@ -379,6 +333,7 @@ class ChartSpace : public QWidget
         } stateData;
 
         bool stale;
+        bool showsCompared = false;  // the tiles show what is being compared
         bool configured;
 };
 

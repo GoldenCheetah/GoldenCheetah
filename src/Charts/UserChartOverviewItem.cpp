@@ -19,7 +19,7 @@
 #include "UserChartOverviewItem.h"
 #include "UserChart.h"
 
-UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, QString settings) : ChartSpaceItem(parent, name), space_(parent)
+UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, QString settings) : ChartSpaceItem(parent, name)
 {
 
     this->type = OverviewItemType::USERCHART;
@@ -28,13 +28,12 @@ UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, Q
     span = 2;
     deep = 30;
 
-    // create the chart and place on scene
+    // create the chart, which draws on this
+    charts = new ChartEngine::ChartGroup(this);
     chart = new UserChart(NULL, parent->context, parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN), StandardColor(CCARDBACKGROUND).name());
     chart->hide();
-    proxy = parent->getScene()->addWidget(chart);
-    proxy->setParent(this);
-    proxy->setZValue(20); // tile is 10, dragging is 100
-    chart->setGraphicsItem(proxy);// only watch the smallest space
+    chart->setHost(parent->host());
+    chart->setTile(charts, [this]() { return onscene && this->parent->isVisible() && this->parent->inView(this); });
 
     // name editor
     QFormLayout *form = new QFormLayout();
@@ -49,7 +48,7 @@ UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, Q
     connect(nameEdit, SIGNAL(textEdited(QString)), this, SLOT(nameChanged()));
 }
 
-UserChartOverviewItem::~UserChartOverviewItem() { }
+UserChartOverviewItem::~UserChartOverviewItem() { delete chart; }
 
 QColor
 UserChartOverviewItem::color()
@@ -72,42 +71,37 @@ UserChartOverviewItem::nameChanged()
 void
 UserChartOverviewItem::setData(RideItem *item)
 {
-    if (item == NULL || item->ride() == NULL) return;
+    if (chart->compared()) chart->setStale(); // the ride may be the one it had before
+    else if (item == NULL || item->ride() == NULL) return;
     chart->setRide(item);
 }
+
+// it asks who they are itself, as in a window
+void
+UserChartOverviewItem::setCompared(const QVector<TileSubject> &)
+{
+    chart->setStale();
+    if (parent->scope & OverviewScope::ANALYSIS) chart->setRide(parent->currentRideItem);
+    else chart->setDateRange(parent->currentDateRange);
+}
+
 void
 UserChartOverviewItem::setDateRange(DateRange dr)
 {
     chart->setDateRange(dr);
 }
 
+// it does nothing while it can't be seen
 void
-UserChartOverviewItem::dragging(bool /*isdragging*/)
+UserChartOverviewItem::seen()
 {
-    // we previously hid user charts due to rendering speed
-    // and how it affects the user experience when dragging charts
-    // around, but this was an artefact of a legend bug
-    // see github issue:
-    //
-    // https://github.com/GoldenCheetah/GoldenCheetah/issues/3989
-    //
-    // so we don't worry about hiding during drag operations
-    // any more, but left here in case it becomes an issue
-    // in the future
-    //if (isdragging) chart->hide();
-    //else chart->show();
+    if (!chart->catchUp()) return;
+    parent->tell(this);
 }
 
 void
-UserChartOverviewItem::itemGeometryChanged() {
-
-    QRectF geom = geometry();
-    proxy->setGeometry(QRectF(geom.x()+20,geom.y()+(ROWHEIGHT*2),geom.width()-40, geom.height()-((ROWHEIGHT*2)+20)));
-
-    if (drag) chart->hide();
-    else /*if (parent->state != ChartSpace::DRAG)*/ chart->show();
+UserChartOverviewItem::itemGeometryChanged()
+{
+    chartsAt = QRectF(20, ROWHEIGHT*2, geometry().width()-40, geometry().height()-((ROWHEIGHT*2)+20));
+    chart->setTileSize(chartsAt.size());
 }
-
-// proxy and chart does the work for us
-void
-UserChartOverviewItem::itemPaint(QPainter *, const QStyleOptionGraphicsItem *, QWidget *) { }

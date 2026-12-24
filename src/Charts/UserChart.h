@@ -66,9 +66,14 @@ class UserChart : public QWidget {
 
         // set background for all charts, legends etc
         void setBackgroundColor(QColor bgcolor);
-        void setGraphicsItem(QGraphicsItem *);
 
-        // The window it is in, which says what is being compared. A tile has none, and does not compare
+        // It is for a tile, which draws the charts itself and says whether it can be seen. This widget is
+        // then never shown. What it misses meanwhile it is told of again when catchUp() says so
+        void setTile(ChartEngine::ChartGroup *group, std::function<bool()> seen);
+        void setTileSize(QSizeF size) { chart->setTileSize(size); }
+        bool catchUp() { const bool was = missed; missed = false; stale |= was; return was; }
+
+        // of the window it is in, which says what is being compared
         void setHost(const ChartHost *x) { host = x; }
         bool comparing() const;                 // is this chart to show what is being compared?
         bool compared() const { return compared_; } // and does it now?
@@ -147,7 +152,9 @@ class UserChart : public QWidget {
         bool compared_;                         // it shows what is in the compare pane, even if that is one thing or none
 
         GenericChart *chart;
-        QGraphicsItem *item;
+        std::function<bool()> seen;
+        bool missed = false;
+        bool shown() const { return seen ? seen() : isVisible(); }
         UserChartSettings *settingsTool_;
 };
 

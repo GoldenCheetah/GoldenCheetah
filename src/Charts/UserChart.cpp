@@ -43,7 +43,7 @@
 #include <QDialog>
 
 UserChart::UserChart(QWidget *parent, Context *context, bool rangemode, QString bg)
-    : QWidget(parent), context(context), rangemode(rangemode), stale(true), last(NULL), ride(NULL), intervals(0), host(NULL), compared_(false), item(NULL)
+    : QWidget(parent), context(context), rangemode(rangemode), stale(true), last(NULL), ride(NULL), intervals(0), host(NULL), compared_(false)
 {
     HelpWhatsThis *helpContents = new HelpWhatsThis(this);
     this->setWhatsThis(helpContents->getWhatsThisText(HelpWhatsThis::Chart_User));
@@ -105,10 +105,10 @@ UserChart::configChanged(qint32)
 }
 
 void
-UserChart::setGraphicsItem(QGraphicsItem *item)
+UserChart::setTile(ChartEngine::ChartGroup *group, std::function<bool()> seen)
 {
-    this->item = item;
-    chart->setGraphicsItem(item);
+    this->seen = seen;
+    chart->setTile(group, seen);
 }
 
 void
@@ -131,7 +131,7 @@ void
 UserChart::setRide(const RideItem *item)
 {
     // not being shown so just ignore
-    if (!isVisible()) { stale=true; return; }
+    if (!shown()) { stale=missed=true; return; }
 
     // what is compared stays the same whichever is selected
     if (comparing()) {
@@ -162,7 +162,7 @@ UserChart::setRide(const RideItem *item)
  void
  UserChart::setDateRange(DateRange d)
  {
-    if (!isVisible()) return;
+    if (!shown()) { missed=true; return; }
 
     // we don't really need to worry too much
     // about not refreshing as it doesn't get
@@ -204,7 +204,7 @@ UserChart::intervalRefresh()
 void
 UserChart::refresh()
 {
-    if (!isVisible()) { stale=true; return; }
+    if (!shown()) { stale=missed=true; return; }
 
     // it may have been deleted since the dates were chosen
     if (rangemode) ride = DataFilter::activityFor(context, dr);
@@ -216,18 +216,12 @@ UserChart::refresh()
     if (comparing()) {
         for (int i=0; i<set.subjects.count(); i++) {
             const ChartSubject &s = set.subjects[i];
-            Subject subject { s.athlete, NULL, DateRange(), NULL, s.id, s.label, s.color };
-            QString other; // to tell it from one with the same name
+            Subject subject { s.athlete, s.ride, DateRange(), NULL, s.id, s.name, s.color };
             if (rangemode) {
                 subject.range = DateRange(s.from, s.to, s.label);
                 subject.ride = DataFilter::activityFor(s.athlete, subject.range);
                 subject.only = &filters.emplace_back(Specification(s.specification).filterSet());
-                other = s.athlete->athlete->cyclist;
-            } else {
-                subject.ride = context->compareIntervals[s.row].rideItem;
-                if (subject.ride) other = subject.ride->dateTime.toString("d MMM yy");
             }
-            foreach (const ChartSubject &t, set.subjects) if (t.id != s.id && t.label == s.label) { subject.name = s.label + " " + other; break; }
             subjects << subject;
         }
     } else if (rangemode ? ride != NULL : context->currentRideItem() != NULL) {

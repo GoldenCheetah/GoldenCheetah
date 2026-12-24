@@ -1,0 +1,767 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#ifndef GC_baseline_tiles_h
+#define GC_baseline_tiles_h
+
+// The tiles of an Overview that are not User Charts: what each of them holds, for
+// comparing whatever draws it, and how they answer the mouse. They are painted by
+// hand, so there is no chart to ask. Included by baseline.cpp.
+//
+// Nothing here knows where a tile puts things. It moves the mouse over the tile until
+// something answers, so that it stays true when tiles are laid out in another way.
+
+#include "Overview.h"
+#include "OverviewItems.h"
+#include "UserChartOverviewItem.h"
+#include "MetricOverrideDialog.h"
+#include "IntervalItem.h"
+#include "AthleteView.h"
+
+
+READER(SparkPoints, QList<QPointF> Sparkline::*, &Sparkline::points)
+READER(SparkMin, double Sparkline::*, &Sparkline::min)
+READER(SparkMax, double Sparkline::*, &Sparkline::max)
+READER(BubblePoints, QList<BPointF> BubbleViz::*, &BubbleViz::points)
+READER(BubbleMinX, double BubbleViz::*, &BubbleViz::minx)
+READER(BubbleMaxX, double BubbleViz::*, &BubbleViz::maxx)
+READER(BubbleMinY, double BubbleViz::*, &BubbleViz::miny)
+READER(BubbleMaxY, double BubbleViz::*, &BubbleViz::maxy)
+READER(RatingValue, QString RPErating::*, &RPErating::value)
+READER(RatingText, QString RPErating::*, &RPErating::description)
+READER(RouteTracks, QVector<Routeline::Track> Routeline::*, &Routeline::tracks)
+READER(BarStart, double ProgressBar::*, &ProgressBar::start)
+READER(BarStop, double ProgressBar::*, &ProgressBar::stop)
+READER(CardBackup, Button *AthleteCard::*, &AthleteCard::backupButton)
+READER(CardUnsaved, Button *AthleteCard::*, &AthleteCard::saveAllUnsavedRidesButton)
+
+namespace {
+
+using namespace ChartEngine;
+
+//
+// What they hold
+//
+void dump(QTextStream &s, Sparkline *line)
+{
+    if (!line) return;
+    s << "  line " << num(line->*get(SparkMin())) << " to " << num(line->*get(SparkMax())) << "\n";
+    foreach (QPointF p, line->*get(SparkPoints())) s << "   " << pt(p) << "\n";
+}
+
+void dumpTiles(QTextStream &s, ChartSpace *space)
+{
+    const bool activity = space->scope & OverviewScope::ANALYSIS;
+    s << "columns";
+    foreach (int width, space->columnWidths()) s << " " << width;
+    s << "\n";
+    foreach (ChartSpaceItem *item, space->allItems()) {
+        s << "tile " << item->type << " \"" << item->name << "\" column " << item->column << " order " << item->order << " span " << item->span << " deep " << item->deep << "\n";
+        // up and rank are only set when there is something to compare with
+        auto trend = [&](bool range, bool up, QString value, QString upper, QString lower, QString mean) {
+            s << " value \"" << value << "\"";
+            if (range) s << " upper \"" << upper << "\" lower \"" << lower << "\" mean \"" << mean << "\"" << (up ? " up" : " down");
+            s << "\n";
+        };
+        switch (item->type) {
+        case OverviewItemType::RPE: {
+            auto t = static_cast<RPEOverviewItem*>(item);
+            trend(t->showrange, t->up, t->value, t->upper, t->lower, t->mean);
+            s << "  rating \"" << t->rperating->*get(RatingValue()) << "\" " << t->rperating->*get(RatingText()) << "\n";
+            dump(s, t->sparkline);
+            break;
+        }
+        case OverviewItemType::METRIC: {
+            auto t = static_cast<MetricOverviewItem*>(item);
+            trend(t->showrange, t->up, t->value, t->upper, t->lower, t->mean);
+            s << "  units \"" << t->units << "\"";
+            if (activity && t->metric && !t->metric->isDate()) s << " rank " << t->rank << " \"" << t->beststring << "\"";
+            s << "\n";
+            dump(s, t->sparkline);
+            break;
+        }
+        case OverviewItemType::META: {
+            auto t = static_cast<MetaOverviewItem*>(item);
+            trend(t->sparkline && t->showrange, t->up, t->value, t->upper, t->lower, t->mean);
+            dump(s, t->sparkline);
+            break;
+        }
+        case OverviewItemType::ZONE: {
+            auto t = static_cast<ZoneOverviewItem*>(item);
+            for (int i=0; i<t->categories.count() && i<t->percents.count(); i++) s << "  \"" << t->categories[i] << "\" " << num(t->percents[i]) << "\n";
+            break;
+        }
+        case OverviewItemType::DONUT:
+            foreach (const auto &b, static_cast<DonutOverviewItem*>(item)->shown) foreach (const aggmeta &v, b.values) s << "  \"" << v.category << "\" " << num(v.value) << " " << num(v.percentage) << " " << num(v.count) << "\n";
+            break;
+        case OverviewItemType::PMC: {
+            auto t = static_cast<PMCOverviewItem*>(item);
+            s << "  " << num(t->sts) << " " << num(t->lts) << " " << num(t->sb) << " " << num(t->rr) << " " << num(t->stress) << "\n";
+            break;
+        }
+        case OverviewItemType::KPI: {
+            auto t = static_cast<KPIOverviewItem*>(item);
+            s << "  value \"" << t->value << "\" units \"" << t->units << "\" bar " << num(t->progressbar->getCurrentValue())
+              << " of " << num(t->progressbar->*get(BarStart())) << " to " << num(t->progressbar->*get(BarStop())) << "\n";
+            break;
+        }
+        case OverviewItemType::TOPN:
+            foreach (const topnentry &e, static_cast<TopNOverviewItem*>(item)->ranked)
+                s << "  " << e.date.toString(Qt::ISODate) << " " << num(e.v) << " \"" << e.value << "\" " << e.color.name() << "\n";
+            break;
+        case OverviewItemType::DATATABLE: {
+            auto t = static_cast<DataOverviewItem*>(item);
+            s << "  sorted " << t->lastsort << " " << int(t->lastorder) << (t->multirow ? " rows" : "") << "\n";
+            foreach (QString v, t->names) s << "  name \"" << v << "\"\n";
+            foreach (QString v, t->units) s << "  unit \"" << v << "\"\n";
+            foreach (QString v, t->values) s << "  value \"" << v << "\"\n";
+            foreach (QString v, t->files) s << "  file \"" << v << "\"\n";
+            foreach (QString v, t->intervals) s << "  interval \"" << v << "\"\n";
+            foreach (double v, t->heat) s << "  heat " << num(v) << "\n";
+            break;
+        }
+        case OverviewItemType::ROUTE: {
+            // as parts of how wide it is
+            foreach (const Routeline::Track &t, static_cast<RouteOverviewItem*>(item)->routeline->*get(RouteTracks()))
+                for (int i=0; i<t.x->count(); i++) s << "  " << pt(QPointF((*t.x)[i] - t.bounds.left(), (*t.y)[i] - t.bounds.top()) / t.bounds.width()) << "\n";
+            break;
+        }
+        case OverviewItemType::INTERVAL:
+        case OverviewItemType::ACTIVITIES: {
+            BubbleViz *b = static_cast<IntervalOverviewItem*>(item)->bubble;
+            s << "  x " << num(b->*get(BubbleMinX())) << " " << num(b->*get(BubbleMaxX())) << " y " << num(b->*get(BubbleMinY())) << " " << num(b->*get(BubbleMaxY())) << "\n";
+            foreach (const BPointF &p, b->*get(BubblePoints()))
+                s << "  " << num(p.x) << " " << num(p.y) << " " << num(p.z) << " " << p.fill.name() << " \"" << p.label << "\"\n";
+            break;
+        }
+        }
+    }
+}
+
+//
+// How they answer the mouse
+//
+// The only part that knows what the page is made of
+struct TileMouse
+{
+    ChartSpace *space;
+    explicit TileMouse(ChartSpace *space) : space(space) {}
+
+    QWidget *target() const { return space; }
+    QRectF rect(ChartSpaceItem *tile) const { return space->toView(tile->geometry()); }
+    // a part of a tile, from 0 to 1 each way
+    QPointF at(ChartSpaceItem *tile, double x, double y) const { const QRectF r = rect(tile); return r.topLeft() + QPointF(r.width() * x, r.height() * y); }
+
+    // bring it into view, whole or as much as there is room for
+    void show(ChartSpaceItem *tile)
+    {
+        space->scrollTo(int(tile->geometry().top()) - SPACING);
+        settle(500);
+    }
+    void send(QEvent::Type type, QPointF p, Qt::MouseButton button = Qt::NoButton, Qt::MouseButtons buttons = Qt::NoButton, int wait = 2)
+    {
+        const QPointF global = target()->mapToGlobal(p);
+        pointer = global.toPoint();
+        QMouseEvent e(type, p, global, button, buttons, Qt::NoModifier);
+        QCoreApplication::sendEvent(target(), &e);
+        for (int i=0; i<3; i++) QCoreApplication::sendPostedEvents();
+        QEvent paint(QEvent::UpdateRequest);
+        QCoreApplication::sendEvent(target()->window(), &paint);
+        settle(wait);
+    }
+    void move(QPointF p, bool held = false) { send(QEvent::MouseMove, p, Qt::NoButton, held ? Qt::LeftButton : Qt::NoButton); }
+    void press(QPointF p) { send(QEvent::MouseButtonPress, p, Qt::LeftButton, Qt::LeftButton); }
+    void release(QPointF p) { send(QEvent::MouseButtonRelease, p, Qt::LeftButton, Qt::NoButton); }
+    void click(QPointF p) { move(p); press(p); release(p); }
+    // before anything has been painted
+    void quickClick(QPointF p)
+    {
+        const QPointF global = target()->mapToGlobal(p);
+        pointer = global.toPoint();
+        for (auto type : { QEvent::MouseMove, QEvent::MouseButtonPress, QEvent::MouseButtonRelease }) {
+            QMouseEvent e(type, p, global, type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton, type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(target(), &e);
+        }
+        settle(50);
+    }
+    void drag(QPointF from, QPointF to)
+    {
+        move(from);
+        press(from);
+        for (int i=1; i<=8; i++) move(from + (to - from) * i / 8, true);
+        release(to);
+        settle(900);
+    }
+    void wheel(QPointF p, int delta, int wait = 400)
+    {
+        QWheelEvent e(p, target()->mapToGlobal(p), QPoint(), QPoint(0, delta), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(target(), &e);
+        settle(wait);
+    }
+    void leave() { move(QPointF(1, 1)); }
+
+    // the first place on a tile where something answers a move of the mouse, or null
+    QPointF find(ChartSpaceItem *tile, std::function<bool()> answers, double top = 0.12, double step = 0.02)
+    {
+        for (double y=top; y<0.97; y+=step) for (double x=0.03; x<0.97; x+=step) {
+            const QPointF p = at(tile, x, y);
+            move(p);
+            if (answers()) return p;
+        }
+        return QPointF();
+    }
+};
+
+ChartSpaceItem *tileOf(ChartSpace *space, int type, std::function<bool(ChartSpaceItem*)> which = [](ChartSpaceItem*) { return true; })
+{
+    foreach (ChartSpaceItem *item, space->allItems()) if (item->type == type && which(item)) return item;
+    return NULL;
+}
+
+// How long a move of the mouse takes over each kind of tile that answers it, wherever it is on
+// the page. The middle one of 40 places on it, and the slowest but one
+void timeTiles(QTextStream &index, QString name, MainWindow *window, ChartSpace *space)
+{
+    TileMouse mouse(space);
+    for (auto kind : { qMakePair(int(OverviewItemType::DATATABLE), "table"), qMakePair(int(OverviewItemType::TOPN), "bests"), qMakePair(int(OverviewItemType::INTERVAL), "intervals"),
+                       qMakePair(int(OverviewItemType::ACTIVITIES), "activities"), qMakePair(int(OverviewItemType::RPE), "rating"), qMakePair(int(OverviewItemType::DONUT), "donut"),
+                       qMakePair(int(OverviewItemType::METRIC), "metric") }) {
+        ChartSpaceItem *tile = tileOf(space, kind.first, [&](ChartSpaceItem *i) { return kind.first != OverviewItemType::DATATABLE || static_cast<DataOverviewItem*>(i)->multirow; });
+        if (!tile) continue;
+        mouse.show(tile);
+        QVector<double> times;
+        for (int i=0; i<41; i++) {
+            const QPointF p = mouse.at(tile, 0.1 + 0.8 * ((i * 7) % 41) / 41.0, 0.2 + 0.7 * i / 41.0);
+            const double ms = busy(window, [&]() {
+                pointer = mouse.target()->mapToGlobal(p).toPoint();
+                QMouseEvent e(QEvent::MouseMove, p, mouse.target()->mapToGlobal(p), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+                QCoreApplication::sendEvent(mouse.target(), &e);
+            });
+            if (i) times << ms;
+            settle(1);
+        }
+        std::sort(times.begin(), times.end());
+        index << name << "\ttile\t" << kind.second << "\t-\t-\t" << QString::number(times[times.count()/2], 'f', 2) << "\t-\tslowest " << QString::number(times[times.count()-2], 'f', 2) << "\n";
+        mouse.leave();
+    }
+    space->scrollTo(0);
+    settle(500);
+    index.flush();
+}
+
+void testPage(QString name, GcChartWindow *chart, Context *context)
+{
+    ChartSpace *space = chart->findChild<ChartSpace*>();
+    results.chart = name;
+    if (!space) { results.check("has a page", false); return; }
+    settle(1500); // for things to stop moving
+    TileMouse mouse(space);
+
+    // which ride was last chosen by clicking on something, without going to it
+    QStringList went;
+    auto follow = QObject::connect(context, &Context::rideSelected, context, [&](RideItem *item) { went << (item ? item->fileName : "none"); });
+    // going to an activity from Trends leaves the page that is being tested
+    auto back = [&]() {
+        if (space->isVisible()) return;
+        static_cast<MainWindow*>(chart->window())->selectTrends();
+        settle(300);
+    };
+    // asking for the settings of a tile opens a dialog that waits for an answer
+    ChartSpaceItem *asked = NULL;
+    QObject::disconnect(space, SIGNAL(itemConfigRequested(ChartSpaceItem*,QPoint)), chart, NULL);
+    auto asking = QObject::connect(space, &ChartSpace::itemConfigRequested, space, [&](ChartSpaceItem *item, QPoint) { asked = item; });
+
+    if (auto rpe = static_cast<RPEOverviewItem*>(tileOf(space, OverviewItemType::RPE))) {
+        mouse.show(rpe);
+        const QString before = rpe->value;
+        QStringList seen;
+        QPointF on = mouse.find(rpe, [&]() { return rpe->value != before; });
+        // that is its very edge, so go to the middle of it
+        double last = on.y();
+        for (double y=on.y(); y<mouse.rect(rpe).bottom(); y+=2) { mouse.leave(); mouse.move(QPointF(on.x(), y)); mouse.move(QPointF(on.x() + 1, y)); if (rpe->value == before) break; last = y; }
+        on.setY((on.y() + last) / 2);
+        mouse.leave();
+        for (double x=0.03; x<0.97; x+=0.01) { mouse.move(QPointF(mouse.at(rpe, x, 0).x(), on.y())); if (!seen.contains(rpe->value)) seen << rpe->value; }
+        bool ten = true;
+        for (int i=0; i<=10; i++) ten &= seen.contains(QString::number(i));
+        results.check("the mouse chooses a rating, from 0 to 10", !on.isNull() && ten, seen.join(" "));
+        mouse.leave();
+        results.check("which is put back when it leaves", rpe->value == before, rpe->value);
+        RideItem *ride = space->currentRideItem;
+        const QString was = ride->getText("RPE", "");
+        mouse.move(on);
+        const QString chosen = rpe->value;
+        mouse.press(on);
+        mouse.release(on);
+        mouse.leave();
+        results.check("a click keeps it, and does not move the tile", chosen != before && ride->getText("RPE", "") == chosen && space->state == ChartSpace::NONE,
+                      QString("chose %1 over %2, saved %3, state %4").arg(chosen, before, ride->getText("RPE", "")).arg(int(space->state)));
+        ride->ride()->setTag("RPE", was);
+        ride->setDirty(false);
+        rpe->setData(ride);
+    }
+
+    if (auto donut = static_cast<DonutOverviewItem*>(tileOf(space, OverviewItemType::DONUT))) {
+        mouse.show(donut);
+        const QPointF on = mouse.find(donut, [&]() { return !donut->valuename.isEmpty(); });
+        bool known = false;
+        foreach (const aggmeta &v, donut->shown[0].values) known |= donut->valuename.contains(v.category);
+        results.check("the mouse over a slice names it", !on.isNull() && known, donut->valuename + " " + donut->value);
+        mouse.leave();
+        settle(200);
+        results.check("until it leaves", donut->valuename.isEmpty(), donut->valuename);
+    }
+
+    if (auto table = static_cast<DataOverviewItem*>(tileOf(space, OverviewItemType::DATATABLE, [](ChartSpaceItem *i) { return static_cast<DataOverviewItem*>(i)->multirow; }))) {
+        mouse.show(table);
+        const int rows = table->values.count() / table->names.count();
+        // a click on each heading, wherever they are
+        QSet<int> sorted;
+        QPointF heading;
+        for (double y=0.1; y<0.4 && sorted.count() < table->names.count(); y+=0.02) for (double x=0.03; x<0.97; x+=0.02) {
+            const int before = table->lastsort;
+            table->lastsort = -1;
+            mouse.click(mouse.at(table, x, y));
+            back(); // if that was a row
+            if (table->lastsort == -1) { table->lastsort = before; continue; }
+            sorted << table->lastsort;
+            heading = mouse.at(table, x, y);
+        }
+        results.check("a click on a heading sorts by that column", sorted.count() == table->names.count(), QString("%1 of %2 columns").arg(sorted.count()).arg(table->names.count()));
+        if (!heading.isNull()) {
+            const int column = table->lastsort;
+            const Qt::SortOrder order = table->lastorder;
+            const QStringList down = table->values.mid(rows * column, rows);
+            mouse.leave();
+            mouse.quickClick(heading);
+            results.check("however quick the click", table->lastsort == column && table->lastorder != order);
+            if (table->lastorder == order) mouse.click(heading);
+            QStringList up = table->values.mid(rows * column, rows);
+            std::reverse(up.begin(), up.end());
+            results.check("and again, the other way round", table->lastsort == column && table->lastorder != order && up == down);
+        }
+        if (table->scrollbar->canscroll()) {
+            const double before = table->scrollbar->pos();
+            const int page = space->getViewY();
+            mouse.move(mouse.at(table, 0.4, 0.6));
+            mouse.move(mouse.at(table, 0.5, 0.6));
+            mouse.wheel(mouse.at(table, 0.5, 0.6), -120);
+            const double after = table->scrollbar->pos();
+            results.check("the wheel scrolls its rows and not the page", after > before && space->getViewY() == page, QString("from %1 to %2").arg(before).arg(after));
+            for (int i=0; i<40 && table->scrollbar->pos() > 0; i++) mouse.wheel(mouse.at(table, 0.5, 0.6), 120, 5);
+            results.check("as far as the first", table->scrollbar->pos() == 0);
+            // the bar is on the right, and starts at the top
+            bool dragged = false;
+            for (double x=0.999; x>0.9 && !dragged; x-=0.003) for (double y=0.2; y<0.5 && !dragged; y+=0.05) {
+                const QPointF from = mouse.at(table, x, y), to = mouse.at(table, x, y + 0.2);
+                if (space->state != ChartSpace::NONE) break;
+                mouse.move(from);
+                mouse.press(from);
+                if (space->state != ChartSpace::NONE) { mouse.release(from); settle(900); continue; } // its edge
+                mouse.move(to, true);
+                dragged = table->scrollbar->pos() > 0;
+                mouse.release(to);
+            }
+            results.check("and its bar can be dragged", dragged && space->state == ChartSpace::NONE);
+        }
+        if (!table->files.isEmpty()) {
+            went.clear();
+            for (double y=0.4; y<0.9 && went.isEmpty(); y+=0.05) mouse.click(mouse.at(table, 0.5, y));
+            results.check("a click on a row goes to its activity", went.count() == 1 && table->files.contains(went.value(0)), went.join(" "));
+            back();
+        }
+        if (!table->intervals.isEmpty()) {
+            QStringList hovered;
+            auto watch = QObject::connect(context, &Context::intervalHover, context, [&](IntervalItem *i) { if (i) hovered << i->name; });
+            for (double y=0.2; y<0.95; y+=0.02) mouse.move(mouse.at(table, 0.5, y));
+            QObject::disconnect(watch);
+            bool all = true;
+            foreach (QString s, hovered) all &= table->intervals.contains(s);
+            results.check("the mouse over a row tells other charts which interval it is", !hovered.isEmpty() && all, hovered.join(", "));
+        }
+    }
+
+    for (int type : { OverviewItemType::INTERVAL, OverviewItemType::ACTIVITIES }) {
+        auto tile = static_cast<IntervalOverviewItem*>(tileOf(space, type));
+        if (!tile) continue;
+        mouse.show(tile);
+        const QList<BPointF> points = tile->bubble->*get(BubblePoints());
+        if (points.isEmpty()) continue;
+        QStringList hovered;
+        went.clear();
+        auto watch = QObject::connect(context, &Context::intervalHover, context, [&](IntervalItem *i) { if (i) hovered << i->name; });
+        if (space->scope & OverviewScope::ANALYSIS) {
+            const QPointF on = mouse.find(tile, [&]() { return !hovered.isEmpty(); });
+            bool known = false;
+            foreach (const BPointF &p, points) known |= p.label == hovered.value(0);
+            results.check("the mouse over a bubble tells other charts which interval it is", !on.isNull() && known, hovered.join(", "));
+        } else {
+            for (double y=0.15; y<0.95 && went.isEmpty(); y+=0.03) for (double x=0.05; x<0.95 && went.isEmpty(); x+=0.03) mouse.click(mouse.at(tile, x, y));
+            bool known = false;
+            foreach (const BPointF &p, points) known |= p.item && p.item->fileName == went.value(0);
+            results.check("a click on a bubble goes to its activity", went.count() == 1 && known, went.join(" "));
+            back();
+        }
+        QObject::disconnect(watch);
+    }
+
+    if (auto bests = static_cast<TopNOverviewItem*>(tileOf(space, OverviewItemType::TOPN, [](ChartSpaceItem *i) { return !static_cast<TopNOverviewItem*>(i)->ranked.isEmpty(); }))) {
+        mouse.show(bests);
+        QStringList order;
+        for (double y=0.1; y<0.97 && order.count() < 4; y+=0.02) {
+            went.clear();
+            mouse.click(mouse.at(bests, 0.5, y));
+            back();
+            if (went.count() == 1 && (order.isEmpty() || order.last() != went[0])) order << went[0];
+        }
+        bool right = !order.isEmpty();
+        for (int i=0; i<order.count(); i++) right &= i < bests->ranked.count() && bests->ranked[i].item && bests->ranked[i].item->fileName == order[i];
+        results.check("a click on each of the best goes to its activity", right, QString("%1 of %2").arg(order.count()).arg(bests->ranked.count()));
+    }
+    QObject::disconnect(follow);
+
+    // the buttons in a corner
+    if (auto metric = static_cast<MetricOverviewItem*>(tileOf(space, OverviewItemType::METRIC))) {
+        mouse.show(metric);
+        asked = NULL;
+        mouse.click(mouse.rect(metric).topRight() + QPointF(-10, 10));
+        results.check("a click in the corner asks for its settings", asked == metric && space->state == ChartSpace::NONE);
+
+        if (space->scope & OverviewScope::ANALYSIS) {
+            bool opened = false;
+            for (int x=20; x<80 && !opened; x+=4) {
+                const QPointF p = mouse.rect(metric).topRight() + QPointF(-x, 10);
+                mouse.move(p);
+                if (!metric->inEdit()) continue;
+                mouse.press(p);
+                mouse.release(p);
+                foreach (QWidget *w, QApplication::topLevelWidgets()) if (auto d = qobject_cast<MetricOverrideDialog*>(w)) { opened = true; d->close(); }
+            }
+            settle(100);
+            results.check("the button beside it opens the value to be changed", opened);
+        }
+    }
+
+    // moving and resizing. The first tile of the first column, and whatever is in the second
+    ChartSpaceItem *first = NULL, *second = NULL;
+    foreach (ChartSpaceItem *item, space->allItems()) {
+        if (item->column == 0 && item->span == 1 && (!first || item->order < first->order)) first = item;
+        if (item->column == 1 && (!second || item->order < second->order)) second = item;
+    }
+    if (first && second) {
+        space->scrollTo(0);
+        settle(500);
+        const QString before = chart->property("config").toString();
+        const int deep = first->deep, wide = space->columnWidths()[0];
+
+        const QPointF bottom = mouse.rect(first).bottomLeft() + QPointF(mouse.rect(first).width() / 2, -2);
+        mouse.drag(bottom, bottom + QPointF(0, mouse.rect(first).height() / 2));
+        results.check("dragging the bottom of a tile makes it taller", first->deep > deep, QString("%1 rows, then %2").arg(deep).arg(first->deep));
+        first->deep = deep;
+
+        const QPointF side = QPointF(mouse.rect(first).right() - 2, mouse.rect(first).top() + mouse.rect(first).height() * 0.7);
+        mouse.drag(side, side + QPointF(mouse.rect(first).width() / 3, 0));
+        const int wider = space->columnWidths()[0];
+        results.check("dragging its side makes the column wider", wider > wide, QString("%1, then %2").arg(wide).arg(wider));
+        QVector<int> widths = space->columnWidths();
+        widths[0] = wide;
+        space->setColumnWidths(widths);
+        space->updateView();
+        settle(900);
+        results.check("and putting both back puts the layout back", chart->property("config").toString() == before);
+
+        const QPointF title = mouse.at(first, 0.3, 0) + QPointF(0, 8), there = mouse.at(second, 0.5, 0.2);
+        mouse.drag(title, there);
+        results.check("a tile dragged to another column stays there, above what was there", first->column == second->column && first->order < second->order && space->state == ChartSpace::NONE,
+                      QString("column %1 order %2, above order %3").arg(first->column).arg(first->order).arg(second->order));
+
+        bool apart = true;
+        foreach (ChartSpaceItem *a, space->allItems()) foreach (ChartSpaceItem *b, space->allItems()) if (a != b && a->geometry().intersects(b->geometry())) apart = false;
+        results.check("no tile is on top of another", apart);
+
+        const QString moved = chart->property("config").toString();
+        const int count = space->allItems().count();
+        space->removeItem(tileOf(space, first->type));
+        space->updateGeometry();
+        space->updateView();
+        settle(900);
+        results.check("a tile can be removed", space->allItems().count() == count - 1 && chart->property("config").toString() != moved);
+    }
+    QObject::disconnect(asking);
+    QObject::connect(space, SIGNAL(itemConfigRequested(ChartSpaceItem*,QPoint)), chart, SLOT(configItem(ChartSpaceItem*,QPoint)));
+}
+
+// the cards of the athlete view, which is a page of its own
+void testAthletes(MainWindow *window, Context *context)
+{
+    results.chart = "athlete view";
+    window->selectAthlete();
+    AthleteView *view = window->findChild<AthleteView*>();
+    // it looked in the usual folder, and not in the one the program was given, so has none yet
+    QDir folder(context->athlete->home->root());
+    folder.cdUp();
+    gcroot = folder.canonicalPath();
+    if (view && view->allItems().isEmpty()) {
+        foreach (QString name, folder.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) emit window->newAthlete(name);
+        view->setBootStrapAthlete(context);
+    }
+    settle(1000);
+    AthleteCard *card = NULL;
+    if (view) foreach (ChartSpaceItem *item, view->allItems()) if (item->name == context->athlete->cyclist) card = static_cast<AthleteCard*>(item);
+    results.check("the GPU draws it, with a card for the athlete", view && view->isVisible() && view->usesGpu() && view->frames() > 0 && card,
+                  view ? QString("%1, %2 frames, %3 of %4 cards").arg(view->isVisible() ? "shown" : "hidden").arg(view->frames()).arg(card ? "one" : "none").arg(view->allItems().count()) : QString("no view"));
+    if (!card) return;
+    view->grab().save(out.filePath("athletes.png"));
+    TileMouse mouse(view);
+    mouse.show(card);
+    auto middle = [&](Button *b) { return QRectF(view->toView(b->geometry().translated(card->geometry().topLeft()))).center(); };
+
+    // without what it does, which waits for an answer
+    Button *backup = card->*get(CardBackup()), *unsaved = card->*get(CardUnsaved());
+    int clicks = 0;
+    for (Button *b : { backup, unsaved }) { QObject::disconnect(b, &Button::clicked, NULL, NULL); QObject::connect(b, &Button::clicked, view, [&]() { clicks++; }); }
+    mouse.click(middle(backup));
+    results.check("a click on a button is given to it, and does not move the card", clicks == 1 && view->state == ChartSpace::NONE, QString("%1 clicks").arg(clicks));
+
+    RideItem *ride = context->athlete->rideCache->rides().first();
+    const bool before = unsaved->isVisible();
+    ride->setDirty(true);
+    emit context->rideChanged(ride);
+    settle(100);
+    const bool there = unsaved->isVisible();
+    mouse.click(middle(unsaved));
+    ride->setDirty(false);
+    emit context->rideChanged(ride);
+    settle(100);
+    results.check("there is a button for unsaved activities, only while there are some", !before && there && clicks == 2 && !unsaved->isVisible());
+
+    const QPointF title = mouse.rect(card).topLeft() + QPointF(60, 8);
+    mouse.move(title);
+    mouse.press(title);
+    mouse.move(title + QPointF(30, 20), true);
+    mouse.move(title + QPointF(60, 40), true);
+    const bool dragging = view->state == ChartSpace::DRAG && !backup->isVisible();
+    mouse.release(title + QPointF(60, 40));
+    settle(900);
+    results.check("a card can be dragged, and its buttons are back when it lands", dragging && view->state == ChartSpace::NONE && backup->isVisible());
+
+    // the application expects a close button on the left of each tab, which there is not in the style used off screen
+    foreach (QTabBar *bar, window->findChildren<QTabBar*>())
+        for (int i=0; i<bar->count(); i++) if (bar->tabText(i) == card->name && !bar->tabButton(i, QTabBar::LeftSide)) bar->setTabButton(i, QTabBar::LeftSide, new QWidget);
+    window->setWindowTitle("");
+    mouse.click(view->toView(card->geometry().topLeft() + QPointF(ROWHEIGHT * 3, ROWHEIGHT * 4)));
+    settle(500);
+    results.check("a click on the picture makes it the current athlete, and does not move the card", window->windowTitle() == card->name && view->state == ChartSpace::NONE);
+}
+
+//
+// Comparing
+//
+
+// what a tile says of what is selected, in the form that it has when it is one of several
+QStringList saysAlone(ChartSpaceItem *item)
+{
+    QStringList says;
+    switch (item->type) {
+    case OverviewItemType::RPE: says << static_cast<RPEOverviewItem*>(item)->value; break;
+    case OverviewItemType::METRIC: says << static_cast<MetricOverviewItem*>(item)->value; break;
+    case OverviewItemType::META: says << static_cast<MetaOverviewItem*>(item)->value.simplified(); break;
+    case OverviewItemType::KPI: says << static_cast<KPIOverviewItem*>(item)->value; break;
+    case OverviewItemType::PMC: { auto t = static_cast<PMCOverviewItem*>(item); for (double v : { t->sb, t->lts, t->sts, t->rr }) says << QString("%1").arg(round(v)); break; }
+    case OverviewItemType::ZONE: foreach (double v, static_cast<ZoneOverviewItem*>(item)->percents) says << num(v); break;
+    case OverviewItemType::DONUT: foreach (const aggmeta &v, static_cast<DonutOverviewItem*>(item)->shown[0].values) says << v.category + num(v.value); break;
+    case OverviewItemType::TOPN: foreach (const topnentry &e, static_cast<TopNOverviewItem*>(item)->ranked) says << e.date.toString(Qt::ISODate) + " " + e.value; break;
+    case OverviewItemType::DATATABLE: foreach (const QString &v, static_cast<DataOverviewItem*>(item)->values) says << v; break;
+    case OverviewItemType::ROUTE: foreach (const Routeline::Track &t, static_cast<RouteOverviewItem*>(item)->routeline->*get(RouteTracks())) for (int i=0; i<t.x->count(); i++) says << num((*t.x)[i]) + num((*t.y)[i]); break;
+    case OverviewItemType::ACTIVITIES: foreach (const BPointF &p, static_cast<IntervalOverviewItem*>(item)->bubble->*get(BubblePoints())) says << num(p.x + p.xoff) + " " + num(p.y) + " " + num(p.z); break;
+    case OverviewItemType::USERCHART: foreach (const SeriesSpec &s, item->charts->scene()->spec().series) says << s.name + QString::number(s.data->column(s.y)->count()) + num(s.data->column(s.y)->highest()); break;
+    }
+    return says;
+}
+
+// and when it is one of several
+QStringList saysOf(ChartSpaceItem *item, int k, const QString &name, const QColor &color)
+{
+    QStringList says;
+    switch (item->type) {
+    case OverviewItemType::RPE:
+    case OverviewItemType::METRIC:
+    case OverviewItemType::META:
+    case OverviewItemType::KPI:
+    case OverviewItemType::PMC: if (k < item->compared.rows.count() && item->compared.rows[k].color == color) says = item->compared.rows[k].values; break;
+    case OverviewItemType::ZONE: foreach (double v, static_cast<ZoneOverviewItem*>(item)->others.value(k)) says << num(v); break;
+    case OverviewItemType::DONUT: foreach (const aggmeta &v, static_cast<DonutOverviewItem*>(item)->shown.value(k).values) says << v.category + num(v.value); break;
+    case OverviewItemType::TOPN: foreach (const topnentry &e, static_cast<TopNOverviewItem*>(item)->ranked) if (e.color == color) says << e.date.toString(Qt::ISODate) + " " + e.value; break;
+    case OverviewItemType::DATATABLE: {
+        auto t = static_cast<DataOverviewItem*>(item);
+        if (t->names.isEmpty()) { foreach (const ComparedValues::Row &row, t->compared.rows) says << row.values.value(k); break; }
+        const int rows = t->owners.count();
+        for (int c=0; c<t->names.count(); c++) for (int r=0; r<rows; r++) if (t->owners[r] == color) says << t->values[c*rows + r];
+        break;
+    }
+    case OverviewItemType::ROUTE: foreach (const Routeline::Track &t, static_cast<RouteOverviewItem*>(item)->routeline->*get(RouteTracks())) if (t.color == color) for (int i=0; i<t.x->count(); i++) says << num((*t.x)[i]) + num((*t.y)[i]); break;
+    case OverviewItemType::ACTIVITIES: foreach (const BPointF &p, static_cast<IntervalOverviewItem*>(item)->bubble->*get(BubblePoints())) if (p.fill == color) says << num(p.x + p.xoff) + " " + num(p.y) + " " + num(p.z); break;
+    case OverviewItemType::USERCHART:
+        for (int c=0; c<item->charts->count(); c++) foreach (const SeriesSpec &s, item->charts->scene(c)->spec().series) if (s.who == name) says << s.name + QString::number(s.data->column(s.y)->count()) + num(s.data->column(s.y)->highest());
+        break;
+    }
+    return says;
+}
+
+// the rides have no positions, so send them round a loop, and the second of them round part of it
+void addCourse(RideFile *ride, double part)
+{
+    const int n = ride->dataPoints().count();
+    for (int i=0; i<n; i++) {
+        const double a = 2 * M_PI * part * i / n;
+        ride->dataPoints()[i]->lat = 51.5 + 0.05 * sin(a) + 0.01 * sin(5*a);
+        ride->dataPoints()[i]->lon = -0.1 + 0.12 * cos(a);
+    }
+    ride->setDataPresent(RideFile::lat, true);
+    ride->setDataPresent(RideFile::lon, true);
+}
+
+void testComparedTiles(Perspective *page, Context *context, bool dates, const QList<Compared> &subjects, std::function<void(int)> tickOnly, std::function<void(bool)> compare)
+{
+    results.chart = dates ? "trends compared tiles" : "activities compared tiles";
+    GcChartWindow *chart = NULL;
+    const QList<GcChartWindow*> charts = page->findChildren<GcChartWindow*>();
+    for (int c=0; c<charts.count(); c++) if (charts[c]->title() == "Every tile compared") { page->tabSelected(c); chart = charts[c]; }
+    settle(1500);
+    ChartSpace *space = chart ? chart->findChild<ChartSpace*>() : NULL;
+    if (!space) { results.check("there is a page of tiles to compare", false); return; }
+    space->resize(space->width(), 4000); // so that all of them can be seen
+    settle(500);
+    auto pick = [&](const Compared &s) { choose(context, chart, { dates ? "dateRange" : "ride", s.select }); settle(300); };
+    auto contents = [&]() { QString text; QTextStream s(&text); dumpTiles(s, space); return text; };
+    auto look = [&](const char *name) { settle(1200); space->grab().save(out.filePath(QString("%1_%2.png").arg(results.chart, name).replace(' ', '_'))); };
+    auto color = [&](int k) { return dates ? context->compareDateRanges[k].color : context->compareIntervals[k].color; };
+    auto label = [&](ChartSpaceItem *item) { return QString("%1 %2").arg(item->type).arg(item->name); };
+
+    QVector<QMap<ChartSpaceItem*, QStringList>> alone;
+    QStringList texts;
+    pick(subjects.last()); // so that the first is told of it afresh
+    foreach (const Compared &s, subjects) {
+        pick(s);
+        settle(1200);
+        QMap<ChartSpaceItem*, QStringList> says;
+        foreach (ChartSpaceItem *item, space->allItems()) says[item] = saysAlone(item);
+        alone << says;
+        texts << contents();
+    }
+    look("alone");
+
+    auto check = [&](const QString &what, const QList<int> &which) {
+        QStringList wrong;
+        foreach (ChartSpaceItem *item, space->allItems()) {
+            if (item->type == OverviewItemType::INTERVAL) {
+                // a bubble for each, as an interval has none of its own
+                auto t = static_cast<IntervalOverviewItem*>(item);
+                const QList<BPointF> points = t->bubble->*get(BubblePoints());
+                bool ok = points.count() == which.count();
+                for (int i=0; ok && i<which.count(); i++) ok = points[i].fill == color(which[i]) && qAbs(points[i].y - qvariant_cast<RideItem*>(subjects[which[i]].select)->getForSymbol(t->ysymbol)) < 0.01;
+                if (!ok) wrong << QString("%1 has %2, %3 %4").arg(label(item)).arg(points.count()).arg(t->ysymbol).arg(points.count() ? points[0].y : 0);
+                continue;
+            }
+            for (int i=0; i<which.count(); i++) {
+                QStringList is = saysOf(item, i, subjects[which[i]].name, color(which[i])), was = alone[which[i]][item];
+                if (item->type == OverviewItemType::RPE && was == QStringList("0")) was = QStringList(""); // not rated
+                if (item->type == OverviewItemType::DATATABLE && !dates && was != is && is.join("").isEmpty()) continue; // of intervals, which an interval has none of
+                // the user chart is checked in full in a window. One of one looks as it does when selected
+                if (item->type == OverviewItemType::USERCHART && which.count() == 1) is = saysAlone(item);
+                is.sort();
+                was.sort();
+                // by date, a tile leaves out the first tenth of the days when it isn't comparing
+                if (item->type == OverviewItemType::ACTIVITIES) foreach (const QString &one, QStringList(is)) if (!was.contains(one) && was.count()) is.removeOne(one);
+                if (is != was) wrong << QString("%1 of %2: %3 and not %4").arg(label(item), subjects[which[i]].name, is.join(","), was.join(",")).left(200);
+            }
+        }
+        results.check(what, wrong.isEmpty(), wrong.join("; "));
+    };
+
+    QList<int> all;
+    for (int i=0; i<subjects.count(); i++) all << i;
+    tickOnly(-1);
+    compare(true);
+    settle(300);
+    check("each tile has for each subject what it has when selected", all);
+    look("all");
+
+    // the differences are those between what is written
+    bool right = true;
+    int differences = 0;
+    foreach (ChartSpaceItem *item, space->allItems()) for (int r=1; item->compared.headings.isEmpty() && r<item->compared.rows.count(); r++) {
+        const QString value = item->compared.rows[r].values[0], first = item->compared.rows[0].values[0], change = item->compared.rows[r].changes[0];
+        if (value.contains(':') || first.contains(':') || change == "") continue;
+        differences++;
+        const double by = value.toDouble() - first.toDouble();
+        right &= change == "=" ? by == 0 : qAbs(QString(change).replace(QChar(0x2212), '-').toDouble() - by) < 1e-6;
+    }
+    results.check("with how much each differs from the first", differences > 3 && right, QString("%1 differences").arg(differences));
+
+    const QString compared = contents();
+    const int painted = space->painted();
+    pick(subjects[0]);
+    results.check("selecting something else changes nothing", contents() == compared && space->painted() == painted, QString("%1 painted again").arg(space->painted() - painted));
+
+    // the mouse
+    TileMouse mouse(space);
+    foreach (ChartSpaceItem *item, space->allItems()) for (double y=0.1; y<1; y+=0.2) for (double x=0.1; x<1; x+=0.2) mouse.move(mouse.at(item, x, y));
+    mouse.leave();
+    bool edits = false;
+    foreach (ChartSpaceItem *item, space->allItems()) edits |= item->showEdit();
+    results.check("what is compared can't be edited", !edits);
+    if (auto table = static_cast<DataOverviewItem*>(tileOf(space, OverviewItemType::DATATABLE, [](ChartSpaceItem *i) { return static_cast<DataOverviewItem*>(i)->owners.count(); }))) {
+        table->sort(1, Qt::DescendingOrder);
+        check("a table that is sorted still knows whose each row is", all);
+    }
+
+    tickOnly(1);
+    compare(true);
+    settle(300);
+    check("and of one", { 1 });
+
+    tickOnly(-2);
+    compare(true);
+    settle(300);
+    check("and of none", { });
+    look("none");
+
+    // as if it were on another tab
+    tickOnly(-1);
+    space->hide();
+    compare(true);
+    space->show();
+    settle(500);
+
+    compare(false);
+    settle(300);
+    foreach (ChartSpaceItem *item, space->allItems()) if (item->type == OverviewItemType::DATATABLE) {
+        static_cast<DataOverviewItem*>(item)->lastsort = -1;
+        static_cast<DataOverviewItem*>(item)->lastorder = Qt::AscendingOrder;
+    }
+    pick(subjects[1]);
+    pick(subjects[0]);
+    settle(1200);
+    QStringList was = texts[0].split('\n'), is = contents().split('\n'), differ;
+    for (int i=0; i<qMax(was.count(), is.count()) && differ.count() < 6; i++) if (was.value(i) != is.value(i)) differ << QString("%1: %2 and not %3").arg(i).arg(is.value(i), was.value(i));
+    results.check("each is as it was when comparing ends", differ.isEmpty(), differ.join("; "));
+
+    // whatever there is to show, it fits
+    const QList<QFont> fonts { space->midfont, space->smallfont, space->tinyfont };
+    QStringList over;
+    for (int rows : { 1, 2, 3, 5, 10, 40 }) for (int columns : { 1, 4, 10 }) for (double width : { 900.0, 1200.0, 2500.0 }) for (double height : { 240.0, 600.0 }) {
+        ComparedValues v;
+        for (int c=0; c<columns && columns > 1; c++) v.headings << "Heading";
+        for (int r=0; r<rows; r++) {
+            ComparedValues::Row row { "A rather long name for a season", Qt::red, {}, {} };
+            for (int c=0; c<columns; c++) { row.values << "1:23:45"; row.changes << (r ? "+1:02:03" : ""); }
+            v.rows << row;
+        }
+        const auto f = v.fit(QSizeF(width, height), fonts);
+        if (f.columns < 1 || f.rows + f.more != rows || f.name < 100 || f.name + f.columns * f.column > width + 0.01 || (f.rows + (f.more ? 1 : 0) + (columns > 1 ? 1 : 0)) * f.line > height + 0.01)
+            over << QString("%1 by %2 in %3 by %4").arg(rows).arg(columns).arg(width).arg(height);
+    }
+    results.check("values fit the tile, or say how many more there are", over.isEmpty(), over.join(", "));
+}
+
+}
+#endif
