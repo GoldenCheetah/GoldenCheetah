@@ -15,6 +15,7 @@
 #include "Units.h"
 #include "DataProcessor.h"  // to run auto data processors
 #include "RideMetadata.h"   // for linked defaults processing
+#include "Utils.h"
 
 #include <QIcon>
 #include <QFileIconProvider>
@@ -1832,6 +1833,11 @@ CloudServiceAutoDownload::run()
                     foreach(QString name, rideFiles)
                         if (entry->name.startsWith(name))
                             got=true;
+
+                    // skip activities the user deleted (<name>.json.bak), don't download them again
+                    if (!got && Context::isValid(context)
+                        && Utils::activityInBackup(context->athlete->home->fileBackup().canonicalPath(), entry->name))
+                        got = true;
 
                     // we want it !
                     if (!got) {

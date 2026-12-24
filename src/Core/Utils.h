@@ -66,6 +66,10 @@ namespace Utils
     // media
     bool isImage(QString);
 
+    // deleted activities: deleting moves <name>.json to bak/<name>.json.bak
+    QString activityBackupName(const QString &name); // "2026_12_24_10_00_00.fit.gz" -> "2026_12_24_10_00_00.json.bak", empty if not an activity file name
+    bool activityInBackup(const QString &backupDir, const QString &name); // false for an empty or missing folder
+
     // used std::sort, std::lower_bound et al
     struct comparedouble { bool operator()(const double p1, const double p2) { return p1 < p2; } };
     struct compareqstring { bool operator()(const QString p1, const QString p2) { return p1 < p2; } };
