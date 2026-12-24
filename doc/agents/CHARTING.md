@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 to M5 signed off, M6 in progress**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 to M6 signed off**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -107,7 +107,7 @@ Replacing the splines can change stored metric values, so it is a separate track
 | Technology | Used by | Notes |
 |---|---|---|
 | qwt 6.8 multiaxes, vendored and patched | AllPlot, LTM, CP, histogram, scatter, PfPv, HrPw, Aerolab, SmallPlot, most Train plots, three wizards | 64 files include it [V]. Our patch adds zone colouring to curves [V] |
-| QtCharts | User Chart, Python and R charts, the Zone and Donut tiles, `AddDeviceWizard` | Deprecated by Qt since 6.10. Slowest of everything measured [M] |
+| QtCharts | User Chart, Python and R charts, the Zone and Donut tiles, `AddDeviceWizard` | Deprecated by Qt since 6.10. Slowest of everything measured [M]. **Gone since M6** |
 | `QGraphicsView` | Overview, athlete view, R canvas | Overview tiles are mostly custom `QPainter` items |
 | `QPainter` on widgets | TreeMap, workout editor, elevation, meters | |
 | QtWebEngine | Maps, LTM data table, web, HTML and Python web charts | **Stays**, except that the LTM table does not need it |
@@ -228,7 +228,6 @@ and closing or editing the ride would leave it dangling.
 | Ride to columns | `RideFile` stores a list of pointers to points [V], so there is no column to refer to | Once per ride version, shared by every chart showing that ride |
 | Columns to GPU memory, as 32-bit offsets | The GPU needs its own copy | Once per dataset and graphics device, not per chart or frame. The staging buffer is filled in place, handed to QRhi as a `QByteArray` and then released |
 | Thinned levels | They are new, smaller data. Each series keeps different samples, so it needs its own times too | Built once per dataset, when first needed. Keeping two points from every two saves nothing, so levels start at buckets of 4 |
-| QtCharts adapter | `QXYSeries` keeps its own list of points [V] | Until QtCharts is removed in M6 |
 
 The qwt adapter needs no copy: a small `QwtSeriesData<QPointF>` subclass reads the columns through the handle [V, interface].
 
@@ -333,6 +332,9 @@ axis. `ChartSpec` can already describe bands and colours for each point, which U
 done again. The old code goes only when the values match M0, the chart is no slower than its baseline, and Mark has signed off. Formulas are interpreted, so
 speed has to be shown, not assumed. Settle in M7 what an older release shows for a layout saved after conversion.
 
+**The Zone and Donut tiles of the Overview are on the list too** (Mark, 23 December 2026). Each is a bar or pie chart with a few settings, which is a pre-built
+User Chart once there are parameters (M7). Tiles in saved layouts have to be converted, as charts are.
+
 **Not candidates:** Map, Calendar and the Train charts. AllPlot, Aerolab and TreeMap are decided in M10.
 
 ---
@@ -341,7 +343,7 @@ speed has to be shown, not assumed. Settle in M7 what an older release shows for
 
 The shim is `ChartSpec`, view state, neutral input events and two adapters.
 
-- **QtCharts adapter.** `GenericPlot`, changed to read a `ChartSpec`. This moves User Chart, Python and R together.
+- **QtCharts adapter**, gone since M6. `GenericPlot`, changed to read a `ChartSpec`. This moves User Chart, Python and R together.
 - **qwt adapter.** A new class that draws a `ChartSpec` with `QwtPlot`, using our existing patches and gapped curve. **Not needed for a chart that becomes a
   User Chart (4.5)**, which is on the engine already. Write it only if M10 finds a chart that needs it.
 - **Events.** Hover, pick, select and range changes are reported as *series id, sample index and data coordinates*. This replaces
@@ -597,8 +599,8 @@ code [R].
 | Pedal Force vs Velocity | Partly. The force axis is limited to 255, against 2500 normally [V] | n/a |
 | Map | Coloured routes only | n/a |
 | R and Python charts | Only if the script asks | Only if the script asks |
-| **User Chart** | Yes, since M5. Not as a tile, which waits for M6 | Yes, since M5. Not as a tile, nor in Plan |
-| **Overview, every tile** | **Ignored** [V] | **Ignored** [V] |
+| **User Chart** | Yes, since M5, and as a tile since M6 | Yes, since M5, and as a tile since M6. Not in Plan |
+| **Overview, every tile** | Yes, since M6 | Yes, since M6. Not in Plan |
 | HR vs Power, Aerolab | Ignored [V] | n/a |
 | TreeMap | n/a | Ignored [V] |
 | Plan Adherence | n/a | Ignored |
@@ -647,9 +649,9 @@ SubjectSet   { subjects (one or more), baseline id, generation }
 
 | Behaviour | Charts and tiles |
 |---|---|
-| **Overlay** | AllPlot, LTM, Power Duration, Histogram, Scatter, PfPv, HrPw, Aerolab, Map, User Chart (line, scatter, bar), Route, Intervals, Activities and Zone tiles |
+| **Overlay** | AllPlot, LTM, Power Duration, Histogram, Scatter, PfPv, HrPw, Aerolab, Map, User Chart (line, scatter, bar), Route, Intervals, Activities and Zone tiles. Bests, and tables with several rows: one list, with the color of whose each row is |
 | **Small multiples** | TreeMap, Donut, User Chart (pie and stacked) |
-| **Values with difference** | Metric, KPI, Table, RPE, Metadata, PMC and Bests tiles, Metadata chart, Plan Adherence statistics |
+| **Values with difference** | Metric, KPI, RPE, Metadata and PMC tiles, tables with one row, Metadata chart, Plan Adherence statistics |
 | **Not applicable** | Navigator, Calendar, Agenda, web pages, all Train charts |
 | **Script decides** | R and Python. They receive the same `SubjectSet` data through the existing API |
 
@@ -711,7 +713,7 @@ frame, against about 3.0 ms for twenty separate widgets [M]. If the shared surfa
 - **Correct visibility.** Hidden charts are marked stale and refresh when shown.
 - **A theme object**, built once per configuration change: colours, fonts, line width, antialiasing. Charts stop calling `GColor()`
   and `appsettings`. It applies `dpiXFactor` once. Only the renderer applies the device pixel ratio.
-- **Lazy construction.** A chart's saved properties are held until it is first shown. This waits for M6 (Mark, 22 December 2026).
+- **Lazy construction.** A chart's saved properties are held until it is first shown. This waits for M11 (Mark, 24 December 2026).
 - **One serialiser** for `USER` properties, replacing the four copies.
 
 ### 10.4 Clean-up
@@ -734,14 +736,8 @@ frame, against about 3.0 ms for twenty separate widgets [M]. If the shared surfa
 QtCharts in M6. Issue #4983 holds a small standalone fix in case it is needed sooner. This section records what must not be
 carried over.
 
-**Today [V].** Each `GenericPlot` on an Overview installs an event filter on the *whole Overview scene* (`GenericPlot.cpp:85`), so
-every plot sees every mouse event for every tile. `GenericPlot::eventFilter` then:
-
-- casts its way from the plot to its tile, then reads the Overview's drag state. The comment there warns that it will crash if a
-  Python or R chart is ever embedded the same way
-- maps the scene position to chart coordinates by hand
-- runs a handler guarded by a function-level `static bool block`, one flag shared by every plot in every window. While one plot
-  is handling an event, any nested event for another plot is dropped
+**Before M4.** Each plot on an Overview installed an event filter on the *whole Overview scene*, so every plot saw every mouse event for every tile, and one
+flag was shared by all of them. The code went with QtCharts.
 
 **Why it exists.** Issue #3992: a chart in a `QGraphicsProxyWidget` lost its mouse release. The likely cause is that nothing in the chart
 accepts the *press*. Qt then gives the proxy no mouse grab, so the drag and release never arrive.
@@ -788,14 +784,14 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M3** | User Chart in a window | Drawn by the engine | L | Signed off | 22 December 2026 |
 | **M4** | User Chart on the Overview | Drawn by the engine, with proper mouse handling | M | Signed off | 22 December 2026 |
 | **M5** | Compare in User Chart | Subjects, legend table, DataFilter context | L | Signed off | 23 December 2026 |
-| **M6** | Overview on `ChartPage` | QtCharts removed. **Earliest point to merge** | L | In progress | |
+| **M6** | Overview on `ChartPage` | QtCharts removed. **Earliest point to merge** | L | Signed off | 24 December 2026 |
+| **M6a** | Overview layout, handling and style | Tiles that are easy to place and resize, and look their best. **A prototype to play with comes first** | L | Not started | |
 | **M7** | Parameters and `trend()`. Scatter, HrPw, PfPv, Histogram | First built-in charts retired for User Charts (4.5) | XL | Not started | |
 | **M8** | LTM | Trends as User Charts, saved charts converted | XL | Not started | |
 | **M9** | Power Duration | Several simple charts instead of one with every option | L | Not started | |
 | **M10** | AllPlot, Aerolab, TreeMap, small charts | A decision for each: User Chart, port or drop. Then the work | XL | Not started | |
 | **M11** | Tabs, tiles, Train | qwt removed | L | Not started | |
 | **M12** | Python and R charts on the Overview | A script as an Overview tile | M | Not started | |
-| **M13** | Review of Overview layout | A decision: keep how tiles are placed and resized, or change it | S, and more if it changes | Not started | |
 
 Status is one of: not started, in progress, ready for user testing, signed off. Sizes are relative. There are no dates.
 
@@ -826,6 +822,7 @@ Unify Charts: <description> Part x of y
 | 5 | Unify Charts: User Chart on Overview Part 5 of 18 | M4 |
 | 6 | Unify Charts: User Chart compare mode Part 6 of 18 | M5 |
 | 7, 8 | Unify Charts: Overview page / Remove QtCharts | M6 |
+| - | Unify Charts: Overview layout and style | M6a |
 | 9, 10 | Unify Charts: User Chart parameters, Scatter and Histogram / Remove old versions | M7 |
 | 11, 12 | Unify Charts: LTM / Remove old version | M8 |
 | 13, 14 | Unify Charts: Power Duration / Remove old version | M9 |
@@ -833,7 +830,7 @@ Unify Charts: <description> Part x of y
 | 17, 18 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
 | 19 | Unify Charts: Python and R charts on Overview | M12 |
 
-M12 was added after Part 5, so there are now 19 parts. Titles keep "of 18" until they are all renumbered, as below.
+M12 was added after Part 5, and M6a after Part 6, so there are now 20 parts. Titles keep "of 18" until they are all renumbered, as below.
 
 **Fixes found on the way that are not part of the plan keep commits of their own**, so that the history shows them. They have plain titles
 with no part number, and go before the milestone they were found in. From M0:
@@ -856,7 +853,7 @@ If the number of parts changes, every title is renumbered in one go before the P
 - Until a chart's old code is deleted, a hidden setting switches between old and new. **The old code is deleted only after sign-off.**
 - Rebase on `master` at the end of every milestone. If `master` changed a chart, take its baseline again.
 - If a milestone fails its exit test, stop and decide. Do not carry the failure into the next one.
-- The PR is finished when M12 is signed off and M13 is decided, or at an agreed stopping point (11.5).
+- The PR is finished when M12 is signed off, or at an agreed stopping point (11.5).
 
 **ChartTest** is a throwaway athlete with synthetic rides: the typical 2-hour ride, the 5-hour stress ride, and 77 others over six months.
 `util/make_charttest_athlete.py` creates it, identically every time.
@@ -864,18 +861,15 @@ If the number of parts changes, every title is renumbered in one go before the P
 **Breaks between sessions.** Work may stop at the end of a milestone, or at any other point, and continue in a new session with no memory
 of this one. Mark is asked at each milestone. Before stopping, everything is committed on the branch and the handover below is updated.
 
-> **Handover, 23 December 2026**
+> **Handover, 24 December 2026**
 >
-> - **Where we are:** M0 to M5 are signed off, and M5 is squashed. See 11.4.
-> - **Now:** M6. The Overview and athlete view are on `ChartPage` (11.4, M6 results). Next are compare for every tile, the hand-painted mini charts,
->   and the plot in `AddDeviceWizard`. Then Mark's sign-off, and only then is QtCharts removed.
-> - **Compare is for every Overview tile**, User Charts among them. In the M5 user test Mark expected a User Chart tile to
->   compare, and did not see the "Compare not applied" notice of the Overview, so do not count on it being noticed.
-> - **Changed on 23 December:** M7 to M10 retire the built-in charts for pre-built User Charts, instead of porting them (4.5). M6 is not affected.
-> - **Fixes under review that are not part of the plan:** #4992 (anomaly list, macOS memory) and #4995 (leaks when an activity is selected). Until
->   they are in `master`, the working copy on Mark's Mac has both as uncommitted changes in `RideEditor`, `DataFilter` and `RideFile`. Leave them out
->   of commits here. Once merged, discard them and rebase. #4995 matters to charts: a `DataFilter` now frees its models with itself.
-> - **Waiting on Mark:** nothing for M5. His answers of 22 December 2026 are in 8, 10.3 and 11.4 (M2, M3). What animation should be is to be looked at again with him (8).
+> - **Where we are:** M0 to M6 are signed off, and M6 is squashed. See 11.4.
+> - **Next:** M6a, which starts with a prototype for Mark to play with, and is not to start changing tiles before he has.
+> - **Waiting on Mark:** nothing for M6.
+> - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
+> - **Changed on 23 December:** M7 to M10 retire the built-in charts for pre-built User Charts, instead of porting them (4.5). The review of the layout, which was M13,
+>   is now M6a, with the handling and style of tiles.
+> - What animation should be is to be looked at again with him (8). M6a is the place for that.
 > - **Not on the branch:** the recorded M0 baselines (about 140 MB), kept locally. `baseline.py` makes them again from the M0 commit.
 >   To compare M3, use a second set made from the M1 commit with the fixtures from M2 (without `Python same name`, which stops it).
 >   A set from the M5 commit, 260 charts, is kept too, and is the one to compare M6 with.
@@ -971,13 +965,35 @@ and several date ranges.
 - User Chart tiles draw directly on the page surface, and the bridge for tiles (`ImageCanvas`) is deleted.
 - Zone and Donut, then the hand-painted mini charts, then `AddDeviceWizard`. Compare for every tile.
 - Remove `charts` from `src.pro`.
-- Charts that have not been seen are not built until they are (10.3).
+- Charts that have not been seen are not built until they are (10.3). *Moved to M11, see the results.*
 
 **No old and new switch on tiles** (Mark, 23 December 2026). Every tile is built on the container, so keeping both would mean two copies of all of them.
-`(old)` still works in a chart window until sign-off. To compare, a copy of the application as it was at M5 is kept beside the new one, and the M5 recordings.
+To compare, a copy of the application as it was at M5 is kept beside the new one, and the M5 recordings.
 
 *Exit:* the shipped Overview layouts load unchanged, every tile declares its compare behaviour, tiles redraw no slower than the baseline, and
 nothing links QtCharts. *User test:* real layouts, dragging, resizing, every tile.
+
+#### M6a: Overview layout, handling and style
+
+Mark, 23 December 2026: placing and resizing tiles is very hard to use, as they shift around chaotically to fill the space there is. Now that the page is drawn on the GPU there is
+also room to do more with how it looks. The two are designed together, as how a tile moves is much of what makes the layout understandable.
+
+- **A prototype first.** A small program with tiles that can be dragged and resized, for Mark to play with, and to compare ways of placing them. Nothing in the application changes
+  until he has chosen.
+- **What moves now, and why.** Tiles pack upwards, an empty column is closed up and the columns after it take its place, a tile that spans columns pushes others down and
+  restarts the layout, changing a column's width changes it for every tile in it, and all of this happens live during a drag.
+- **Placing, to weigh:** keep it, keep it but move the others only on release, or tiles that stay where they are put, on a grid that may have gaps. Whichever it is, show clearly where a
+  tile will land.
+- **What compare needs.** Rows for each subject need room, which depends on how many there are. In M6 a tile fits what it can in the size it has. Decide whether it may grow, and whether turning
+  compare on may move other tiles.
+- **Look, to try:** frames drawn by the engine, with rounded corners and a shadow. A tile that lifts when it is dragged and glides to its place. Buttons that fade in. Numbers and charts that change
+  together. A tile that grows to fill the page. The frame needs a new shape in the engine.
+- **Hold back on** blur, anything that moves all the time, and decoration inside tiles that are still painted by hand.
+- **Constraint:** saved layouts (column, order, span, deep, widths) must still load and look much the same.
+
+It comes before scripts on tiles (M12), so how they fit is judged then.
+
+*Exit:* Mark's choice, recorded here with reasons, and the page working that way. *User test:* arranging a real page.
 
 #### M7 to M10: the qwt charts
 
@@ -987,6 +1003,7 @@ Changed by Mark, 23 December 2026. The first plan ported each chart to the engin
 |---|---|---|
 | M7 | Parameters, `trend()`, the date setting | What every later chart needs |
 | M7 | The missing drawing in 4.5 | Only what these four charts need. The rest comes with the chart that needs it |
+| M7 | Zone and Donut tiles | As pre-built User Charts (4.5) |
 | M7 | Scatter, HrPw, PfPv, Histogram | **The proof.** If they cannot match the originals in values and speed, stop and decide before LTM |
 | M8 | LTM | Close to done already, and the most used chart in the Trends layouts we ship. "Add metric", labels on the highest few points, and a converter for `LTMSettings` |
 | M9 | Power Duration | Several charts (CP, CV, W/kg), each with few parameters. The test of whether parameters are enough |
@@ -1000,6 +1017,7 @@ charts convert, and dropped options are listed. *User test:* each chart in norma
 #### M11: tabs, tiles, Train, qwt removed
 
 - Tiled perspectives move to `ChartPage` first, then tabs. This can start any time after M6.
+- Charts that have not been seen are not built until they are (10.3).
 - SpinScan, Realtime, Elevation, then `ErgFilePlot`, which must first be given its data instead of reading `Context` [R].
 - The workout editor moves its drawing only. Its editing, constraints and undo stay as they are.
 - Video meters stay as they are until video can be drawn as a texture in the same scene.
@@ -1022,22 +1040,6 @@ new feature, and qwt and QtCharts are gone without it.
 
 *Exit:* the same script gives the same chart in a window and on a tile, a tile that cannot be seen runs nothing, and the time to select a ride with
 several of them is recorded. *User test:* your own scripts on an Overview.
-
-#### M13: review of Overview layout
-
-Added by Mark, 23 December 2026. Placing and resizing tiles can be very confusing: tiles shift around chaotically to fill the space there is.
-This looks at the layout strategy and its engine (`ChartSpace::layoutItems()`, carried over by `ChartPage`), and decides whether they need to change to
-accommodate compare mode. It is last, so that it can be judged with compare on every tile (M6) and scripts on tiles (M12) in place.
-
-- **What moves, and why.** Known from the code: tiles pack upwards, an empty column is closed up and the columns after it take its place, a tile that spans
-  columns pushes others down and restarts the layout, changing a column's width changes it for every tile in it, and all of this happens live during a drag.
-- **What compare needs.** Tiles with a row or a chart for each subject need more room, which depends on how many there are. Decide whether a tile grows,
-  scrolls or fits what it has, and whether turning compare on may move other tiles.
-- **Options** to weigh: keep it, keep it but move the others only on release, or tiles that stay where they are put, on a grid that may have gaps.
-- **Constraint:** saved layouts (column, order, span, deep, widths) must still load and look much the same.
-
-*Exit:* Mark's decision, recorded here with reasons. If it is to change, the change gets a milestone and a part of its own. Until then M6 keeps the
-placement rules exactly as they are, and compare on a tile fits the size that the tile has.
 
 ### 11.4 Results
 
@@ -1594,7 +1596,7 @@ fixture rounds them. `l1_sustain` to `l10_sustain` are 0 for any interval, by de
 
 **Found, and not changed:** the Model curve of the shipped ODPM chart has an opacity of 1%, so it can't be seen, with QtCharts either.
 
-#### M6 results: in progress
+#### M6 results: finished 24 December 2026
 
 **Started 23 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3. Checked off screen only.
 
@@ -1655,12 +1657,49 @@ less than a quarter and is about 10 pixels high. The new page had it too, when z
 | Mouse move over a table, middle and slowest but one | 0.7, 1.9 | 0.01, 3.9 |
 | One step of a zoom | 4.3 to 6.5 | 6.0 to 9.0 |
 
-The new page is timed until the GPU has finished, which a window does not wait for. **Choosing and zooming are still slower**, though within a frame: all tiles are painted into
-new pictures. The exit asks for no slower, so this needs another look, on the real screen, before sign-off. A mouse move is only paid for when something changes.
+The new page is timed until the GPU has finished, which a window does not wait for. A mouse move is only paid for when something changes.
+Measured again at the end: another activity 6.8, another range 6.1 to 6.7, all of it again 4.5 to 5.6, and a step of a zoom 5.1 to 6.3. So date ranges are no slower, and
+**choosing an activity is still about 2 ms slower**, as all tiles are painted into new pictures. That is within a frame.
 
 The athlete view has checks of its own: its buttons, dragging a card, and choosing an athlete.
 
-**Still to do:** the real screen, compare for every tile, the hand-painted mini charts, and the plot in `AddDeviceWizard`, which is still QtCharts.
+**Compare on every tile.** The page tells each tile who the subjects are (`ChartSpaceItem::setCompared()`), as it gets them from its `ChartHost`. Plan is meant to be left alone, which no check covers. What a tile does is in 9.3.
+
+- Values are beside each other, with how much each differs from the first, which is worked out from what is written. When there is no room the font gets smaller, then the differences go,
+  and then it says how many more there are.
+- A tile with nothing to compare says so. Tables of intervals are among those, as something in the compare pane is an interval already and has none of its own.
+- The Intervals tile has one bubble for each. The Activities tile counts days from the start of each range.
+- Routes are drawn at one scale, in place if they are near each other, and otherwise on top of each other.
+- **Checked:** with two rides, and with three ranges of dates, each of the tiles says of each subject what it says when that is all that is selected. Also one ticked, none ticked, comparing on and off, a
+  hidden page, a sorted table, and that selecting something else changes nothing. Values were laid out for 1 to 40 subjects in small and large tiles.
+
+**The small charts are drawn by the engine:** the sparkline, bubbles and route. One route now fades into the next, where it used to bend into it. The stars, bars and rating are still painted.
+
+**The device wizard's plot** is drawn by the engine, with the fit as a line and not as 200 squares.
+
+**QtCharts is gone**, with `GenericPlot`, its legend, selection and annotations, `Quadtree`, and the `(old)` switch. The linear fit of `lr()` moved to `DataFilter`, with the same arithmetic.
+About 4,600 lines fewer.
+
+- Built from nothing in a clean checkout, neither the application nor any test program links QtCharts. The application starts, and the unit tests pass (Wahoo not run, #4986).
+- **The Windows installer** listed `Qt6Charts.dll`, and AppVeyor builds the installer, so that line is gone. `Qt6OpenGLWidgets.dll` was only there for QtCharts, so it is now optional.
+  Neither has been tried: the next AppVeyor build is the test.
+- The AppVeyor build for macOS still installs the QtCharts module, which does no harm. That is for the maintainers.
+**Compared with M5 at the end:** 235 of the 260 charts recorded in both are the same to the pixel and in their data. The rest are 22 of Overviews, `Images` twice, which always differs, and one PMC in compare,
+where the bars are about 5 pixels to the side. That one is drawn by qwt, and holds the same data. The cause is not established. It may be the page size it was first laid out at.
+
+**Found, and not changed:** the Activities tile leaves out the first tenth of the days when x is the date. It is meant to leave out activities with next to nothing, and treats dates the same way.
+It does not when comparing.
+
+**Known, and left for M6a:** in a small donut, the label of a slice can lie over the name of the subject when comparing.
+
+**Not checked:** compare with a second athlete's activities on an Overview, by a check or by eye. An Overview in Plan or the diary, which is not among the recordings, while comparing. Comparing with no activity selected. The real screen, for anything after Mark's look on 23 December. Windows and Linux, other than that CI builds them.
+
+**Signed off by Mark, 24 December 2026**, after using a build with compare on the tiles. With it:
+
+- Choosing an activity may be about 2 ms slower than before, an exception to the exit test.
+- Building a chart only when it is first seen (10.3) moves to M11, where tabs move to `ChartPage`. Holding settings as text and writing them back can lose them, so it needs care. A User Chart
+  tile already waits to compute until it can be seen.
+- The first tenth of the days in the Activities tile is to be fixed apart from this plan.
 
 ### 11.5 If we stop early
 

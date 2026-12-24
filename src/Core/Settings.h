@@ -147,7 +147,6 @@
 #define GC_HIST_BIN_WIDTH               "<global-general>histogamWindow/binWidth"
 #define GC_WORKOUTDIR                   "<global-general>workoutDir"                         // used for Workouts and Videosyn files
 #define GC_LINEWIDTH                    "<global-general>linewidth"
-#define GC_OLDCHARTS                    "<global-general>oldcharts"                         // not in preferences, see GenericChart.cpp
 #define GC_ANTIALIAS                    "<global-general>antialias"
 #define GC_MAC_FORMS                    "<global-general>macForms"
 #define GC_RIDESCROLL                   "<global-general>rideScroll"

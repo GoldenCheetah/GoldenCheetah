@@ -30,7 +30,7 @@
 #include "LTMSettings.h"
 #include "VDOTCalculator.h"
 #include "DataProcessor.h"
-#include "GenericSelectTool.h" // for generic calculator
+#include "GenericChart.h" // for annotations
 #include "SearchFilterBox.h" // for SearchFilterBox::matches
 #include "Seasons.h" // for SearchFilterBox::matches
 #include <QDebug>
@@ -793,6 +793,40 @@ QStringList DataFiltererrors;
 extern int DataFilterparse();
 
 Leaf *DataFilterroot; // root node for parsed statement
+
+// y = mx + b, for the lr() function. Pairs that are not numbers are left out
+struct LinearFit
+{
+    double m=0, b=0, r2=0, see=0;
+
+    LinearFit(const QVector<double> &x, const QVector<double> &y)
+    {
+        QVector<QPointF> points;
+        double sumx=0, sumy=0, sumx2=0, sumxy=0;
+        for (int i=0; i<x.count() && i<y.count(); i++) {
+            if (!std::isfinite(x[i]) || !std::isfinite(y[i])) continue;
+            points << QPointF(x[i], y[i]);
+            sumx += x[i];
+            sumy += y[i];
+            sumx2 += x[i] * x[i];
+            sumxy += x[i] * y[i];
+        }
+        const int count = points.count();
+        if (count < 2) return;
+
+        m = (count * sumxy - sumx * sumy) / (count * sumx2 - (sumx * sumx));
+        b = (sumy - m * sumx) / count;
+
+        double actual=0, predicted=0;
+        foreach (const QPointF &p, points) {
+            actual += pow(p.y() - sumy / count, 2);
+            predicted += pow(p.x() * m + b - sumy / count, 2);
+            see += pow(p.x() * m + b - p.y(), 2);
+        }
+        r2 = predicted / actual;
+        see = count > 2 ? sqrt(see / (count-2)) : 0;
+    }
+};
 
 static RideFile::SeriesType nameToSeries(QString name)
 {
@@ -6642,19 +6676,14 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             // check ok to proceed
             if (xv.asNumeric().count() < 2 || xv.asNumeric().count() != yv.asNumeric().count()) return returning;
 
-            // use the generic calculator, its quick and easy
-            GenericCalculator calc;
-            calc.initialise();
-            for (int i=0; i< xv.asNumeric().count(); i++)
-                calc.addPoint(QPointF(xv.asNumeric()[i], yv.asNumeric()[i]));
-            calc.finalise();
+            const LinearFit fit(xv.asNumeric(), yv.asNumeric());
 
             // extract LR results
-            returning.asNumeric()[0]=calc.m;
-            returning.asNumeric()[1]=calc.b;
-            returning.asNumeric()[2]=calc.r2;
-            returning.asNumeric()[3]=calc.see;
-            returning.number() = calc.m + calc.b + calc.r2 + calc.see; // sum
+            returning.asNumeric()[0]=fit.m;
+            returning.asNumeric()[1]=fit.b;
+            returning.asNumeric()[2]=fit.r2;
+            returning.asNumeric()[3]=fit.see;
+            returning.number() = fit.m + fit.b + fit.r2 + fit.see; // sum
 
             return returning;
         }

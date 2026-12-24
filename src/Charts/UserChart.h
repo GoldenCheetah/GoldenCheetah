@@ -26,10 +26,7 @@
 #include "Colors.h"
 #include "RCanvas.h"
 
-#include "GenericSelectTool.h"
-#include "GenericLegend.h"
 #include "GenericChart.h"
-#include "GenericPlot.h"
 #include "ColorButton.h"
 #include "DataFilter.h"
 

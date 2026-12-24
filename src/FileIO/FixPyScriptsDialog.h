@@ -2,6 +2,7 @@
 #define FIXPYSCRIPTSDIALOG_H
 
 #include <QDialog>
+#include <QGroupBox>
 #include <QListWidget>
 
 #include "GoldenCheetah.h"

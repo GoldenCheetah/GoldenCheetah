@@ -45,11 +45,6 @@
 #include "Units.h"
 #include "Zones.h"
 
-// qwt
-#include <qwt_plot.h>
-#include <qwt_plot_curve.h>
-
-class QwtPlotCurve;
 class RideItem;
 class WorkoutPlot;
 

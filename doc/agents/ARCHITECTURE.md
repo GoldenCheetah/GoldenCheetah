@@ -286,16 +286,15 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   QDate, QTime, and `LTMSettings` as base64), by `Charts/ChartProperties`, as are
   `.gchart` files. Each chart supplies a `controls`
   widget shown in the per-tab Chart Settings dialog.
-- **Rendering stacks** — five are in use:
+- **Rendering stacks** — four are in use:
   - **ChartEngine** (`src/ChartEngine/`, GPU through `QRhiWidget`): User Charts, in a
     chart window or on an Overview, Python and R charts that use `GC.setChart`, in a
-    chart window only, and the workout wizard's plot. New charts go here
+    chart window only, the Overview and athlete view, and the plots in the workout and device
+    wizards. New charts go here
   - **qwt**: Activity (`AllPlot`), Trends (`LTMPlot`), Power Duration (`CPPlot`),
     histograms, scatter, Aerolab and several Train plots. qwt is also used
     outside charts: `PDModel` (Metrics), W'bal smoothing (`WPrime`) and
     `RideFile::resample`
-  - **QtCharts**: one plot in `AddDeviceWizard`, and `GenericPlot` for a chart window with `(old)` in its
-    title, to compare it with the engine
   - **QGraphicsView/QPainter**: TreeMap, R canvas
   - **QtWebEngine**: maps (Leaflet + OSM, QWebChannel bridge), LTM data summary,
     Web/HTML/Video charts, web-mode Python charts
@@ -315,6 +314,10 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   - a tile's `paint()` uses `QPainter`, into a picture that is kept until `update()`. Its `charts` (`ChartEngine/ChartGroup`)
     are drawn by the engine, over that. Paint only what is there: what is under the mouse comes from `mouse()`, and never
     from `QCursor`
+  - a part of a tile can be drawn by the engine instead, as sparklines are: `draws()` returns true and `draw()` adds
+    to a `DrawList`. Call `moved()` when it changes, as the tile then need not be painted again
+  - a tile says what it has with `setData()` or `setDateRange()`, and with `setCompared()` while comparing. That gets every
+    subject, and must not keep the rides in them. `Charts/TileCompare` lays values out beside each other
   - a User Chart tile does nothing while it is out of view. `seen()` tells it to catch up
 - **Theming** (`Gui/Colors.h`): a global table of ~110 numbered colour slots
   read with `GColor()`, a fixed list of built-in themes, light/dark inferred from
@@ -451,9 +454,8 @@ not bug reports.
 - **Planned and actual activities share `RideCache`**: code that looks up or
   iterates rides must consider `RideItem::planned`; `RideCache::find` matches on
   start time only, and `rideDB.json` does not record whether an item is planned.
-- **Compare mode is implemented separately in each chart** that supports it, and
-  the Overview ignores it. User Chart gets what is compared from
-  `ChartHost::subjects()`, which is how the others are to do it (see `CHARTING.md` §9).
+- **Compare mode is implemented separately in each chart** that supports it. User Chart and
+  the Overview get what is compared from `ChartHost::subjects()`, which is how the others are to do it (see `CHARTING.md` §9).
 - **Four rendering stacks and two JSON stacks** (vendored MVJSON and
   `QJsonDocument`, plus hand-built JSON strings with two escaping helpers in
   Overview/User Chart). Chart settings nest JSON inside XML attributes.
