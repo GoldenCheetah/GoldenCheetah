@@ -12,6 +12,8 @@ namespace CloudMeasures {
 
     extern const QStringList CloudSymbols;
     bool isCloudSymbol(const QString &symbol);
+    QString displayName(const QString &symbol, const MeasuresGroup *group);
+    QStringList displayFieldNames(const MeasuresGroup &group);
 
     extern const QString SleepSymbol;
     enum SleepFields {

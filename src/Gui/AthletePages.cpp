@@ -32,6 +32,7 @@
 #include "Colors.h"
 #include "AddDeviceWizard.h"
 #include "AddCloudWizard.h"
+#include "CloudMeasures.h"
 #include "DeviceTypes.h"
 #include "DeviceConfiguration.h"
 #include "ColorButton.h"
@@ -639,7 +640,7 @@ MeasuresPage::MeasuresPage(QWidget *parent, Context *context, MeasuresGroup *mea
     QList<double> unitsFactors = measuresGroup->getFieldUnitsFactors();
 
     QString dateTimetext = tr("From Date - Time");
-    QStringList fieldNames = measuresGroup->getFieldNames();
+    QStringList fieldNames = CloudMeasures::displayFieldNames(*measuresGroup);
 
     QString commenttext = tr("Comment");
 
@@ -751,7 +752,7 @@ MeasuresPage::addClicked()
     form->addRow(tr("Start Date"), dtEdit);
     QList<double> unitsFactors = measuresGroup->getFieldUnitsFactors();
 
-    QStringList fieldNames = measuresGroup->getFieldNames();
+    QStringList fieldNames = CloudMeasures::displayFieldNames(*measuresGroup);
     QList<QLabel*> valuesLabel;
     QList<QDoubleSpinBox*> valuesEdit;
     int k = 0;

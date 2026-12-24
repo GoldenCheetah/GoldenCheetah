@@ -817,6 +817,16 @@ Sie müssen diesen möglicherweise manuell deaktivieren.</translation>
         <source>Sync on import</source>
         <translation>Beim Import synchronisieren</translation>
     </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="888"/>
+        <source>Supported measures</source>
+        <translation>Unterstützte Messwerte</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="887"/>
+        <source>no autosync</source>
+        <translation>Kein Auto-Sync</translation>
+    </message>
 </context>
 <context>
     <name>AddFirmware</name>
@@ -1421,6 +1431,11 @@ Gerät gefunden.
         <location filename="../../Cloud/AddCloudWizard.cpp" line="808"/>
         <source>Choose Athlete Directory</source>
         <translation>Athletenverzeichnis auswählen</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="752"/>
+        <source>Autosync measures</source>
+        <translation>Messwerte automatisch synchronisieren</translation>
     </message>
 </context>
 <context>
@@ -30638,6 +30653,7 @@ yyyy</translation>
     </message>
     <message>
         <location filename="../../Charts/OverviewItems.cpp" line="4292"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="79"/>
         <source>Rest</source>
         <translation>Erholung</translation>
     </message>
@@ -31102,6 +31118,275 @@ Sie können Python unter Optionen -&gt; Allgemein deaktivieren, wenn Sie es nich
         <location filename="../../Cloud/WahooClient.cpp" line="262"/>
         <source>Wahoo API did not return a file URL.</source>
         <translation>Die Wahoo-API hat keine Datei-URL zurückgegeben.</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="45"/>
+        <source>Sleep time</source>
+        <translation>Schlafzeit</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="46"/>
+        <source>Nap time</source>
+        <translation>Nickerchen</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="47"/>
+        <source>Unmeasurable sleep</source>
+        <translation>Nicht messbare Schlafzeit</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="48"/>
+        <source>Deep sleep</source>
+        <translation>Tiefschlaf</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="49"/>
+        <source>Light sleep</source>
+        <translation>Leichter Schlaf</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="50"/>
+        <source>REM sleep</source>
+        <translation>REM-Schlaf</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="51"/>
+        <source>Awake sleep</source>
+        <translation>Wachzeit</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="52"/>
+        <source>Average respiration</source>
+        <translation>Mittlere Atemfrequenz</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="53"/>
+        <source>Lowest respiration</source>
+        <translation>Niedrigste Atemfrequenz</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="54"/>
+        <source>Highest respiration</source>
+        <translation>Höchste Atemfrequenz</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="55"/>
+        <source>Awake count</source>
+        <translation>Anzahl der Wachphasen</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="56"/>
+        <source>Average sleep stress</source>
+        <translation>Durchschnittlicher Schlafstress</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="57"/>
+        <source>Average HR</source>
+        <translation>Durchschnittliche HF</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="58"/>
+        <source>Rating</source>
+        <translation>Bewertung</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="61"/>
+        <source>Minimum HR</source>
+        <translation>Mindest-HF</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="62"/>
+        <source>Maximum HR</source>
+        <translation>Maximale HF</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="63"/>
+        <source>Resting HR</source>
+        <translation>Ruhepuls</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="64"/>
+        <source>Resting calories</source>
+        <translation>Ruhekalorien</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="65"/>
+        <source>Active calories</source>
+        <translation>Bewegungskalorien</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="66"/>
+        <source>Total calories</source>
+        <translation>Gesamtkalorien</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="67"/>
+        <source>Minimum energy</source>
+        <translation>Mindestenergie</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="68"/>
+        <source>Maximum energy</source>
+        <translation>Maximale Energie</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="69"/>
+        <source>Energy recharged</source>
+        <translation>Energie wieder aufgeladen</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="70"/>
+        <source>Energy drained</source>
+        <translation>Verbrauchte Energie</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="71"/>
+        <source>Energy at day end</source>
+        <translation>Energie zum Tagesende</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="72"/>
+        <source>Moderate intensity</source>
+        <translation>Mäßige Intensität</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="73"/>
+        <source>Vigorous intensity</source>
+        <translation>Hohe Intensität</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="76"/>
+        <source>Average level</source>
+        <translation>Durchschnittsniveau</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="77"/>
+        <source>Maximum level</source>
+        <translation>Höchstes Niveau</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="78"/>
+        <source>Total</source>
+        <translation>Summe</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="80"/>
+        <source>Active</source>
+        <translation>Aktiv</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="81"/>
+        <source>Low</source>
+        <translation>Niedrig</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="82"/>
+        <source>Medium</source>
+        <translation>Mittel</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="83"/>
+        <source>High</source>
+        <translation>Hoch</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="86"/>
+        <source>Steps</source>
+        <translation>Schritte</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="87"/>
+        <source>Steps (Goal)</source>
+        <translation>Schritte (Ziel)</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="88"/>
+        <source>Steps distance</source>
+        <translation>Schritt-Distanz</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="89"/>
+        <source>Floors ascended</source>
+        <translation>Etagen aufwärts</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="90"/>
+        <source>Ascent distance</source>
+        <translation>Anstiegsdistanz</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="91"/>
+        <source>Floors descended</source>
+        <translation>Etagen abwärts</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="92"/>
+        <source>Descent distance</source>
+        <translation>Abstiegsdistanz</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="151"/>
+        <source>Sleep</source>
+        <translation>Schlaf</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="154"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="155"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="190"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="191"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="225"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="226"/>
+        <source>min</source>
+        <translation>min</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="154"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="155"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="190"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="191"/>
+        <source>1/min</source>
+        <translation>1/min</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="187"/>
+        <source>Energy</source>
+        <translation>Energie</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="190"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="191"/>
+        <source>kcal</source>
+        <translation>kcal</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="222"/>
+        <source>Stress</source>
+        <translation>Belastung</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="252"/>
+        <source>Movement</source>
+        <translation>Bewegung</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="255"/>
+        <source>km</source>
+        <translation>km</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="255"/>
+        <source>m</source>
+        <translation>m</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="256"/>
+        <source>mi</source>
+        <translation>mi</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="256"/>
+        <source>ft</source>
+        <translation>ft</translation>
     </message>
 </context>
 <context>

@@ -11,6 +11,7 @@
 #include "Context.h"
 #include "Athlete.h"
 #include "AthleteConfigDialog.h"
+#include "CloudMeasures.h"
 #include "RideCache.h"
 #include "Pages.h"
 #include "Settings.h"
@@ -145,8 +146,10 @@ AthleteConfig::AthleteConfig(QDir home, Context *context) :
     QTabWidget *measuresTab = new QTabWidget(this);
     ml->addWidget(measuresTab);
     measuresTab->setContentsMargins(10*dpiXFactor,10*dpiXFactor,10*dpiXFactor,10*dpiXFactor);
-    for (int i=0; i<context->athlete->measures->getGroupNames().count(); i++)
-        measuresTab->addTab(measuresPages[i], context->athlete->measures->getGroupNames()[i]);
+    for (int i = 0; i < measuresPages.count(); ++i) {
+        const MeasuresGroup *group = context->athlete->measures->getGroup(i);
+        measuresTab->addTab(measuresPages[i], CloudMeasures::displayName(group->getSymbol(), group));
+    }
 
     QWidget *zc = new QWidget(this);
     QVBoxLayout *zl = new QVBoxLayout(zc);

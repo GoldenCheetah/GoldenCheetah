@@ -5,6 +5,7 @@
 
 #include "CloudMeasures.h"
 
+#include <QHash>
 #include <QObject>
 
 #include "Units.h"
@@ -30,6 +31,117 @@ CloudMeasures::isCloudSymbol
 }
 
 
+namespace {
+
+// Keep the original label alongside its field symbol so that a saved default
+// can be distinguished from an athlete's own label, even after reordering.
+struct CloudField {
+    const char *symbol;
+    const char *label;
+};
+
+const QHash<QString, QList<CloudField>> cloudFields = {
+    { CloudMeasures::SleepSymbol, {
+        { "SLEEP_TIME", QT_TRANSLATE_NOOP("QObject", "Sleep time") },
+        { "NAP_TIME", QT_TRANSLATE_NOOP("QObject", "Nap time") },
+        { "UNMEASURABLE_SLEEP", QT_TRANSLATE_NOOP("QObject", "Unmeasurable sleep") },
+        { "DEEP_SLEEP", QT_TRANSLATE_NOOP("QObject", "Deep sleep") },
+        { "LIGHT_SLEEP", QT_TRANSLATE_NOOP("QObject", "Light sleep") },
+        { "REM_SLEEP", QT_TRANSLATE_NOOP("QObject", "REM sleep") },
+        { "AWAKE_SLEEP", QT_TRANSLATE_NOOP("QObject", "Awake sleep") },
+        { "AVG_RESPIRATION", QT_TRANSLATE_NOOP("QObject", "Average respiration") },
+        { "LOWEST_RESPIRATION", QT_TRANSLATE_NOOP("QObject", "Lowest respiration") },
+        { "HIGHEST_RESPIRATION", QT_TRANSLATE_NOOP("QObject", "Highest respiration") },
+        { "AWAKE_COUNT", QT_TRANSLATE_NOOP("QObject", "Awake count") },
+        { "AVG_SLEEP_STRESS", QT_TRANSLATE_NOOP("QObject", "Average sleep stress") },
+        { "AVG_HR", QT_TRANSLATE_NOOP("QObject", "Average HR") },
+        { "RATING", QT_TRANSLATE_NOOP("QObject", "Rating") }
+    } },
+    { CloudMeasures::EnergySymbol, {
+        { "HR_MIN", QT_TRANSLATE_NOOP("QObject", "Minimum HR") },
+        { "HR_MAX", QT_TRANSLATE_NOOP("QObject", "Maximum HR") },
+        { "HR_REST", QT_TRANSLATE_NOOP("QObject", "Resting HR") },
+        { "CAL_REST", QT_TRANSLATE_NOOP("QObject", "Resting calories") },
+        { "CAL_ACTIVE", QT_TRANSLATE_NOOP("QObject", "Active calories") },
+        { "CAL_TOTAL", QT_TRANSLATE_NOOP("QObject", "Total calories") },
+        { "ENERGY_MIN", QT_TRANSLATE_NOOP("QObject", "Minimum energy") },
+        { "ENERGY_MAX", QT_TRANSLATE_NOOP("QObject", "Maximum energy") },
+        { "ENERGY_RECHARGED", QT_TRANSLATE_NOOP("QObject", "Energy recharged") },
+        { "ENERGY_DRAINED", QT_TRANSLATE_NOOP("QObject", "Energy drained") },
+        { "ENERGY_EOD", QT_TRANSLATE_NOOP("QObject", "Energy at day end") },
+        { "INT_MOD", QT_TRANSLATE_NOOP("QObject", "Moderate intensity") },
+        { "INT_VIG", QT_TRANSLATE_NOOP("QObject", "Vigorous intensity") }
+    } },
+    { CloudMeasures::StressSymbol, {
+        { "AVG_LEVEL", QT_TRANSLATE_NOOP("QObject", "Average level") },
+        { "MAX_LEVEL", QT_TRANSLATE_NOOP("QObject", "Maximum level") },
+        { "TOTAL_MIN", QT_TRANSLATE_NOOP("QObject", "Total") },
+        { "REST_MIN", QT_TRANSLATE_NOOP("QObject", "Rest") },
+        { "ACTIVE_MIN", QT_TRANSLATE_NOOP("QObject", "Active") },
+        { "LOW_MIN", QT_TRANSLATE_NOOP("QObject", "Low") },
+        { "MEDIUM_MIN", QT_TRANSLATE_NOOP("QObject", "Medium") },
+        { "HIGH_MIN", QT_TRANSLATE_NOOP("QObject", "High") }
+    } },
+    { CloudMeasures::MovementSymbol, {
+        { "STEPS", QT_TRANSLATE_NOOP("QObject", "Steps") },
+        { "STEPS_GOAL", QT_TRANSLATE_NOOP("QObject", "Steps (Goal)") },
+        { "STEPS_KM", QT_TRANSLATE_NOOP("QObject", "Steps distance") },
+        { "FLOORS_ASC", QT_TRANSLATE_NOOP("QObject", "Floors ascended") },
+        { "FLOORS_ASC_M", QT_TRANSLATE_NOOP("QObject", "Ascent distance") },
+        { "FLOORS_DESC", QT_TRANSLATE_NOOP("QObject", "Floors descended") },
+        { "FLOORS_DESC_M", QT_TRANSLATE_NOOP("QObject", "Descent distance") }
+    } }
+};
+
+QStringList fieldSymbols(const QString &group)
+{
+    QStringList symbols;
+    for (const auto &field : cloudFields.value(group))
+        symbols.append(QLatin1String(field.symbol));
+    return symbols;
+}
+
+QStringList fieldNames(const QString &group)
+{
+    QStringList names;
+    for (const auto &field : cloudFields.value(group))
+        names.append(QObject::tr(field.label));
+    return names;
+}
+
+} // namespace
+
+
+QString
+CloudMeasures::displayName(const QString &symbol, const MeasuresGroup *group)
+{
+    const QString name = group ? group->getName() : symbol;
+    if (name != symbol || !isCloudSymbol(symbol))
+        return name;
+
+    // The wizard also lists cloud groups before they have been created.
+    return QObject::tr(symbol.toUtf8().constData());
+}
+
+
+QStringList
+CloudMeasures::displayFieldNames(const MeasuresGroup &group)
+{
+    QStringList names = group.getFieldNames();
+    const auto fields = cloudFields.value(group.getSymbol());
+    if (fields.isEmpty())
+        return names;
+
+    const QStringList symbols = group.getFieldSymbols();
+    for (const auto &field : fields) {
+        const auto i = symbols.indexOf(QLatin1String(field.symbol));
+        if (i >= 0 && i < names.size() && names.at(i) == QLatin1String(field.label))
+            names[i] = QObject::tr(field.label);
+    }
+    return names;
+}
+
+
 bool
 CloudMeasures::createSleepGroup
 (Measures *measures)
@@ -37,34 +149,8 @@ CloudMeasures::createSleepGroup
     MeasuresGroup *group = new MeasuresGroup(
         SleepSymbol,
         QObject::tr("Sleep"),
-        { "SLEEP_TIME",
-          "NAP_TIME",
-          "UNMEASURABLE_SLEEP",
-          "DEEP_SLEEP",
-          "LIGHT_SLEEP",
-          "REM_SLEEP",
-          "AWAKE_SLEEP",
-          "AVG_RESPIRATION",
-          "LOWEST_RESPIRATION",
-          "HIGHEST_RESPIRATION",
-          "AWAKE_COUNT",
-          "AVG_SLEEP_STRESS",
-          "AVG_HR",
-          "RATING" },
-        { QObject::tr("Sleep time"),
-          QObject::tr("Nap time"),
-          QObject::tr("Unmeasurable sleep"),
-          QObject::tr("Deep sleep"),
-          QObject::tr("Light sleep"),
-          QObject::tr("REM sleep"),
-          QObject::tr("Awake sleep"),
-          QObject::tr("Average respiration"),
-          QObject::tr("Lowest respiration"),
-          QObject::tr("Highest respiration"),
-          QObject::tr("Awake count"),
-          QObject::tr("Average sleep stress"),
-          QObject::tr("Average HR"),
-          QObject::tr("Rating") },
+        fieldSymbols(SleepSymbol),
+        fieldNames(SleepSymbol),
         { QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("1/min"), QObject::tr("1/min"), QObject::tr("1/min"), "", "", QObject::tr("1/min"), "" },
         { QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("1/min"), QObject::tr("1/min"), QObject::tr("1/min"), "", "", QObject::tr("1/min"), "" },
         { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 },
@@ -99,32 +185,8 @@ CloudMeasures::createEnergyGroup
     MeasuresGroup *group = new MeasuresGroup(
         EnergySymbol,
         QObject::tr("Energy"),
-        { "HR_MIN",
-          "HR_MAX",
-          "HR_REST",
-          "CAL_REST",
-          "CAL_ACTIVE",
-          "CAL_TOTAL",
-          "ENERGY_MIN",
-          "ENERGY_MAX",
-          "ENERGY_RECHARGED",
-          "ENERGY_DRAINED",
-          "ENERGY_EOD",
-          "INT_MOD",
-          "INT_VIG" },
-        { QObject::tr("Minimum HR"),
-          QObject::tr("Maximum HR"),
-          QObject::tr("Resting HR"),
-          QObject::tr("Resting calories"),
-          QObject::tr("Active calories"),
-          QObject::tr("Total calories"),
-          QObject::tr("Minimum energy"),
-          QObject::tr("Maximum energy"),
-          QObject::tr("Energy recharged"),
-          QObject::tr("Energy drained"),
-          QObject::tr("Energy at day end"),
-          QObject::tr("Moderate intensity"),
-          QObject::tr("Vigorous intensity") },
+        fieldSymbols(EnergySymbol),
+        fieldNames(EnergySymbol),
         { QObject::tr("1/min"), QObject::tr("1/min"), QObject::tr("1/min"), QObject::tr("kcal"), QObject::tr("kcal"), QObject::tr("kcal"), "", "", "", "", "", QObject::tr("min"), QObject::tr("min") },
         { QObject::tr("1/min"), QObject::tr("1/min"), QObject::tr("1/min"), QObject::tr("kcal"), QObject::tr("kcal"), QObject::tr("kcal"), "", "", "", "", "", QObject::tr("min"), QObject::tr("min") },
         { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 },
@@ -158,22 +220,8 @@ CloudMeasures::createStressGroup
     MeasuresGroup *group = new MeasuresGroup(
         StressSymbol,
         QObject::tr("Stress"),
-        { "AVG_LEVEL",
-          "MAX_LEVEL",
-          "TOTAL_MIN",
-          "REST_MIN",
-          "ACTIVE_MIN",
-          "LOW_MIN",
-          "MEDIUM_MIN",
-          "HIGH_MIN" },
-        { QObject::tr("Average level"),
-          QObject::tr("Maximum level"),
-          QObject::tr("Total"),
-          QObject::tr("Rest"),
-          QObject::tr("Active"),
-          QObject::tr("Low"),
-          QObject::tr("Medium"),
-          QObject::tr("High") },
+        fieldSymbols(StressSymbol),
+        fieldNames(StressSymbol),
         { "", "", QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min") },
         { "", "", QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min"), QObject::tr("min") },
         { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 },
@@ -202,20 +250,8 @@ CloudMeasures::createMovementGroup
     MeasuresGroup *group = new MeasuresGroup(
         MovementSymbol,
         QObject::tr("Movement"),
-        { "STEPS",
-          "STEPS_GOAL",
-          "STEPS_KM",
-          "FLOORS_ASC",
-          "FLOORS_ASC_M",
-          "FLOORS_DESC",
-          "FLOORS_DESC_M" },
-        { QObject::tr("Steps"),
-          QObject::tr("Steps (Goal)"),
-          QObject::tr("Steps distance"),
-          QObject::tr("Floors ascended"),
-          QObject::tr("Ascent distance"),
-          QObject::tr("Floors descended"),
-          QObject::tr("Descent distance") },
+        fieldSymbols(MovementSymbol),
+        fieldNames(MovementSymbol),
         { "", "", QObject::tr("km"), "", QObject::tr("m"), "", QObject::tr("m") },
         { "", "", QObject::tr("mi"), "", QObject::tr("ft"), "", QObject::tr("ft") },
         { 1.0, 1.0, MILES_PER_KM, 1.0, FEET_PER_METER, 1.0, FEET_PER_METER },

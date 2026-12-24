@@ -11,6 +11,7 @@
 #include "Settings.h"
 #include "Colors.h"
 #include "CloudService.h"
+#include "CloudMeasures.h"
 #include "OAuthDialog.h"
 #include "OAuthPKCE.h"
 #include "Secrets.h"
@@ -745,7 +746,7 @@ AddSettings::initializePage()
         bool first = true;
         for (const QString &measuresGroup : wizard->cloudService->measuresGroups()) {
             MeasuresGroup *mg = wizard->context->athlete->measures->getGroup(measuresGroup);
-            QCheckBox *measuresBox = new QCheckBox(mg != nullptr ? mg->getName() : measuresGroup);
+            QCheckBox *measuresBox = new QCheckBox(CloudMeasures::displayName(measuresGroup, mg));
             measuresBox->setChecked(groups.contains(measuresGroup));
             measureChecks.insert(measuresGroup, measuresBox);
             formLayout->addRow(first ? tr("Autosync measures") : "", measuresBox);
@@ -888,7 +889,7 @@ AddFinish::initializePage()
         QStringList selectedMeasures = wizard->cloudService->getSetting(wizard->cloudService->syncMeasuresSettingName()).toStringList();
         for (const QString &groupName : wizard->cloudService->measuresGroups()) {
             MeasuresGroup *mg = wizard->context->athlete->measures->getGroup(groupName);
-            QString value = mg != nullptr ? mg->getName() : groupName;
+            QString value = CloudMeasures::displayName(groupName, mg);
             if (! syncOnStartup || ! selectedMeasures.contains(groupName)) {
                 value += noAutosync;
             }
