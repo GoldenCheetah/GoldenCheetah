@@ -31,7 +31,7 @@
 #include <QByteArray>
 #include <string.h>
 #include <QtCharts>
-#include <QGraphicsItem>
+#include <QGraphicsObject>
 #include <QFontMetrics>
 #include "Quadtree.h"
 
@@ -81,7 +81,7 @@ struct SeriesPoint {
 };
 
 // for watcing scene events
-class GenericSelectTool : public QObject, public QGraphicsItem
+class GenericSelectTool : public QGraphicsObject
 {
 
     Q_OBJECT
