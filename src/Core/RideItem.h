@@ -207,6 +207,10 @@ class RideItem : public QObject
         RideItem(RideFile *ride, Context *context);
         RideItem(QString path, QString fileName, QDateTime &dateTime, Context *context, bool planned);
         RideItem(RideFile *ride, QDateTime &dateTime, Context *context);
+        // a temporary item is not in the RideCache and the caller keeps the ride:
+        // RideItem item(ride, context, RideItem::Temporary);
+        enum TemporaryTag { Temporary };
+        RideItem(RideFile *ride, Context *context, TemporaryTag);
 
         ~RideItem();
 
@@ -235,6 +239,8 @@ class RideItem : public QObject
 
     private:
         void updateIntervals();
+
+        bool temporary = false; // not in the RideCache, does not own ride_
 };
 
 Q_DECLARE_OPAQUE_POINTER(RideItem*);
