@@ -242,6 +242,11 @@ OverviewWindow::getConfiguration() const
             break;
 
         case OverviewItemType::TOPN:
+            {
+                TopNOverviewItem *topn = reinterpret_cast<TopNOverviewItem*>(item);
+                config += "\"symbol\":\"" + QString("%1").arg(topn->symbol) + "\",";
+            }
+            break;
         case OverviewItemType::METRIC:
             {
                 MetricOverviewItem *metric = reinterpret_cast<MetricOverviewItem*>(item);
