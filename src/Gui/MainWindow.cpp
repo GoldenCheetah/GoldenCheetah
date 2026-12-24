@@ -2567,6 +2567,8 @@ MainWindow::addAccount()
 void
 MainWindow::checkCloud()
 {
+    MeasuresDownload::autoDownload(currentAthleteTab->context);
+
     // kick off a check
     currentAthleteTab->context->athlete->cloudAutoDownload->checkDownload();
 
