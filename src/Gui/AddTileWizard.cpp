@@ -210,7 +210,7 @@ AddTileFinal::validatePage()
 {
     // add to the top left
     if (wizard->item) {
-        if (wizard->item->type == OverviewItemType::USERCHART) {
+        if (wizard->type == OverviewItemType::USERCHART) {
 
             // we add user charts but make them a bit bigger
             wizard->item->parent->addItem(0,0,2,21, wizard->item);

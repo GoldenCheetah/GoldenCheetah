@@ -19,6 +19,7 @@
 #include "UserChartOverviewItem.h"
 #include "UserChart.h"
 #include "Perspective.h"
+#include "TileCompare.h"
 
 UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, QString settings) : ChartSpaceItem(parent, name)
 {
@@ -59,6 +60,48 @@ UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, Q
 
 UserChartOverviewItem::~UserChartOverviewItem() { delete chart; }
 
+// any other series is of power, as it was
+UserChartOverviewItem *
+UserChartOverviewItem::zones(ChartSpace *parent, QString name, int series, bool polarized)
+{
+    static const QHash<int, QPair<int, int>> known { { RideFile::hr, { 1, CHEARTRATE } }, { RideFile::kph, { 2, CSPEED } }, { RideFile::wbal, { 3, CWBAL } } };
+    const auto [of, color] = known.value(series, { 0, CPOWER });
+
+    UserChartOverviewItem *item = new UserChartOverviewItem(parent, name, blank());
+    item->chart->chartinfo.scale = 3.1; // the names are as large as on other tiles
+    item->chart->become("zones", { { "$of", of }, { "$three", polarized ? 1 : 0 }, { "$limits", 0 } }, {}, { GC_CHART_BAR, false, QColor(1, 1, color).name(), true });
+    item->rename(name);
+    return item;
+}
+
+UserChartOverviewItem *
+UserChartOverviewItem::donut(ChartSpace *parent, QString name, QString symbol, QString field)
+{
+    const RideMetric *metric = RideMetricFactory::instance().rideMetric(symbol);
+
+    UserChartOverviewItem *item = new UserChartOverviewItem(parent, name, blank());
+    item->chart->chartinfo.scale = 3.1;
+    item->chart->become("breakdown", { { "$metric", metric ? metric->internalName().replace(" ", "_") : symbol }, { "$field", field } }, {}, { 0, false, QString(), true });
+    item->rename(name);
+    return item;
+}
+
+void
+UserChartOverviewItem::keep(const QString &filter, const QString &color)
+{
+    chart->limit(DateSetting(), filter.trimmed());
+    if (color.isEmpty()) return;
+    chart->chartinfo.bgcolor = color;
+    chart->configChanged(0);
+}
+
+void
+UserChartOverviewItem::rename(const QString &name)
+{
+    nameEdit->setText(name);
+    nameChanged();
+}
+
 QColor
 UserChartOverviewItem::color()
 {
@@ -87,8 +130,9 @@ UserChartOverviewItem::setData(RideItem *item)
 
 // it asks who they are itself, as in a window
 void
-UserChartOverviewItem::setCompared(const QVector<TileSubject> &)
+UserChartOverviewItem::setCompared(const QVector<TileSubject> &subjects)
 {
+    compareNames = subjects;
     chart->setStale();
     if (parent->scope & OverviewScope::ANALYSIS) chart->setRide(parent->currentRideItem);
     else chart->setDateRange(parent->currentDateRange);
@@ -102,6 +146,16 @@ UserChartOverviewItem::setDateRange(DateRange dr)
     chart->setDateRange(dr);
 }
 
+// its charts are all there is, unless they have no legend to say whose is whose. Those with a plot for each say it there
+void
+UserChartOverviewItem::itemPaint(QPainter *painter)
+{
+    const int type = chart->chartinfo.type;
+    const bool apart = type == GC_CHART_PIE || type == GC_CHART_STACK || type == GC_CHART_PERCENT;
+    if (comparing && chart->chartinfo.legendpos == ChartEngine::ChartSpec::Nowhere && !apart)
+        paintSubjects(painter, compareNames, subjectsArea(), parent->smallfont, textColor());
+}
+
 // it does nothing while it can't be seen
 void
 UserChartOverviewItem::seen()
@@ -113,6 +167,8 @@ UserChartOverviewItem::seen()
 void
 UserChartOverviewItem::itemGeometryChanged()
 {
-    chartsAt = QRectF(20, ROWHEIGHT*2, geometry().width()-40, geometry().height()-((ROWHEIGHT*2)+20));
+    // below the names of what is compared, when there is no legend to say them
+    const double top = ROWHEIGHT*2 + (chart->chartinfo.legendpos == ChartEngine::ChartSpec::Nowhere ? 20 : 0);
+    chartsAt = QRectF(20, top, geometry().width()-40, geometry().height()-(top+20));
     chart->setTileSize(chartsAt.size());
 }

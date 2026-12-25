@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 to M6 signed off**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 to M7 signed off**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -309,8 +309,9 @@ x { trend(date, $group); }
 y { trend($metric, $group); }
 ```
 
-- There are six kinds: `metric("Label", Name)`, `series("Label", POWER)`, `period("Label", week)`, `number("Label", 5, 1, 100)` with its limits, `tick("Label", 0)` and
-  `choice("Label", 0, "First", "Second")`, which counts from 0. The first three are names, and can be used wherever the name could. The rest are numbers.
+- There are seven kinds: `metric("Label", Name)`, `series("Label", POWER)`, `period("Label", week)`, `number("Label", 5, 1, 100)` with its limits, `tick("Label", 0)` and
+  `choice("Label", 0, "First", "Second")`, which counts from 0, and `field("Label", "Sport")`, one of the
+  fields of an activity, which is text. The first three are names, and can be used wherever the name could. The others are numbers.
 - They are resolved in the parsed program, before it is validated: a name takes the place of the parameter, and a number becomes a variable that can't be assigned to.
   So no function has to know of them, and a default is a double, though a decimal elsewhere in a formula is a float.
 - A parameter belongs to the **chart**, shared by every series (`$group`), or to **one series** (`$metric`). Those of the chart are declared apart from the series,
@@ -323,7 +324,7 @@ y { trend($metric, $group); }
   effort, delta and percent are never on. Off in ours does not prove unused, so what is dropped goes in the release notes.
 - A `setup` program that runs once before the series can wait. `curve()` already lets one series use another's results.
 
-**The settings of a chart.** Agreed with Mark on a clickable mock-up, 25 December 2026. Built, for Mark to try, except for turning an option off. Trying the first version showed that a curve was in four places: its metric on *Options*,
+**The settings of a chart.** Agreed with Mark on a clickable mock-up, 25 December 2026. Built. Trying the first version showed that a curve was in four places: its metric on *Options*,
 its name on *Series* beside the formula, its colour behind *Edit* and its units on *Axes*. What is plotted was made a setting of the chart, when it is the chart. One rule now makes the pages of every chart:
 
 - **Data comes first, and is made from what the programs declare.** The options of the chart are controls. If a series declares options of its own there is a list of curves above them, as there is
@@ -346,7 +347,8 @@ its name on *Series* beside the formula, its colour behind *Edit* and its units 
   samples, sent to the GPU once. A point without one has the colour of the series, as in the legend. When comparing, all have that of whose they are.
 - **Samples are always metric**, so `conversion(SPEED)` gives what to multiply them by for the units of the user: 1 but for speed, distance and altitude. The histogram kind uses it too.
 - A line can leave out zeros (`skipzeros`), as LTM does, because `trend()` gives 0 for a period without activities. New curves in Trends do.
-- An option may need zones to mean anything. `tick("Colour by zone", 1, zones($series))` would turn it off, and say why, when the series has none. This is new to the language.
+- An option may do nothing with some values of another. `needs($shade, $series, POWER, HEARTRATE)` in `parameters { }` turns it off with any other series, and says "Not for Cadence". *Built.* It goes by the value of another
+  option and not by a formula, as that is all the charts so far need, and a formula would be run each time the settings are shown. One that is off keeps its value, and turns off nothing else. The program still has to do without it.
 
 **Grouping by date: `trend()`.** Built in M7, in `src/Core/Trend`. `trend(date, period)` gives the first day of each period, and
 `trend(values, dates, period, rule [, weights])` does the same for values of your own. A period without values is 0. Before it, the period is set on the axis and the sum or average on the series, though the metric knows its own rule.
@@ -373,7 +375,7 @@ need not be able to show the chart (Mark, 24 December 2026). The old code goes o
 speed has to be shown, not assumed.
 
 **The Zone and Donut tiles of the Overview are on the list too** (Mark, 23 December 2026). Each is a bar or pie chart with a few settings, which is a pre-built
-User Chart once there are parameters (M7). Tiles in saved layouts have to be converted, as charts are.
+User Chart now that there are parameters (M7). *Built*, as the kinds `zones` and `breakdown`. A tile in a saved layout is converted when it loads, and saved as a User Chart. 103 and 109 stay reserved.
 
 **Not candidates:** Map, Calendar and the Train charts. AllPlot, Aerolab and TreeMap are decided in M10.
 
@@ -829,7 +831,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M5** | Compare in User Chart | Subjects, legend table, DataFilter context | L | Signed off | 23 December 2026 |
 | **M6** | Overview on `ChartPage` | QtCharts removed. **Earliest point to merge** | L | Signed off | 24 December 2026 |
 | **M6a** | Overview layout, handling and style | Tiles that are easy to place and resize, and look their best. **A prototype to play with comes first** | L | Signed off | 24 December 2026 |
-| **M7** | Parameters and `trend()`. Scatter, HrPw, PfPv, Histogram | First built-in charts retired for User Charts (4.5) | XL | In progress | |
+| **M7** | Parameters and `trend()`. Scatter, HrPw, PfPv, Histogram | First built-in charts retired for User Charts (4.5) | XL | Signed off | 25 December 2026 |
 | **M8** | LTM | Trends as User Charts, saved charts converted | XL | Not started | |
 | **M9** | Power Duration | Several simple charts instead of one with every option | L | Not started | |
 | **M10** | AllPlot, Aerolab, TreeMap, small charts | A decision for each: User Chart, port or drop. Then the work | XL | Not started | |
@@ -848,7 +850,7 @@ Status is one of: not started, in progress, ready for user testing, signed off. 
 4. **Fix** what testing finds, within the same milestone.
 5. **Sign off.** Only Mark signs off. The status table and results (11.4) are updated.
 6. **Squash.** The working commits become **one commit**, rebased on `master`, then built and tested again. A milestone that deletes a
-   chart gets **two**: the first adds the new code, the second only removes the old. The result is tagged locally as `charting-m0`,
+   chart gets one for each chart, after any for what they share, and a last one that only removes the old. The result is tagged locally as `charting-m0`,
    `charting-m1` and so on. The next milestone does not start before that, except that M0 and M1 run together and are separated here.
 
 **The PR is therefore a short list of commits, reviewed in order.** Every one that is part of the plan is titled the same way:
@@ -867,15 +869,25 @@ Unify Charts: <description> Part x of y
 | 6 | Unify Charts: User Chart compare mode Part 6 of 18 | M5 |
 | 7, 8 | Unify Charts: Overview page / Remove QtCharts | M6 |
 | 9 | Unify Charts: Overview layout and style Part 9 of 18 | M6a |
-| 10, 11 | Unify Charts: User Chart parameters, Scatter and Histogram / Remove old versions | M7 |
-| 12, 13 | Unify Charts: LTM / Remove old version | M8 |
-| 14, 15 | Unify Charts: Power Duration / Remove old version | M9 |
-| 16, 17 | Unify Charts: AllPlot, Aerolab and small charts / Remove old versions | M10 |
-| 18, 19 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
-| 20 | Unify Charts: Python and R charts on Overview | M12 |
-| 21 | Unify Charts: Translation | M13 |
+| 10 | Unify Charts: User Chart parameters, trend() and dates Part 10 of 18 | M7 |
+| 11 | Unify Charts: User Chart settings and chart types Part 11 of 18 | M7 |
+| 12 | Unify Charts: Pedal force v velocity Part 12 of 18 | M7 |
+| 13 | Unify Charts: Scatter Part 13 of 18 | M7 |
+| 14 | Unify Charts: Heart rate v power Part 14 of 18 | M7 |
+| 15 | Unify Charts: Histogram and Distribution Part 15 of 18 | M7 |
+| 16 | Unify Charts: Zone and Donut tiles Part 16 of 18 | M7 |
+| 17 | Unify Charts: Remove the old versions | M7 |
+| 18, 19 | Unify Charts: LTM / Remove old version | M8 |
+| 20, 21 | Unify Charts: Power Duration / Remove old version | M9 |
+| 22, 23 | Unify Charts: AllPlot, Aerolab and small charts / Remove old versions | M10 |
+| 24, 25 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
+| 26 | Unify Charts: Python and R charts on Overview | M12 |
+| 27 | Unify Charts: Translation | M13 |
 
-M12 was added after Part 5, M6a after Part 6, and M13 during M7, so there are now 21 parts. Titles keep "of 18" until they are all renumbered, as below.
+**From M7 there is a commit for each chart that is converted** (Mark, 25 December 2026), after those of what they share, and the old versions go in the last. So each can be reviewed, and
+reverted, on its own. Each has to build and pass the tests of its charts. M8 to M10 are done the same way, which adds to the parts above.
+
+M12 was added after Part 5, M6a after Part 6, M13 during M7, and a part for each chart, so there are now 27 parts. Titles keep "of 18" until they are all renumbered, as below.
 
 **Fixes found on the way that are not part of the plan keep commits of their own**, so that the history shows them. They have plain titles
 with no part number, and go before the milestone they were found in. From M0:
@@ -908,11 +920,8 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 
 > **Handover, 25 December 2026**
 >
-> - **Where we are:** M0 to M6a are signed off and squashed. See 11.4.
-> - **Next:** M7 is started. The proof was done first, as plain User Charts without parameters, and passes (11.4). Parameters, `trend()` and the date setting are
->   built. **The settings pages are built again**, to the design in 4.5, with the kinds of chart and how each curve is drawn. Mark agreed to them on 25 December. **PfPv,
->   Scatter, HrPw, Histogram and Distribution are User Charts now** (11.4), and saved ones are converted. Mark has seen all but Distribution, which is Histogram in Trends, and likes that the look and feel is what it was. Changing
->   that is for a later plan. Next are the Zone and Donut tiles.
+> - **Where we are:** M0 to M7 are signed off and squashed, M7 as a commit for each chart (11.2). See 11.4.
+> - **Next:** the old versions of the charts of M7 go: PfPv, Scatter, HrPw, Histogram, and the Zone and Donut tiles, with the tests that compare with them. That is Part 17. Then M8, LTM.
 > - **Waiting on Mark:** still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
 > - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
 > - **Changed on 23 December:** M7 to M10 retire the built-in charts for pre-built User Charts, instead of porting them (4.5). The review of the layout, which was M13,
@@ -1845,9 +1854,9 @@ the layout when it is missing. `order` can be written so that an older release, 
 
 **Not checked:** the real screen, so the first start on it is a test. That *as now* does the same as the application during a drag, other than that the code is a copy of it. Older releases with a new key.
 
-#### M7: parameters, and the first charts retired
+#### M7 results: signed off by Mark, 25 December 2026
 
-**In progress. Started 24 December 2026.** The proof comes before parameters, as they are of no use if a formula can't match the original. The four charts, and the
+The proof came before parameters, as they are of no use if a formula can't match the original. The four charts, and the
 Distribution in Trends, were written as plain User Chart programs with fixed values, and compared with the originals in the same build.
 
 **Values.** Compared for the settings we ship, on the typical ride, or six months for Distribution:
@@ -1920,7 +1929,7 @@ minutes and percent, and in miles per hour. So is the time in each zone of power
 - **Different on purpose:** the time in the intervals that are selected is drawn. The original has a curve for it, but `isSelected()` tests for no ride where it means a ride, so it was always empty but for W'bal.
   The axis starts at the first bin with something in it, for all data and not only heart rate. Zones always have their limits, and there are none for speed on a ride, where the original went back to
   the plain histogram. Torque stays in N-m in imperial units, as everywhere else.
-- **Gone:** polarised zones, which Mark agreed to on 25 December.
+- Polarised zones were gone at first, which Mark agreed to on 25 December. They came back with the Zone tile, which needs them.
 - *Show Data Labels* was never obeyed by bars, and two charts we ship have it ticked. `barlabels` says that it is, for those of the kind `zones`, and any where it is ticked from now on.
 - With seven zones in a narrow chart, some names along the axis are left out for want of room.
 
@@ -1936,6 +1945,19 @@ another. The original cut what each activity adds to a whole number. Now it is w
 - *This* week, month or year did not save which of them it was, and was a week when loaded. It still is.
 - **Added to formulas:** `bin(values, bins, weights)`, and `conversion(metric)`, which has a metric of time in minutes. Scatter in Trends uses it, where it had seconds.
 - In 7704e08d0 the kind `histogram` in Trends had data that is not in whole numbers, such as speed, in the wrong place. Put right here.
+
+**Zone and Donut tiles.** 163 checks, with `--only '^zones$'`. The old tiles work out the same beside them: power, heart rate, pace and W'bal, polarized or not, over all dates and two months, with
+filters, for a ride, a run and a swim, and donuts of eight metrics by sport and by workout code. That is the check of pace with a run that Histogram was waiting for. They have the name, place, colour and filter
+of the old ones, and the pictures match those of M6a, compared or not.
+
+- A tile with room says one decimal of a percentage, where it was a whole number. A zone with less than half a percent has a sliver of a bar, and no number.
+- A tile of pace is empty when there are no pace zones. It had the names of zones and no bars.
+- Any of them can be made another kind of chart, or be given a formula, and either can be added in Trends as a chart.
+- A donut of a metric that is no more, such as one of the user's that was removed, is empty. It crashed until it was checked here.
+- They take 0.1 ms each for 79 activities, and took 0.02.
+- **Added to formulas:** `breakdown(metric, "field", values|names)`, by the metric's own way of adding up, largest first, and `zones(x, polarized)`.
+- Three zones, and the limits of zones, are options of `zones`. So a Histogram keeps both of them, which were lost when it was converted.
+- *Show the axis* is in the settings of an axis, and Python and R charts can hide one with `visible`.
 
 **Missing from formulas, and added:** `GEARRATIO`, `WATTSKG`, `APOWER`, `O2HB` and `HHB` as series. Without them neither Scatter nor PfPv could be made as we ship them.
 

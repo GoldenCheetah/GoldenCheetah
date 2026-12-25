@@ -79,6 +79,7 @@ struct ChartNames
     static QString title(FormulaParameter::Kind kind, const QString &value);
     static QString unit(FormulaParameter::Kind kind, const QString &value);
     static bool isTime(FormulaParameter::Kind kind, const QString &value);
+    static bool isPercent(const QString &axis); // from what it is called
 
     // how it is drawn unless the user says, in a colour that no other has
     static int draw(FormulaParameter::Kind kind, const QString &value);

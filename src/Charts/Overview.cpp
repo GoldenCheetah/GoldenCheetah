@@ -481,8 +481,9 @@ badconfig:
             {
                 QString symbol=obj["symbol"].toString();
                 QString meta=obj["meta"].toString();
-                add = new DonutOverviewItem(space, name,symbol,meta);
-                add->datafilter = datafilter;
+                UserChartOverviewItem *donut = UserChartOverviewItem::donut(space, name, symbol, meta);
+                donut->keep(datafilter, obj["color"].toString());
+                add = donut; // now a User Chart, and saved as one
                 space->addItem(order,column,span,deep, add);
             }
             break;
@@ -518,10 +519,10 @@ badconfig:
             {
                 RideFile::SeriesType series = static_cast<RideFile::SeriesType>(obj["series"].toInt());
                 bool polarized = obj["polarized"].toInt();
-                add = new ZoneOverviewItem(space, name, series, polarized);
-                add->datafilter = datafilter;
+                UserChartOverviewItem *zones = UserChartOverviewItem::zones(space, name, series, polarized);
+                zones->keep(datafilter, obj["color"].toString());
+                add = zones; // now a User Chart, and saved as one
                 space->addItem(order,column,span,deep, add);
-
             }
             break;
 
@@ -592,7 +593,7 @@ badconfig:
             // releases that know of no rows leave them out
             rows &= obj.contains("row");
             add->row = qBound(0, obj["row"].toInt(), 100000);
-            if (obj.contains("color") && type != OverviewItemType::USERCHART)  add->bgcolor = obj["color"].toString();
+            if (obj.contains("color") && add->type != OverviewItemType::USERCHART)  add->bgcolor = obj["color"].toString();
             else add->bgcolor = StandardColor(CCARDBACKGROUND).name();
         }
     }

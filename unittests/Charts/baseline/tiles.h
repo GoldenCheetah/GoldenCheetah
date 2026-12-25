@@ -50,6 +50,22 @@ void dump(QTextStream &s, Sparkline *line)
     foreach (QPointF p, line->*get(SparkPoints())) s << "   " << pt(p) << "\n";
 }
 
+bool isPie(ChartSpaceItem *item)
+{
+    return item->charts->count() && item->charts->scene()->spec().series.count() && item->charts->scene()->spec().series[0].type == SeriesSpec::Pie;
+}
+
+// what a User Chart has in it. All of the values when there are few, as in one of zones or a donut
+QStringList valuesOf(const ChartScene *scene, const SeriesSpec &series)
+{
+    const auto column = series.data->column(series.y);
+    if (series.type != SeriesSpec::Pie && (series.type != SeriesSpec::Bar || column->count() > 20)) return { series.name + QString::number(column->count()) + num(column->highest()) };
+    // when comparing, a slice that only others have is 0 of a donut, and missing from bars
+    QStringList says;
+    for (int i=0; i<column->count(); i++) if (!std::isnan((*column)[i]) && (series.type != SeriesSpec::Pie || (*column)[i] != 0)) says << (series.type == SeriesSpec::Pie ? series.data->keys().value(i) : scene->spec().axes.value(0).categories.value(i)) + " " + num((*column)[i]);
+    return says;
+}
+
 void dumpTiles(QTextStream &s, ChartSpace *space)
 {
     const bool activity = space->scope & OverviewScope::ANALYSIS;
@@ -87,13 +103,8 @@ void dumpTiles(QTextStream &s, ChartSpace *space)
             dump(s, t->sparkline);
             break;
         }
-        case OverviewItemType::ZONE: {
-            auto t = static_cast<ZoneOverviewItem*>(item);
-            for (int i=0; i<t->categories.count() && i<t->percents.count(); i++) s << "  \"" << t->categories[i] << "\" " << num(t->percents[i]) << "\n";
-            break;
-        }
-        case OverviewItemType::DONUT:
-            foreach (const auto &b, static_cast<DonutOverviewItem*>(item)->shown) foreach (const aggmeta &v, b.values) s << "  \"" << v.category << "\" " << num(v.value) << " " << num(v.percentage) << " " << num(v.count) << "\n";
+        case OverviewItemType::USERCHART:
+            for (int c=0; c<item->charts->count(); c++) foreach (const SeriesSpec &series, item->charts->scene(c)->spec().series) foreach (const QString &v, valuesOf(item->charts->scene(c), series)) s << "  " << v << "\n";
             break;
         case OverviewItemType::PMC: {
             auto t = static_cast<PMCOverviewItem*>(item);
@@ -225,9 +236,9 @@ void timeTiles(QTextStream &index, QString name, MainWindow *window, ChartSpace 
 {
     TileMouse mouse(space);
     for (auto kind : { qMakePair(int(OverviewItemType::DATATABLE), "table"), qMakePair(int(OverviewItemType::TOPN), "bests"), qMakePair(int(OverviewItemType::INTERVAL), "intervals"),
-                       qMakePair(int(OverviewItemType::ACTIVITIES), "activities"), qMakePair(int(OverviewItemType::RPE), "rating"), qMakePair(int(OverviewItemType::DONUT), "donut"),
+                       qMakePair(int(OverviewItemType::ACTIVITIES), "activities"), qMakePair(int(OverviewItemType::RPE), "rating"), qMakePair(int(OverviewItemType::USERCHART), "donut"),
                        qMakePair(int(OverviewItemType::METRIC), "metric") }) {
-        ChartSpaceItem *tile = tileOf(space, kind.first, [&](ChartSpaceItem *i) { return kind.first != OverviewItemType::DATATABLE || static_cast<DataOverviewItem*>(i)->multirow; });
+        ChartSpaceItem *tile = tileOf(space, kind.first, [&](ChartSpaceItem *i) { return kind.first == OverviewItemType::USERCHART ? isPie(i) : kind.first != OverviewItemType::DATATABLE || static_cast<DataOverviewItem*>(i)->multirow; });
         if (!tile) continue;
         mouse.show(tile);
         mouse.move(mouse.at(tile, 0.1, 0.2));
@@ -367,16 +378,23 @@ void testPage(QString name, GcChartWindow *chart, Context *context)
         rpe->setData(ride);
     }
 
-    if (auto donut = static_cast<DonutOverviewItem*>(tileOf(space, OverviewItemType::DONUT))) {
+    if (auto donut = tileOf(space, OverviewItemType::USERCHART, isPie)) {
         mouse.show(donut);
-        const QPointF on = mouse.find(donut, [&]() { return !donut->valuename.isEmpty(); });
-        bool known = false;
-        foreach (const aggmeta &v, donut->shown[0].values) known |= donut->valuename.contains(v.category);
-        results.check("the mouse over a slice names it", !on.isNull() && known, donut->valuename + " " + donut->value);
+        const ChartScene *scene = donut->charts->scene();
+        const auto over = [&]() { return scene->picked().sample; };
+        const QPointF on = mouse.find(donut, [&]() { return over() >= 0; });
+        const QImage with = space->grab(mouse.rect(donut).toRect()).toImage();
+        const int slice = over();
         mouse.leave();
         settle(200);
-        results.check("until it leaves", donut->valuename.isEmpty(), donut->valuename);
-    }
+        const QImage without = space->grab(mouse.rect(donut).toRect()).toImage();
+        // in the hole, which is empty otherwise
+        const QPoint hole = with.rect().center() + QPoint(0, with.height()/12);
+        int drawn = 0;
+        for (int x=-with.width()/12; x<with.width()/12; x++) for (int y=-with.height()/12; y<with.height()/12; y++) drawn += with.pixel(hole + QPoint(x, y)) != without.pixel(hole + QPoint(x, y));
+        results.check("the mouse over a slice says how much it is", !on.isNull() && slice >= 0 && drawn > 20, QString("slice %1, %2 pixels").arg(slice).arg(drawn));
+        results.check("until it leaves", over() < 0, QString::number(over()));
+    } else if (space->scope & OverviewScope::TRENDS) results.check("there is a donut", false);
 
     if (auto table = static_cast<DataOverviewItem*>(tileOf(space, OverviewItemType::DATATABLE, [](ChartSpaceItem *i) { return static_cast<DataOverviewItem*>(i)->multirow; }))) {
         mouse.show(table);
@@ -807,13 +825,11 @@ QStringList saysAlone(ChartSpaceItem *item)
     case OverviewItemType::META: says << static_cast<MetaOverviewItem*>(item)->value.simplified(); break;
     case OverviewItemType::KPI: says << static_cast<KPIOverviewItem*>(item)->value; break;
     case OverviewItemType::PMC: { auto t = static_cast<PMCOverviewItem*>(item); for (double v : { t->sb, t->lts, t->sts, t->rr }) says << QString("%1").arg(round(v)); break; }
-    case OverviewItemType::ZONE: foreach (double v, static_cast<ZoneOverviewItem*>(item)->percents) says << num(v); break;
-    case OverviewItemType::DONUT: foreach (const aggmeta &v, static_cast<DonutOverviewItem*>(item)->shown[0].values) says << v.category + num(v.value); break;
     case OverviewItemType::TOPN: foreach (const topnentry &e, static_cast<TopNOverviewItem*>(item)->ranked) says << e.date.toString(Qt::ISODate) + " " + e.value; break;
     case OverviewItemType::DATATABLE: foreach (const QString &v, static_cast<DataOverviewItem*>(item)->values) says << v; break;
     case OverviewItemType::ROUTE: foreach (const Routeline::Track &t, static_cast<RouteOverviewItem*>(item)->routeline->*get(RouteTracks())) for (int i=0; i<t.x->count(); i++) says << num((*t.x)[i]) + num((*t.y)[i]); break;
     case OverviewItemType::ACTIVITIES: foreach (const BPointF &p, static_cast<IntervalOverviewItem*>(item)->bubble->*get(BubblePoints())) says << num(p.x + p.xoff) + " " + num(p.y) + " " + num(p.z); break;
-    case OverviewItemType::USERCHART: foreach (const SeriesSpec &s, item->charts->scene()->spec().series) says << s.name + QString::number(s.data->column(s.y)->count()) + num(s.data->column(s.y)->highest()); break;
+    case OverviewItemType::USERCHART: foreach (const SeriesSpec &s, item->charts->scene()->spec().series) says << valuesOf(item->charts->scene(), s); break;
     }
     return says;
 }
@@ -828,8 +844,6 @@ QStringList saysOf(ChartSpaceItem *item, int k, const QString &name, const QColo
     case OverviewItemType::META:
     case OverviewItemType::KPI:
     case OverviewItemType::PMC: if (k < item->compared.rows.count() && item->compared.rows[k].color == color) says = item->compared.rows[k].values; break;
-    case OverviewItemType::ZONE: foreach (double v, static_cast<ZoneOverviewItem*>(item)->others.value(k)) says << num(v); break;
-    case OverviewItemType::DONUT: foreach (const aggmeta &v, static_cast<DonutOverviewItem*>(item)->shown.value(k).values) says << v.category + num(v.value); break;
     case OverviewItemType::TOPN: foreach (const topnentry &e, static_cast<TopNOverviewItem*>(item)->ranked) if (e.color == color) says << e.date.toString(Qt::ISODate) + " " + e.value; break;
     case OverviewItemType::DATATABLE: {
         auto t = static_cast<DataOverviewItem*>(item);
@@ -841,7 +855,7 @@ QStringList saysOf(ChartSpaceItem *item, int k, const QString &name, const QColo
     case OverviewItemType::ROUTE: foreach (const Routeline::Track &t, static_cast<RouteOverviewItem*>(item)->routeline->*get(RouteTracks())) if (t.color == color) for (int i=0; i<t.x->count(); i++) says << num((*t.x)[i]) + num((*t.y)[i]); break;
     case OverviewItemType::ACTIVITIES: foreach (const BPointF &p, static_cast<IntervalOverviewItem*>(item)->bubble->*get(BubblePoints())) if (p.fill == color) says << num(p.x + p.xoff) + " " + num(p.y) + " " + num(p.z); break;
     case OverviewItemType::USERCHART:
-        for (int c=0; c<item->charts->count(); c++) foreach (const SeriesSpec &s, item->charts->scene(c)->spec().series) if (s.who == name) says << s.name + QString::number(s.data->column(s.y)->count()) + num(s.data->column(s.y)->highest());
+        for (int c=0; c<item->charts->count(); c++) foreach (const SeriesSpec &s, item->charts->scene(c)->spec().series) if (s.who == name || (s.type == SeriesSpec::Pie && item->charts->scene(c)->spec().panel == name)) says << valuesOf(item->charts->scene(c), s);
         break;
     }
     return says;

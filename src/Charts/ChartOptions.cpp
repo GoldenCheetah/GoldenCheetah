@@ -6,7 +6,9 @@
 #include "Context.h"
 #include "GenericChart.h"
 #include "RideFile.h"
+#include "RideMetadata.h"
 #include "RideMetric.h"
+#include "SpecialFields.h"
 #include "Utils.h"
 
 #include <QCheckBox>
@@ -51,6 +53,7 @@ QString
 ChartNames::title(FormulaParameter::Kind kind, const QString &value)
 {
     if (kind == FormulaParameter::Series) return RideFile::seriesName(RideFile::seriesForSymbol(value));
+    if (kind == FormulaParameter::Field) return SpecialFields::getInstance().displayName(value);
     const RideMetric *metric = metricNamed(value);
     return metric ? Utils::unprotect(metric->name()) : QString(value).replace("_", " ");
 }
@@ -63,9 +66,16 @@ ChartNames::isTime(FormulaParameter::Kind kind, const QString &value)
     return metric && (metric->units(true) == "seconds" || metric->units(true) == RideMetric::tr("seconds"));
 }
 
+bool
+ChartNames::isPercent(const QString &axis)
+{
+    return axis == "%" || axis == QCoreApplication::translate("ChartKind", "Percent");
+}
+
 QString
 ChartNames::unit(FormulaParameter::Kind kind, const QString &value)
 {
+    if (kind == FormulaParameter::Field) return title(kind, value);
     if (isTime(kind, value)) return RideMetric::tr("Time");
     QString unit;
     if (kind == FormulaParameter::Series && value == "WBAL") unit = RideFile::unitName(RideFile::wprime, NULL);
@@ -128,6 +138,7 @@ ChartNames::resolve(const QString &text, const FormulaParameters &own, const For
             out += m.captured(2).isEmpty() ? name : m.captured(2) == ".unit" ? is : name.contains(is, Qt::CaseInsensitive) || (isTime(p->kind, value.toString()) && !minutes) ? name : QString("%1 (%2)").arg(name, is);
             break;
         }
+        case FormulaParameter::Field: out += title(p->kind, value.toString()); break;
         case FormulaParameter::Period: out += FormulaParameter::periodName(FormulaParameter::periods().indexOf(value.toString())); break;
         case FormulaParameter::Choice: out += p->choices.value(value.toInt()); break;
         default: out += QString::number(value.toDouble()); break;
@@ -180,6 +191,13 @@ DataPicker::DataPicker(FormulaParameter::Kind kind, const QString &value, bool o
             if (symbol == "" || symbol == "INDEX") continue;
             add(symbol);
             known |= symbol == value;
+        }
+    } else if (kind == FormulaParameter::Field) {
+        // those that take the place of a metric are not
+        foreach (const FieldDefinition &field, GlobalContext::context()->rideMetadata->getFields()) {
+            if (field.name == "" || SpecialFields::getInstance().isMetric(field.name)) continue;
+            add(field.name);
+            known |= field.name == value;
         }
     } else {
         // those that are only there for charts that have them already are not offered
@@ -275,7 +293,7 @@ ChartOptions::setDeclared(const QList<FormulaParameter> &list, QHash<QString, QV
     form->setContentsMargins(0,0,0,0);
     form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
     for (const FormulaParameter &p : declared) {
-        const bool data = p.kind == FormulaParameter::Metric || p.kind == FormulaParameter::Series;
+        const bool data = p.kind == FormulaParameter::Metric || p.kind == FormulaParameter::Series || p.kind == FormulaParameter::Field;
         QWidget *one = control(p, open && data);
         QLabel *label = new QLabel(p.kind == FormulaParameter::Tick ? QString() : p.label, controls);
         form->addRow(label, one);
@@ -343,7 +361,8 @@ ChartOptions::control(const FormulaParameter &p, bool open)
 
     switch (p.kind) {
     case FormulaParameter::Metric:
-    case FormulaParameter::Series: {
+    case FormulaParameter::Series:
+    case FormulaParameter::Field: {
             DataPicker *picker = new DataPicker(p.kind, value.toString(), open, controls);
             connect(picker, &DataPicker::chosen, this, [set](const QString &x) { set(x); });
             return picker;

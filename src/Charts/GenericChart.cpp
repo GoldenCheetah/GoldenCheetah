@@ -24,6 +24,7 @@
 #include "Utils.h"
 #include "RideCache.h"
 #include "ChartHost.h"
+#include "ChartOptions.h"
 #include "ChartWidget.h"
 #include "Voronoi.h"
 
@@ -106,7 +107,9 @@ void
 GenericChart::setTileSize(QSizeF size)
 {
     tileSize = size;
-    if (tile) tile->share(QRectF(QPointF(0, 0), size), orientation != Qt::Vertical);
+    if (!tile) return;
+    if (type == GC_CHART_PIE && legendpos == ChartSpec::Nowhere) tile->spread(QRectF(QPointF(0, 0), size)); // as large as they can be
+    else tile->share(QRectF(QPointF(0, 0), size), orientation != Qt::Vertical);
 }
 
 // set chart settings
@@ -304,7 +307,15 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
     foreach (const GenericSeriesInfo &info, all) if (!info.subject.isEmpty() && !names.contains(info.name)) names << info.name;
     const bool compared = !names.isEmpty(), overlaid = compared && !apart(type);
     if (compared && !overlaid) spec.panel = stack ? QString("%1, %2").arg(all[0].who, names[0]) : all[0].who;
-    else if (names.count() == 1) spec.panel = names[0];
+    else if (names.count() == 1 && !(tile && spec.legend == ChartSpec::Nowhere)) spec.panel = names[0]; // or the tile says enough
+
+    // the names of its slices have to fit in a tile
+    if (tile && type == GC_CHART_PIE && spec.legend == ChartSpec::Nowhere) {
+        qsizetype most = 0;
+        foreach (const GenericSeriesInfo &info, all) most = qMax(most, info.yseries.count());
+        if (compared || most > 5) spec.theme.legend.setPointSizeF(spec.theme.legend.pointSizeF() * 0.6);
+        spec.theme.marker = QColor(150,150,150);
+    }
 
     // each has a line, or a symbol in a scatter chart, that no other has. Its own if it can
     QHash<QString, int> looks;
@@ -444,6 +455,22 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
         }
         axis.log = info.log;
         axis.categories = info.categories;
+        axis.shown = info.visible;
+        if (!axis.shown && !axis.log && ChartNames::isPercent(axis.id)) { // nothing else says so, or how much all of it is
+            axis.unit = " %";
+            if (!axis.to) axis.to = 100;
+        }
+    }
+
+    // bars without a scale beside them only need their names
+    if (bars && std::none_of(spec.axes.constBegin(), spec.axes.constEnd(), [](const AxisSpec &a) { return a.vertical && a.shown; })) {
+        spec.theme.labels = spec.theme.legend;
+        for (AxisSpec &axis : spec.axes) {
+            if (axis.vertical) continue;
+            axis.name.clear();
+            axis.color = Qt::transparent;
+            axis.labels = QColor(100,100,100);
+        }
     }
     return spec;
 }
