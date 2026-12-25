@@ -110,7 +110,7 @@ ChartKind::curve(bool rangemode, const QString &of, const QString &period, const
                                                         "    }\n"
                                                         "\n"
                                                         "    x { samples(SECS); }\n"
-                                                        "    y { samples($series); }\n"
+                                                        "    y { samples($series)*conversion($series); }\n"
                                                         "}\n").arg(tr("Data")), ChartNames::color(kind, of, taken));
     if (of != (rangemode ? "Distance" : "POWER")) info.values.insert(name, of);
     info.nameis = name;
@@ -126,6 +126,93 @@ ChartKind::curve(bool rangemode, const QString &of, const QString &period, const
         info.size = 3;
     }
     return info;
+}
+
+static GenericSeriesInfo
+points(const QString &name, const QString &program, const QString &color, double size)
+{
+    GenericSeriesInfo info = series(program, color);
+    info.name = name;
+    info.line = Qt::NoPen;
+    info.symbol = 1;
+    info.size = size;
+    return info;
+}
+
+// The points of the intervals that are selected. The program it is given sets px and py, for every sample
+// of the ride, and keep, which is 1 for those that are drawn. It is not run when there are none
+static GenericSeriesInfo
+selectedIntervals(const QString &every, const QString &color)
+{
+    return points(tr("Selected intervals"), "{\n"
+                                            "    finalise {\n"
+                                            "        any <- 0;\n"
+                                            "        if (sum(intervals(selected)) > 0) {\n"
+                                            "    " + QString(every).replace("\n        ", "\n            ") +
+                                            "            t <- samples(SECS);\n"
+                                            "            a <- intervals(start);\n"
+                                            "            b <- intervals(stop);\n"
+                                            "            chosen <- intervals(selected);\n"
+                                            "            shades <- color(intervalstrings(color));\n"
+                                            "\n"
+                                            "            # each begins with a 0 that is left out at the end\n"
+                                            "            xx <- 0;\n"
+                                            "            yy <- 0;\n"
+                                            "            zz <- 0;\n"
+                                            "            i <- 0;\n"
+                                            "            while (i < length(chosen)) {\n"
+                                            "                if (chosen[i] = 1) {\n"
+                                            "                    from <- lowerbound(t, a[i]);\n"
+                                            "                    n <- lowerbound(t, b[i])-from;\n"
+                                            "                    in <- from + nonzero(mid(keep, from, n));\n"
+                                            "                    xx <- c(xx, px[in]);\n"
+                                            "                    yy <- c(yy, py[in]);\n"
+                                            "                    zz <- c(zz, rep(shades[i], length(in)));\n"
+                                            "                }\n"
+                                            "                i <- i+1;\n"
+                                            "            }\n"
+                                            "            any <- length(xx) > 1;\n"
+                                            "            has <- seq(1, length(xx)-1, 1);\n"
+                                            "        }\n"
+                                            "    }\n"
+                                            "\n"
+                                            "    x { any ? xx[has] : c(); }\n"
+                                            "    y { any ? yy[has] : c(); }\n"
+                                            "    z { any ? zz[has] : c(); }\n"
+                                            "}\n", color, 4);
+}
+
+// the average of each interval, from the same
+static GenericSeriesInfo
+intervalAverages(const QString &every, const QString &color)
+{
+    return points(tr("Interval averages"), "{\n"
+                                           "    finalise {\n" + every +
+                                           "\n"
+                                           "        # from totals so far, at the first and last sample of each\n"
+                                           "        t <- samples(SECS);\n"
+                                           "        a <- intervals(start);\n"
+                                           "        b <- intervals(stop);\n"
+                                           "        a <- sapply(a, lowerbound(t, x));\n"
+                                           "        b <- sapply(b, lowerbound(t, x+1/1000));\n"
+                                           "        px <- px*keep;\n"
+                                           "        py <- py*keep;\n"
+                                           "        cn <- c(0, cumsum(keep));\n"
+                                           "        cx <- c(0, cumsum(px));\n"
+                                           "        cy <- c(0, cumsum(py));\n"
+                                           "        n <- cn[b]-cn[a];\n"
+                                           "        has <- nonzero(n);\n"
+                                           "        any <- length(has) > 0;\n"
+                                           "        n <- n[has];\n"
+                                           "        a <- a[has];\n"
+                                           "        b <- b[has];\n"
+                                           "        shades <- color(intervalstrings(color));\n"
+                                           "    }\n"
+                                           "\n"
+                                           "    x { any ? (cx[b]-cx[a])/n : c(); }\n"
+                                           "    y { any ? (cy[b]-cy[a])/n : c(); }\n"
+                                           "    z { any ? shades[has] : c(); }\n"
+                                           "}\n", color, 8);
 }
 
 ChartMade
@@ -191,33 +278,79 @@ ChartKind::make(bool rangemode) const
         info.opacity = 50;
         made.series << info;
 
-    } else if (id == "scatter") {
+    } else if (id == "scatter" && !rangemode) {
         made.type = GC_CHART_SCATTER;
-        const QString kind = rangemode ? "metric" : "series";
+        made.intervals = true;
         made.parameters = QString("{\n"
                                   "    parameters {\n"
-                                  "        $y <- %1(\"%2\", %3);\n"
-                                  "        $x <- %1(\"%4\", %5);\n"
-                                  "        $ignore <- tick(\"%6\", 1);\n"
+                                  "        $y      <- series(\"%1\", POWER);\n"
+                                  "        $x      <- series(\"%2\", CADENCE);\n"
+                                  "        $ignore <- tick(\"%3\", 1);\n"
+                                  "        $smooth <- number(\"%4\", 1, 1, 60);\n"
+                                  "        $trend  <- tick(\"%5\", 0);\n"
+                                  "        $others <- tick(\"%6\", 1);\n"
                                   "    }\n"
-                                  "}\n").arg(kind, tr("Y axis"), rangemode ? "Average_Heart_Rate" : "POWER", tr("X axis"), rangemode ? "Average_Power" : "CADENCE", tr("Ignore zeros"));
-        const QString get = rangemode ? "metrics" : "samples";
-        GenericSeriesInfo info = series(QString("{\n"
-                                                "    finalise {\n"
-                                                "        xx <- %1($x);\n"
-                                                "        yy <- %1($y);\n"
-                                                "        ok <- $ignore = 1 ? nonzero(bool(xx<>0)*bool(yy<>0)) : seq(0, length(xx)-1, 1);\n"
-                                                "    }\n"
-                                                "\n%2"
-                                                "    x { xx[ok]; }\n"
-                                                "    y { yy[ok]; }\n"
-                                                "}\n").arg(get, rangemode ? "    f { filename()[ok]; }\n" : ""), blue);
+                                  "}\n").arg(tr("Y axis"), tr("X axis"), tr("Ignore zeros"), tr("Smooth (samples)"), tr("Trend line"), tr("Show points outside intervals"));
+        const QString every = "        # every sample, and which to keep. -255 is one that was not recorded\n"
+                              "        px <- samples($x)*conversion($x);\n"
+                              "        py <- samples($y)*conversion($y);\n"
+                              "        keep <- bool(px<>0-255)*bool(py<>0-255);\n";
+        const QString averaged = every + "        keep <- keep*bool(sum(bool(px<>0))>0)*bool(sum(bool(py<>0))>0); # none without the data\n";
+        const QString drawn = every + "        keep <- $ignore = 1 ? keep*bool(px<>0)*bool(py<>0) : keep;\n";
+        GenericSeriesInfo dots = points("", "{\n"
+                                            "    finalise {\n" + drawn +
+                                            "        ok <- nonzero(keep);\n"
+                                            "        n <- length(ok);\n"
+                                            "        any <- n > 0 and ($others = 1 or sum(intervals(selected)) = 0);\n"
+                                            "        xx <- px[ok];\n"
+                                            "        yy <- py[ok];\n"
+                                            "\n"
+                                            "        # the average of each with those before it\n"
+                                            "        if ($smooth > 1 and any) {\n"
+                                            "            to <- seq(1, n, 1);\n"
+                                            "            from <- bool(to>$smooth)*(to-$smooth);\n"
+                                            "            cx <- c(0, cumsum(xx));\n"
+                                            "            cy <- c(0, cumsum(yy));\n"
+                                            "            xx <- (cx[to]-cx[from])/(to-from);\n"
+                                            "            yy <- (cy[to]-cy[from])/(to-from);\n"
+                                            "        }\n"
+                                            "        if ($trend = 1 and any) { annotate(lr, solid, \"red\"); }\n"
+                                            "    }\n"
+                                            "\n"
+                                            "    x { any ? xx : c(); }\n"
+                                            "    y { any ? yy : c(); }\n"
+                                            "}\n", blue, 4);
+        dots.nameis = tr("%1 v %2").arg("$y", "$x");
+        for (GenericSeriesInfo info : { dots, selectedIntervals(drawn, blue), intervalAverages(averaged, blue) }) {
+            info.xis = "$x.axis";
+            info.yis = "$y.axis";
+            info.legend = !info.nameis.isEmpty();
+            made.series << info;
+        }
+
+    } else if (id == "scatter") {
+        made.type = GC_CHART_SCATTER;
+        made.parameters = QString("{\n"
+                                  "    parameters {\n"
+                                  "        $y <- metric(\"%1\", Average_Heart_Rate);\n"
+                                  "        $x <- metric(\"%2\", Average_Power);\n"
+                                  "        $ignore <- tick(\"%3\", 1);\n"
+                                  "    }\n"
+                                  "}\n").arg(tr("Y axis"), tr("X axis"), tr("Ignore zeros"));
+        GenericSeriesInfo info = points("", "{\n"
+                                            "    finalise {\n"
+                                            "        xx <- metrics($x);\n"
+                                            "        yy <- metrics($y);\n"
+                                            "        ok <- $ignore = 1 ? nonzero(bool(xx<>0)*bool(yy<>0)) : seq(0, length(xx)-1, 1);\n"
+                                            "    }\n"
+                                            "\n"
+                                            "    f { filename()[ok]; }\n"
+                                            "    x { xx[ok]; }\n"
+                                            "    y { yy[ok]; }\n"
+                                            "}\n", blue, 8);
         info.nameis = tr("%1 v %2").arg("$y", "$x");
-        info.xis = "$x";
-        info.yis = "$y";
-        info.line = Qt::NoPen;
-        info.symbol = 1;
-        info.size = rangemode ? 8 : 4;
+        info.xis = "$x.axis";
+        info.yis = "$y.axis";
         made.series << info;
 
     } else if (id == "hrpw") {
@@ -280,7 +413,7 @@ ChartKind::make(bool rangemode) const
                                   "        $by     <- choice(\"%1\", 1, \"%2\", \"%3\", \"%4\");\n"
                                   "        $others <- tick(\"%5\", 1);\n"
                                   "    }\n"
-                                  "}\n").arg(tr("Color by"), tr("Nothing"), tr("Gear ratio"), tr("Power zone"), tr("Show the rest when intervals are selected"));
+                                  "}\n").arg(tr("Color by"), tr("Nothing"), tr("Gear ratio"), tr("Power zone"), tr("Show points outside intervals"));
         // The other series use the points of the first, which is quicker than working them out again, unless they are not all there
         const QString all = "        # pedal velocity and force wherever there are both, up to 2500 newtons\n"
                             "        p <- samples(POWER);\n"
@@ -289,11 +422,7 @@ ChartKind::make(bool rangemode) const
                             "        ok <- nonzero(bool(p*v<>0)*bool(p<=2500*v));\n";
         const QString some = "$others = 0 and sum(intervals(selected)) > 0";
         const QString again = "        some <- " + some + ";\n";
-        // the first and last sample of each interval
-        const QString within = "        t <- samples(SECS);\n"
-                               "        a <- intervals(start);\n"
-                               "        b <- intervals(stop);\n";
-        GenericSeriesInfo points = series("{\n    finalise {\n" + all + again +
+        const GenericSeriesInfo dots = points(tr("Pedal Force"), "{\n    finalise {\n" + all + again +
                                           "        any <- length(ok) > 0 and some = 0;\n"
                                           "        w <- p[ok];\n"
                                           "        v <- v[ok];\n"
@@ -320,74 +449,13 @@ ChartKind::make(bool rangemode) const
                                           "    x { any ? v : c(); }\n"
                                           "    y { any ? w/v : c(); }\n"
                                           "    z { any and $by > 0 ? shades[shade] : c(); }\n"
-                                          "}\n", QColor(1, 1, CPLOTMARKER).name());
-        points.name = tr("Pedal Force");
-        points.size = 3;
-        GenericSeriesInfo selected = series("{\n    finalise {\n"
-                                            "        # each begins with a 0 that is left out at the end\n"
-                                            "        xx <- 0;\n"
-                                            "        yy <- 0;\n"
-                                            "        zz <- 0;\n"
-                                            "        if (sum(intervals(selected)) > 0) {\n"
-                                            "    " + QString(all).replace("\n        ", "\n            ") +
-                                            "    " + QString(within).replace("\n        ", "\n            ") +
-                                            "            f <- p*bool(v<>0)/(v+bool(v=0));\n"
-                                            "            f <- f*bool(f<=2500);\n"
-                                            "            chosen <- intervals(selected);\n"
-                                            "            shades <- color(intervalstrings(color));\n"
-                                            "            i <- 0;\n"
-                                            "            while (i < length(chosen)) {\n"
-                                            "                if (chosen[i] = 1) {\n"
-                                            "                    from <- lowerbound(t, a[i]);\n"
-                                            "                    n <- lowerbound(t, b[i])-from;\n"
-                                            "                    in <- from + nonzero(mid(f, from, n));\n"
-                                            "                    xx <- c(xx, v[in]);\n"
-                                            "                    yy <- c(yy, f[in]);\n"
-                                            "                    zz <- c(zz, rep(shades[i], length(in)));\n"
-                                            "                }\n"
-                                            "                i <- i+1;\n"
-                                            "            }\n"
-                                            "        }\n"
-                                            "        has <- nonzero(xx);\n"
-                                            "        any <- length(has) > 0;\n"
-                                            "    }\n"
-                                            "\n"
-                                            "    x { any ? xx[has] : c(); }\n"
-                                            "    y { any ? yy[has] : c(); }\n"
-                                            "    z { any ? zz[has] : c(); }\n"
-                                            "}\n", "red");
-        selected.name = tr("Selected intervals");
-        selected.size = 4;
-        GenericSeriesInfo marks = series("{\n    finalise {\n" + all + within +
-                                         "        f <- p*bool(v<>0)/(v+bool(v=0));\n"
-                                         "        f <- f*bool(f<=2500);\n"
-                                         "        v <- v*bool(f<>0);\n"
-                                         "\n"
-                                         "        # the average of each interval, from totals so far\n"
-                                         "        cn <- c(0, cumsum(bool(f<>0)));\n"
-                                         "        cx <- c(0, cumsum(v));\n"
-                                         "        cy <- c(0, cumsum(f));\n"
-                                         "        a <- sapply(a, lowerbound(t, x));\n"
-                                         "        b <- sapply(b, lowerbound(t, x+1/1000));\n"
-                                         "        n <- cn[b]-cn[a];\n"
-                                         "        has <- nonzero(n);\n"
-                                         "        n <- n[has];\n"
-                                         "        a <- a[has];\n"
-                                         "        b <- b[has];\n"
-                                         "        any <- length(has) > 0;\n"
-                                         "        shades <- color(intervalstrings(color));\n"
-                                         "    }\n"
-                                         "\n"
-                                         "    x { any ? (cx[b]-cx[a])/n : c(); }\n"
-                                         "    y { any ? (cy[b]-cy[a])/n : c(); }\n"
-                                         "    z { any ? shades[has] : c(); }\n"
-                                         "}\n", "red");
-        marks.name = tr("Interval averages");
-        marks.size = 8;
-        for (GenericSeriesInfo *info : { &points, &selected, &marks }) {
-            info->line = Qt::NoPen;
-            info->symbol = 1;
-        }
+                                          "}\n", QColor(1, 1, CPLOTMARKER).name(), 3);
+        const QString every = "        # pedal velocity and force of every sample, where there are both, up to 2500 newtons\n"
+                              "        p <- samples(POWER);\n"
+                              "        px <- samples(CADENCE)*(config(cranklength)*2*acos(0-1)/60);\n"
+                              "        py <- p*bool(px<>0)/(px+bool(px=0));\n"
+                              "        keep <- bool(py<>0)*bool(py<=2500);\n";
+        const GenericSeriesInfo selected = selectedIntervals(every, "red"), marks = intervalAverages(every, "red");
         // lines of the same power, from the top of the chart
         const QString top = "        top <- max(600, max(y1));\n"
                             "        right <- max(3, max(x1));\n";
@@ -437,10 +505,10 @@ ChartKind::make(bool rangemode) const
                                         "}\n", QColor(1, 1, CCP).name());
         pmax.name = tr("P-max");
         pmax.line = Qt::DashLine;
-        for (GenericSeriesInfo info : { points, selected, marks, cp, pmax }) {
+        for (GenericSeriesInfo info : { dots, selected, marks, cp, pmax }) {
             info.xname = tr("Circumferential Pedal Velocity (m/s)");
             info.yname = tr("Average Effective Pedal Force (N)");
-            info.legend = info.name == points.name; // which has the force of the point under the mouse
+            info.legend = info.name == dots.name; // which has the force of the point under the mouse
             made.series << info;
         }
         // from 0 to as far as there is something

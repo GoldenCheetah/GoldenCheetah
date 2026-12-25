@@ -58,8 +58,7 @@ class UserChartWindow : public GcChartWindow {
     protected:
 
         // what a chart that was something else becomes, see RetiredCharts.h
-        void setKind(const QString &id) { chart->setKind(id); }
-        void setValue(const QString &name, const QVariant &value) { chart->setValue(name, value); }
+        void become(const QString &id, const QHash<QString, QVariant> &values, const QList<UserChart::Instead> &instead = {}) { chart->become(id, values, instead); }
 
     private:
 

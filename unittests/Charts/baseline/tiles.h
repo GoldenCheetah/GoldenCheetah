@@ -864,7 +864,7 @@ void testComparedTiles(Perspective *page, Context *context, bool dates, const QL
 {
     results.chart = dates ? "trends compared tiles" : "activities compared tiles";
     GcChartWindow *chart = NULL;
-    const QList<GcChartWindow*> charts = page->findChildren<GcChartWindow*>();
+    const QList<GcChartWindow*> charts = page->*get(PageCharts());
     for (int c=0; c<charts.count(); c++) if (charts[c]->title() == "Every tile compared") { page->tabSelected(c); chart = charts[c]; }
     settle(1500);
     ChartSpace *space = chart ? chart->findChild<ChartSpace*>() : NULL;

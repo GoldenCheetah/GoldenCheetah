@@ -64,6 +64,8 @@ QPoint QCursor::pos() { return pointer; }
 // Read protected members without changing the application to suit this program
 template<typename Tag, typename Tag::type M> struct Reader { friend typename Tag::type get(Tag) { return M; } };
 #define READER(tag, T, M) struct tag { typedef T type; friend type get(tag); }; template struct Reader<tag, M>;
+// in the order of their tabs, which that of the children need not be
+READER(PageCharts, QList<GcChartWindow*> Perspective::*, &Perspective::charts)
 READER(TabContext, Context *AthleteTab::*, &AthleteTab::context)
 READER(ViewLayouts, QString AbstractView::*, &AbstractView::viewCfgPath)
 READER(CacheEstimator, Estimator *RideCache::*, &RideCache::estimator)
@@ -406,6 +408,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "bars.h"
 #include "settings.h"
 #include "pfpv.h"
+#include "scatter.h"
 
 namespace {
 
@@ -532,7 +535,7 @@ void run(MainWindow *window, Context *context)
                     context->setFilter(found);
                     settle(200);
                 }
-                QList<GcChartWindow*> charts = page->findChildren<GcChartWindow*>();
+                QList<GcChartWindow*> charts = page->*get(PageCharts());
                 for (int c=0; c<charts.count(); c++) {
                     GcChartWindow *chart = charts[c];
                     if (page->currentStyle == 0) {
@@ -628,6 +631,10 @@ void run(MainWindow *window, Context *context)
     if (testing && QRegularExpression(only).match("pfpv").hasMatch()) {
         results.chart = "pfpv";
         testPfPv(context, ride, results);
+    }
+    if (testing && QRegularExpression(only).match("scatter").hasMatch()) {
+        results.chart = "scatter";
+        testScatter(context, ride, results);
     }
     if (testing && QRegularExpression(only).match("settings").hasMatch()) {
         results.chart = "settings";

@@ -31,7 +31,6 @@
 #include "RideEditor.h"
 #include "RideNavigator.h"
 #include "RideMapWindow.h"
-#include "ScatterWindow.h"
 #include "MetadataWindow.h"
 #include "TreeMapWindow.h"
 #include "DialWindow.h"
@@ -217,7 +216,7 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
     case GcWindowTypes::PfPv: returning = new RetiredPfPv(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
     case GcWindowTypes::HrPw: returning = new HrPwWindow(context); break;
     case GcWindowTypes::RideEditor: returning = NULL; break;
-    case GcWindowTypes::Scatter: returning = new ScatterWindow(context); break;
+    case GcWindowTypes::Scatter: returning = new RetiredScatter(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
     case GcWindowTypes::TreeMap: returning = new TreeMapWindow(context); break;
     case GcWindowTypes::WeeklySummary: returning = NULL; break; // deprecated
     case GcWindowTypes::VideoPlayer: returning = new VideoWindow(context); break;
