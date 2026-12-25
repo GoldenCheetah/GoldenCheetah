@@ -224,7 +224,7 @@ void testKinds(Context *context, RideItem *ride, Results &results)
                 counts << QString("%1 (%2) %3 of %4").arg(s.name, s.yname).arg(s.yseries.count()).arg(s.xname);
                 double most = 0;
                 for (double y : s.yseries) most = qMax(most, y);
-                const bool nothing = id == "pfpv" && s.name == "Selected intervals"; // as none is
+                const bool nothing = s.name == "Selected intervals"; // as none is
                 drawn &= (nothing || (s.yseries.count() > 1 && most > 0)) && !s.name.contains("$") && !s.xname.contains("$") && !s.yname.contains("$") && s.name != "";
             }
             const QString name = id == "" ? "own" : id;
@@ -263,9 +263,9 @@ void testKinds(Context *context, RideItem *ride, Results &results)
         type();
         button("scatter")->click();
         settle(100);
-        const QString heart = rangemode ? "Average Heart Rate" : "Heartrate";
+        const QString heart = rangemode ? "Average Heart Rate (bpm)" : "Heartrate (bpm)"; // the axis has the units too
         check("what was chosen is", shown("Kept " + ChartNames::title(rangemode ? FormulaParameter::Metric : FormulaParameter::Series, rangemode ? "Average_Heart_Rate" : "HEARTRATE")), series()[0].name);
-        check("on the y axis", series()[0].yname.startsWith("Heart") || series()[0].yname == heart, series()[0].yname);
+        check("on the y axis", series()[0].yname == heart, series()[0].yname);
         settings->grab().save(out.filePath(view + "-changed.png"));
         press("Undo");
         check("and undo has it too", chart.settings() == before);

@@ -330,7 +330,7 @@ its name on *Series* beside the formula, its colour behind *Edit* and its units 
   when a chart has no series yet. Otherwise the series are parts of one picture, as in a histogram, and only the options are shown.
 - **A curve is named for what it shows.** Choosing a metric or a data series sets the name, units, colour and style, as LTM does, until the user types their own. A curve is edited in one place: what it
   shows, then its style, with the formula behind a button. Curves with the same units share an axis. A series keeps how its name and units are made (`nameis`, `xis` and `yis`, such as `$metric` and
-  `$metric.unit`), which typing one clears. `ChartNames`, in `src/Charts/ChartOptions`, turns them into words. Metrics in seconds have an axis of times.
+  `$metric.unit`, or `$metric.axis` for both, as in "Speed (kph)"), which typing one clears. `ChartNames`, in `src/Charts/ChartOptions`, turns them into words. Metrics in seconds have an axis of times.
 - **Metrics are chosen from a list that can be searched**, never from a combo box.
 - **The kind of chart is chosen first, and is the first tab, *Chart Type*:** trend, histogram, scatter, heart rate v power, zones, or a formula of your own. Each is a chart we ship, so a new kind needs no new settings. They
   go in the menu that adds a chart, which offers those that suit the view. Choosing another gives a chart another kind, keeps the data that fits, says what it kept and can be undone. It warns before replacing a formula
@@ -344,6 +344,7 @@ its name on *Series* beside the formula, its colour behind *Edit* and its units 
 - *Group By* of an axis and *Aggregate* of a series are only shown on a chart that uses them, as `trend()` does both.
 - **Points can each have a colour:** `z { }` gives a number for each, which `color("red", ...)` makes from names, so `color("red","blue")[bool(x>1)]` colours by value. They are one more column of
   samples, sent to the GPU once. A point without one has the colour of the series, as in the legend. When comparing, all have that of whose they are.
+- **Samples are always metric**, so `conversion(SPEED)` gives what to multiply them by for the units of the user: 1 but for speed, distance and altitude. The histogram kind does not use it yet.
 - A line can leave out zeros (`skipzeros`), as LTM does, because `trend()` gives 0 for a period without activities. New curves in Trends do.
 - An option may need zones to mean anything. `tick("Colour by zone", 1, zones($series))` would turn it off, and say why, when the series has none. This is new to the language.
 
@@ -903,7 +904,7 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 > - **Where we are:** M0 to M6a are signed off and squashed. See 11.4.
 > - **Next:** M7 is started. The proof was done first, as plain User Charts without parameters, and passes (11.4). Parameters, `trend()` and the date setting are
 >   built. **The settings pages are built again**, to the design in 4.5, with the kinds of chart and how each curve is drawn. Mark agreed to them on 25 December. **PfPv
->   is the first of the four charts to go** (11.4): it is a kind of User Chart, and saved ones are converted. Mark is still to see it as it is now. Next are Scatter, HrPw and
+>   and Scatter are the first of the four charts to go** (11.4): each is a kind of User Chart, and saved ones are converted. Mark has approved PfPv, and is still to see Scatter. Next are HrPw and
 >   Histogram with Distribution, each converted in the same way, and then the Zone and Donut tiles.
 > - **Waiting on Mark:** still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
 > - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
@@ -1840,6 +1841,8 @@ Distribution in Trends, were written as plain User Chart programs with fixed val
 |---|---|---|
 | Histogram, power | 14.6, 30.7 | 2.1, 1.8 |
 | Scatter | 3.3, 6.4 | 2.0, 2.3 |
+| **Scatter as it is shipped: three series** | 3.3, 6.4 | **2.6, 3.8** |
+| **Scatter with a trend line, smooth** | not timed | **2.7, 4.7** |
 | HrPw | 13.3, 19.4 | 7.8, 13.4 |
 | PfPv, a series for each band of gear ratio | 3.7, 6.1 | **5.5, 8.6** |
 | PfPv, one series, without the colours or averages | 3.7, 6.1 | 3.3, 4.9 |
@@ -1858,6 +1861,15 @@ Distribution in Trends, were written as plain User Chart programs with fixed val
   ride itself. The code of the old one is still built, but not used, until Mark signs off.
 - **Points are coloured by power zone, instead of shading behind them** (Mark, 25 December 2026). *Color by* is nothing, gear ratio or power zone. A saved chart with shading on becomes one by power zone, whatever it
   had for gear ratio. **Gone:** *Merge intervals*, which was hidden, and the points of an interval when the mouse is over it in the sidebar. A saved watts, cadence or crank length was never used.
+- **Scatter is the kind `scatter`, and the old chart becomes one.** The checks are in `unittests/Charts/baseline/scatter.h`. They work the points out from the ride, and also run the old plot
+  beside the new for eight settings: the points, the averages and the selected intervals are the same, but for what follows. **Different on purpose:**
+  - *Ignore zeros* leaves out zeros. The original left out everything between -1 and 1, such as 1,549 of 7,084 points of slope, and altitudes under 1 m.
+  - Smoothing is the average of a point and those before it. The original took whole numbers away from its running total, so it drifted.
+  - The axis of gear ratio fits the data, and was always 0 to 7. An interval has its own colour.
+- **Gone from Scatter:** the right side of torque effectiveness and pedal smoothness, the ways of comparing that took X or Y from the first interval, and the points of an interval under the mouse in the sidebar.
+- Pedal force and velocity are not data series. Of each other, a saved Scatter becomes `pfpv`. With anything else the formula is put in place of the parameter (`UserChart::Instead`). Torque
+  would not do instead: files from FIT have none.
+- **A converted chart does not make its settings pages until they are seen.** Each saved property converts it again, which took 58 ms to open one, and takes 3.
 - When comparing, each subject has its own quadrants, one below the other. The original added them all up.
 - **Checking a program was most of the cost of a short one.** Twelve regular expressions were made again for every function in it, about 0.9 ms for each series. They are made once for each thread. PfPv went from
   7.5 to 3.5, and every formula gains.

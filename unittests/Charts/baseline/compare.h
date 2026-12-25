@@ -55,7 +55,7 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
 {
     using namespace ChartEngine;
     const char *property = dates ? "dateRange" : "ride";
-    const QList<GcChartWindow*> charts = page->findChildren<GcChartWindow*>();
+    const QList<GcChartWindow*> charts = page->*get(PageCharts());
     for (int c=0; c<charts.count(); c++) {
         if (!only.match(QString("%1-compared-%2").arg(dates ? "trends" : "activities", charts[c]->title())).hasMatch()) continue;
         page->tabSelected(c);

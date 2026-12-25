@@ -1240,11 +1240,28 @@ UserChart::setKind(const QString &id)
 }
 
 void
-UserChart::setValue(const QString &name, const QVariant &value)
+UserChart::become(const QString &id, const QHash<QString, QVariant> &values, const QList<Instead> &instead)
 {
-    if (chartinfo.values.value(name) == value) return;
-    chartinfo.values.insert(name, value);
-    settingsTool_->refreshSeriesTab();
+    if (chartinfo.kind != id || seriesinfo.isEmpty() || instead_ != instead) {
+        foreach(const GenericSeriesInfo &series, seriesinfo) if (series.user1 != NULL) delete static_cast<UserChartData*>(series.user1);
+        seriesinfo.clear();
+        axisinfo.clear();
+        chartinfo.parameters = "";
+        setKind(id);
+        for (const Instead &one : instead) {
+            static const QString declared("[^\n]*%1 *<-[^\n]*\n");
+            chartinfo.parameters.remove(QRegularExpression(declared.arg(QRegularExpression::escape(one.parameter))));
+            for (GenericSeriesInfo &series : seriesinfo) {
+                series.string1.replace(one.get, one.set);
+                series.nameis.replace(one.parameter, one.name);
+                series.xis.replace(one.parameter + ".axis", one.axis);
+                series.yis.replace(one.parameter + ".axis", one.axis);
+            }
+        }
+        instead_ = instead;
+    }
+    chartinfo.values = values;
+    settingsTool_->valuesChanged();
     chartConfigChanged();
 }
 
@@ -1600,6 +1617,7 @@ UserChartSettings::nameSeries()
         const FormulaParameters own { FormulaParameters::in(series.string1), series.values };
         if (series.xis != "") series.xname = ChartNames::resolve(series.xis, own, shared);
         if (series.yis != "") series.yname = ChartNames::resolve(series.yis, own, shared);
+        if (series.xis != "" && series.yis != "" && series.xname == series.yname) series.yname += " "; // axes are told apart by name
         if (series.nameis != "") {
             series.name = ChartNames::resolve(series.nameis, own, shared);
             nameApart(series, i);
@@ -1719,8 +1737,25 @@ UserChartSettings::moveSeries(int from, int to)
 }
 
 void
+UserChartSettings::valuesChanged()
+{
+    behind = true;
+    nameSeries();
+    refreshAxesTab(); // the chart needs the axes
+    if (isVisible()) refreshSeriesTab();
+}
+
+void
+UserChartSettings::showEvent(QShowEvent *event)
+{
+    if (behind) refreshSeriesTab();
+    QWidget::showEvent(event);
+}
+
+void
 UserChartSettings::refreshSeriesTab()
 {
+    behind = false;
     nameSeries();
     curves->refresh(seriesinfo, chartinfo.type);
     all->refresh(seriesinfo, chartinfo.type);

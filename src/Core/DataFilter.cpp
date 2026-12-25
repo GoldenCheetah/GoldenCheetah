@@ -60,6 +60,7 @@ QMutex pythonMutex;
 #include <gsl/gsl_cdf.h>
 
 #include "Zones.h"
+#include "Units.h"
 #include "PaceZones.h"
 #include "HrZones.h"
 #include "UserChart.h"
@@ -413,6 +414,9 @@ static struct {
 
     { "color", 0 },       // color("red", "#ffaa00" ...) - returns a number for each, as z { } needs to give every point
                           // of a series on a user chart a color. NA for one that is not a color
+
+    { "conversion", 1 },  // conversion(SPEED) - what samples(SPEED) is multiplied by to be in the units of the user, as samples
+                          // are always metric. 1 for all but speed, distance and altitude when those are miles and feet
 
     // add new ones above this line
     { "", -1 }
@@ -2416,6 +2420,15 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
 
                        leaf->inerror = true;
                        DataFiltererrors << QString(tr("too many parameters: %1(symbol|date, start, stop)")).arg(leaf->function);
+                    }
+
+                } else if (leaf->function == "conversion") {
+
+                    const QString symbol = leaf->fparms.count() == 1 && leaf->fparms[0]->type == Leaf::Symbol ? *(leaf->fparms[0]->lvalue.n) : QString();
+                    leaf->seriesType = RideFile::seriesForSymbol(symbol);
+                    if (leaf->seriesType == RideFile::none) {
+                        leaf->inerror = true;
+                        DataFiltererrors << QString(tr("conversion(SERIES), SERIES should be SPEED, DISTANCE, ALTITUDE etc."));
                     }
 
                 } else if (leaf->function == "color") {
@@ -5295,6 +5308,16 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             }
 
             return returning;
+        }
+
+        if (leaf->function == "conversion") {
+            if (GlobalContext::context()->useMetricUnits) return Result(1);
+            switch (leaf->seriesType) {
+            case RideFile::kph:
+            case RideFile::km: return Result(double(MILES_PER_KM));
+            case RideFile::alt: return Result(double(FEET_PER_METER));
+            default: return Result(1);
+            }
         }
 
         if (leaf->function == "color") {

@@ -102,7 +102,7 @@ ChartNames::color(FormulaParameter::Kind kind, const QString &value, const QStri
 QString
 ChartNames::resolve(const QString &text, const FormulaParameters &own, const FormulaParameters &shared)
 {
-    static const QRegularExpression parameter("(\\$[A-Za-z_][A-Za-z0-9_]*)(\\.unit)?");
+    static const QRegularExpression parameter("(\\$[A-Za-z_][A-Za-z0-9_]*)(\\.unit|\\.axis)?");
     QString out;
     int from = 0;
     for (auto i = parameter.globalMatch(text); i.hasNext(); ) {
@@ -116,7 +116,12 @@ ChartNames::resolve(const QString &text, const FormulaParameters &own, const For
         const QVariant value = p->allowed(where.values.value(p->name));
         switch (p->kind) {
         case FormulaParameter::Metric:
-        case FormulaParameter::Series: out += m.captured(2).isEmpty() ? title(p->kind, value.toString()) : unit(p->kind, value.toString()); break;
+        case FormulaParameter::Series: {
+            const QString name = title(p->kind, value.toString()), is = unit(p->kind, value.toString());
+            // an axis is called what it is of, with the units if it has any
+            out += m.captured(2).isEmpty() ? name : m.captured(2) == ".unit" ? is : name.contains(is, Qt::CaseInsensitive) || isTime(p->kind, value.toString()) ? name : QString("%1 (%2)").arg(name, is);
+            break;
+        }
         case FormulaParameter::Period: out += FormulaParameter::periodName(FormulaParameter::periods().indexOf(value.toString())); break;
         case FormulaParameter::Choice: out += p->choices.value(value.toInt()); break;
         default: out += QString::number(value.toDouble()); break;

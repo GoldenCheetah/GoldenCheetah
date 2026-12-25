@@ -50,6 +50,12 @@ class UserChart : public QWidget {
 
     public:
 
+        // A formula can take the place of the data that a parameter chooses, for what is not a data series
+        struct Instead {
+            QString parameter, get, set, name, axis;    // set is the statements, in place of get
+            bool operator==(const Instead &) const = default;
+        };
+
         UserChart(QWidget *parent, Context *context, bool rangemode, QString bg="");
 
         // config widget, for user to configure the chart
@@ -112,8 +118,8 @@ class UserChart : public QWidget {
         void setKind(const QString &id);
         void undoKind();
 
-        // of a parameter that belongs to the chart
-        void setValue(const QString &name, const QVariant &value);
+        // the same, for one that was never a User Chart, so there is nothing to undo
+        void become(const QString &id, const QHash<QString, QVariant> &values, const QList<Instead> &instead = {});
 
         // catch annotations from program
         void annotate(GenericAnnotationInfo&);
@@ -121,6 +127,7 @@ class UserChart : public QWidget {
     protected:
 
         // the actual config
+        QList<Instead> instead_;    // see become()
         GenericChartInfo chartinfo;
         QList<GenericSeriesInfo> seriesinfo; // also contain annotations.
         QList<GenericAxisInfo> axisinfo;
@@ -209,6 +216,10 @@ class UserChartSettings : public QWidget {
         void setSaid(const QString &text);
         void showFormulas();
         bool isBlank() const; // no kind is chosen yet
+        void valuesChanged(); // by something else. The pages wait until they are seen
+
+    protected:
+        void showEvent(QShowEvent *) override;
 
     private:
         Context *context;
@@ -285,6 +296,7 @@ class UserChartSettings : public QWidget {
     private:
 
         bool updating;
+        bool behind = false; // the pages are not as the values are
 
         // chart page
         QLineEdit *title;
