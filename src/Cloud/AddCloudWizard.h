@@ -134,6 +134,7 @@ class AddAuth : public QWizardPage
         void doCustomAction();
 
     private:
+        void hideEvent(QHideEvent *event) override;
         void loadCalendarFields();
 
         AddCloudWizard *wizard;
@@ -151,10 +152,12 @@ class AddAuth : public QWizardPage
         QLineEdit *user;
         QLabel *passLabel;
         QLineEdit *pass;
+        QToolButton *showPass;
         QLabel *authLabel;
         QPushButton *auth;
         QLabel *tokenLabel;
-        QLabel *token;
+        QLineEdit *token;
+        QToolButton *showToken;
         QLabel *messageLabel;
         QLabel *message;
 

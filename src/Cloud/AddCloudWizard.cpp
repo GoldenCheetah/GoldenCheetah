@@ -277,26 +277,16 @@ AddAuth::AddAuth(AddCloudWizard *parent) : QWizardPage(parent), wizard(parent)
     key = new QLineEdit(this);
     key->setEchoMode(QLineEdit::Password);
     key->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    showKey = new QToolButton(this);
-    showKey->setAutoRaise(true);
-    showKey->setText(QStringLiteral("\U0001F441"));
-    showKey->setIcon(QIcon::fromTheme("view-reveal"));
-    showKey->setToolTip(tr("Hold to show key"));
-    showKey->setAccessibleName(showKey->toolTip());
-    connect(showKey, &QToolButton::pressed, this, [this]() { key->setEchoMode(QLineEdit::Normal); });
-    connect(showKey, &QToolButton::released, this, [this]() { key->setEchoMode(QLineEdit::Password); });
-
-    QHBoxLayout *keyLayout = new QHBoxLayout;
-    keyLayout->addWidget(key);
-    keyLayout->addWidget(showKey);
-    keyLayout->addStretch();
-
     user = new QLineEdit(this);
     user->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     pass = new QLineEdit(this);
     pass->setEchoMode(QLineEdit::Password);
     pass->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    token = new QLabel(this);
+    token = new QLineEdit(this);
+    token->setReadOnly(true);
+    token->setFrame(false);
+    token->setFocusPolicy(Qt::NoFocus);
+    token->setContextMenuPolicy(Qt::NoContextMenu);
     token->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     message = new QLabel(this);
     message->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -315,14 +305,43 @@ AddAuth::AddAuth(AddCloudWizard *parent) : QWizardPage(parent), wizard(parent)
     tokenLabel = new QLabel(tr("Token"));
     messageLabel = new QLabel(tr("Message"));
 
+    auto addCredentialRow = [this, layout](QLabel *label, QLineEdit *field, const QString &hint) {
+        auto *button = new QToolButton(this);
+        button->setAutoRaise(true);
+        button->setText(QStringLiteral("\U0001F441"));
+        button->setIcon(QIcon::fromTheme("view-reveal"));
+        button->setToolTip(hint);
+        button->setAccessibleName(hint);
+
+        auto *row = new QHBoxLayout;
+        row->addWidget(field);
+        row->addWidget(button);
+        if (field != token) {
+            row->addStretch();
+            connect(button, &QToolButton::pressed, field, [field]() { field->setEchoMode(QLineEdit::Normal); });
+            connect(button, &QToolButton::released, field, [field]() { field->setEchoMode(QLineEdit::Password); });
+        }
+        layout->addRow(label, row);
+        return button;
+    };
+
     layout->addRow(comboLabel, combo);
     layout->addRow(urlLabel, url);
-    layout->addRow(keyLabel, keyLayout);
+    showKey = addCredentialRow(keyLabel, key, tr("Hold to show key"));
     layout->addRow(userLabel, user);
-    layout->addRow(passLabel, pass);
+    showPass = addCredentialRow(passLabel, pass, tr("Hold to show password"));
     layout->addRow(authLabel, auth);
     layout->addRow(messageLabel, message);
-    layout->addRow(tokenLabel, token);
+    showToken = addCredentialRow(tokenLabel, token, tr("Hold to show token"));
+    connect(showToken, &QToolButton::pressed, this, [this]() {
+        // Read the current access token only while the button is held.
+        const QString name = wizard->cloudService->settings.value(CloudService::OAuthToken);
+        token->setText(wizard->cloudService->getSetting(name).toString());
+        token->setCursorPosition(0);
+    });
+    connect(showToken, &QToolButton::released, this, [this]() {
+        token->setText(maskedCredential(token->text()));
+    });
 
     calendarLabel = new QLabel(tr("Calendar"));
     calendar = new QLineEdit(this);
@@ -338,6 +357,16 @@ AddAuth::AddAuth(AddCloudWizard *parent) : QWizardPage(parent), wizard(parent)
 
     setLayout(layout);
     setFinalPage(false);
+}
+
+void
+AddAuth::hideEvent(QHideEvent *event)
+{
+    // A page change can interrupt a press before the button is released.
+    key->setEchoMode(QLineEdit::Password);
+    pass->setEchoMode(QLineEdit::Password);
+    token->setText(maskedCredential(token->text()));
+    QWizardPage::hideEvent(event);
 }
 
 void
@@ -489,9 +518,11 @@ AddAuth::initializePage()
     showKey->hide();
     user->hide();
     pass->hide();
+    showPass->hide();
     auth->hide();
     message->hide();
     token->hide();
+    showToken->hide();
     comboLabel->hide();
     urlLabel->hide();
     keyLabel->hide();
@@ -558,12 +589,12 @@ AddAuth::initializePage()
         user->setText(wizard->cloudService->getSetting(cname, "").toString());
     }
     if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::Password, "")) != "") {
-        pass->show(); passLabel->show();
+        pass->show(); showPass->show(); passLabel->show();
         pass->setText(wizard->cloudService->getSetting(cname, "").toString());
     }
     if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::OAuthToken, "")) != "") {
         auth->show(); authLabel->show();
-        token->show(); tokenLabel->show();
+        token->show(); showToken->show(); tokenLabel->show();
         token->setText(maskedCredential(wizard->cloudService->getSetting(cname, "").toString()));
     }
 
@@ -616,7 +647,7 @@ AddAuth::updateServiceSettings()
     if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::Password, "")) != "") {
         wizard->cloudService->setSetting(cname, pass->text());
     }
-    // OAuth updates the service directly. The token label only contains a mask.
+    // OAuth updates the service directly. The token field is display-only.
 }
 
 //Select Athlete, if needed
