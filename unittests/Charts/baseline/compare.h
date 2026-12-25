@@ -150,7 +150,10 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
         bool apart = true;
         for (int p=0; overlaid && p<views().count(); p++) {
             QMap<QString, QString> looks;
-            for (const SeriesSpec &s : views().scene(p)->spec().series) looks[s.name] = s.type == SeriesSpec::Scatter && s.symbol != Symbol::None ? "symbol " + QString::number(int(s.symbol)) : QString::number(int(s.line));
+            for (const SeriesSpec &s : views().scene(p)->spec().series) {
+                if (s.name == "Time at power" || s.name == "Time at heart rate" || s.name == "Joined") continue; // steps on two sides, and a line from point to point
+                looks[s.name] = s.type == SeriesSpec::Scatter && s.symbol != Symbol::None ? "symbol " + QString::number(int(s.symbol)) : QString::number(int(s.line));
+            }
             apart &= QSet<QString>(looks.begin(), looks.end()).count() == looks.count();
         }
         if (overlaid) results.check("series in one chart have lines or symbols of their own", apart);

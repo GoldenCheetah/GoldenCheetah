@@ -105,4 +105,28 @@ class RetiredScatter : public UserChartWindow
         bool ignore_ = true, frame_ = true;
 };
 
+class RetiredHrPw : public UserChartWindow
+{
+    Q_OBJECT
+
+    // the smoothing and delay were never saved
+    Q_PROPERTY(bool shadeZones READ shadeZones WRITE setShadeZones USER false)
+    Q_PROPERTY(int joinLine READ joinLine WRITE setJoinLine USER false)
+
+    public:
+
+        RetiredHrPw(Context *context) : UserChartWindow(context, false) { convert(); }
+
+        bool shadeZones() const { return shade_; }
+        void setShadeZones(bool x) { shade_ = x; convert(); }
+        int joinLine() const { return join_; }
+        void setJoinLine(int x) { join_ = x; convert(); }
+
+    private:
+
+        void convert() { become("hrpw", { { "$by", shade_ ? 2 : 1 }, { "$join", join_ ? 1 : 0 } }); } // by zone, or time
+        bool shade_ = true; // as a new one was
+        int join_ = 0;
+};
+
 #endif
