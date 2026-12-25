@@ -358,9 +358,9 @@ static struct {
                             // returning a vector of numbers, the values are converted to strings as
                             // appropriate for the metric (e.g. rowing pace xxx/500m).
 
-    { "zones", 2 },   // zones(power|hr|pace|fatigue, name|description|low|high|unit|time|percent|color) - returns a vector
-                      // from is where each starts, as a number in the units of samples(), seconds the time in each, and label
-                      // its name with where it starts and ends. The first can be a data series, such as POWER or SPEED, and there are none when it has no zones
+    { "zones", 2 },   // zones(power|hr|pace|fatigue, name|description|low|high|unit|time|percent|color|from|seconds|polarized|label) - returns a vector
+                      // from is where each starts, as a number in the units of samples(), seconds the time in each, polarized the time in each of the three
+                      // of a polarized model, and label its name with where it starts and ends. The first can be a data series, such as POWER or SPEED, and there are none when it has no zones
                       // of the zone details and the time in zone and percentage metric.
 
     { "string", 1 }, // string(a) will convert the passed entries to a string if they are numeric.
@@ -423,6 +423,10 @@ static struct {
     { "conversion", 1 },  // conversion(metric) - makes minutes of one in seconds, which metrics() has in the units of the user already
                           // conversion(SPEED) - what samples(SPEED) is multiplied by to be in the units of the user, as samples
                           // are always metric. 1 for all but speed, distance and altitude when those are miles and feet
+
+    { "breakdown", 0 },   // breakdown(metric, "field", values|names) - what there is of a metric for each thing a field says, such
+                          // as "Sport", by the rule of the metric and the largest first, or what those are called. "" is
+                          // for the activities that say nothing
 
     // add new ones above this line
     { "", -1 }
@@ -772,7 +776,7 @@ DataFilter::builtins(Context *context)
 
         } else if (i== 118) {
             // zone details
-            returning << "zones(hr|power|pace|fatigue, name|description|units|low|high|time|percent|color|from|seconds|label)";
+            returning << "zones(hr|power|pace|fatigue, name|description|units|low|high|time|percent|color|from|seconds|polarized|label)";
 
         } else if (i  == 127) {
 
@@ -2058,7 +2062,7 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                     } else {
 
                         QRegExp reseries("^(hr|power|pace|fatigue)$", Qt::CaseInsensitive);
-                        QRegExp refield("^(name|description|units|low|high|time|percent|color|from|seconds|label)$", Qt::CaseInsensitive);
+                        QRegExp refield("^(name|description|units|low|high|time|percent|color|from|seconds|polarized|label)$", Qt::CaseInsensitive);
 
                         // lets check the combinations
                         QString series = *leaf->fparms[0]->lvalue.n;
@@ -2069,7 +2073,7 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                     }
 
                     // same error for any badly formed function call
-                    if (leaf->inerror) DataFiltererrors << QString(tr("zones(hr|power|pace|fatigue, name|description|low|high|units|time|percent|color|from|seconds|label) needs 2 specific parameters"));
+                    if (leaf->inerror) DataFiltererrors << QString(tr("zones(hr|power|pace|fatigue, name|description|low|high|units|time|percent|color|from|seconds|polarized|label) needs 2 specific parameters"));
 
                 } else if (leaf->function == "exists") {
 
@@ -2452,6 +2456,20 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                         DataFiltererrors << QString(tr("color() needs the name of at least one color"));
                     }
                     for (int i=0; i<leaf->fparms.count(); i++) validateFilter(context, df, leaf->fparms[i]);
+
+                } else if (leaf->function == "breakdown") {
+
+                    const auto symbol = [&](int i) { return leaf->fparms[i]->type == Leaf::Symbol ? *(leaf->fparms[i]->lvalue.n) : QString(); };
+                    if (leaf->fparms.count() != 3 || (symbol(2) != "values" && symbol(2) != "names")) {
+                        leaf->inerror = true;
+                        DataFiltererrors << QString(tr("breakdown(metric, \"field\", values|names)"));
+                    } else {
+                        if (!RideMetricFactory::instance().haveMetric(df->lookupMap.value(symbol(0),""))) {
+                            leaf->inerror = true;
+                            DataFiltererrors << QString(tr("breakdown(metric, \"field\", values|names), '%1' is not a metric")).arg(symbol(0));
+                        }
+                        validateFilter(context, df, leaf->fparms[1]);
+                    }
 
                 } else if (leaf->function == "trend") {
 
@@ -4340,7 +4358,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 default: series = ""; break;
                 }
             }
-            const bool numeric = field == "from" || field == "seconds";
+            const bool numeric = field == "from" || field == "seconds" || field == "polarized";
             const auto none = [&]() { return numeric ? Result(numbers) : Result(strings); };
             if (series == "") return none();
 
@@ -4372,7 +4390,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 // Trends view: sport from included activities and range end date
                 int nActivities, nRides, nRuns, nSwims;
                 m->context->athlete->rideCache->getRideTypeCounts(spec, nActivities, nRides, nRuns, nSwims, sport);
-                date = d.to;
+                date = d.to.isValid() ? d.to : QDate::currentDate(); // or it has no end
             }
 
             if (of == RideFile::kph && sport != "Run" && sport != "Swim") return none(); // there is no pace
@@ -4442,10 +4460,13 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 else if (series == "pace") return Result(pacezones->paceUnits(metricpace));
                 else if (series == "fatigue") return Result(RideFile::unitName(RideFile::wprime, nullptr));
 
-            } else if (field == "seconds") {
+            } else if (field == "seconds" || field == "polarized") {
 
+                // or in the three zones of a polarized model, which W'bal does not have
+                const bool three = field == "polarized";
+                if (three) nzones = series == "fatigue" ? 0 : 3;
                 for(int n=0; n<nzones; n++) {
-                    const QString name = QString("%1%2").arg(metricprefix).arg(n+1);
+                    const QString name = metricprefix + (three ? QString(n+1, QChar('I')) : QString::number(n+1));
                     numbers << (d==DateRange() ? m->getForSymbol(name, true) : m->context->athlete->rideCache->getAggregate(name, spec, true, true).toDouble());
                 }
 
@@ -5401,6 +5422,57 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 }
             }
             return returning.count() == 1 ? Result(returning[0]) : Result(returning);
+        }
+
+        if (leaf->function == "breakdown") {
+
+            const bool names = *(leaf->fparms[2]->lvalue.n) == "names";
+            QVector<QString> order;
+            QVector<double> values;
+            if (m == NULL) return names ? Result(order) : Result(values); // no activities at all
+
+            const QString field = eval(df, leaf->fparms[1],x, it, m, p, c, s, d).string();
+            const QString symbol = df->lookupMap.value(*(leaf->fparms[0]->lvalue.n),"");
+            const RideMetric *metric = RideMetricFactory::instance().rideMetric(symbol);
+            if (metric == NULL) return names ? Result(order) : Result(values); // it is no more, like a metric of the user's that was removed
+
+            FilterSet fs = df->activityFilter(m->context);
+            if (df->chart && df->chart->myPerspective)
+                fs.addFilter(df->chart->myPerspective->isFiltered(), df->chart->myPerspective->filterlist(d, false, QStringList(), m->context));
+            Specification spec;
+            spec.setFilterSet(fs);
+            spec.setDateRange(d);
+
+            struct Share { double value = 0, count = 0; };
+            QMap<QString, Share> shares;
+            foreach (RideItem *ride, m->context->athlete->rideCache->rides()) {
+                if (!s.pass(ride) || !spec.pass(ride)) continue;
+
+                const double value = ride->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
+                double count = ride->getCountForSymbol(symbol);
+                if (count <= 0) count = 1;
+                if (value == 0 && !metric->aggregateZero()) continue;
+
+                const QString name = ride->getText(field, "").trimmed();
+                const bool first = !shares.contains(name);
+                Share &share = shares[name];
+                switch (metric->type()) {
+                case RideMetric::StdDev:
+                case RideMetric::MeanSquareRoot:
+                case RideMetric::Average: share.value = (share.value*share.count + value*count) / (share.count + count); break;
+                case RideMetric::Total:
+                case RideMetric::RunningTotal: share.value += value; break;
+                case RideMetric::Peak: share.value = first ? value : qMax(share.value, value); break;
+                case RideMetric::Low: share.value = first ? value : qMin(share.value, value); break;
+                }
+                share.count += count;
+            }
+
+            order = shares.keys();
+            std::stable_sort(order.begin(), order.end(), [&](const QString &a, const QString &b) { return shares[a].value > shares[b].value; });
+            if (names) return Result(order);
+            for (const QString &name : order) values << shares[name].value;
+            return Result(values);
         }
 
         if (leaf->function == "trend") {

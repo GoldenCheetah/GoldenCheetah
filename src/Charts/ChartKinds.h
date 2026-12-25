@@ -21,7 +21,7 @@ struct ChartMade
 // The kinds of chart a User Chart can start as. See "The settings of a chart" in 4.5 of doc/agents/CHARTING.md
 struct ChartKind
 {
-    enum Picture { Bars, Steps, Dots, Fit, Ring, Code, Quadrants, Spread };
+    enum Picture { Bars, Steps, Dots, Fit, Ring, Code, Quadrants, Spread, Shares };
 
     QString id;                         // saved with the chart, so never change one
     QString name, about;

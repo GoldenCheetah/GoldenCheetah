@@ -187,12 +187,28 @@ QString differs(QString name, QString was, QString now)
     return QString("%1 was '%2' now '%3'").arg(name, was.mid(qMax(0,i-30), 60), now.mid(qMax(0,i-30), 60)).replace("\n", "\\n");
 }
 
+QJsonObject toJson(QString text)
+{
+    for (const QString &as : { text, Utils::unprotect(text), Utils::jsonunprotect(Utils::unprotect(text)) }) {
+        const QJsonObject object = QJsonDocument::fromJson(as.toUtf8()).object();
+        if (!object.isEmpty()) return object;
+    }
+    return QJsonObject();
+}
+
 // where something in the first is not the same in the second, or nothing if all of it is. There
 // may be more in the second, as charts save settings added since
 QString jsonDiffers(const QJsonValue &was, const QJsonValue &now, QString path)
 {
     if (was.isObject() && now.isObject()) {
         QJsonObject a = was.toObject(), b = now.toObject();
+        // a tile that had code of its own is now a User Chart of that kind, in the same place. What its settings become is in zonetiles.h
+        const int type = a.value("type").toInt();
+        if (a.contains("span") && (type == OverviewItemType::ZONE || type == OverviewItemType::DONUT)) {
+            const QString kind = toJson(b.value("settings").toString()).value("kind").toString().trimmed();
+            if (b.value("type").toInt() != OverviewItemType::USERCHART || kind != (type == OverviewItemType::ZONE ? "zones" : "breakdown")) return path + " is not a User Chart of its kind but " + kind;
+            for (const char *gone : { "type", "series", "polarized", "symbol", "meta", "color", "datafilter" }) a.remove(gone);
+        }
         foreach (QString key, a.keys()) {
             // the x axis of a User Chart always has the colour of the theme
             if ((key == "axiscolor" || key == "labelcolor") && a["orientation"].toInt() == Qt::Horizontal) continue;
@@ -218,12 +234,6 @@ QString jsonDiffers(const QJsonValue &was, const QJsonValue &now, QString path)
     // new lines and quotes in a program may or may not be coded
     a = Utils::jsonunprotect2(a); b = Utils::jsonunprotect2(b);
     return a.trimmed() == b.trimmed() ? "" : differs(path, a, b);
-}
-
-QJsonObject toJson(QString text)
-{
-    QJsonObject object = QJsonDocument::fromJson(text.toUtf8()).object();
-    return object.isEmpty() ? QJsonDocument::fromJson(Utils::jsonunprotect(Utils::unprotect(text)).toUtf8()).object() : object;
 }
 
 // settings that charts no longer have. Any other that goes missing is a fault

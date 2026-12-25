@@ -27,6 +27,7 @@ ChartKind::all(bool rangemode)
     kinds << ChartKind { "scatter", tr("Scatter"), rangemode ? tr("One metric against another") : tr("One data series against another"), Dots };
     if (!rangemode) kinds << ChartKind { "hrpw", tr("Heart rate v power"), tr("With heart rate delay and best fit"), Fit };
     if (!rangemode) kinds << ChartKind { "pfpv", tr("Pedal force v velocity"), tr("Quadrants, by gear ratio or power zone"), Quadrants };
+    if (rangemode) kinds << ChartKind { "breakdown", tr("Breakdown"), tr("A metric shared out by sport, or any other field"), Shares };
     kinds << ChartKind { "zones", tr("Zones"), tr("Share of time in each zone"), Ring };
     kinds << ChartKind { "", tr("Your own formula"), tr("Start from a formula you write"), Code };
     return kinds;
@@ -689,22 +690,62 @@ ChartKind::make(bool rangemode) const
         made.axes << axis(made.series[0].xname, GenericAxisInfo::CONTINUOUS, Qt::Horizontal) << axis(made.series[0].yname, GenericAxisInfo::CONTINUOUS, Qt::Vertical);
         for (GenericAxisInfo &info : made.axes) info.fixed = true;
 
+    } else if (id == "breakdown") {
+        made.type = GC_CHART_PIE;
+        made.parameters = QString("{\n"
+                                  "    parameters {\n"
+                                  "        $metric <- metric(\"%1\", Duration);\n"
+                                  "        $field  <- field(\"%2\", \"Sport\");\n"
+                                  "    }\n"
+                                  "}\n").arg(tr("Metric"), tr("Shared out by"));
+        GenericSeriesInfo info = series(QString("{\n"
+                                        "    finalise {\n"
+                                        "        name  <- breakdown($metric, $field, names);\n"
+                                        "        share <- breakdown($metric, $field, values);\n"
+                                        "        # the largest have a slice each, and the rest share one\n"
+                                        "        rest <- length(share) - 8;\n"
+                                        "        if (rest > 0) {\n"
+                                        "            name  <- c(head(name, 8), \"%1\");\n"
+                                        "            share <- c(head(share, 8), sum(tail(share, rest)));\n"
+                                        "        }\n"
+                                        "        # the largest that has a name stands out\n"
+                                        "        named <- length(share) > 0 ? nonzero(name <> \"\") : c();\n"
+                                        "        mark  <- rep(0-1, length(share));\n"
+                                        "        if (length(named) > 0) { mark[named[0]] <- color(\"#800000\"); }\n"
+                                        "    }\n"
+                                        "\n"
+                                        "    x { name; }\n"
+                                        "    y { length(share) > 0 ? share : c(); }\n"
+                                        "    z { mark; }\n"
+                                        "}\n").arg(tr("other")), QColor(1, 1, CPLOTMARKER).name());
+        info.nameis = "$metric";
+        info.xis = "$field";
+        info.yis = "$metric.unit";
+        made.series << info;
+
     } else if (id == "zones") {
         made.type = GC_CHART_PIE;
         made.parameters = QString("{\n"
                                   "    parameters {\n"
                                   "        $of    <- choice(\"%1\", 0, \"%2\", \"%3\", \"%4\", \"%5\");\n"
                                   "        $show  <- choice(\"%6\", 1, \"%7\", \"%8\");\n"
-                                  "%9"
+                                  "        $three <- tick(\"%9\", 0);\n"
+                                  "        $limits <- tick(\"%10\", 1);\n"
+                                  "%11"
+                                  "        needs($three, $of, 0, 1, 2);\n"
+                                  "        needs($limits, $three, 0);\n"
                                   "    }\n"
                                   "}\n").arg(tr("Zones of"), tr("Power"), tr("Heart rate"), tr("Pace"), tr("W'bal"), tr("Show"), tr("Minutes"), tr("Percent"),
-                                             rangemode ? QString() : QString("        $zeros <- tick(\"%1\", 1);\n").arg(tr("Include zeros")));
+                                             tr("Polarized, in three zones"), tr("Show the limits of each zone"),
+                                             rangemode ? QString() : QString("        $zeros <- tick(\"%1\", 1);\n"
+                                                                                        "        needs($zeros, $of, 0, 1, 2);\n").arg(tr("Include zeros")));
         const auto zones = [](const QString &of) {
             return QString("$of = 1 ? zones(hr, %1) : ($of = 2 ? zones(pace, %1) : ($of = 3 ? zones(fatigue, %1) : zones(power, %1)))").arg(of);
         };
         GenericSeriesInfo info = series("{\n"
                                         "    finalise {\n"
-                                        "        secs <- " + zones("seconds") + ";\n" +
+                                        "        three <- $three = 1 and $of < 3;\n"
+                                        "        secs <- three ? (" + zones("polarized") + ") : (" + zones("seconds") + ");\n" +
                                         (rangemode ? "" :
                                         "        if ($zeros = 0 and $of < 3 and length(secs) > 1) {\n"
                                         "            # they are in the first\n"
@@ -714,8 +755,8 @@ ChartKind::make(bool rangemode) const
                                         "        all <- sum(secs);\n"
                                         "    }\n"
                                         "\n"
-                                        "    x { " + zones("label") + "; }\n"
-                                        "    y { all > 0 ? ($show = 1 ? round(1000*secs/all)/10 : round(secs/6)/10) : c(); }\n"
+                                        "    x { three ? c(\"I\", \"II\", \"III\") : ($limits = 1 ? (" + zones("label") + ") : (" + zones("name") + ")); }\n"
+                                        "    y { all > 0 ? ($show = 1 ? round(1000*secs/all)/10 : round(secs/6)/10) : (length(secs) > 1 ? secs*0 : c()); }\n"
                                         "}\n", blue);
         info.nameis = "$of";
         info.xname = tr("Zone");
@@ -776,7 +817,7 @@ QStringList
 ChartKind::use(ChartMade &made, const QStringList &data, bool rangemode) const
 {
     // as this kind has them
-    const bool metrics = rangemode && (id == "trend" || id == "scatter" || id == "distribution");
+    const bool metrics = rangemode && (id == "trend" || id == "scatter" || id == "distribution" || id == "breakdown");
     QStringList fits;
     for (const QString &x : data) {
         QString found;
@@ -801,6 +842,9 @@ ChartKind::use(ChartMade &made, const QStringList &data, bool rangemode) const
         kept << fits[0];
     } else if (id == "distribution" && fits.count()) {
         made.values.insert("$x", fits[0]);
+        kept << fits[0];
+    } else if (id == "breakdown" && fits.count()) {
+        made.values.insert("$metric", fits[0]);
         kept << fits[0];
     } else if (id == "scatter" && fits.count()) {
         const QList<FormulaParameter> declared = FormulaParameters::in(made.parameters);
@@ -919,6 +963,19 @@ ChartKindButton::paintEvent(QPaintEvent *)
                 const int span = share[i]*360*16/100;
                 painter.setPen(QPen(of[i], 10, Qt::SolidLine, Qt::FlatCap));
                 painter.drawArc(QRectF(29, 8, 32, 32), from, -span + 3*16);
+                from -= span;
+            }
+        }
+        break;
+    case ChartKind::Shares: {
+            painter.setPen(Qt::NoPen);
+            const QColor of[] = { QColor("#e05050"), first, second };
+            const int share[] = { 60, 25, 15 };
+            int from = 90*16;
+            for (int i=0; i<3; i++) {
+                const int span = share[i]*360*16/100;
+                painter.setBrush(of[i]);
+                painter.drawPie(QRectF(25, 4, 40, 40), from, -span + 3*16);
                 from -= span;
             }
         }

@@ -133,13 +133,15 @@ class RetiredHistogram : public UserChartWindow
 {
     Q_OBJECT
 
-    // of those that are not here, polarised zones and hiding the limits of the zones are gone, and the rest are for ranges of dates
+    // those that are not here are for ranges of dates
     Q_PROPERTY(int series READ series WRITE setSeries USER false)
     Q_PROPERTY(int percent READ percent WRITE setPercent USER false)
     Q_PROPERTY(bool logY READ logY WRITE setLogY USER false)
     Q_PROPERTY(bool zeroes READ zeroes WRITE setZeroes USER false)
     Q_PROPERTY(bool shade READ shade WRITE setShade USER false)
     Q_PROPERTY(bool zoned READ zoned WRITE setZoned USER false)
+    Q_PROPERTY(bool cpZoned READ cpZoned WRITE setCPZoned USER false)
+    Q_PROPERTY(bool zoneLimited READ zoneLimited WRITE setZoneLimited USER false)
     Q_PROPERTY(double bin READ bin WRITE setBin USER false)
 
     public:
@@ -158,6 +160,10 @@ class RetiredHistogram : public UserChartWindow
         void setShade(bool x) { shade_ = x; convert(); }
         bool zoned() const { return zoned_; }
         void setZoned(bool x) { zoned_ = x; convert(); }
+        bool cpZoned() const { return three_; }
+        void setCPZoned(bool x) { three_ = x; convert(); }
+        bool zoneLimited() const { return limits_; }
+        void setZoneLimited(bool x) { limits_ = x; convert(); }
         double bin() const { return bin_; }
         void setBin(double x) { bin_ = x; convert(); }
 
@@ -174,15 +180,17 @@ class RetiredHistogram : public UserChartWindow
             QHash<QString, QVariant> values { { "$show", show } };
             if (zoned_ && zones.contains(symbol)) {
                 values.insert("$of", zones[symbol]);
+                values.insert("$three", three_ ? 1 : 0);
+                values.insert("$limits", limits_ ? 1 : 0);
                 if (!rangemode) values.insert("$zeros", zeros); // or they are always there
-                become("zones", values, {}, { GC_CHART_BAR, log_, QString() });
+                become("zones", values, {}, { GC_CHART_BAR, log_, QString(), false });
                 return;
             }
             // of a range of dates none were ever shaded, though it is ticked in most
-            become("histogram", { { "$series", symbol }, { "$bin", bin_ }, { "$show", show }, { "$zeros", zeros }, { "$shade", shade_ && !rangemode ? 1 : 0 } }, {}, { 0, log_, QString() });
+            become("histogram", { { "$series", symbol }, { "$bin", bin_ }, { "$show", show }, { "$zeros", zeros }, { "$shade", shade_ && !rangemode ? 1 : 0 } }, {}, { 0, log_, QString(), false });
         }
         int series_ = 0, percent_ = 0; // as a new one was
-        bool log_ = false, zeros_ = true, shade_ = true, zoned_ = false;
+        bool log_ = false, zeros_ = true, shade_ = true, zoned_ = false, three_ = false, limits_ = true;
         double bin_ = 5;
         bool rangemode;
 };
@@ -248,7 +256,7 @@ class RetiredDistribution : public RetiredHistogram
             const auto called = [](const RideMetric *metric) { return metric->internalName().replace(" ", "_"); };
             // it was a number of the smallest steps, of at most two decimals
             const double least = 1 / pow(10, std::min(x->precision(), 2)), bin = std::max(1.0, round(bin_/least)) * least;
-            become("distribution", { { "$x", called(x) }, { "$y", called(y) }, { "$bin", bin }, { "$zeros", 0 } }, {}, { 0, false, color_ });
+            become("distribution", { { "$x", called(x) }, { "$y", called(y) }, { "$bin", bin }, { "$zeros", 0 } }, {}, { 0, false, color_, false });
         }
         DateSetting dates_;
         QString filter_, color_ = "#0000ff", x_ = "workout_time", y_ = "ride_count"; // as a new one was

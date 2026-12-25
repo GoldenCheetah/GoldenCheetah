@@ -374,9 +374,14 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject)
             }
         }
         series.colors.clear();
-        QColor min=QColor(series.color);
-        QColor max=GCColor::invertColor(GColor(CPLOTBACKGROUND));
+        QColor min=RGBColor(QColor(series.color));
+        QColor max=GCColor::invertColor(RGBColor(chartinfo.bgcolor));
         for(int i=0; i<series.labels.count(); i++) {
+            const double own = series.pointcolors.value(i, -1); // less than 0 if it has none
+            if (own >= 0) {
+                series.colors << QColor(QRgb(own)).name();
+                continue;
+            }
             QColor color = QColor(min.red() + (double(max.red()-min.red()) * (i/double(series.labels.count()))),
                           min.green() + (double(max.green()-min.green()) * (i/double(series.labels.count()))),
                           min.blue() + (double(max.blue()-min.blue()) * (i/double(series.labels.count()))));
@@ -604,8 +609,7 @@ UserChart::draw(const Subject &subject)
         }
 
         // we do NOT set align, this is managed in generic plot on our behalf
-        // we also don't hide axes, so visible is always set to true
-        chart->configureAxis(axis.name, true, -1, min, max, axis.type,
+        chart->configureAxis(axis.name, axis.visible, -1, min, max, axis.type,
                              axis.labelcolor.name(), axis.axiscolor.name(), axis.log, axis.categories);
     }
 }
@@ -627,6 +631,7 @@ UserChart::draw(const QVector<Subject> &subjects)
     };
     auto grouping = [&](const QString &name) { return static_cast<int>(axisinfo[GenericAxisInfo::findAxis(axisinfo, name)].groupby); };
 
+    QHash<QString, QString> marked; // the slices with a color of their own, as the first subject that has any gives them
     // A program may refer to curves before it, so it is one subject at a time
     QList<GenericSeriesInfo> all;
     foreach (const Subject &subject, subjects) {
@@ -642,12 +647,14 @@ UserChart::draw(const QVector<Subject> &subjects)
             series.draw = drawnAs(series);
             skipZeros(series);
             if (!pie && kind != GC_CHART_STACK && kind != GC_CHART_PERCENT) series.color = subject.color.name();
+            const QVector<double> own = series.pointcolors;
             series.pointcolors.clear(); // they are the color of whose they are
             if (subject.context != context) series.fseries.clear(); // can't go to a ride of someone else
             if (bars) {
                 const int ax = GenericAxisInfo::findAxis(axisinfo, series.xname);
                 series.labels = categories(seriesinfo[i], ax == -1 ? GenericAxisInfo() : axisinfo[ax]);
             }
+            if (pie && marked.isEmpty()) for (int k=0; k<own.count() && k<series.labels.count(); k++) if (own[k] >= 0) marked.insert(series.labels[k], QColor(QRgb(own[k])).name());
             all << series;
         }
         if (pie) continue;
@@ -737,8 +744,9 @@ UserChart::draw(const QVector<Subject> &subjects)
                     if (dates) labels[here[i] - least] = series.labels.value(i);
                 }
                 if (pie) {
-                    const QColor low = QColor(series.color), high = GCColor::invertColor(GColor(CPLOTBACKGROUND));
+                    const QColor low = RGBColor(QColor(series.color)), high = GCColor::invertColor(RGBColor(chartinfo.bgcolor));
                     for (int i=0; i<count; i++) {
+                        if (marked.contains(names[i])) { colors << marked[names[i]]; continue; }
                         const double part = i / double(count);
                         colors << QColor(low.red() + (high.red()-low.red()) * part, low.green() + (high.green()-low.green()) * part, low.blue() + (high.blue()-low.blue()) * part).name();
                     }
@@ -798,7 +806,7 @@ UserChart::draw(const QVector<Subject> &subjects)
             // where there is a plot for each subject it has its own dates
             if (!dates || kind == GC_CHART_BAR) names = places.value(axis.name);
         } else if (dates) type = GenericAxisInfo::CONTINUOUS;
-        chart->configureAxis(axis.name, true, -1, min, max, type, color, color, axis.log, names);
+        chart->configureAxis(axis.name, axis.visible, -1, min, max, type, color, color, axis.log, names);
 
         if (dates && !pie && !(bars && axis.groupby == GenericAxisInfo::NONE)) {
             switch (axis.groupby) {
@@ -1206,7 +1214,7 @@ UserChart::applySettings(QString x)
         add.maxx = axis["maxx"].toDouble();
         add.miny = axis["miny"].toDouble();
         add.maxy = axis["maxy"].toDouble();
-        add.visible = axis["visible"].toBool();
+        add.visible = !axis.contains("visible") || axis["visible"].toBool();
         add.fixed = axis["fixed"].toBool();
         add.log = axis["log"].toBool();
         add.minorgrid = axis["minorgrid"].toBool();
@@ -1296,12 +1304,17 @@ UserChart::become(const QString &id, const QHash<QString, QVariant> &values, con
     }
     chartinfo.values = values;
     if (look.type) chartinfo.type = look.type;
+    if (look.plain) chartinfo.legendpos = ChartEngine::ChartSpec::Nowhere;
     if (look.color != "" && seriesinfo.count()) {
         seriesinfo[0].color = look.color;
         seriesinfo[0].colorfollows = false;
     }
     settingsTool_->valuesChanged();
-    for (GenericAxisInfo &axis : axisinfo) if (axis.orientation == Qt::Vertical) axis.log = look.log;
+    for (GenericAxisInfo &axis : axisinfo) {
+        if (axis.orientation != Qt::Vertical) continue;
+        axis.log = look.log;
+        axis.visible = !look.plain;
+    }
     chartConfigChanged();
 }
 
@@ -2474,6 +2487,8 @@ EditUserAxisDialog::EditUserAxisDialog(Context *context, GenericAxisInfo &info)
     zz->addWidget(axistype);
     zz->addStretch();
     cf->addRow(tr("Type"), zz);
+    visible = new QCheckBox(tr("Show the axis"));
+    cf->addRow(tr(" "), visible);
 
     // log scale with a continous axis - otherwise not shown
     log = new QCheckBox(tr("Logarithmic Scale"));
@@ -2533,6 +2548,7 @@ EditUserAxisDialog::EditUserAxisDialog(Context *context, GenericAxisInfo &info)
 
     axisname->setText(original.name);
     log->setChecked(original.log);
+    visible->setChecked(original.visible);
     fixed->setChecked(original.fixed);
     min->setValue(original.min());
     max->setValue(original.max());
@@ -2598,6 +2614,7 @@ EditUserAxisDialog::okClicked()
     // update Axisinfo from gui components
     original.type= static_cast<GenericAxisInfo::AxisInfoType>(axistype->itemData(axistype->currentIndex()).toInt());
     original.log= log->isChecked();
+    original.visible = visible->isChecked();
     original.fixed = fixed->isChecked();
     if (original.orientation==Qt::Horizontal){
         original.minx= min->value();

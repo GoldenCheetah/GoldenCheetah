@@ -61,7 +61,8 @@ class UserChart : public QWidget {
         struct Look {
             int type;                                   // GC_CHART_BAR etc., or 0 for that of its kind
             bool log;                                   // the y axis
-            QString color;                            // of the first series, or that of its data
+            QString color;                              // of the first series, or that of its data
+            bool plain;                                 // without a y axis or a legend, as a small tile is
         };
 
         UserChart(QWidget *parent, Context *context, bool rangemode, QString bg="");
@@ -128,7 +129,7 @@ class UserChart : public QWidget {
         void undoKind();
 
         // the same, for one that was never a User Chart, so there is nothing to undo
-        void become(const QString &id, const QHash<QString, QVariant> &values, const QList<Instead> &instead = {}, const Look &look = { 0, false, QString() });
+        void become(const QString &id, const QHash<QString, QVariant> &values, const QList<Instead> &instead = {}, const Look &look = { 0, false, QString(), false });
         void limit(const DateSetting &dates, const QString &filter); // to those of its own
 
         // catch annotations from program
@@ -406,7 +407,7 @@ class EditUserAxisDialog : public QDialog
         // axes page
         QLineEdit *axisname;
         QComboBox *axistype;
-        QCheckBox *log;
+        QCheckBox *log, *visible;
         QCheckBox *fixed;
         QDoubleSpinBox *min, *max;
         ColorButton *axiscolor;

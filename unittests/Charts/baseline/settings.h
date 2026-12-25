@@ -225,7 +225,7 @@ void testKinds(Context *context, RideItem *ride, Results &results)
                 double most = 0;
                 for (double y : s.yseries) most = qMax(most, y);
                 const bool nothing = s.name == "Selected intervals" || s.name == "Joined"; // as none is, and they are not
-                drawn &= (nothing || (s.yseries.count() > 1 && most > 0)) && !s.name.contains("$") && !s.xname.contains("$") && !s.yname.contains("$") && s.name != "";
+                drawn &= (nothing || (s.yseries.count() > (id == "breakdown" ? 0 : 1) && most > 0)) && !s.name.contains("$") && !s.xname.contains("$") && !s.yname.contains("$") && s.name != "";
             }
             const QString name = id == "" ? "own" : id;
             check(name + " draws", drawn && series().count() > 0, counts.join(", "));
@@ -284,6 +284,26 @@ void testKinds(Context *context, RideItem *ride, Results &results)
             const QString blank = "{\"title\":\"\",\"type\":1,\"legendpos\":2,\"orientation\":2,\"scale\":1}";
             const auto box = [&](const QString &text) { for (QCheckBox *b : settings->findChildren<QCheckBox*>()) if (b->isVisible() && b->text() == text) return b; return (QCheckBox*)NULL; };
             const auto data = [&]() { for (int i=0; i<tabs->count(); i++) if (tabs->tabText(i) == "Data") tabs->setCurrentIndex(i); settle(50); };
+            chart.applySettings(blank);
+            button("zones")->click();
+            data();
+            const QString three = "Polarized, in three zones", limits = "Show the limits of each zone";
+            QComboBox *of = NULL;
+            for (QComboBox *c : settings->findChildren<QComboBox*>()) if (c->isVisible() && c->findText("W'bal") >= 0) of = c;
+            const bool found = of && box(three) && box(limits);
+            check("the options of zones are there", found);
+            if (found) {
+                check("all of them can be set to begin with", box(three)->isEnabled() && box(limits)->isEnabled() && !shown("Not for") && !shown("Not with"));
+                of->setCurrentIndex(of->findText("W'bal"));
+                settle(50);
+                settings->grab().save(out.filePath(view + "-off.png"));
+                check("those that would do nothing are off, and say why", !box(three)->isEnabled() && box(limits)->isEnabled() && shown("Not for W'bal") && !shown("Not with"));
+                of->setCurrentIndex(of->findText("Power"));
+                box(three)->setChecked(true);
+                settle(50);
+                check("and are on again when they would", box(three)->isEnabled() && !box(limits)->isEnabled() && box(limits)->isChecked() && !shown("Not for") && shown("Not with \"" + three + "\""));
+                box(three)->setChecked(false);
+            }
             chart.applySettings(blank);
             button("histogram")->click();
             data();

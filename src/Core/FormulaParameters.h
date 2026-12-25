@@ -21,16 +21,17 @@ class DataFilterRuntime;
 //          $bin    <- number("Bin width", 5, 1, 100);
 //          $zeroes <- tick("Include zeroes", 0);
 //          $show   <- choice("Show", 0, "Time", "Percent");
+//          $by     <- field("By", "Workout Code");
 //          needs($zeroes, $show, 0);
 //      }
 //
-// A metric, series or period is a name, and can be used wherever the name itself can. The others are
-// numbers: a tick is 1 or 0, and a choice counts from 0.
+// A metric, series or period is a name, and can be used wherever the name itself can. A field of the details
+// of an activity is text, as "Workout Code" is. The others are numbers: a tick is 1 or 0, and a choice counts from 0.
 // One that needs another to have one of some values can't be set when it has not. That is only for the controls: the
 // program has to do without it itself.
 struct FormulaParameter {
 
-    enum Kind { Metric, Series, Period, Number, Tick, Choice };
+    enum Kind { Metric, Series, Period, Number, Tick, Choice, Field };
 
     QString name;                           // with the $
     Kind kind = Number;

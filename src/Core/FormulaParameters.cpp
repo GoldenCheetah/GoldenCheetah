@@ -41,7 +41,8 @@ FormulaParameter::allowed(const QVariant &saved) const
 
     switch (kind) {
     case Metric:
-    case Series: return saved.toString().isEmpty() ? value : saved;
+    case Series:
+    case Field:  return saved.toString().isEmpty() ? value : saved;
     case Period: return periods().contains(saved.toString()) ? saved : value;
     case Tick:   return number ? QVariant(x != 0 ? 1.0 : 0.0) : value;
     case Choice: return number && x >= 0 && x < choices.count() ? QVariant(double(int(x))) : value;
@@ -84,7 +85,7 @@ declaration(const Leaf *leaf, FormulaParameter &p)
     if (name->type != Leaf::Symbol || name->op != 1) return false;
     p.name = "$" + *name->lvalue.n;
 
-    static const QStringList kinds { "metric", "series", "period", "number", "tick", "choice" };
+    static const QStringList kinds { "metric", "series", "period", "number", "tick", "choice", "field" };
     if (what->type != Leaf::Function || what->series || !kinds.contains(what->function)) return false;
     p.kind = static_cast<FormulaParameter::Kind>(kinds.indexOf(what->function));
 
@@ -96,6 +97,12 @@ declaration(const Leaf *leaf, FormulaParameter &p)
         if (given.count() != 2 || given[1]->type != Leaf::Symbol || given[1]->op) return false;
         p.value = *given[1]->lvalue.n;
         return p.kind != FormulaParameter::Period || FormulaParameter::periods().contains(p.value.toString());
+    }
+
+    if (p.kind == FormulaParameter::Field) {
+        if (given.count() != 2 || given[1]->type != Leaf::String) return false;
+        p.value = *given[1]->lvalue.s;
+        return !p.value.toString().isEmpty();
     }
 
     double x = 0;
@@ -135,7 +142,8 @@ need(const Leaf *leaf, QList<FormulaParameter> &found)
     for (int i=2; i<given.count(); i++) {
         double x = 0;
         if (other.isName() && given[i]->type == Leaf::Symbol && !given[i]->op) when << *given[i]->lvalue.n;
-        else if (!other.isName() && numberOf(given[i], x)) when << x;
+        else if (other.kind == FormulaParameter::Field && given[i]->type == Leaf::String) when << *given[i]->lvalue.s;
+        else if (!other.isName() && other.kind != FormulaParameter::Field && numberOf(given[i], x)) when << x;
         else return false;
     }
     found[at[0]].needs = other.name;
@@ -289,6 +297,10 @@ FormulaParameters::resolve(Leaf *root, DataFilterRuntime *rt, const FormulaParam
         if (p->isName()) {
             // as the parser does
             *leaf->lvalue.n = value.toString() == "BikeScore" ? QString("BikeScore&#8482;") : value.toString();
+        } else if (p->kind == FormulaParameter::Field) {
+            delete leaf->lvalue.n;
+            leaf->type = Leaf::String;
+            leaf->lvalue.s = new QString(value.toString());
         } else {
             *leaf->lvalue.n = name;
             rt->symbols.insert(name, Result(value.toDouble()));

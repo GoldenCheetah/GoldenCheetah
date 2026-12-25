@@ -35,7 +35,7 @@ class UserChartOverviewItem : public ChartSpaceItem
         UserChartOverviewItem(ChartSpace *parent, QString name, QString config);
         ~UserChartOverviewItem();
 
-        void itemPaint(QPainter *) override { } // its charts are all there is
+        void itemPaint(QPainter *) override;
         void itemGeometryChanged() override;
         void setData(RideItem *item) override;
         void setDateRange(DateRange) override;
@@ -46,8 +46,16 @@ class UserChartOverviewItem : public ChartSpaceItem
 
         // create a blank one, which asks what kind of chart it is
         static ChartSpaceItem *create(ChartSpace *parent) {
-            return new UserChartOverviewItem(parent, "User Chart", "{ \"title\": \"\", \"type\": 1, \"legendpos\": 2, \"orientation\": 2, \"scale\": 2.5 }");
+            return new UserChartOverviewItem(parent, "User Chart", blank());
         }
+
+        // Tiles that had code of their own, and are now a kind of User Chart. See 4.5 of doc/agents/CHARTING.md
+        static UserChartOverviewItem *zones(ChartSpace *parent, QString name, int series, bool polarized);
+
+        static UserChartOverviewItem *donut(ChartSpace *parent, QString name, QString symbol, QString field);
+
+        // with the filter and background that one was saved with
+        void keep(const QString &filter, const QString &color);
 
         // settings get and set
         QString getConfig() const { return chart->settings(); }
@@ -59,8 +67,12 @@ class UserChartOverviewItem : public ChartSpaceItem
         void configChanged(qint32) override;
 
     private:
+        static QString blank() { return "{ \"title\": \"\", \"type\": 1, \"legendpos\": 2, \"orientation\": 2, \"scale\": 2.5 }"; }
+        void rename(const QString &name);
+
         // it works out what to draw and has the settings, but is never shown
         UserChart *chart;
+        QVector<TileSubject> compareNames;
 
         // we need to edit the tile name since we use a
         // custom config tool, it gets inserted into the

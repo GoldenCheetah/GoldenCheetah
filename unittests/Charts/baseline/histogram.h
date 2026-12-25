@@ -16,11 +16,11 @@ void testHistogram(Context *context, RideItem *ride, Results &results)
         for (const QStringList &p : saved) ChartProperty::write(chart.get(), p[0], p[1], p[2]);
         return chart;
     };
-    struct Old { int series; double bin; bool percent = false, zeros = false, zoned = false, log = false, shade = true; };
+    struct Old { int series; double bin; bool percent = false, zeros = false, zoned = false, log = false, shade = true, limits = true, three = false; };
     const auto old = [](const Old &o) {
         const auto n = [](double v) { return QString::number(v); };
         return QList<QStringList> { { "title", "QString", "Old" }, { "series", "int", n(o.series) }, { "percent", "int", n(o.percent) }, { "logY", "bool", n(o.log) }, { "zeroes", "bool", n(o.zeros) },
-                                    { "shade", "bool", n(o.shade) }, { "zoned", "bool", n(o.zoned) }, { "cpZoned", "bool", "0" }, { "zoneLimited", "bool", "0" }, { "bin", "double", n(o.bin) } };
+                                    { "shade", "bool", n(o.shade) }, { "zoned", "bool", n(o.zoned) }, { "cpZoned", "bool", n(o.three) }, { "zoneLimited", "bool", n(o.limits) }, { "bin", "double", n(o.bin) } };
     };
     const auto is = [](GcChartWindow *chart) {
         const QJsonObject all = QJsonDocument::fromJson(chart->property("settings").toString().toUtf8()).object(), v = all["values"].toObject();
@@ -192,6 +192,19 @@ void testHistogram(Context *context, RideItem *ride, Results &results)
     }
     results.check("with their names and limits", places().value(0) == "W1 0-25%" && places().count() == 4, places().join(", "));
     results.check("and the time over each", engines(holds.get()).value(0).scene()->spec().series.value(0).values);
+    {
+        Old names { 9, 1, false, true, true };
+        names.limits = false;
+        draw(names);
+        Old polarized { 0, 1, true, true, true };
+        polarized.three = true;
+        draw(polarized);
+        double sum = 0;
+        for (double y : series(0).yseries) sum += y;
+        results.check("polarized, in three", places() == QStringList({ "I", "II", "III" }) && std::abs(sum - 100) < 0.2, places().join(", ") + QString(", %1 in all").arg(sum));
+        draw(names);
+        results.check("or only their names", places().value(0) == "W1" && places().count() == 4, places().join(", "));
+    }
     draw({ 0, 3, false, false, false, true });
     chart->grab().save(out.filePath("histogram-log.png"));
     results.check("a log scale", engines(holds.get()).value(0).scene()->spec().axes.value(1).log);

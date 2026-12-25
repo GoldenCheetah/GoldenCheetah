@@ -1227,11 +1227,23 @@ void ChartScene::drawBars(DrawList &list, const SeriesSpec &s, double opacity) c
         if (bottom > top) list.push_back(Shape { Shape::Rect, QPointF(x + 1, top), QPointF(x + w - 1, bottom), faded(s.color, beside ? opacity : std::min(1.0, opacity * 4)), QColor(), 1, {} });
     }
     if (!s.values || !beside) return;
+
+    // with as many decimals as there is room for. When there are several bars at each place there may be none
+    AxisSpec as = *y;
+    const QFontMetricsF fm(spec_.theme.legend);
+    const double room = count > 1 ? w : std::abs(sx.scale) - 2;
+    const auto widest = [&]() {
+        double wide = 0;
+        for (const SeriesSpec &o : spec_.series) if (o.type == SeriesSpec::Bar && o.values && o.data) for (double v : o.data->column(o.y)->values()) wide = std::max(wide, fm.horizontalAdvance(value(as, v)));
+        return wide;
+    };
+    while (as.decimals > 0 && widest() > room) as.decimals--;
+    if (count > 1 && !s.subject.isEmpty() && as.decimals == 0 && widest() > room) return;
     list.push_back(Clip { rect_ }); // the highest may be above the plot
     for (int i = 0; i < s.data->column(s.y)->count(); i++) {
-        if ((*s.data->column(s.y))[i] == 0) continue; // there is no bar for it to be above
+        if (value(as, (*s.data->column(s.y))[i]) == value(as, 0)) continue; // there is no bar for it to be above
         const double at = sy.map(toScale(*y, barEnds(s, i, false).to));
-        if (std::isfinite(at)) list.push_back(Text { value(*y, (*s.data->column(s.y))[i]), spec_.theme.legend, s.color,
+        if (std::isfinite(at)) list.push_back(Text { value(as, (*s.data->column(s.y))[i]), spec_.theme.legend, s.color,
                                                      QPointF(sx.map(i) - all / 2 + (index + 0.5) * w, at - 3), Qt::AlignHCenter | Qt::AlignBottom, 0, opacity });
     }
     list.push_back(Clip { plot_ });
@@ -1572,6 +1584,14 @@ void ChartScene::drawOverlay(DrawList &list) const
                 list.push_back(Text { v, t.labels, t.marker, QPointF(pointer_.x(), low), Qt::AlignHCenter | Qt::AlignBottom });
             }
         }
+    }
+    // without a legend to say it, the share is in the middle and the name above
+    if (pie() && legend_.isEmpty()) if (const SeriesSpec *s = series(pick_.series); s && s->data) {
+        const Wedge w = wedge(*s, pick_.sample);
+        QFont large = t.legend;
+        large.setPointSizeF(std::min(large.pointSizeF() * 3, large.pointSizeF() * w.radius * gl_hole * 0.6 / QFontMetricsF(large).height()));
+        list.push_back(Text { number(std::round(w.sweep / (2 * M_PI) * 100), 0) + "%", large, s->color, wedge(*s, s->data->column(s->y)->count()).centre, Qt::AlignHCenter | Qt::AlignVCenter });
+        list.push_back(Text { pick_.sample < s->data->keys().size() ? s->data->keys()[pick_.sample] : QString(), t.legend, t.marker, QPointF(plot_.center().x(), plot_.top()), Qt::AlignHCenter | Qt::AlignTop });
     }
     list.push_back(Clip { plot_ });
     if (!pie()) for (auto i = hovered_.constBegin(); i != hovered_.constEnd(); ++i) {
