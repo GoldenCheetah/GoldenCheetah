@@ -87,7 +87,6 @@ Garmin::open(QStringList &errors)
         errors << tr("See https://developer.garmin.com/gc-developer-program/personal/personal-api");
         return false;
     }
-    printd("Garmin API key %s\n", key.toStdString().c_str());
 
     printd("Get access token for this session.\n");
     garminPersonalAPI = std::make_unique<GarminPersonalAPI>(key);
