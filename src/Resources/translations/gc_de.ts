@@ -31410,6 +31410,34 @@ Sie können Python unter Optionen -&gt; Allgemein deaktivieren, wenn Sie es nich
         <source>ft</source>
         <translation>ft</translation>
     </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="95"/>
+        <source>Nutrition</source>
+        <translation>Ernährung</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="96"/>
+        <source>Calories</source>
+        <translation>Kalorien</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="98"/>
+        <source>CHO</source>
+        <extracomment>Carbohydrates in the nutrition table</extracomment>
+        <translation>Kohlenhydrate</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="100"/>
+        <source>PRO</source>
+        <extracomment>Protein in the nutrition table</extracomment>
+        <translation>Eiweiß</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="102"/>
+        <source>FAT</source>
+        <extracomment>Fat in the nutrition table</extracomment>
+        <translation>Fett</translation>
+    </message>
 </context>
 <context>
     <name>RChart</name>

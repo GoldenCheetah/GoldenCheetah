@@ -35,12 +35,12 @@ namespace {
 
 // Keep the original label alongside its field symbol so that a saved default
 // can be distinguished from an athlete's own label, even after reordering.
-struct CloudField {
+struct DefaultField {
     const char *symbol;
     const char *label;
 };
 
-const QHash<QString, QList<CloudField>> cloudFields = {
+const QHash<QString, QList<DefaultField>> defaultFields = {
     { CloudMeasures::SleepSymbol, {
         { "SLEEP_TIME", QT_TRANSLATE_NOOP("QObject", "Sleep time") },
         { "NAP_TIME", QT_TRANSLATE_NOOP("QObject", "Nap time") },
@@ -90,13 +90,23 @@ const QHash<QString, QList<CloudField>> cloudFields = {
         { "FLOORS_ASC_M", QT_TRANSLATE_NOOP("QObject", "Ascent distance") },
         { "FLOORS_DESC", QT_TRANSLATE_NOOP("QObject", "Floors descended") },
         { "FLOORS_DESC_M", QT_TRANSLATE_NOOP("QObject", "Descent distance") }
+    } },
+    // Match the defaults in Resources/ini/measures.ini.
+    { QT_TRANSLATE_NOOP("QObject", "Nutrition"), {
+        { "Energy", QT_TRANSLATE_NOOP("QObject", "Calories") },
+        //: Carbohydrates in the nutrition table
+        { "CHO", QT_TRANSLATE_NOOP("QObject", "CHO") },
+        //: Protein in the nutrition table
+        { "PRO", QT_TRANSLATE_NOOP("QObject", "PRO") },
+        //: Fat in the nutrition table
+        { "FAT", QT_TRANSLATE_NOOP("QObject", "FAT") }
     } }
 };
 
 QStringList fieldSymbols(const QString &group)
 {
     QStringList symbols;
-    for (const auto &field : cloudFields.value(group))
+    for (const auto &field : defaultFields.value(group))
         symbols.append(QLatin1String(field.symbol));
     return symbols;
 }
@@ -104,7 +114,7 @@ QStringList fieldSymbols(const QString &group)
 QStringList fieldNames(const QString &group)
 {
     QStringList names;
-    for (const auto &field : cloudFields.value(group))
+    for (const auto &field : defaultFields.value(group))
         names.append(QObject::tr(field.label));
     return names;
 }
@@ -116,7 +126,7 @@ QString
 CloudMeasures::displayName(const QString &symbol, const MeasuresGroup *group)
 {
     const QString name = group ? group->getName() : symbol;
-    if (name != symbol || !isCloudSymbol(symbol))
+    if (name != symbol || !defaultFields.contains(symbol))
         return name;
 
     // The wizard also lists cloud groups before they have been created.
@@ -128,7 +138,7 @@ QStringList
 CloudMeasures::displayFieldNames(const MeasuresGroup &group)
 {
     QStringList names = group.getFieldNames();
-    const auto fields = cloudFields.value(group.getSymbol());
+    const auto fields = defaultFields.value(group.getSymbol());
     if (fields.isEmpty())
         return names;
 
