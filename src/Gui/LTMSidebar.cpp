@@ -1218,6 +1218,9 @@ void
 LTMSidebar::addRange()
 {
     Season newOne;
+    const QDate today = QDate::currentDate();
+    newOne.setAbsoluteStart(today);
+    newOne.setAbsoluteEnd(today);
 
     EditSeasonDialog dialog(context, &newOne);
 
