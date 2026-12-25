@@ -20,6 +20,7 @@
 #include <QScrollArea>
 #include <QComboBox>
 
+class QToolButton;
 class SettingCombo;
 
 class AddCloudWizard : public QWizard
@@ -145,6 +146,7 @@ class AddAuth : public QWizardPage
         QLineEdit *url;
         QLabel *keyLabel;
         QLineEdit *key;
+        QToolButton *showKey;
         QLabel *userLabel;
         QLineEdit *user;
         QLabel *passLabel;

@@ -557,7 +557,12 @@ Sie müssen diesen möglicherweise manuell deaktivieren.</translation>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="307"/>
         <source>User Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Benutzerschlüssel</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="284"/>
+        <source>Hold to show key</source>
+        <translation>Gedrückt halten, um den Schlüssel anzuzeigen</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="308"/>

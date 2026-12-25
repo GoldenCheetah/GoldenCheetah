@@ -20,6 +20,7 @@
 #include <QPointer>
 #include <QRegExp>
 #include <QInputDialog>
+#include <QToolButton>
 
 // WIZARD FLOW
 //
@@ -253,6 +254,11 @@ void AddConsent::initializePage()
     else document->setHtml(parts.at(1));
 }
 
+static QString maskedCredential(const QString &value)
+{
+    return value.isEmpty() ? QString() : QStringLiteral("********");
+}
+
 //Select Cloud type
 AddAuth::AddAuth(AddCloudWizard *parent) : QWizardPage(parent), wizard(parent)
 {
@@ -269,7 +275,22 @@ AddAuth::AddAuth(AddCloudWizard *parent) : QWizardPage(parent), wizard(parent)
     url = new QLineEdit(this);
     url->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     key = new QLineEdit(this);
+    key->setEchoMode(QLineEdit::Password);
     key->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    showKey = new QToolButton(this);
+    showKey->setAutoRaise(true);
+    showKey->setText(QStringLiteral("\U0001F441"));
+    showKey->setIcon(QIcon::fromTheme("view-reveal"));
+    showKey->setToolTip(tr("Hold to show key"));
+    showKey->setAccessibleName(showKey->toolTip());
+    connect(showKey, &QToolButton::pressed, this, [this]() { key->setEchoMode(QLineEdit::Normal); });
+    connect(showKey, &QToolButton::released, this, [this]() { key->setEchoMode(QLineEdit::Password); });
+
+    QHBoxLayout *keyLayout = new QHBoxLayout;
+    keyLayout->addWidget(key);
+    keyLayout->addWidget(showKey);
+    keyLayout->addStretch();
+
     user = new QLineEdit(this);
     user->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     pass = new QLineEdit(this);
@@ -296,7 +317,7 @@ AddAuth::AddAuth(AddCloudWizard *parent) : QWizardPage(parent), wizard(parent)
 
     layout->addRow(comboLabel, combo);
     layout->addRow(urlLabel, url);
-    layout->addRow(keyLabel, key);
+    layout->addRow(keyLabel, keyLayout);
     layout->addRow(userLabel, user);
     layout->addRow(passLabel, pass);
     layout->addRow(authLabel, auth);
@@ -363,7 +384,7 @@ AddAuth::doAuth()
                 wizard->cloudService->setSetting(lastRefreshKey, QDateTime::currentDateTime());
             }
 
-            token->setText(oauth.accessToken());
+            token->setText(maskedCredential(oauth.accessToken()));
 
             QString info = QString(tr("Google Calendar authorization was successful."));
             QMessageBox information(QMessageBox::Information, tr("Information"), info);
@@ -385,7 +406,7 @@ AddAuth::doAuth()
         } else {
             oauthDialog->setWindowModality(Qt::ApplicationModal);
             oauthDialog->exec();
-            token->setText(wizard->cloudService->getSetting(cname, "").toString());
+            token->setText(maskedCredential(wizard->cloudService->getSetting(cname, "").toString()));
 
             QString msg = wizard->cloudService->message;
             if (msg != "") {
@@ -463,7 +484,9 @@ AddAuth::initializePage()
     // hide all the widgets
     combo->hide();
     url->hide();
+    key->setEchoMode(QLineEdit::Password);
     key->hide();
+    showKey->hide();
     user->hide();
     pass->hide();
     auth->hide();
@@ -527,7 +550,7 @@ AddAuth::initializePage()
         loadCalendarFields();
     }
     if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::Key, "")) != "") {
-        key->show(); keyLabel->show();
+        key->show(); showKey->show(); keyLabel->show();
         key->setText(wizard->cloudService->getSetting(cname, "").toString());
     }
     if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::Username, "")) != "") {
@@ -541,7 +564,7 @@ AddAuth::initializePage()
     if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::OAuthToken, "")) != "") {
         auth->show(); authLabel->show();
         token->show(); tokenLabel->show();
-        token->setText(wizard->cloudService->getSetting(cname, "").toString());
+        token->setText(maskedCredential(wizard->cloudService->getSetting(cname, "").toString()));
     }
 
 }
@@ -593,9 +616,7 @@ AddAuth::updateServiceSettings()
     if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::Password, "")) != "") {
         wizard->cloudService->setSetting(cname, pass->text());
     }
-    if ((cname=wizard->cloudService->settings.value(CloudService::CloudServiceSetting::OAuthToken, "")) != "") {
-        wizard->cloudService->setSetting(cname, token->text());
-    }
+    // OAuth updates the service directly. The token label only contains a mask.
 }
 
 //Select Athlete, if needed
@@ -862,7 +883,11 @@ AddFinish::initializePage()
             case CloudService::Local3:
             case CloudService::Local4:
             case CloudService::Local5:
-            case CloudService::Local6: label=want.value().split(QRegularExpression("[<>/]")).last(); break;
+            case CloudService::Local6:
+                // Services store refresh tokens in different local slots.
+                if (sname.endsWith("refresh_token")) continue;
+                label=sname.split(QRegularExpression("[<>/]")).last();
+                break;
             case CloudService::Consent:
             case CloudService::DefaultURL: break;
         }
@@ -873,9 +898,11 @@ AddFinish::initializePage()
         value = wizard->cloudService->getSetting(sname, "").toString();
         if (value == "") continue;
 
-        // ok, we have a setting
-        if (label==tr("Password")) layout->addRow(new QLabel(label), new QLabel (QString("*").repeated(value.length())));
-        else layout->addRow(new QLabel(label), new QLabel (value));
+        if (want.key() == CloudService::Password || want.key() == CloudService::Key ||
+            want.key() == CloudService::OAuthToken) {
+            value = maskedCredential(value);
+        }
+        layout->addRow(new QLabel(label), new QLabel(value));
     }
     QString syncstartup = wizard->cloudService->getSetting(wizard->cloudService->syncOnStartupSettingName(), "").toString();
     if (syncstartup != "") layout->addRow(new QLabel(tr("Sync on start")), new QLabel (syncstartup));
