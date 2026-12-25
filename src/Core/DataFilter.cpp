@@ -411,6 +411,9 @@ static struct {
                           // trend(values, dates, period, rule [, weights]) does the same for values of your own, where rule is
                           // sum, average, peak, low, runningtotal, meansquareroot or stddev
 
+    { "color", 0 },       // color("red", "#ffaa00" ...) - returns a number for each, as z { } needs to give every point
+                          // of a series on a user chart a color. NA for one that is not a color
+
     // add new ones above this line
     { "", -1 }
 };
@@ -2415,6 +2418,14 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                        DataFiltererrors << QString(tr("too many parameters: %1(symbol|date, start, stop)")).arg(leaf->function);
                     }
 
+                } else if (leaf->function == "color") {
+
+                    if (leaf->fparms.isEmpty()) {
+                        leaf->inerror = true;
+                        DataFiltererrors << QString(tr("color() needs the name of at least one color"));
+                    }
+                    for (int i=0; i<leaf->fparms.count(); i++) validateFilter(context, df, leaf->fparms[i]);
+
                 } else if (leaf->function == "trend") {
 
                     const int given = leaf->fparms.count();
@@ -3647,34 +3658,51 @@ void DataFilter::clearFilter()
 
 void DataFilter::configChanged(qint32)
 {
-    rt.lookupMap.clear();
-    rt.lookupType.clear();
-
     // create lookup map from 'friendly name' to INTERNAL-name used in summaryMetrics
     // to enable a quick lookup && the lookup for the field type (number, text)
+    // It is made once, and shared by every program until the metrics or fields change.
+    // Metrics are computed on several threads, and a user metric has a program
+    static QMutex lock;
+    static int revision = -1;
+    static QList<FieldDefinition> fields; // holding on to it means that a changed one is somewhere else
+    static QMap<QString,QString> symbols;
+    static QMap<QString,bool> types;
+
+    QMutexLocker locker(&lock);
     const RideMetricFactory &factory = RideMetricFactory::instance();
-    for (int i=0; i<factory.metricCount(); i++) {
-        QString symbol = factory.metricName(i);
-        QString name = factory.rideMetric(symbol)->internalName();
-        rt.lookupMap.insert(name.replace(" ","_"), symbol);
-        rt.lookupType.insert(name.replace(" ","_"), true);
+    const QList<FieldDefinition> current = GlobalContext::context()->rideMetadata->getFields();
+    if (revision != factory.revision() || fields.constData() != current.constData() || fields.count() != current.count()) {
+
+        symbols.clear();
+        types.clear();
+        for (int i=0; i<factory.metricCount(); i++) {
+            QString symbol = factory.metricName(i);
+            QString name = factory.rideMetric(symbol)->internalName();
+            symbols.insert(name.replace(" ","_"), symbol);
+            types.insert(name.replace(" ","_"), true);
+        }
+
+        SpecialFields& sp = SpecialFields::getInstance();
+
+        // now add the ride metadata fields -- should be the same generally
+        foreach(FieldDefinition field, current) {
+                QString underscored = field.name;
+                if (!sp.isMetric(underscored)) {
+
+                    // translate to internal name if name has non Latin1 characters
+                    underscored = sp.internalName(underscored);
+                    field.name = sp.internalName((field.name));
+
+                    symbols.insert(underscored.replace(" ","_"), field.name);
+                    types.insert(underscored.replace(" ","_"), (field.isNumericField())); // true if is number
+                }
+        }
+        revision = factory.revision();
+        fields = current;
     }
-
-    SpecialFields& sp = SpecialFields::getInstance();
-
-    // now add the ride metadata fields -- should be the same generally
-    foreach(FieldDefinition field, GlobalContext::context()->rideMetadata->getFields()) {
-            QString underscored = field.name;
-            if (!sp.isMetric(underscored)) {
-
-                // translate to internal name if name has non Latin1 characters
-                underscored = sp.internalName(underscored);
-                field.name = sp.internalName((field.name));
-
-                rt.lookupMap.insert(underscored.replace(" ","_"), field.name);
-                rt.lookupType.insert(underscored.replace(" ","_"), (field.isNumericField())); // true if is number
-            }
-    }
+    rt.lookupMap = symbols;
+    rt.lookupType = types;
+    locker.unlock();
 
     // sample date series
     rt.dataSeriesSymbols = RideFile::symbols();
@@ -5266,6 +5294,19 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             return returning;
         }
 
+        if (leaf->function == "color") {
+
+            QVector<double> returning;
+            foreach (Leaf *parameter, leaf->fparms) {
+                Result r = eval(df, parameter,x, it, m, p, c, s, d);
+                foreach (const QString &name, r.isVector() ? r.asString() : QVector<QString>({ r.string() })) {
+                    const QColor color = RGBColor(QColor(name)); // may be one of the theme
+                    returning << (color.isValid() ? double(color.rgb() & 0xffffff) : std::numeric_limits<double>::quiet_NaN());
+                }
+            }
+            return returning.count() == 1 ? Result(returning[0]) : Result(returning);
+        }
+
         if (leaf->function == "trend") {
 
             if (m == NULL) return Result(0); // no activities at all
@@ -6385,8 +6426,8 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 if (df->chart->seriesinfo[i].name == symbol) {
                     // woop!
                     QString data=*(leaf->fparms[1]->lvalue.n);
-                    if (data == "x") returning.asNumeric() = df->chart->seriesinfo[i].xseries;
-                    if (data == "y") returning.asNumeric() = df->chart->seriesinfo[i].yseries;
+                    if (data == "x") returning = Result(df->chart->seriesinfo[i].xseries); // with its total, or mean() is 0
+                    if (data == "y") returning = Result(df->chart->seriesinfo[i].yseries); // with its total, or mean() is 0
                     // z d t still todo XXX
                 }
             }

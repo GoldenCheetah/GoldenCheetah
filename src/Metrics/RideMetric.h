@@ -366,8 +366,9 @@ private:
     QHash<QString,RideMetric*> metrics;
     QHash<QString,QVector<QString>*> dependencyMap;
     bool dependenciesChecked;
+    int revision_;
 
-    RideMetricFactory() : dependenciesChecked(false) {}
+    RideMetricFactory() : dependenciesChecked(false), revision_(0) {}
     RideMetricFactory(const RideMetricFactory &other);
     RideMetricFactory &operator=(const RideMetricFactory &other);
 
@@ -392,11 +393,13 @@ private:
     }
 
     int metricCount() const { return metricNames.size(); }
+    int revision() const { return revision_; } // changes when the metrics, or their names, do
     QHash<QString,RideMetric*> metricHash() const { return metrics; }
 
     void initialize() {
         foreach(const QString &metricName, metrics.keys())
             metrics[metricName]->initialize();
+        revision_++;
     }
 
     const QStringList &allMetrics() const { return metricNames; }
@@ -435,6 +438,7 @@ private:
                 metricTypes.remove(firstUser);
             }
         }
+        revision_++;
     }
 
     bool addMetric(const RideMetric &metric,
@@ -452,6 +456,7 @@ private:
             dependencyMap.insert(metric.symbol(), copy);
             dependenciesChecked = false;
         }
+        revision_++;
         return true;
     }
 

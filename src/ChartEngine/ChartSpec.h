@@ -65,6 +65,7 @@ struct SeriesSpec
     // When several things are compared, whose this is: an id, and its name. The name of the series is then
     // what they have in common. The legend has a row for each subject when there is more than one such name
     QString subject, who;
+    int tint = -1;                          // the column with that of each point, as in Points
     int dates = -1;                         // the column with the day each sample is from, when x counts from a start
 };
 

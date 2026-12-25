@@ -315,14 +315,35 @@ y { trend($metric, $group); }
   So no function has to know of them, and a default is a double, though a decimal elsewhere in a formula is a float.
 - A parameter belongs to the **chart**, shared by every series (`$group`), or to **one series** (`$metric`). Those of the chart are declared apart from the series,
   as `{ parameters { ... } }`, with *Shared Options* on the Series tab. If both declare a name, the series uses its own.
-- They are on an *Options* tab, which comes first and is only there when something is declared.
-- "Add metric" copies a series and gives it another metric. That replaces most of `LTMTool`, without a formula in sight.
+- They are on an *Options* tab, which comes first and is only there when something is declared. This was the first attempt, and is to be replaced by the design below.
 - Values are saved apart from the program, so a shipped program can be corrected without losing a user's settings, unless they have edited the program. One that is
   the same as the default is not saved. **Still to build, with the conversion:** a series, and the shared options, are saved with the id of the shipped program
   they came from. When a layout loads, the program with that id is used in place of the saved one. Editing the program removes the id.
 - **A setting is a parameter only if we would change it in a chart we ship.** Power Duration has 39 saved settings. In the 7 CP and CV charts we ship, heat,
   effort, delta and percent are never on. Off in ours does not prove unused, so what is dropped goes in the release notes.
 - A `setup` program that runs once before the series can wait. `curve()` already lets one series use another's results.
+
+**The settings of a chart.** Agreed with Mark on a clickable mock-up, 25 December 2026. Built, for Mark to try, except for turning an option off. Trying the first version showed that a curve was in four places: its metric on *Options*,
+its name on *Series* beside the formula, its colour behind *Edit* and its units on *Axes*. What is plotted was made a setting of the chart, when it is the chart. One rule now makes the pages of every chart:
+
+- **Data comes first, and is made from what the programs declare.** The options of the chart are controls. If a series declares options of its own there is a list of curves above them, as there is
+  when a chart has no series yet. Otherwise the series are parts of one picture, as in a histogram, and only the options are shown.
+- **A curve is named for what it shows.** Choosing a metric or a data series sets the name, units, colour and style, as LTM does, until the user types their own. A curve is edited in one place: what it
+  shows, then its style, with the formula behind a button. Curves with the same units share an axis. A series keeps how its name and units are made (`nameis`, `xis` and `yis`, such as `$metric` and
+  `$metric.unit`), which typing one clears. `ChartNames`, in `src/Charts/ChartOptions`, turns them into words. Metrics in seconds have an axis of times.
+- **Metrics are chosen from a list that can be searched**, never from a combo box.
+- **The kind of chart is chosen first, and is the first tab, *Chart Type*:** trend, histogram, scatter, heart rate v power, zones, or a formula of your own. Each is a chart we ship, so a new kind needs no new settings. They
+  go in the menu that adds a chart, which offers those that suit the view. Choosing another gives a chart another kind, keeps the data that fits, says what it kept and can be undone. It warns before replacing a formula
+  that was edited. *Built*, in `src/Charts/ChartKinds`, for charts and tiles. A new User Chart or tile shows only the pictures, and then the chart and its settings (Mark, 25 December).
+  Afterwards they are always on the first tab, with the one it is marked, as behind a *Change* button they were not found. It is *Chart...* that adds one, first in the menu. The kinds can go in the menu when the built-in charts of the same names go. Only data the user chose is kept: what a kind begins with is not.
+- **How it is drawn is something else:** line, bars or points belongs to each curve, and saved as `draw` of a series. *Built.* On a chart with bars, a line
+  goes by the same places along the x axis as they do: those of all the series there, in order. Side by side, stacked or percent belongs to the chart.
+- The other pages are *Dates* (Trends), *Axes & Layout*, with what belongs to the whole chart, as the look of a curve is with its data, and *Formula*, with the shared options and every series, whether or not it declares anything.
+- *Group By* of an axis and *Aggregate* of a series are only shown on a chart that uses them, as `trend()` does both.
+- **Points can each have a colour:** `z { }` gives a number for each, which `color("red", ...)` makes from names, so `color("red","blue")[bool(x>1)]` colours by value. They are one more column of
+  samples, sent to the GPU once. A point without one has the colour of the series, as in the legend. When comparing, all have that of whose they are.
+- A line can leave out zeros (`skipzeros`), as LTM does, because `trend()` gives 0 for a period without activities. New curves in Trends do.
+- An option may need zones to mean anything. `tick("Colour by zone", 1, zones($series))` would turn it off, and say why, when the series has none. This is new to the language.
 
 **Grouping by date: `trend()`.** Built in M7, in `src/Core/Trend`. `trend(date, period)` gives the first day of each period, and
 `trend(values, dates, period, rule [, weights])` does the same for values of your own. A period without values is 0. Before it, the period is set on the axis and the sum or average on the series, though the metric knows its own rule.
@@ -875,12 +896,14 @@ If the number of parts changes, every title is renumbered in one go before the P
 **Breaks between sessions.** Work may stop at the end of a milestone, or at any other point, and continue in a new session with no memory
 of this one. Mark is asked at each milestone. Before stopping, everything is committed on the branch and the handover below is updated.
 
-> **Handover, 24 December 2026**
+> **Handover, 25 December 2026**
 >
 > - **Where we are:** M0 to M6a are signed off and squashed. See 11.4.
 > - **Next:** M7 is started. The proof was done first, as plain User Charts without parameters, and passes (11.4). Parameters, `trend()` and the date setting are
->   built (4.5). Then the drawing that is missing, the Zone and Donut tiles, and the conversion of saved charts.
-> - **Waiting on Mark:** nothing. Still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
+>   built. **The settings pages are built again**, to the design in 4.5, with the kinds of chart and how each curve is drawn. Mark agreed to them on 25 December. PfPv is
+>   first of the four charts, as it needs the most drawing: its points have colours and it passes for speed (11.4). Next for it are the zone shading, the labels in the corners,
+>   selected intervals and compare, then the conversion of saved ones. After it the other three, and the Zone and Donut tiles.
+> - **Waiting on Mark:** still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
 > - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
 > - **Changed on 23 December:** M7 to M10 retire the built-in charts for pre-built User Charts, instead of porting them (4.5). The review of the layout, which was M13,
 >   is now M6a, with the handling and style of tiles.
@@ -1817,10 +1840,16 @@ Distribution in Trends, were written as plain User Chart programs with fixed val
 | Scatter | 3.3, 6.4 | 2.0, 2.3 |
 | HrPw | 13.3, 19.4 | 7.8, 13.4 |
 | PfPv, a series for each band of gear ratio | 3.7, 6.1 | **5.5, 8.6** |
-| PfPv, one series | 3.7, 6.1 | 3.3, 4.9 |
+| PfPv, one series, without the colours or averages | 3.7, 6.1 | 3.3, 4.9 |
+| **PfPv, one series with a colour for each point, and the averages of intervals** | 3.7, 6.1 | **3.3, 4.3** |
 | Distribution, power | 2.4, 2.5 | 1.9, 1.6 |
 
-- **PfPv has to be one series, with a colour for each point.** That is not there yet, and was timed without the colours or the averages of intervals. Time it again with them.
+- **PfPv is one series, with a colour for each point.** It passes, but only just did at first (4.3 against 3.7). Two things made up for it. Only the first series gets the samples, and
+  the others use its points with `curve()`. And the table of metric names is shared by every program, instead of made again for each, which saves about 0.15 ms for each
+  series of any chart whenever it is drawn. Drawing PfPv again takes 1.3, against 2.1.
+- The 3,703 different points, the four quadrants and the averages of all 22 intervals are the same as in the original. **Different on purpose:** a point without a gear ratio is drawn in the colour of
+  the series, where the original leaves it out. An interval has its own colour, not one by its place in the list.
+- PfPv has no zone shading as we ship it, though a new one does. It is not there yet.
 - **The M0 time for PfPv is wrong.** ChartTest has no crank length, so the original drew no points. The times here are with 172.5 mm. Set it for the baselines.
 - PfPv ignores the watts and cadence saved with it: choosing a ride puts CP and the average cadence in their place. The User Chart does what is seen, not what is saved.
 - At first HrPw took 17.5 and 38.6. The functions for vectors were made up to 7 times quicker, for every formula. 142 recorded charts, all those with a formula among them,
@@ -1847,6 +1876,10 @@ It leaves out the activities that the perspective does, as LTM does and `metrics
 
 **Dates.** 22 checks, with `--only '^dates$'`. The ranges are worked out in one place now, for LTM and Histogram too. That puts right "this month, prior 1" there: in February it
 stopped on 28 January. A week starts on the day set in Preferences in a User Chart, and on Monday in the others, as before.
+
+**Settings.** 94 checks, with `--only '^settings$'`, made through the controls: adding, choosing, renaming, moving and removing curves, every kind of chart in both views, changing one to another and undoing it, and
+what is saved. A chart that is added now shows its settings beside it, which were hidden before. Bars and lines on one chart have 18,
+with `--only '^bars$'`. 408 files recorded from other charts are the same as in M6a, but for `Functions` and `Weekly bars`, whose axes now fit every bar. Not checked: the look on a real screen.
 
 **Not checked yet:** other settings of each chart, compare, and rides with gaps or not recorded every second. HrPw smooths by time and the program by samples.
 

@@ -86,7 +86,7 @@ class AddTileConfig : public QWizardPage
         ~AddTileConfig(); // spare the item's config widget when we die
         void initializePage();
         bool validate() const { return true; }
-        bool isComplete() const { return true; }
+        bool isComplete() const; // a user chart is once its kind is chosen
         bool validatePage();
         int nextId() const { return 03; };
 

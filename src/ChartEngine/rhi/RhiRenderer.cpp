@@ -194,7 +194,7 @@ void RhiRenderer::initialize(QRhi *rhi, QRhiRenderPassDescriptor *pass, int samp
     };
     curve_ = pipeline("curve", columns(5), false, true);
     area_ = pipeline("area", columns(6), false, true);
-    points_ = pipeline("points", columns(2), false, false);
+    points_ = pipeline("points", columns(3), false, false);
     paint_ = pipeline("paint", QRhiVertexInputLayout(), true, false);
     QRhiVertexInputLayout shapes, texts;
     shapes.setBindings({ { 64, each } });
@@ -408,15 +408,18 @@ bool RhiRenderer::compile(Layer &l, const DrawList &list, QRhiResourceUpdateBatc
             set(u.other, c->unselected);
             set(u.selection, c->selection.left() * k, c->selection.top() * k, c->selection.right() * k, c->selection.bottom() * k);
             set(u.line, c->size * k / 2, 0, c->opacity, c->selecting ? 1 : 0);
-            set(u.dash, 0, 0, 0, int(c->symbol));
+            set(u.dash, 0, 0, c->colors ? 1 : 0, int(c->symbol));
+            if (c->colors) set(u.bottom, c->colors->origin(), 0, 0, 0);
             Step s;
             s.kind = Step::Points;
             s.uniforms = keep(u);
             s.x = samples(c->x, c->x, 1);
             s.y = samples(c->y, c->y, 1);
+            s.colors = c->colors ? samples(c->colors, c->colors, 1) : s.x; // something has to be there
             s.count = quint32(std::min(c->x->count(), c->y->count()));
+            if (c->colors) s.count = std::min(s.count, quint32(c->colors->count()));
             s.scissor = where;
-            if (s.x && s.y) l.steps.push_back(s);
+            if (s.x && s.y && s.colors) l.steps.push_back(s);
 
         } else if (auto c = std::get_if<Shape>(&item)) {
             float v[16];
@@ -532,8 +535,8 @@ void RhiRenderer::draw(QRhiCommandBuffer *cb, Layer &l)
         const QRhiCommandBuffer::DynamicOffset at(0, s.uniforms);
         cb->setShaderResources(s.kind == Step::Paint ? l.paint[size_t(s.texture)].get() : s.kind == Step::Texts ? l.text.get() : s.kind == Step::Pictures ? s.picture : l.plain.get(), 1, &at);
         if (s.kind == Step::Points) {
-            const QRhiCommandBuffer::VertexInput in[] = { { s.x, 0 }, { s.y, 0 } };
-            cb->setVertexInput(0, 2, in);
+            const QRhiCommandBuffer::VertexInput in[] = { { s.x, 0 }, { s.y, 0 }, { s.colors, 0 } };
+            cb->setVertexInput(0, 3, in);
         } else if (s.kind != Step::Paint) {
             const QRhiCommandBuffer::VertexInput in(s.kind == Step::Shapes ? l.sbuf.get() : l.tbuf.get(), s.offset);
             cb->setVertexInput(0, 1, &in);

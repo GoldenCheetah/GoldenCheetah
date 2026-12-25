@@ -68,12 +68,14 @@ GcWindowRegistry::initialize()
 {
   static GcWindowRegistry GcWindowsInit[] = {
     // name                     GcWinID
+    // the menu to add a chart is in this order, and finds the chart by name, so each has to differ
+    { VIEW_TRENDS, tr("Chart..."),GcWindowTypes::UserTrends },
+    { VIEW_ANALYSIS, tr("Chart... "),GcWindowTypes::UserAnalysis },
+    { VIEW_PLAN, tr("Chart...  "),GcWindowTypes::UserPlan },
     { VIEW_TRENDS, tr("Season Overview"),GcWindowTypes::OverviewTrends },
     { VIEW_TRENDS, tr("Blank Overview "),GcWindowTypes::OverviewTrendsBlank },
     { VIEW_PLAN, tr("Plan Overview"),GcWindowTypes::OverviewPlan },
     { VIEW_PLAN, tr("Blank Overview "),GcWindowTypes::OverviewPlanBlank },
-    { VIEW_TRENDS, tr("User Chart"),GcWindowTypes::UserTrends },
-    { VIEW_PLAN, tr("User Chart"),GcWindowTypes::UserPlan },
     { VIEW_TRENDS|VIEW_PLAN, tr("Trends"),GcWindowTypes::LTM },
     { VIEW_TRENDS|VIEW_PLAN, tr("TreeMap"),GcWindowTypes::TreeMap },
     //{ VIEW_TRENDS, tr("Weekly Summary"),GcWindowTypes::WeeklySummary },// DEPRECATED
@@ -82,7 +84,6 @@ GcWindowRegistry::initialize()
     //{ VIEW_TRENDS|VIEW_DIARY,  tr("Performance Manager"),GcWindowTypes::PerformanceManager },
     { VIEW_ANALYSIS, tr("Activity Overview"),GcWindowTypes::Overview },
     { VIEW_ANALYSIS, tr("Blank Overview"),GcWindowTypes::OverviewAnalysisBlank },
-    { VIEW_ANALYSIS, tr("User Chart "),GcWindowTypes::UserAnalysis },
     //{ VIEW_ANALYSIS, tr("Summary"),GcWindowTypes::RideSummary }, // DEPRECATED IN V3.6
     { VIEW_ANALYSIS, tr("Data"),GcWindowTypes::MetadataWindow },
     //{ VIEW_ANALYSIS, tr("Summary and Details"),GcWindowTypes::Summary },

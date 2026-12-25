@@ -46,6 +46,14 @@ UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, Q
     setConfig(settings);
 
     connect(nameEdit, SIGNAL(textEdited(QString)), this, SLOT(nameChanged()));
+
+    // it is called what it is, until it is given a name
+    connect(chart, &UserChart::kindChanged, this, [this](const QString &from, const QString &to) {
+        const QString is = nameEdit->text().trimmed();
+        if (is != "" && is != "User Chart" && is != tr("User Chart") && is != from) return;
+        nameEdit->setText(to);
+        nameChanged();
+    });
 }
 
 UserChartOverviewItem::~UserChartOverviewItem() { delete chart; }

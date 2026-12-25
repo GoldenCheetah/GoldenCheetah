@@ -57,6 +57,13 @@ FormulaParameters::find(const QString &name) const
     return NULL;
 }
 
+bool
+FormulaParameters::isOn(const FormulaParameter &p) const
+{
+    const FormulaParameter *other = p.needs.isEmpty() ? NULL : find(p.needs);
+    return !other || !isOn(*other) || p.when.contains(other->allowed(values.value(other->name)));
+}
+
 // A number as it was written. The parser keeps a float, which is not the same: 0.1 is not a tenth
 static bool
 numberOf(const Leaf *leaf, double &x)
@@ -109,6 +116,33 @@ declaration(const Leaf *leaf, FormulaParameter &p)
     }
 }
 
+// what one needs of another that is declared before it, so that they can't need each other
+static bool
+need(const Leaf *leaf, QList<FormulaParameter> &found)
+{
+    const QList<Leaf*> &given = leaf->fparms;
+    if (given.count() < 3) return false;
+
+    int at[2] = { -1, -1 };
+    for (int i=0; i<2; i++) {
+        if (given[i]->type != Leaf::Symbol || given[i]->op != 1) return false;
+        for (int j=0; j<found.count(); j++) if (found[j].name == "$" + *given[i]->lvalue.n) at[i] = j;
+    }
+    if (at[1] < 0 || at[0] <= at[1] || !found[at[0]].needs.isEmpty()) return false;
+
+    const FormulaParameter &other = found[at[1]];
+    QVariantList when;
+    for (int i=2; i<given.count(); i++) {
+        double x = 0;
+        if (other.isName() && given[i]->type == Leaf::Symbol && !given[i]->op) when << *given[i]->lvalue.n;
+        else if (!other.isName() && numberOf(given[i], x)) when << x;
+        else return false;
+    }
+    found[at[0]].needs = other.name;
+    found[at[0]].when = when;
+    return true;
+}
+
 QList<FormulaParameter>
 FormulaParameters::take(Leaf *root, QStringList &errors)
 {
@@ -117,6 +151,12 @@ FormulaParameters::take(Leaf *root, QStringList &errors)
 
     const auto read = [&](Leaf *block) {
         for (Leaf *leaf : *block->lvalue.b) {
+            if (leaf->type == Leaf::Function && leaf->function == "needs") {
+                if (need(leaf, found)) continue;
+                errors << tr("needs($one, $other, values ...) is for one that is declared after the other");
+                leaf->inerror = true;
+                continue;
+            }
             FormulaParameter p;
             const bool ok = declaration(leaf, p);
             if (!ok) {

@@ -272,6 +272,10 @@ def compared_tiles(view, type_, chart):
 def perspective(kind, charts, name='Baseline', expression=''):
     return f'<layout name="{name}" style="0" type="{kind}" expression={quoteattr(expression)} trainswitch="0">\n' + ''.join(charts) + '</layout>\n'
 
+# distance as bars with power as a line over them, by week
+def weeks(metric): return rq('{ x { trend(date, week); } y { trend(%s, week); } }' % metric)
+mixed = chart('Bars and line', LINE, [series(0, 'Distance', 'Date', 'km', weeks('Distance'), draw=BAR), series(1, 'Power', 'Date', 'Watts', weeks('Average_Power'), size=3, symbol=1)],
+              [axis('Date', DATE, 1), axis('km'), axis('Watts', align=2)])
 stacked, percent = bars('Stacked bars', STACK), bars('Percent bars', PERCENT)
 extra = {
     'analysis': perspective(2, [user(46, c) for c in (seven, styles, scatter, bars('Bars', BAR), panels,
@@ -294,5 +298,5 @@ extra = {
                           for name, filter in (('Programs', ''), ('Programs filtered', 'Distance > 50'), ('Programs searched', '')))
                 + perspective(8, [user(45, c) for c in (days, weekly, dated('Months', LINE, 3), rides, dated('Weekly bars', BAR, 2), dated('Monthly stack', STACK, 3), dated('Days percent', PERCENT, 0),
                                                         program('Power zones', 'zones(power, name)', 'zones(power, percent)'), zones)] + [window(18, 'Ignores'), compared_tiles('home', 47, weekly)], 'Compared')
-                + perspective(8, [every['home']], 'Tiles'),
+                + perspective(8, [every['home']], 'Tiles') + perspective(8, [user(45, mixed)], 'Mixed'),
 }

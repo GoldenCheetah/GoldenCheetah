@@ -162,6 +162,9 @@ GenericChart::configureAxis(QString name, bool visible, int align, double min, d
     return true;
 }
 
+// is it drawn as bars, on a chart that has them?
+static bool barred(const GenericSeriesInfo &series) { return series.draw != GC_CHART_LINE && series.draw != GC_CHART_SCATTER; }
+
 // can't be drawn on top of each other, so when comparing there is a plot for each subject
 static bool apart(int type) { return type == GC_CHART_PIE || type == GC_CHART_STACK || type == GC_CHART_PERCENT; }
 
@@ -197,8 +200,10 @@ static Dataset::Handle samples(const GenericSeriesInfo &series, bool onlyy, cons
     for (const Column::Handle &c : shared)
         if (c->count() == count && std::equal(c->values().begin(), c->values().end(), series.xseries.constBegin())) { x = c; break; }
     if (!x) shared << (x = column(series.xseries, count));
-    if (series.dates.count() >= count && !series.dates.isEmpty()) return Dataset::make({ x, column(series.yseries, count), column(series.dates, count) }, keys, series.fseries);
-    return Dataset::make({ x, column(series.yseries, count) }, keys, series.fseries);
+    std::vector<Column::Handle> columns { x, column(series.yseries, count) };
+    if (series.dates.count() >= count && !series.dates.isEmpty()) columns.push_back(column(series.dates, count));
+    else if (series.pointcolors.count() == count && count) columns.push_back(column(series.pointcolors, count)); // not when comparing, see describe()
+    return Dataset::make(std::move(columns), keys, series.fseries);
 }
 
 // what a program had to say about a series with annotate()
@@ -325,10 +330,11 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
         series.width = int(info.size * scale); // whole pixels
         series.size = info.size * scale;
         series.legend = info.legend;
-        series.values = info.datalabels && !bars;
+        series.values = info.datalabels && !(bars && barred(info));
 
         QStringList keys;
-        if (bars) {
+        const bool bar = bars && barred(info);
+        if (bar) {
             series.type = SeriesSpec::Bar;
         } else if (type == GC_CHART_PIE) {
             series.type = SeriesSpec::Pie;
@@ -346,23 +352,29 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
                 series.fades = false;
                 series.width = int(info.size); // has never been scaled
             }
+            if (info.draw == GC_CHART_SCATTER) { // only the points
+                series.type = SeriesSpec::Line;
+                series.line = Qt::NoPen;
+                if (series.symbol == Symbol::None) series.symbol = Symbol::Circle;
+            }
         }
         if (overlaid) {
             series.id = info.name + "/" + info.subject;
             series.subject = info.subject;
             series.who = info.who;
             if (!info.dates.isEmpty() && !bars) series.dates = 2; // see samples()
-            if (type != GC_CHART_SCATTER) series.line = static_cast<Qt::PenStyle>(looks[info.name]);
+            if (type != GC_CHART_SCATTER) { if (info.draw != GC_CHART_SCATTER) series.line = static_cast<Qt::PenStyle>(looks[info.name]); }
             else if (info.symbol > 0) series.symbol = static_cast<Symbol>(looks[info.name] - 1);
         }
-        if (bars && compared) keys = info.labels;
-        const bool onlyy = bars || type == GC_CHART_PIE;
+        if (bar && compared) keys = info.labels;
+        const bool onlyy = bar || type == GC_CHART_PIE;
         series.data = samples(info, onlyy, keys, shared);
         if (onlyy) series.x = series.y = 0;
+        else if (!compared && info.dates.isEmpty() && series.data->columns() == 3) series.tint = 2; // or it has that of its subject
 
         // Two bars may have the same name. Otherwise the last to be added wins
         if (spec.find(series.id)) {
-            if (bars) series.id += QString("#%1").arg(spec.series.count());
+            if (bar) series.id += QString("#%1").arg(spec.series.count());
             else spec.series.removeIf([&](const SeriesSpec &s) { return s.id == series.id; });
         }
         spec.series << series;

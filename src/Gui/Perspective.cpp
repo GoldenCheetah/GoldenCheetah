@@ -25,6 +25,7 @@
 #include "LTMTool.h"
 #include "LTMSettings.h"
 #include "LTMWindow.h"
+#include "UserChartWindow.h"
 #include "Settings.h"
 #include "GcUpgrade.h" // for VERSION_CONFIG_PREFIX url to -layout.xml
 #include "LTMSettings.h" // for special case of edit LTM settings
@@ -319,7 +320,7 @@ Perspective::configChanged(qint32)
     for (int i=0; i<charts.count(); i++) {
         if (currentStyle == 0) {
             if (charts[i]->type() == GcWindowTypes::Overview || charts[i]->type() == GcWindowTypes::OverviewTrends) chartbar->setColor(i, GColor(COVERVIEWBACKGROUND));
-            else if (charts[i]->type() == GcWindowTypes::UserAnalysis || charts[i]->type() == GcWindowTypes::UserTrends) chartbar->setColor(i, RGBColor(QColor(charts[i]->property("color").toString())));
+            else if (charts[i]->type() == GcWindowTypes::UserAnalysis || charts[i]->type() == GcWindowTypes::UserTrends || charts[i]->type() == GcWindowTypes::UserPlan) chartbar->setColor(i, RGBColor(QColor(charts[i]->property("color").toString())));
             else {
                 if (type() == VIEW_TRAIN)chartbar->setColor(i, GColor(CTRAINPLOTBACKGROUND));
                 else chartbar->setColor(i, GColor(CPLOTBACKGROUND));
@@ -1317,7 +1318,16 @@ GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **h
     layout->setStretch(0, 100);
     if (win->controls()) {
         layout->addWidget(win->controls());
+        win->controls()->show(); // those of a user chart are hidden to begin with
         layout->setStretch(1, 50);
+    }
+
+    // a new user chart is called what kind it is, until it is given a name
+    if (UserChartWindow *user = qobject_cast<UserChartWindow*>(win)) {
+        connect(user, &UserChartWindow::kindChanged, this, [this](const QString &from, const QString &to) {
+            const QString is = title->text().trimmed();
+            if (is == "" || is == GcWindowRegistry::title(this->type).trimmed() || is == from) title->setText(to);
+        });
     }
 
     // settings passed as we're editing LTM chart sidebar
@@ -1353,6 +1363,18 @@ GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **h
 
     connect(ok, SIGNAL(clicked()), this, SLOT(okClicked()));
     connect(cancel, SIGNAL(clicked()), this, SLOT(cancelClicked()));
+
+    // the first page is only the kinds of chart
+    if (UserChartSettings *settings = qobject_cast<UserChartSettings*>(win->controls())) {
+        const auto choosing = [this](bool on) {
+            title->setHidden(on);
+            win->setHidden(on);
+            ok->setHidden(on);
+            layout->setStretch(0, on ? 0 : 100);
+        };
+        connect(settings, &UserChartSettings::choosingKind, this, choosing);
+        choosing(settings->isBlank());
+    }
 
     hide();
 }

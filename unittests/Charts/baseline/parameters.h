@@ -9,6 +9,8 @@
 #include "UserChart.h"
 #include "UserChartData.h"
 
+READER(UserChartSeries, QList<GenericSeriesInfo> UserChart::*, &UserChart::seriesinfo)
+
 namespace {
 
 typedef QHash<QString, QVariant> Values;
@@ -65,45 +67,95 @@ void testParameters(Context *context, RideItem *ride, Results &results)
     fails("a default beyond the limits", with("$n <- number(\"Bin\", 5, 10, 20);", "$n;"), "$n is not declared as it should be");
     fails("something else among them", with("x <- 5;", "x;"), "parameters { }");
     fails("a metric that does not exist", with("$m <- metric(\"Metric\", No_Such_Metric);", "$m;"), "No_Such_Metric");
+    {
+        // one that does nothing without another
+        const QString of = "$of <- choice(\"Of\", 0, \"One\", \"Two\"); $on <- tick(\"On\", 1); $more <- tick(\"More\", 0); ";
+        FormulaParameters p { FormulaParameters::in("{ parameters { " + of + "needs($on, $of, 0); needs($more, $on, 0); } }"), {} };
+        const auto are = [&](const Values &values) { p.values = values; return QString::number(p.isOn(p.declared.value(1))) + QString::number(p.isOn(p.declared.value(2))); };
+        results.check("one may need another", p.declared.count() == 3 && are({}) == "10" && are({ { "$on", 0 } }) == "11", are({}) + are({ { "$on", 0 } }));
+        results.check("one that is off is not in the way", are({ { "$of", 1 } }) == "01", are({ { "$of", 1 } }));
+        same("the program is the same", run(with(of + "needs($on, $of, 1);", "$on + 1;")), "2");
+        fails("one that needs what is not there", with(of + "needs($on, $nothing, 1);", "$on;"), "needs(");
+        fails("one that needs one after it", with(of + "needs($of, $on, 1);", "$on;"), "needs(");
+        fails("one that needs a value of another sort", with(of + "needs($on, $of, POWER);", "$on;"), "needs(");
+        FormulaParameters s { FormulaParameters::in("{ parameters { $s <- series(\"Data\", POWER); $z <- tick(\"Shade\", 1); needs($z, $s, POWER, HEARTRATE); } }"), { { "$s", "CADENCE" } } };
+        results.check("or a data series", s.declared.count() == 2 && !s.isOn(s.declared[1]));
+    }
     results.check("a program that does not parse declares nothing", FormulaParameters::in("{ parameters { " + n + " } y { ((; } }").isEmpty());
+
+    // a color for each point is a number
+    same("colors are numbers", run("{ y { color(\"red\", \"#123456\"); } }"), "16711680 1193046");
+    same("as is each of several", run("{ y { color(c(\"red\", \"#123456\"), \"blue\"); } }"), "16711680 1193046 255");
+    results.check("one that is not a color is missing", run("{ y { color(\"red\", \"nonsense\"); } }") == "16711680 nan", run("{ y { color(\"red\", \"nonsense\"); } }"));
+    same("one of the theme is what it is there", run("{ y { color(\"" + StandardColor(CPOWER).name() + "\"); } }"), QString::number(GColor(CPOWER).rgb() & 0xffffff));
+    same("every interval has one", run("{ y { length(color(intervalstrings(color))); } }"), QString::number(ride->intervals().count()));
+    fails("no colors at all", "{ y { color(); } }", "at least one color");
+
+    // the points of another series are the same as having worked them out again
+    {
+        UserChart both(NULL, context, false);
+        both.applySettings("{\"title\":\"T\",\"type\":1,\"SERIES\":[{\"name\":\"A\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"{ x { samples(SECS); } y { samples(POWER); } }\"},"
+                           "{\"name\":\"B\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"{ x { c(1,2); } y { c(mean(curve(A,y)), sum(curve(A,x))); } }\"}]}");
+        both.show();
+        both.setRide(ride);
+        QStringList got;
+        for (double v : (both.*get(UserChartSeries())).value(1).yseries) got << QString::number(v, 'g', 17);
+        same("mean() and sum() of curve()", got.join(" "), run("{ y { c(mean(samples(POWER)), sum(samples(SECS))); } }"));
+    }
+
+    // programs share the names of the metrics, until there are others
+    RideMetricFactory &factory = RideMetricFactory::instance();
+    bool none = true;
+    foreach (const QString &symbol, factory.allMetrics()) none &= !factory.rideMetric(symbol)->isUser();
+    results.check("there is no metric of the user's yet", none);
+    if (none) {
+        fails("a metric that is yet to be made", "{ y { Made_For_This; } }", "Made_For_This");
+        UserMetricSettings settings;
+        settings.symbol = "made_for_this";
+        settings.name = "Made For This";
+        settings.type = 0;
+        settings.precision = 0;
+        settings.conversion = 1;
+        settings.conversionSum = 0;
+        settings.aggzero = settings.istime = false;
+        settings.program = "{ value { 1; } }";
+        factory.addMetric(UserMetric(context, settings));
+        results.check("can be used once it is", !run("{ y { Made_For_This; } }").startsWith("not run"), run("{ y { Made_For_This; } }"));
+        factory.removeUserMetrics();
+        fails("and not once it has gone", "{ y { Made_For_This; } }", "Made_For_This");
+    }
 
     // the editor of what is shared has nothing else in it
     DataFilter df(NULL, context);
     results.check("declarations alone are not an error", df.check("{ parameters { " + s + n + " } }").isEmpty(), df.getErrors().join("; "));
 
-    // the controls, and what is saved
+    // what is saved
     UserChart chart(NULL, context, false);
     const auto json = [](QString s) { return s.replace("\"", ":qu:"); };
     chart.applySettings(QString("{\"title\":\"T\",\"type\":1,\"parameters\":\"%1\",\"values\":{\"$n\":0.5},\"SERIES\":[{\"name\":\"A\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"%2\",\"values\":{\"$s\":\"CADENCE\"}},{\"name\":\"B\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"%2\"}]}")
                         .arg(json("{ parameters { " + n + "$t <- tick(\"On\", 0); } }"), json(with(s + m, "samples($s);"))));
-    QTabWidget *tabs = chart.settingsTool()->findChild<QTabWidget*>();
-    QWidget *options = tabs->widget(0);
-    results.check("options are the first thing in the settings", tabs->isTabVisible(0) && tabs->currentIndex() == 0);
-    const auto combos = options->findChildren<QComboBox*>();
+    // the options of the chart are on the page, those of a series in its own window
+    ChartOptions *options = chart.settingsTool()->findChild<ChartOptions*>();
     auto *number = options->findChild<QDoubleSpinBox*>();
     auto *tick = options->findChild<QCheckBox*>();
-    results.check("there is a control for each", combos.count() == 4 && number && tick, QString("%1 lists").arg(combos.count()));
-    if (combos.count() == 4 && number && tick) {
-        results.check("they show what was saved, or the default", combos[0]->currentData() == "CADENCE" && combos[2]->currentData() == "POWER"
-                                                                  && combos[1]->currentData() == "Average_Power" && number->value() == 0.5 && !tick->isChecked());
+    results.check("there is a control for each", number && tick && !options->isHidden());
+    if (number && tick) {
+        results.check("they show what was saved, or the default", number->value() == 0.5 && !tick->isChecked());
         results.check("a number has the decimals it needs", number->decimals() == 2);
         int told = 0;
         QObject::connect(&chart, &UserChart::userChartConfigChanged, &chart, [&]() { told++; });
-        combos[2]->setCurrentIndex(combos[2]->findData("SPEED"));
+        const auto saved = [&]() { return QJsonDocument::fromJson(chart.settings().toUtf8()).object()["values"].toObject(); };
         tick->setChecked(true);
-        results.check("the chart is told of a change", told == 2, QString::number(told));
-        const QJsonObject saved = QJsonDocument::fromJson(chart.settings().toUtf8()).object();
-        const auto value = [&](int i) { return Utils::jsonunprotect2(saved["SERIES"].toArray()[i].toObject()["values"].toObject()["$s"].toString()); };
-        results.check("each series has its own value", value(0) == "CADENCE" && value(1) == "SPEED", value(0) + " " + value(1));
-        results.check("and the chart has those they share", saved["values"].toObject()["$t"].toDouble() == 1 && saved["values"].toObject()["$n"].toDouble() == 0.5);
-        combos[2]->setCurrentIndex(combos[2]->findData("POWER"));
-        results.check("one put back to the default is not saved", !QJsonDocument::fromJson(chart.settings().toUtf8()).object()["SERIES"].toArray()[1].toObject().contains("values"));
+        results.check("the chart is told of a change", told == 1, QString::number(told));
+        results.check("and it is saved", saved()["$t"].toDouble() == 1 && saved()["$n"].toDouble() == 0.5);
+        tick->setChecked(false);
+        results.check("one put back to the default is not", !saved().contains("$t"));
         const QString before = chart.settings();
         chart.applySettings(before);
         results.check("settings are the same once read back", chart.settings() == before);
     }
     chart.applySettings("{\"title\":\"T\",\"type\":1}");
-    results.check("a chart without any has no such tab", !tabs->isTabVisible(0));
+    results.check("a chart without any shows none", options->isHidden());
 }
 
 }
