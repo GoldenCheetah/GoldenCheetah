@@ -401,6 +401,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "host.h"
 #include "compare.h"
 #include "tiles.h"
+#include "bars.h"
 
 namespace {
 
@@ -603,6 +604,10 @@ void run(MainWindow *window, Context *context)
             }
             if (!qEnvironmentVariableIsSet("GC_BASELINE_PART")) testSubjects(view->page(), context, v.view == 0, [&]() { if (v.view == 1) compareIntervals(view, context, ride, stress); else compareDateRanges(view, context); });
         }
+    }
+    if (testing && QRegularExpression(only).match("bars").hasMatch()) {
+        results.chart = "bars";
+        testBars(ride, context, results);
     }
     if (qEnvironmentVariableIsSet("GC_BASELINE_PART")) { file.close(); return; }
     if (testing) testVisibility(context);

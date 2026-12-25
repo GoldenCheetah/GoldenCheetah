@@ -13,7 +13,7 @@ BASELINE_SRC = ../unittests/Charts/baseline/baseline.cpp
 $(OUT)/canvas.o: ../unittests/Charts/baseline/canvas.cpp ../unittests/Charts/engine/offscreen.h $(wildcard ChartEngine/*.h ChartEngine/rhi/*.h)
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o $@ ../unittests/Charts/baseline/canvas.cpp
 
-$(OUT)/baseline.o: $(BASELINE_SRC) ../unittests/Charts/baseline/interaction.h ../unittests/Charts/baseline/definitions.h ../unittests/Charts/baseline/host.h ../unittests/Charts/baseline/compare.h ../unittests/Charts/baseline/engine.h ../unittests/Charts/baseline/tiles.h Charts/Overview.h Charts/OverviewItems.h Charts/TileCompare.h Charts/ChartHost.h Charts/UserChartOverviewItem.h Gui/ChartSpace.h Gui/ChartPage.h Gui/AthleteView.h Core/main.cpp $(wildcard ChartEngine/*.h ChartEngine/rhi/*.h)
+$(OUT)/baseline.o: $(BASELINE_SRC) ../unittests/Charts/baseline/interaction.h ../unittests/Charts/baseline/definitions.h ../unittests/Charts/baseline/host.h ../unittests/Charts/baseline/compare.h ../unittests/Charts/baseline/engine.h ../unittests/Charts/baseline/tiles.h ../unittests/Charts/baseline/bars.h Charts/Overview.h Charts/OverviewItems.h Charts/TileCompare.h Charts/ChartHost.h Charts/UserChartOverviewItem.h Gui/ChartSpace.h Gui/ChartPage.h Gui/AthleteView.h Core/main.cpp $(wildcard ChartEngine/*.h ChartEngine/rhi/*.h)
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o $@ $(BASELINE_SRC)
 
 .PHONY: chart-baseline
