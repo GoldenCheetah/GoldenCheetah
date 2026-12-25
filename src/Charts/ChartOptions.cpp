@@ -68,7 +68,8 @@ ChartNames::unit(FormulaParameter::Kind kind, const QString &value)
 {
     if (isTime(kind, value)) return RideMetric::tr("Time");
     QString unit;
-    if (kind == FormulaParameter::Series) unit = RideFile::unitName(RideFile::seriesForSymbol(value), NULL);
+    if (kind == FormulaParameter::Series && value == "WBAL") unit = RideFile::unitName(RideFile::wprime, NULL);
+    else if (kind == FormulaParameter::Series) unit = RideFile::unitName(RideFile::seriesForSymbol(value), NULL);
     else if (const RideMetric *metric = metricNamed(value)) unit = metric->units(GlobalContext::context()->useMetricUnits);
     return unit.isEmpty() ? title(kind, value) : unit; // those that have none can't share an axis
 }
@@ -102,7 +103,7 @@ ChartNames::color(FormulaParameter::Kind kind, const QString &value, const QStri
 QString
 ChartNames::resolve(const QString &text, const FormulaParameters &own, const FormulaParameters &shared)
 {
-    static const QRegularExpression parameter("(\\$[A-Za-z_][A-Za-z0-9_]*)(\\.unit|\\.axis)?");
+    static const QRegularExpression parameter("(\\$[A-Za-z_][A-Za-z0-9_]*)(\\.unit|\\.axis|\\.counted)?");
     QString out;
     int from = 0;
     for (auto i = parameter.globalMatch(text); i.hasNext(); ) {
@@ -117,9 +118,14 @@ ChartNames::resolve(const QString &text, const FormulaParameters &own, const For
         switch (p->kind) {
         case FormulaParameter::Metric:
         case FormulaParameter::Series: {
-            const QString name = title(p->kind, value.toString()), is = unit(p->kind, value.toString());
+            const QString name = title(p->kind, value.toString());
+            // dist() has W'bal as the percentage of W' that is used
+            // and conversion() has a metric of time in minutes
+            const bool minutes = m.captured(2) == ".counted" && p->kind == FormulaParameter::Metric && isTime(p->kind, value.toString());
+            const QString is = minutes ? QCoreApplication::translate("ChartKind", "minutes")
+                             : m.captured(2) == ".counted" && value.toString() == "WBAL" ? QCoreApplication::translate("ChartKind", "% used") : unit(p->kind, value.toString());
             // an axis is called what it is of, with the units if it has any
-            out += m.captured(2).isEmpty() ? name : m.captured(2) == ".unit" ? is : name.contains(is, Qt::CaseInsensitive) || isTime(p->kind, value.toString()) ? name : QString("%1 (%2)").arg(name, is);
+            out += m.captured(2).isEmpty() ? name : m.captured(2) == ".unit" ? is : name.contains(is, Qt::CaseInsensitive) || (isTime(p->kind, value.toString()) && !minutes) ? name : QString("%1 (%2)").arg(name, is);
             break;
         }
         case FormulaParameter::Period: out += FormulaParameter::periodName(FormulaParameter::periods().indexOf(value.toString())); break;

@@ -120,6 +120,7 @@ private:
         bool heads() const { return !row.isEmpty() || !column.isEmpty(); }
     };
     struct Logged { Column::Handle from, to; };
+    struct Stepped { Column::Handle fromx, fromy, x, y; };
     enum Mouse { Idle, Pressed, Sizing, Shifting, Panning };
 
     void layout();
@@ -140,6 +141,7 @@ private:
     bool off(const LegendItem &item) const;
     Stats measure(const SeriesSpec &series, Range x, Range y) const;
     void useLogs();
+    void useSteps();
     const Column::Handle &column(const SeriesSpec &series, int i, const QString &axis) const; // as it is drawn on that axis
     static double toScale(const AxisSpec &axis, double value);
     static double fromScale(const AxisSpec &axis, double at);
@@ -171,6 +173,7 @@ private:
     Moving morph_ = 1;
     std::vector<Leaving> leaving_;
     QHash<const Column*, Logged> logs_; // what is drawn on a log axis, made once
+    QHash<QPair<const Column*, const Column*>, Stepped> steps_; // and with steps, by its x and y
     QHash<QString, Stats> trends_;      // by marker
     QVector<LegendItem> legend_;
     QSet<QString> hidden_;

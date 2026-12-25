@@ -24,7 +24,6 @@
 #include "AerolabWindow.h"
 #include "AllPlotWindow.h"
 #include "CriticalPowerWindow.h"
-#include "HistogramWindow.h"
 #include "LTMWindow.h"
 #include "VideoWindow.h"
 #include "RideEditor.h"
@@ -177,7 +176,7 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
     case GcWindowTypes::AllPlot: returning = new AllPlotWindow(context); break;
     case GcWindowTypes::CriticalPower: returning = new CriticalPowerWindow(context, false); break;
     case GcWindowTypes::CriticalPowerSummary: returning = new CriticalPowerWindow(context, true); break;
-    case GcWindowTypes::Histogram: returning = new HistogramWindow(context); break;
+    case GcWindowTypes::Histogram: returning = new RetiredHistogram(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
 #ifdef GC_WANT_R
     case GcWindowTypes::RConsole: returning = new RChart(context, true); break;
     case GcWindowTypes::RConsoleSeason: returning = new RChart(context, false); break;
@@ -192,7 +191,7 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
     case GcWindowTypes::PythonSeason:
     case GcWindowTypes::Python: returning = new GcChartWindow(context); break;
 #endif
-    case GcWindowTypes::Distribution: returning = new HistogramWindow(context, true); break;
+    case GcWindowTypes::Distribution: returning = new RetiredDistribution(context); id=GcWindowTypes::UserTrends; break; // now a User Chart, in Plan too - note id gets reset
     case GcWindowTypes::PerformanceManager: 
             {
                 // the old PMC is deprecated so we return an LTM with PMC curves and default settings

@@ -143,6 +143,7 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
         int there = 0;
         for (const SeriesSpec &c : s.spec().series) {
             const Column &xs = *c.data->column(c.x), &ys = *c.data->column(c.y);
+            if (!xs.count()) { right &= s.readout(c.id).isEmpty(); continue; } // such as intervals, when none are selected
             // of rides being compared, a short one is over by then
             if (!c.subject.isEmpty() && s.position(c.id, xs.count() - 1).x() < at(0.5, 0).x()) { right &= s.readout(c.id).isEmpty(); continue; }
             there++;
@@ -151,6 +152,11 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
             for (int i=0; i<xs.count(); i++) least = qMin(least, away(i));
             bool one = false; // of those that are as near, when the pointer is half way between two
             for (int i=0; i<xs.count(); i++) one |= away(i) < least + 0.01 && qAbs(s.readout(c.id).toDouble() - ys[i]) <= 0.006; // it is rounded
+            if (c.steps) { // it is in one, and not nearest to one
+                int in = 0;
+                for (int i=0; i<xs.count(); i++) if (s.position(c.id, i).x() <= at(0.5, 0).x() + 0.01) in = i;
+                one = qAbs(s.readout(c.id).toDouble() - ys[in]) <= 0.006;
+            }
             right &= one;
         }
         results.check("hover shows the nearest value of each series", right && there && values() == there, QString("%1 of %2 values").arg(values()).arg(there));

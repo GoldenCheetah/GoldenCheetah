@@ -18,6 +18,7 @@
 
 #include "UserChartOverviewItem.h"
 #include "UserChart.h"
+#include "Perspective.h"
 
 UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, QString settings) : ChartSpaceItem(parent, name)
 {
@@ -96,6 +97,8 @@ UserChartOverviewItem::setCompared(const QVector<TileSubject> &)
 void
 UserChartOverviewItem::setDateRange(DateRange dr)
 {
+    // what the page leaves out, if the chart follows that
+    chart->setPerspective(chart->followsPage() && parent->window ? parent->window->myPerspective : NULL);
     chart->setDateRange(dr);
 }
 

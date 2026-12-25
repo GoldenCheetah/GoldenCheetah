@@ -32,6 +32,8 @@
 #include "ColorButton.h"
 #include "MainWindow.h"
 #include "ChartHost.h"
+#include "Perspective.h"
+#include "SearchFilterBox.h"
 #include "UserChartData.h"
 #include "TimeUtils.h"
 #include "HelpWhatsThis.h"
@@ -243,6 +245,22 @@ UserChart::refresh()
     } else if (rangemode ? ride != NULL : context->currentRideItem() != NULL) {
         subjects << Subject { context, const_cast<RideItem*>(ride), dr, NULL, QString(), QString(), QColor() };
     } else if (!compared_) return; // or what was compared would still be there
+
+    // the activities the chart itself is limited to, once for all of its series
+    const bool ofPage = chartinfo.pagefilter && perspective_ && perspective_->isFiltered();
+    if (rangemode && (ofPage || !SearchFilterBox::isNull(chartinfo.filter))) {
+        for (Subject &subject : subjects) {
+            FilterSet fs;
+            if (subject.only) fs = *subject.only;
+            else {
+                fs.addFilter(context->isfiltered, context->filters);
+                fs.addFilter(context->ishomefiltered, context->homeFilters);
+            }
+            fs.addFilter(!SearchFilterBox::isNull(chartinfo.filter), SearchFilterBox::matches(subject.context, chartinfo.filter));
+            if (ofPage) fs.addFilter(true, perspective_->filterlist(subject.range, false, QStringList(), subject.context));
+            subject.only = &filters.emplace_back(fs);
+        }
+    }
     stale = false;
 
     // remember how many interval were selected when we refreshed
@@ -658,6 +676,7 @@ UserChart::draw(const QVector<Subject> &subjects)
             for (GenericAnnotationInfo &note : series.annotations) {
                 if (note.type == GenericAnnotationInfo::VLine) note.value = counted(note.value);
                 if (note.type == GenericAnnotationInfo::Voronoi) for (double &x : note.vx) x = counted(x);
+                if (note.type == GenericAnnotationInfo::VBands) for (double &x : note.starts) x = counted(x);
             }
         }
     }
@@ -1012,6 +1031,8 @@ UserChart::settings() const
     if (chartinfo.kind != "") out << "\"kind\": \"" << chartinfo.kind << "\",\n";
     if (chartinfo.parameters != "") out << "\"parameters\": \"" << Utils::jsonprotect2(chartinfo.parameters) << "\",\n";
     if (chartinfo.values.count()) out << "\"values\": " << valuesToJson(chartinfo.values) << ",\n";
+    if (chartinfo.filter != "") out << "\"filter\": \"" << Utils::jsonprotect2(chartinfo.filter) << "\",\n";
+    if (chartinfo.pagefilter) out << "\"pagefilter\": true,\n";
     if (chartinfo.dates.mode != DateSetting::Selected) out << "\"dates\": " << datesToJson(chartinfo.dates) << ",\n";
     out << "\"scale\": "         << QString("%1").arg(chartinfo.scale); // note no trailing comma
 
@@ -1039,6 +1060,7 @@ UserChart::settings() const
         if (series.colorfollows) out << "\"colorfollows\": true, ";
         if (series.drawfollows) out << "\"drawfollows\": true, ";
         if (series.skipzeros) out << "\"skipzeros\": true, ";
+        if (series.barlabels) out << "\"barlabels\": true, ";
         if (series.draw) out << "\"draw\": " << series.draw << ", ";
         out << "\"line\": "      << series.line << ", ";
         out << "\"symbol\": "    << series.symbol << ", ";
@@ -1120,6 +1142,8 @@ UserChart::applySettings(QString x)
     chartinfo.parameters = Utils::jsonunprotect2(obj["parameters"].toString());
     chartinfo.values = valuesFromJson(obj["values"].toObject());
     chartinfo.dates = datesFromJson(obj["dates"].toObject());
+    chartinfo.filter = Utils::jsonunprotect2(obj["filter"].toString());
+    chartinfo.pagefilter = obj["pagefilter"].toBool();
 
     // array of series, but userchartdata needs to be deleted
     foreach(GenericSeriesInfo series, seriesinfo)
@@ -1145,6 +1169,7 @@ UserChart::applySettings(QString x)
         add.yis = Utils::jsonunprotect2(series["yis"].toString());
         add.colorfollows = series["colorfollows"].toBool();
         add.drawfollows = series["drawfollows"].toBool();
+        add.barlabels = series["barlabels"].toBool();
         add.skipzeros = series["skipzeros"].toBool();
         add.line = series["line"].toInt();
         add.symbol = series["symbol"].toInt();
@@ -1220,6 +1245,7 @@ UserChart::setKind(const QString &id)
 
     foreach(const GenericSeriesInfo &series, seriesinfo) if (series.user1 != NULL) delete static_cast<UserChartData*>(series.user1);
     chartinfo.kind = kind.id;
+    if (empty) chartinfo.pagefilter = rangemode;
     chartinfo.type = made.type;
     chartinfo.orientation = Qt::Vertical;
     chartinfo.stack = false;
@@ -1240,7 +1266,15 @@ UserChart::setKind(const QString &id)
 }
 
 void
-UserChart::become(const QString &id, const QHash<QString, QVariant> &values, const QList<Instead> &instead)
+UserChart::limit(const DateSetting &dates, const QString &filter)
+{
+    chartinfo.dates = dates;
+    chartinfo.filter = SearchFilterBox::isNull(filter) ? QString() : filter;
+    settingsTool_->refreshChartInfo();
+}
+
+void
+UserChart::become(const QString &id, const QHash<QString, QVariant> &values, const QList<Instead> &instead, const Look &look)
 {
     if (chartinfo.kind != id || seriesinfo.isEmpty() || instead_ != instead) {
         foreach(const GenericSeriesInfo &series, seriesinfo) if (series.user1 != NULL) delete static_cast<UserChartData*>(series.user1);
@@ -1261,7 +1295,13 @@ UserChart::become(const QString &id, const QHash<QString, QVariant> &values, con
         instead_ = instead;
     }
     chartinfo.values = values;
+    if (look.type) chartinfo.type = look.type;
+    if (look.color != "" && seriesinfo.count()) {
+        seriesinfo[0].color = look.color;
+        seriesinfo[0].colorfollows = false;
+    }
     settingsTool_->valuesChanged();
+    for (GenericAxisInfo &axis : axisinfo) if (axis.orientation == Qt::Vertical) axis.log = look.log;
     chartConfigChanged();
 }
 
@@ -1437,13 +1477,32 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
 
     // a date range of its own
     dates = NULL;
+    filter = NULL;
     if (rangemode) {
         QWidget *datesPage = new QWidget(this);
         QVBoxLayout *datesLayout = new QVBoxLayout(datesPage);
         dates = new DateSettingsEdit(this);
         datesLayout->addWidget(dates);
+
+        // and which of the activities on them
+        QFormLayout *filterLayout = new QFormLayout;
+        filterLayout->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
+        filter = new SearchFilterBox(this, context);
+        HelpWhatsThis *searchHelp = new HelpWhatsThis(filter);
+        filter->setWhatsThis(searchHelp->getWhatsThisText(HelpWhatsThis::SearchFilterBox));
+        filterLayout->addRow(tr("Filter"), filter);
+        datesLayout->addSpacing(10 *dpiYFactor);
+        datesLayout->addLayout(filterLayout);
         datesLayout->addStretch();
-        tabs->addTab(datesPage, tr("Dates"));
+        const auto filtered = [this]() {
+            const QString now = SearchFilterBox::isNull(filter->filter()) ? QString() : filter->filter();
+            if (updating || chartinfo.filter == now) return;
+            chartinfo.filter = now;
+            emit chartConfigChanged();
+        };
+        connect(filter, &SearchFilterBox::searchResults, this, filtered);
+        connect(filter, &SearchFilterBox::searchClear, this, filtered);
+        tabs->addTab(datesPage, tr("Dates && Filter"));
         connect(dates, &DateSettingsEdit::changed, this, [this]() {
             if (chartinfo.dates == dates->setting()) return; // one choice replaces another, which is told twice
             chartinfo.dates = dates->setting();
@@ -1553,6 +1612,7 @@ UserChartSettings::refreshChartInfo()
     intervalrefresh->setChecked(chartinfo.intervalrefresh);
     bgcolor->setColor(QColor(chartinfo.bgcolor));
     if (dates) dates->setSetting(chartinfo.dates);
+    if (filter && filter->filter() != chartinfo.filter && !(chartinfo.filter == "" && SearchFilterBox::isNull(filter->filter()))) filter->setFilter(chartinfo.filter);
     updating=false;
 }
 
@@ -1615,6 +1675,8 @@ UserChartSettings::nameSeries()
         GenericSeriesInfo &series = seriesinfo[i];
         if (series.nameis == "" && series.xis == "" && series.yis == "") continue;
         const FormulaParameters own { FormulaParameters::in(series.string1), series.values };
+        const FormulaParameter *of = ChartNames::subject(own) ? NULL : ChartNames::subject(shared); // those with their own are set by its dialog
+        if (series.colorfollows && of) series.color = ChartNames::color(of->kind, of->allowed(shared.values.value(of->name)).toString(), QStringList());
         if (series.xis != "") series.xname = ChartNames::resolve(series.xis, own, shared);
         if (series.yis != "") series.yname = ChartNames::resolve(series.yis, own, shared);
         if (series.xis != "" && series.yis != "" && series.xname == series.yname) series.yname += " "; // axes are told apart by name
@@ -2090,6 +2152,7 @@ UserChartSeriesList::refresh(const QList<GenericSeriesInfo> &series, int type)
             if (info.yname != "" && info.yname != info.name) says << info.yname;
             switch (info.draw ? info.draw : type) {
             case GC_CHART_LINE: says << tr("line"); break;
+            case GC_CHART_STEPS: says << tr("steps"); break;
             case GC_CHART_SCATTER: says << tr("points"); break;
             case GC_CHART_PIE: break;
             default: says << tr("bars"); break;
@@ -2153,6 +2216,7 @@ EditUserSeriesDialog::EditUserSeriesDialog(Context *context, bool rangemode, Gen
     draw = new QComboBox(this);
     draw->addItem(tr("As the chart"), 0);
     draw->addItem(tr("Line"), GC_CHART_LINE);
+    draw->addItem(tr("Steps"), GC_CHART_STEPS);
     draw->addItem(tr("Points"), GC_CHART_SCATTER);
     draw->addItem(tr("Bars"), GC_CHART_BAR);
     cf->addRow(tr("Draw as"), draw);
@@ -2367,6 +2431,7 @@ EditUserSeriesDialog::okClicked()
     series.size = size->value();
     series.opacity = opacity->value();
     series.legend = legend->isChecked();
+    if (datalabels->isChecked() != series.datalabels) series.barlabels = datalabels->isChecked();
     series.datalabels = datalabels->isChecked();
     series.fill = fill->isChecked();
     series.skipzeros = skipzeros->isChecked();

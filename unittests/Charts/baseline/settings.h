@@ -53,7 +53,7 @@ void testSettings(Context *context, Results &results)
     QTabWidget *tabs = settings->findChild<QTabWidget*>();
     QStringList names;
     for (int i=0; i<tabs->count(); i++) names << tabs->tabText(i);
-    results.check("the pages", names.join(" ") == "Chart Type Data Dates Axes && Layout Formula", names.join(" "));
+    results.check("the pages", names.join(" ") == "Chart Type Data Dates && Filter Axes && Layout Formula", names.join(" "));
 
     UserChartSeriesList *curves = settings->findChild<UserChartSeriesList*>("curves"), *all = NULL;
     for (UserChartSeriesList *list : settings->findChildren<UserChartSeriesList*>()) if (list != curves) all = list;
@@ -279,7 +279,28 @@ void testKinds(Context *context, RideItem *ride, Results &results)
         check("and it is still there after", series()[0].name.startsWith("Heart"), series()[0].name);
         // one that is written is warned of
         chart.*get(UserChartSeries()) = QList<GenericSeriesInfo>();
-        chart.applySettings(QString(before).replace("length(got)", "length( got )").replace("time;", "time*2;").replace("c(time, 0)", "c(time*2, 0)"));
+        {
+            // what would do nothing is off, and says why
+            const QString blank = "{\"title\":\"\",\"type\":1,\"legendpos\":2,\"orientation\":2,\"scale\":1}";
+            const auto box = [&](const QString &text) { for (QCheckBox *b : settings->findChildren<QCheckBox*>()) if (b->isVisible() && b->text() == text) return b; return (QCheckBox*)NULL; };
+            const auto data = [&]() { for (int i=0; i<tabs->count(); i++) if (tabs->tabText(i) == "Data") tabs->setCurrentIndex(i); settle(50); };
+            chart.applySettings(blank);
+            button("histogram")->click();
+            data();
+            DataPicker *picker = settings->findChild<DataPicker*>();
+            for (DataPicker *p : settings->findChildren<DataPicker*>()) if (p->isVisible()) picker = p;
+            QCheckBox *shade = box("Shade zones");
+            check("power has zones to shade", shade && shade->isEnabled());
+            if (shade && picker) {
+                picker->choose("CADENCE");
+                settle(50);
+                shade = box("Shade zones");
+                check("and cadence has none", shade && !shade->isEnabled() && shown("Not for Cadence"));
+                settings->grab().save(out.filePath(view + "-shade.png"));
+            }
+        }
+
+        chart.applySettings(QString(before).replace("any ? time", "any ? time*2"));
         type();
         check("a changed formula is warned of", shown("are replaced"));
     }

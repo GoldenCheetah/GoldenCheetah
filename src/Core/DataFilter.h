@@ -170,6 +170,7 @@ class Leaf {
 };
 
 class UserChart;
+class RideFileCache;
 class GenericAnnotationInfo;
 class DataFilterRuntime {
 
@@ -193,6 +194,11 @@ public:
     // Set when it is run for something other than what is selected, see 9.4 of doc/agents/CHARTING.md
     std::optional<FilterSet> only;
     FilterSet activityFilter(const Context *context) const;
+
+    // The bests and distributions of a range of dates. With a filter every activity is read for them, so a program
+    // of a chart, which is a new one each time it is drawn, does that once
+    std::shared_ptr<RideFileCache> rangeCache(Context *context, QDate from, QDate to);
+    struct { std::shared_ptr<RideFileCache> cache; Context *context = NULL; QDate from, to; } lastRange;
 
     // Lookup tables
     QMap<QString,QString> lookupMap;

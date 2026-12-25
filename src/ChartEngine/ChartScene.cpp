@@ -150,6 +150,32 @@ void ChartScene::useLogs()
     for (const SeriesSpec &s : spec_.series) all(s);
     for (const Leaving &l : leaving_) all(l.series);
     logs_ = keep;
+    useSteps();
+}
+
+// So is a line with steps. Its samples are still those it was given, so that nothing is counted twice
+void ChartScene::useSteps()
+{
+    QHash<QPair<const Column*, const Column*>, Stepped> keep;
+    auto need = [&](const SeriesSpec &s) {
+        if (!s.data || !s.steps || (s.type != SeriesSpec::Line && s.type != SeriesSpec::Area)) return;
+        const Column::Handle &x = column(s, s.x, s.xaxis), &y = column(s, s.y, s.yaxis);
+        const QPair<const Column*, const Column*> id(x.get(), y.get());
+        if (keep.contains(id)) return;
+        auto had = steps_.constFind(id);
+        if (had != steps_.constEnd()) { keep.insert(id, *had); return; }
+        std::vector<double> xs, ys;
+        const int n = std::min(x->count(), y->count());
+        for (int i = 0; i < n; i++) {
+            if (i) { xs.push_back((*x)[i]); ys.push_back((*y)[i-1]); }
+            xs.push_back((*x)[i]);
+            ys.push_back((*y)[i]);
+        }
+        keep.insert(id, Stepped { x, y, Column::make(std::move(xs)), Column::make(std::move(ys)) });
+    };
+    for (const SeriesSpec &s : spec_.series) need(s);
+    for (const Leaving &l : leaving_) need(l.series);
+    steps_ = keep;
 }
 
 // how many there are, named or not
@@ -807,6 +833,8 @@ void ChartScene::hover()
                 after |= xs[i] >= v;
                 if (best < 0 || std::abs(xs[i] - v) < std::abs(xs[best] - v)) best = i;
             }
+            // a step is the value of all that it covers
+            if (s.steps && best > 0 && xs[best] > v && std::isfinite(xs[best-1])) best--;
             if (best < 0 || !std::isfinite(ys[best])) continue;
             const double away = std::abs(sx.map(xs[best]) - pointer_.x());
             if (away > gl_near * grain_ && !(before && after)) continue;
@@ -1367,8 +1395,9 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
         list.push_back(p);
     };
     Curve c;
-    c.x = x;
-    c.y = y;
+    const auto stepped = s.steps ? steps_.constFind({ x.get(), y.get() }) : steps_.constEnd();
+    c.x = stepped == steps_.constEnd() ? x : stepped->x;
+    c.y = stepped == steps_.constEnd() ? y : stepped->y;
     c.sx = scale(s.xaxis);
     c.sy = scale(s.yaxis);
     c.clip = plot_;
@@ -1458,10 +1487,17 @@ void ChartScene::draw(DrawList &list) const
         const AxisSpec *a = spec_.axis(b.axis);
         if (!a) continue;
         const Scale s = scale(a->id);
-        const QPointF from = a->vertical ? QPointF(plot_.left(), s.map(b.to)) : QPointF(s.map(b.from), plot_.top());
-        const QPointF to = a->vertical ? QPointF(plot_.right(), s.map(b.from)) : QPointF(s.map(b.to), plot_.bottom());
+        const Range r = shown(a->id);
+        auto end = [&](double v) { const double at = toScale(*a, v); return s.map(std::clamp(std::isnan(at) ? r.from : at, r.from, r.to)); }; // on a log axis, 0 has no place
+        const double low = end(b.from), high = end(b.to);
+        if (low == high) continue;
+        const QPointF from = a->vertical ? QPointF(plot_.left(), high) : QPointF(low, plot_.top());
+        const QPointF to = a->vertical ? QPointF(plot_.right(), low) : QPointF(high, plot_.bottom());
         list.push_back(Shape { Shape::Rect, from, to, b.color, QColor(), 1, {} });
-        list.push_back(Text { b.label, t.labels, faded(t.text, 0.6), QPointF(to.x() - 4, (from.y() + to.y()) / 2), Qt::AlignRight | Qt::AlignVCenter });
+        const QFontMetricsF fm(t.labels);
+        if (a->vertical) list.push_back(Text { b.label, t.labels, faded(t.text, 0.6), QPointF(to.x() - 4, (from.y() + to.y()) / 2), Qt::AlignRight | Qt::AlignVCenter });
+        else if (fm.horizontalAdvance(b.label) + 4 < to.x() - from.x()) // or there is no room for it
+            list.push_back(Text { b.label, t.labels, faded(t.text, 0.6), QPointF((from.x() + to.x()) / 2, plot_.top() + 4), Qt::AlignHCenter | Qt::AlignTop });
     }
     // the grid is that of the first y axis, and of the x axis of a scatter chart
     bool did = pie();

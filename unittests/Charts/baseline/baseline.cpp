@@ -16,6 +16,7 @@
 #include "AbstractView.h"
 #include "AthleteTab.h"
 #include "Perspective.h"
+#include "SearchFilterBox.h"
 #include "RideCache.h"
 #include "Estimator.h"
 #include "ComparePane.h"
@@ -410,6 +411,8 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "pfpv.h"
 #include "scatter.h"
 #include "hrpw.h"
+#include "histogram.h"
+#include "distribution.h"
 
 namespace {
 
@@ -625,6 +628,14 @@ void run(MainWindow *window, Context *context)
         results.chart = "dates";
         testDates(context, results);
     }
+    if (testing && QRegularExpression(only).match("distribution").hasMatch()) {
+        results.chart = "distribution";
+        testDistribution(context, ride, results);
+    }
+    if (testing && QRegularExpression(only).match("filter").hasMatch()) {
+        results.chart = "filter";
+        testFilter(context, results);
+    }
     if (testing && QRegularExpression(only).match("bars").hasMatch()) {
         results.chart = "bars";
         testBars(ride, context, results);
@@ -640,6 +651,10 @@ void run(MainWindow *window, Context *context)
     if (testing && QRegularExpression(only).match("hrpw").hasMatch()) {
         results.chart = "hrpw";
         testHrPw(context, ride, results);
+    }
+    if (testing && QRegularExpression(only).match("histogram").hasMatch()) {
+        results.chart = "histogram";
+        testHistogram(context, ride, results);
     }
     if (testing && QRegularExpression(only).match("settings").hasMatch()) {
         results.chart = "settings";

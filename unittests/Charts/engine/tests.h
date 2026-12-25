@@ -679,6 +679,37 @@ inline void testKinds()
     m.move(m.plot().center()); m.zoomTo("log", { 1, 2 }); finish(m); m.setRect(QRectF(0, 0, 500, 400)); drawn(m);
     check(Column::created() == made, "log axis: its column is made once");
 
+    // steps, over bands
+    ChartSpec flat;
+    AxisSpec watts, minutes;
+    watts.id = "watts"; watts.vertical = false; watts.margin = 0;
+    minutes.id = "minutes"; minutes.zero = true; minutes.margin = 0;
+    flat.axes = { watts, minutes };
+    SeriesSpec stairs;
+    stairs.id = "stairs"; stairs.type = SeriesSpec::Area; stairs.xaxis = "watts"; stairs.yaxis = "minutes"; stairs.steps = true;
+    stairs.data = Dataset::make({ Column::make({ 100, 110, 120, 130 }), Column::make({ 1, 4, 2, 0 }) });
+    flat.series = { stairs };
+    flat.bands = { { "a", "watts", 0, 115, Qt::blue, "Low" }, { "b", "watts", 115, std::numeric_limits<double>::infinity(), Qt::red, "High" }, { "c", "watts", 500, 600, Qt::green, "Beyond" } };
+    ChartScene steps;
+    show(steps, flat);
+    std::vector<std::pair<double, double>> corners;
+    const DrawList stepped = drawn(steps);
+    for (const auto &item : stepped) if (const Curve *c = std::get_if<Curve>(&item)) if (c->fill) for (int i = 0; i < c->x->count(); i++) corners.push_back({ (*c->x)[i], (*c->y)[i] });
+    check(corners == std::vector<std::pair<double, double>>({ { 100, 1 }, { 110, 1 }, { 110, 4 }, { 120, 4 }, { 120, 2 }, { 130, 2 }, { 130, 0 } }), QString("steps: each value is drawn up to the next, with %1 points").arg(corners.size()));
+    const double x1 = steps.position("stairs", 1).x(), x2 = steps.position("stairs", 2).x();
+    steps.move(QPointF(x2 - 2, steps.plot().center().y()));
+    check(steps.readout("stairs") == "4", "steps: hovering near the end of one is still in it, " + steps.readout("stairs"));
+    steps.press(QPointF(x1 - 3, 100)); steps.move(QPointF(x2 + 3, 200)); steps.release(QPointF(x2 + 3, 200));
+    check(steps.stats("stairs").count == 2, QString("steps: a selection has each once, %1").arg(steps.stats("stairs").count));
+    const QRectF inside_ = steps.plot();
+    int bands = 0;
+    bool clear = true;
+    for (const auto &item : stepped) if (const Shape *s = std::get_if<Shape>(&item)) if (s->kind == Shape::Rect && (s->color == QColor(Qt::blue) || s->color == QColor(Qt::red) || s->color == QColor(Qt::green))) {
+        bands++;
+        clear &= s->a.x() >= inside_.left() - 0.01 && s->b.x() <= inside_.right() + 0.01 && s->a.x() < s->b.x();
+    }
+    check(bands == 2 && clear && words(stepped).contains("Low") && words(stepped).contains("High") && !words(stepped).contains("Beyond"), QString("bands: %1 are drawn, as far as the axis goes, and one beyond it is not").arg(bands));
+
     // a name that is wider than its axis
     ChartSpec thin = markedSpec();
     thin.axes[0].name = "Time (minutes)";

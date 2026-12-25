@@ -38,6 +38,7 @@ class UserChartOverviewItem;
 class UserChartWindow;
 class ChartHost;
 class DataFilterEdit;
+class SearchFilterBox;
 class UserChart : public QWidget {
 
     Q_OBJECT
@@ -56,6 +57,13 @@ class UserChart : public QWidget {
             bool operator==(const Instead &) const = default;
         };
 
+        // What is a setting of the chart or its axes, and not of its data
+        struct Look {
+            int type;                                   // GC_CHART_BAR etc., or 0 for that of its kind
+            bool log;                                   // the y axis
+            QString color;                            // of the first series, or that of its data
+        };
+
         UserChart(QWidget *parent, Context *context, bool rangemode, QString bg="");
 
         // config widget, for user to configure the chart
@@ -67,6 +75,7 @@ class UserChart : public QWidget {
 
         Perspective *getPerspective() const { return perspective_; }
         void setPerspective(Perspective *x) { perspective_ = x; }
+        bool followsPage() const { return chartinfo.pagefilter; } // it leaves out what the page it is on does
 
         // set background for all charts, legends etc
         void setBackgroundColor(QColor bgcolor);
@@ -119,7 +128,8 @@ class UserChart : public QWidget {
         void undoKind();
 
         // the same, for one that was never a User Chart, so there is nothing to undo
-        void become(const QString &id, const QHash<QString, QVariant> &values, const QList<Instead> &instead = {});
+        void become(const QString &id, const QHash<QString, QVariant> &values, const QList<Instead> &instead = {}, const Look &look = { 0, false, QString() });
+        void limit(const DateSetting &dates, const QString &filter); // to those of its own
 
         // catch annotations from program
         void annotate(GenericAnnotationInfo&);
@@ -310,6 +320,7 @@ class UserChartSettings : public QWidget {
         ColorButton *bgcolor;
         QCheckBox *intervalrefresh;
         DateSettingsEdit *dates; // in trends
+        SearchFilterBox *filter; // as above
 
         bool blocked;
 };

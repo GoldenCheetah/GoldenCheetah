@@ -285,14 +285,18 @@ QStringList saveAgain(Context *context, QString xml, int type, QString folder)
     if (error != "") problems << "once saved " + error;
     if (was.count() != now.count()) problems << QString("%1 charts became %2").arg(was.count()-1).arg(now.count()-1);
     else for (int i=0; i<was.count(); i++) {
-        // one that had code of its own is now a User Chart of that kind. What its settings become is in pfpv.h, scatter.h and hrpw.h
+        // one that had code of its own is now a User Chart of that kind. What its settings become is in pfpv.h, scatter.h, hrpw.h, histogram.h and distribution.h
         const struct { const char *id, *kind; QStringList gone; } becomes[] = {
             { "10", "pfpv", { "watts", "rpm", "crank", "shade", "merge", "frame", "gearRatio" } },
             { "15", "scatter", { "xseries", "yseries", "ignore", "grid", "frame", "compareMode", "trendLine", "smoothing" } },
-            { "20", "hrpw", { "shadeZones", "joinLine", "fullplot" } } };
+            { "20", "hrpw", { "shadeZones", "joinLine", "fullplot" } },
+            { "6", "histogram", { "series", "percent", "logY", "zeroes", "shade", "zoned", "cpZoned", "zoneLimited", "filter", "fromDate", "toDate", "startDate", "lastN", "lastNX", "prevN",
+                                  "plotColor", "distmetric", "totalmetric", "dataMode", "bin", "useSelected" } },
+            { "34", "histogram", { "series", "percent", "logY", "zeroes", "shade", "zoned", "cpZoned", "zoneLimited", "filter", "fromDate", "toDate", "startDate", "lastN", "lastNX", "prevN",
+                                   "plotColor", "distmetric", "totalmetric", "dataMode", "bin", "useSelected" } } };
         for (const auto &b : becomes) {
             if (was[i].value("(id)").second != b.id) continue;
-            if (now[i].value("(id)").second != "46" || toJson(now[i].value("settings").second)["kind"].toString().trimmed() != b.kind) problems << was[i].value("(title)").second + ": is not a User Chart of its kind";
+            if (now[i].value("(id)").second != (was[i].value("(id)").second == "34" ? "45" : "46") || toJson(now[i].value("settings").second)["kind"].toString().trimmed() != b.kind) problems << was[i].value("(title)").second + ": is not a User Chart of its kind";
             for (const QString &gone : b.gone) was[i].remove(gone);
             was[i].remove("(id)");
             break;

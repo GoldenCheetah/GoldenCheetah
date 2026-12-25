@@ -56,6 +56,7 @@ struct SeriesSpec
     bool fades = true;                      // the area does, towards the bottom
     QColor under;                           // of the area, when not the colour of the line
     Qt::PenStyle line = Qt::SolidLine;      // NoPen for none. A scatter chart joins its points with it
+    bool steps = false;                     // a line stays at each value until the next x, and then goes straight to the next
     Symbol symbol = Symbol::None;           // on a line, at each sample
     double size = 4;
     Change change = Crossfade;              // Morph needs keys in the dataset
@@ -69,6 +70,7 @@ struct SeriesSpec
     int dates = -1;                         // the column with the day each sample is from, when x counts from a start
 };
 
+// a part of an axis, shaded across the chart. Either end may be infinite
 struct BandSpec { QString id, axis; double from = 0, to = 0; QColor color; QString label; };
 
 struct MarkerSpec

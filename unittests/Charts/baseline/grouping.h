@@ -206,5 +206,105 @@ void testDates(Context *context, Results &results)
     results.check("a chart of an activity has no dates to set", ride.settingsTool()->findChild<DateSettingsEdit*>() == NULL);
 }
 
+// the activities a User Chart is limited to, by its own filter and that of the page it is on
+void testFilter(Context *context, Results &results)
+{
+    const DateRange all(QDate(1900,1,1), QDate(2100,1,1));
+    QVector<double> far, took;
+    for (RideItem *item : context->athlete->rideCache->rides()) {
+        far << item->getForSymbol("total_distance", GlobalContext::context()->useMetricUnits);
+        took << item->getForSymbol("workout_time", GlobalContext::context()->useMetricUnits);
+    }
+    const auto middleOf = [](QVector<double> v) { std::sort(v.begin(), v.end()); return std::floor(v[v.count()/2]); };
+    const double middle = middleOf(far), hour = middleOf(took);
+    const auto isLong = [&](int i) { return took[i] > hour; };
+    QStringList files;
+    for (int i=0; i<took.count(); i++) if (isLong(i)) files << context->athlete->rideCache->rides()[i]->fileName;
+    const int longOnes = files.count();
+    int count = 0, longToo = 0;
+    double sum = 0;
+    for (int i=0; i<far.count(); i++) if (far[i] > middle) { count++; sum += far[i]; longToo += isLong(i); }
+
+    UserChart chart(NULL, context, true);
+    chart.resize(400, 300);
+    chart.show();
+    const QString settings = "{\"title\":\"T\",\"type\":1,%1\"SERIES\":["
+        "{\"name\":\"A\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"{ x { metrics(date); } y { metrics(Distance); } }\"},"
+        "{\"name\":\"B\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"{ x { 0; } y { c(sum(trend(Distance, all))); } }\"},"
+        "{\"name\":\"C\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"{ init { n <- 0; } activity { n <- n + 1; } x { c(0); } y { c(n); } }\"},"
+        "{\"name\":\"D\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"{ x { 0; } y { c(sum(dist(POWER,data)),sum(dist(POWER,data))); } }\"}]}";
+    const auto y = [&](int i) { return (chart.*get(UserChartSeries())).value(i).yseries; };
+    const auto one = [&](int i) { return y(i).value(0); };
+    const auto shown = [&]() { return QString("%1 activities, %2 km in all, %3 read, %4 of power").arg(y(0).count()).arg(one(1)).arg(one(2)).arg(one(3)); };
+
+    chart.applySettings(settings.arg(""));
+    chart.setDateRange(all);
+    const double power = one(3);
+    results.check("without a filter it has them all", y(0).count() == far.count() && one(2) == far.count() && power > 0, shown());
+    results.check("and saves none", !chart.settings().contains("filter\""));
+
+    const QString filter = QString("filter:Distance > %1").arg(middle);
+    const auto filtered = [&](QString text) { return settings.arg("\"filter\":\"" + text + "\","); };
+    chart.applySettings(filtered(filter));
+    results.check("a filter leaves some out, whatever the formula asks for", count > 0 && count < far.count() && y(0).count() == count && one(2) == count && std::abs(one(1) - sum) < 0.01, shown() + QString(", %1 wanted").arg(count));
+    results.check("of the data too", one(3) > 0 && one(3) < power);
+    const QString saved = chart.settings();
+    chart.applySettings(saved);
+    results.check("and is saved", chart.settings() == saved && saved.contains(filter));
+
+    // with those of the window
+    context->isfiltered = true;
+    context->filters = files;
+    chart.setStale();
+    chart.refresh();
+    results.check("those of the window count as well", longToo > 0 && longToo < count && y(0).count() == longToo && one(2) == longToo, shown() + QString(", %1 wanted").arg(longToo));
+    context->isfiltered = false;
+    context->filters.clear();
+
+    // and of the page, which charts from before did not all follow
+    Perspective page(context, "Filtered", VIEW_TRENDS);
+    page.setExpression(QString("Duration > %1").arg(hour));
+    chart.setPerspective(&page);
+    chart.applySettings(settings.arg("\"pagefilter\":true,"));
+    results.check("that of the page does", longOnes > 0 && longOnes < far.count() && y(0).count() == longOnes && one(2) == longOnes, shown() + QString(", %1 wanted").arg(longOnes));
+    results.check("which is saved", chart.settings().contains("pagefilter"));
+    chart.applySettings(settings.arg(""));
+    results.check("but not for a chart saved without it", y(0).count() == far.count(), shown());
+    UserChart made(NULL, context, true);
+    made.become("trend", {});
+    results.check("a new one has it", made.settings().contains("pagefilter"));
+    chart.setPerspective(NULL);
+
+    // the control
+    SearchFilterBox *box = chart.settingsTool()->findChild<SearchFilterBox*>();
+    results.check("the settings have it", box && box->filter() == "search:" );
+    if (box) {
+        int told = 0;
+        QObject::connect(chart.settingsTool(), &UserChartSettings::chartConfigChanged, &chart, [&]() { told++; });
+        box->setFilter(filter);
+        results.check("a change is drawn, once", told == 1 && y(0).count() == count, QString("%1, %2").arg(told).arg(shown()));
+        box->setFilter("filter:Distance >");
+        results.check("one that is not finished changes nothing", told == 1 && y(0).count() == count, QString("%1, %2").arg(told).arg(shown()));
+        box->searchbox->setText("");
+        emit box->searchbox->clearFilter();
+        results.check("and it can be taken away", told == 2 && y(0).count() == far.count() && !chart.settings().contains("filter\""), QString("%1, %2").arg(told).arg(shown()));
+        chart.applySettings(filtered(filter));
+        results.check("it shows that of the chart, without telling", box->filter() == filter && told == 2, QString::number(told));
+        // that of reading the files for data is of the function
+        const QString light = QString(settings).remove(QRegularExpression(",\\{\"name\":\"D\".*(?=\\]\\})"));
+        chart.applySettings(QString(light).arg("\"filter\":\"" + filter + "\","));
+        QElapsedTimer timer;
+        timer.start();
+        for (int i=0; i<20; i++) { chart.setStale(); chart.refresh(); }
+        const double with = timer.nsecsElapsed() / 2e7;
+        chart.applySettings(QString(light).arg(""));
+        timer.restart();
+        for (int i=0; i<20; i++) { chart.setStale(); chart.refresh(); }
+        results.check("and takes little time", with < 5 + 2 * timer.nsecsElapsed() / 2e7, QString("%1 ms, and %2 without, of %3 activities").arg(with).arg(timer.nsecsElapsed() / 2e7).arg(far.count()));
+    }
+    UserChart ride(NULL, context, false);
+    results.check("a chart of an activity has none", ride.settingsTool()->findChild<SearchFilterBox*>() == NULL);
+}
+
 }
 #endif
