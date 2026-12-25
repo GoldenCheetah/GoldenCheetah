@@ -83,6 +83,26 @@ class DateRange
         bool valid;
 };
 
+// The dates a chart is of: those selected, or some of its own
+struct DateSetting
+{
+    // as they are saved by charts
+    enum Mode { Selected = 0, From, Between, Last, ThroughToday, This };
+
+    int mode = Selected;
+    QDate start;            // From
+    QDate from, to;         // Between
+    int lastN = 7;          // Last so many
+    int lastNX = 0;         // days, weeks, months or years
+    int thisN = 0;          // This week, month or year
+    int prevN = 0;          // or that many before it
+
+    bool operator==(const DateSetting &) const = default;
+
+    // what they are today
+    DateRange range(const DateRange &selected, QDate today, Qt::DayOfWeek firstDay = Qt::Monday) const;
+};
+
 class DateSettingsEdit : public QWidget
 {
     Q_OBJECT
@@ -127,6 +147,10 @@ class DateSettingsEdit : public QWidget
         int prevN() { return prevperiod->value(); }
         void setPrevN(int x) { return prevperiod->setValue(x); }
 
+        // all of it at once
+        DateSetting setting();
+        void setSetting(const DateSetting &); // nobody is told
+
     private Q_SLOTS:
         void setDateSettings();
 
@@ -134,6 +158,7 @@ class DateSettingsEdit : public QWidget
         void useStandardRange();
         void useThruToday();
         void useCustomRange(DateRange);
+        void changed(); // after any of those
 
 };
 

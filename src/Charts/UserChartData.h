@@ -31,7 +31,8 @@ class UserChartData : public QObject {
 public:
 
     // new program
-    UserChartData(Context *context, UserChart *parent, QString script, bool rangemode);
+    UserChartData(Context *context, UserChart *parent, QString script, bool rangemode, const FormulaParameters &shared = FormulaParameters(),
+                  const QHash<QString, QVariant> &values = QHash<QString, QVariant>());
     ~UserChartData();
 
     // Compute from samples

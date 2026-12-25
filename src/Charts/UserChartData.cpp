@@ -23,10 +23,11 @@
 #include "DataFilter.h"
 #include "Athlete.h"
 
-UserChartData::UserChartData(Context *context, UserChart *parent, QString script, bool rangemode) : context(context), script(script), rangemode(rangemode)
+UserChartData::UserChartData(Context *context, UserChart *parent, QString script, bool rangemode, const FormulaParameters &shared,
+                             const QHash<QString, QVariant> &values) : context(context), script(script), rangemode(rangemode)
 {
     // compile the program - built in a context that can close.
-    program = new DataFilter(NULL, context, script);
+    program = new DataFilter(NULL, context, script, shared, values);
     root = program->root();
     rt = &program->rt;
     rt->chart = parent;

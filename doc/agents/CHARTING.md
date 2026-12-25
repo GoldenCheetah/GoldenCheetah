@@ -297,8 +297,8 @@ originals. Values were not compared point by point, and nothing was timed.
 | PfPv | Only the CP curve was drawn | Not shown to work: the samples were missing, probably a mistake in the formula |
 
 **Parameters.** A program declares what a user may change. Each becomes a control in the chart's settings, with a label, a default and limits, so nobody has to
-see a formula to use the chart. The syntax is a proposal: the parser already accepts named blocks, and `$name` needs a small change to the lexer. The `$` keeps
-a parameter from clashing with a metric or a data series.
+see a formula to use the chart. **Built in M7**, in `src/Core/FormulaParameters`. The parser took it all as it was. The `$` keeps a parameter from clashing with
+a metric, a data series or a variable.
 
 ```
 parameters {
@@ -309,28 +309,39 @@ x { trend(date, $group); }
 y { trend($metric, $group); }
 ```
 
-- A parameter belongs to the **chart**, shared by every series (`$group`), or to **one series** (`$metric`).
+- There are six kinds: `metric("Label", Name)`, `series("Label", POWER)`, `period("Label", week)`, `number("Label", 5, 1, 100)` with its limits, `tick("Label", 0)` and
+  `choice("Label", 0, "First", "Second")`, which counts from 0. The first three are names, and can be used wherever the name could. The rest are numbers.
+- They are resolved in the parsed program, before it is validated: a name takes the place of the parameter, and a number becomes a variable that can't be assigned to.
+  So no function has to know of them, and a default is a double, though a decimal elsewhere in a formula is a float.
+- A parameter belongs to the **chart**, shared by every series (`$group`), or to **one series** (`$metric`). Those of the chart are declared apart from the series,
+  as `{ parameters { ... } }`, with *Shared Options* on the Series tab. If both declare a name, the series uses its own.
+- They are on an *Options* tab, which comes first and is only there when something is declared.
 - "Add metric" copies a series and gives it another metric. That replaces most of `LTMTool`, without a formula in sight.
-- Values are saved apart from the program, so a shipped program can be corrected without losing a user's settings, unless they have edited the program.
+- Values are saved apart from the program, so a shipped program can be corrected without losing a user's settings, unless they have edited the program. One that is
+  the same as the default is not saved. **Still to build, with the conversion:** a series, and the shared options, are saved with the id of the shipped program
+  they came from. When a layout loads, the program with that id is used in place of the saved one. Editing the program removes the id.
 - **A setting is a parameter only if we would change it in a chart we ship.** Power Duration has 39 saved settings. In the 7 CP and CV charts we ship, heat,
   effort, delta and percent are never on. Off in ours does not prove unused, so what is dropped goes in the release notes.
 - A `setup` program that runs once before the series can wait. `curve()` already lets one series use another's results.
 
-**Grouping by date: `trend()`.** Today the period is set on the axis and the sum or average on the series, though the metric knows its own rule.
+**Grouping by date: `trend()`.** Built in M7, in `src/Core/Trend`. `trend(date, period)` gives the first day of each period, and
+`trend(values, dates, period, rule [, weights])` does the same for values of your own. A period without values is 0. Before it, the period is set on the axis and the sum or average on the series, though the metric knows its own rule.
 `trend(metric, period)` returns one value for each period, by the metric's own rule, with averages weighted by duration as LTM does. Periods are day,
 week, month, year, all and time of day. Empty periods are included, so that series line up to be stacked or compared. For a formula of your own you name the rule
-and, if you want, the weights. LTM counts weeks from the start of the range and User Chart from Monday, so choose one. The existing grouping
+and, if you want, the weights. LTM counts weeks from the start of the range and User Chart from Monday. Both are to use one first day
+of the week, a new setting in Preferences that is Monday to begin with. The Calendar keeps its own, and `firstDayOfWeek` of a season is not used by anything today. The existing grouping
 (`UserChart::groupBy()`) gives wrong values for several rules. That is #4998, fixed apart from this plan.
 
-**Dates are a setting of every User Chart**, not a parameter for each author to write: follow the sidebar, or the last so many days, a season, or fixed dates. The
+**Dates are a setting of every User Chart** in Trends, on a *Dates* tab, not a parameter for each author to write: follow the sidebar, or the last so many days, this month
+or the one before, or fixed dates. Built in M7 as `DateSetting`, with the control that LTM and Histogram have. A season by name can wait until a chart needs it. The
 program is given that range (9.4) and does not change.
 
 **Drawing to add, once for every chart:** zone bands, colour and size by value, labels on the highest few points, results panels, linked zoom, time labels on a log
 axis. `ChartSpec` can already describe bands and colours for each point, which User Chart does not offer.
 
-**Retiring a chart.** Its window id stays reserved, and a saved chart is converted when its layout loads. The original settings are kept, so that a conversion can be
-done again. The old code goes only when the values match M0, the chart is no slower than its baseline, and Mark has signed off. Formulas are interpreted, so
-speed has to be shown, not assumed. Settle in M7 what an older release shows for a layout saved after conversion.
+**Retiring a chart.** Its window id stays reserved, and a saved chart is converted when its layout loads. Only the new settings are saved. An older release
+need not be able to show the chart (Mark, 24 December 2026). The old code goes only when the values match M0, the chart is no slower than its baseline, and Mark has signed off. Formulas are interpreted, so
+speed has to be shown, not assumed.
 
 **The Zone and Donut tiles of the Overview are on the list too** (Mark, 23 December 2026). Each is a bar or pie chart with a few settings, which is a pre-built
 User Chart once there are parameters (M7). Tiles in saved layouts have to be converted, as charts are.
@@ -789,7 +800,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M5** | Compare in User Chart | Subjects, legend table, DataFilter context | L | Signed off | 23 December 2026 |
 | **M6** | Overview on `ChartPage` | QtCharts removed. **Earliest point to merge** | L | Signed off | 24 December 2026 |
 | **M6a** | Overview layout, handling and style | Tiles that are easy to place and resize, and look their best. **A prototype to play with comes first** | L | Signed off | 24 December 2026 |
-| **M7** | Parameters and `trend()`. Scatter, HrPw, PfPv, Histogram | First built-in charts retired for User Charts (4.5) | XL | Not started | |
+| **M7** | Parameters and `trend()`. Scatter, HrPw, PfPv, Histogram | First built-in charts retired for User Charts (4.5) | XL | In progress | |
 | **M8** | LTM | Trends as User Charts, saved charts converted | XL | Not started | |
 | **M9** | Power Duration | Several simple charts instead of one with every option | L | Not started | |
 | **M10** | AllPlot, Aerolab, TreeMap, small charts | A decision for each: User Chart, port or drop. Then the work | XL | Not started | |
@@ -867,7 +878,8 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 > **Handover, 24 December 2026**
 >
 > - **Where we are:** M0 to M6a are signed off and squashed. See 11.4.
-> - **Next:** M7.
+> - **Next:** M7 is started. The proof was done first, as plain User Charts without parameters, and passes (11.4). Parameters, `trend()` and the date setting are
+>   built (4.5). Then the drawing that is missing, the Zone and Donut tiles, and the conversion of saved charts.
 > - **Waiting on Mark:** nothing. Still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
 > - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
 > - **Changed on 23 December:** M7 to M10 retire the built-in charts for pre-built User Charts, instead of porting them (4.5). The review of the layout, which was M13,
@@ -1781,6 +1793,62 @@ the layout when it is missing. `order` can be written so that an older release, 
 **Checked off screen:** 69 checks, of placing, the mouse events a window gets, and everything there is to choose in the window.
 
 **Not checked:** the real screen, so the first start on it is a test. That *as now* does the same as the application during a drag, other than that the code is a copy of it. Older releases with a new key.
+
+#### M7: parameters, and the first charts retired
+
+**In progress. Started 24 December 2026.** The proof comes before parameters, as they are of no use if a formula can't match the original. The four charts, and the
+Distribution in Trends, were written as plain User Chart programs with fixed values, and compared with the originals in the same build.
+
+**Values.** Compared for the settings we ship, on the typical ride, or six months for Distribution:
+
+| Chart | Result |
+|---|---|
+| Histogram: power, heart rate, speed | Every bin the same |
+| Distribution: power in W/kg, speed | The same but for the last bin, which the original loses |
+| Scatter: gear ratio and slope | All 7,201 points and the averages of 22 intervals the same |
+| HrPw | The fit, R, delay, power at 150 bpm and both histograms the same. 38 more points at the end, which the original leaves out though it does not shift the rest |
+| PfPv | The same points in each band of gear ratio. Repeated points are not removed |
+
+**Speed.** Milliseconds to select a ride, typical then stress, or 6 then 3 months. Drawing again is quicker than the original in every one:
+
+| Chart | Original | User Chart |
+|---|---|---|
+| Histogram, power | 14.6, 30.7 | 2.1, 1.8 |
+| Scatter | 3.3, 6.4 | 2.0, 2.3 |
+| HrPw | 13.3, 19.4 | 7.8, 13.4 |
+| PfPv, a series for each band of gear ratio | 3.7, 6.1 | **5.5, 8.6** |
+| PfPv, one series | 3.7, 6.1 | 3.3, 4.9 |
+| Distribution, power | 2.4, 2.5 | 1.9, 1.6 |
+
+- **PfPv has to be one series, with a colour for each point.** That is not there yet, and was timed without the colours or the averages of intervals. Time it again with them.
+- **The M0 time for PfPv is wrong.** ChartTest has no crank length, so the original drew no points. The times here are with 172.5 mm. Set it for the baselines.
+- PfPv ignores the watts and cadence saved with it: choosing a ride puts CP and the average cadence in their place. The User Chart does what is seen, not what is saved.
+- At first HrPw took 17.5 and 38.6. The functions for vectors were made up to 7 times quicker, for every formula. 142 recorded charts, all those with a formula among them,
+  are the same to the byte.
+- Hover takes about 1 ms, nearly all of it waiting for the GPU, where the originals take 0.05.
+
+**Missing from formulas, and added:** `GEARRATIO`, `WATTSKG`, `APOWER`, `O2HB` and `HHB` as series. Without them neither Scatter nor PfPv could be made as we ship them.
+
+**Found, and not part of this plan:** `cumsum(samples(POWER))` gives the sum of the times, as `cumsum()` and `mid()` do not check what they are given. Put the samples in a
+variable first. Decimals in a formula have the precision of a float, so `0.1` is not a tenth, but `1/10` is.
+
+**Parameters.** 36 checks, with `baseline.py --test --part --only '^parameters$'`: a value gives what writing it in the program would, mistakes are reported, the controls
+show and save the values. The 150 files recorded from charts with formulas are the same as in M6a. The first run on a new copy of the athlete works out every metric again and
+differs in the last decimals, so warm the copy first. Not checked: the time taken, and the four charts written with parameters.
+
+**`trend()`.** 25 checks, with `--only '^trend$'`. 378 metrics are the same as LTM's own code gives for them, by day, week, month, year and all, in a range that starts on a
+Monday. Three things differ from LTM, on purpose:
+
+- LTM takes the weight of an average as a whole number. That matters for `aBikeStress_per_hour`, whose weight is in hours: 74.78 here and 74.40 in LTM.
+- Some metrics count zeroes in an average, such as time in zone in percent. LTM does so for bars and not for lines. `trend()` always does.
+- By time of day, LTM gives the last value instead of the average.
+
+It leaves out the activities that the perspective does, as LTM does and `metrics()` does not. 26 weeks take 0.16 ms.
+
+**Dates.** 22 checks, with `--only '^dates$'`. The ranges are worked out in one place now, for LTM and Histogram too. That puts right "this month, prior 1" there: in February it
+stopped on 28 January. A week starts on the day set in Preferences in a User Chart, and on Monday in the others, as before.
+
+**Not checked yet:** other settings of each chart, compare, and rides with gaps or not recorded every second. HrPw smooths by time and the program by samples.
 
 ### 11.5 If we stop early
 

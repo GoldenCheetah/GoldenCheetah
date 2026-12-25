@@ -142,7 +142,7 @@ class UserChart : public QWidget {
 
         const RideItem *last; // the last ride we plotted
         const RideItem *ride;
-        DateRange dr;
+        DateRange dr, selected; // what it is of, and what is selected
         int intervals; // remember how many intervals were selected when we last refreshed
 
         const ChartHost *host;
@@ -151,6 +151,7 @@ class UserChart : public QWidget {
         GenericChart *chart;
         std::function<bool()> seen;
         bool missed = false;
+        FormulaParameters shared;               // that the programs have in common
         bool shown() const { return seen ? seen() : isVisible(); }
         UserChartSettings *settingsTool_;
 };
@@ -187,6 +188,12 @@ class UserChartSettings : public QWidget {
         // axes tab
         QTableWidget *axisTable;
 
+        // options tab, there when a program has parameters
+        QWidget *optionsPage;
+        QVBoxLayout *optionsLayout;
+        bool addOptions(QString title, const QList<FormulaParameter> &declared, QHash<QString, QVariant> &values);
+        QWidget *control(const FormulaParameter &p, QHash<QString, QVariant> &values);
+
     public slots:
 
         // configuration - chart
@@ -202,6 +209,10 @@ class UserChartSettings : public QWidget {
         void deleteSeries();
         void moveSeriesUp();
         void moveSeriesDown();
+
+        // configuration - parameters
+        void refreshOptionsTab(); // update gui with what the programs declare
+        void editShared();
 
         // configuration - axes
         void refreshAxesTab(); // update gui with current config
@@ -229,6 +240,7 @@ class UserChartSettings : public QWidget {
         QSlider *scale;
         ColorButton *bgcolor;
         QCheckBox *intervalrefresh;
+        DateSettingsEdit *dates; // in trends
 
         bool blocked;
 };
@@ -238,7 +250,7 @@ class EditUserSeriesDialog : public QDialog
     Q_OBJECT
 
     public:
-        EditUserSeriesDialog(Context *, bool rangemode, GenericSeriesInfo &);
+        EditUserSeriesDialog(Context *, bool rangemode, GenericSeriesInfo &, const FormulaParameters &shared);
 
     public slots:
         void okClicked();
@@ -265,6 +277,20 @@ class EditUserSeriesDialog : public QDialog
 
         QPushButton *okButton, *cancelButton;
 
+};
+
+// what all the programs of a chart may use
+class EditSharedParametersDialog : public QDialog
+{
+    Q_OBJECT
+
+    public:
+        EditSharedParametersDialog(Context *, QString &);
+
+    private:
+        QString &original;
+        DataFilterEdit *program;
+        QLabel *errors;
 };
 
 class EditUserAxisDialog : public QDialog

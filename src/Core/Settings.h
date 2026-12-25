@@ -159,6 +159,7 @@
 #define GC_SWIMPACE                     "<global-general>swimpace"
 #define GC_ELEVATION_HYSTERESIS         "<global-general>elevationHysteresis"
 #define GC_UNIT                         "<global-general>unit"
+#define GC_FIRSTDAYOFWEEK               "<global-general>firstDayOfWeek"                     // 1 is Monday, for weeks on charts
 #define GC_ALLOW_TELEMETRY              "<global-general>telemetryAllowed"
 #define GC_ALLOW_TELEMETRY_DATE         "<global-general>telemetryDecisionDate"
 #define GC_TELEMETRY_ID                 "<global-general>telemetryId"

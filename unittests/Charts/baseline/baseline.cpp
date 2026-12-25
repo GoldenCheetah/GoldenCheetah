@@ -401,6 +401,8 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "host.h"
 #include "compare.h"
 #include "tiles.h"
+#include "parameters.h"
+#include "grouping.h"
 #include "bars.h"
 
 namespace {
@@ -604,6 +606,18 @@ void run(MainWindow *window, Context *context)
             }
             if (!qEnvironmentVariableIsSet("GC_BASELINE_PART")) testSubjects(view->page(), context, v.view == 0, [&]() { if (v.view == 1) compareIntervals(view, context, ride, stress); else compareDateRanges(view, context); });
         }
+    }
+    if (testing && QRegularExpression(only).match("parameters").hasMatch()) {
+        results.chart = "parameters";
+        testParameters(context, ride, results);
+    }
+    if (testing && QRegularExpression(only).match("trend").hasMatch()) {
+        results.chart = "trend";
+        testTrend(window, context, ride, results);
+    }
+    if (testing && QRegularExpression(only).match("dates").hasMatch()) {
+        results.chart = "dates";
+        testDates(context, results);
     }
     if (testing && QRegularExpression(only).match("bars").hasMatch()) {
         results.chart = "bars";

@@ -36,11 +36,15 @@
 #include "HelpWhatsThis.h"
 #include "RideItem.h"
 #include "SpecialFields.h"
+#include "Trend.h"
 
 #include <limits>
 #include <list>
 #include <QScrollArea>
 #include <QDialog>
+#include <QDialogButtonBox>
+#include <QGroupBox>
+#include <QRegularExpression>
 
 UserChart::UserChart(QWidget *parent, Context *context, bool rangemode, QString bg)
     : QWidget(parent), context(context), rangemode(rangemode), stale(true), last(NULL), ride(NULL), intervals(0), host(NULL), compared_(false)
@@ -167,7 +171,7 @@ UserChart::setRide(const RideItem *item)
     // we don't really need to worry too much
     // about not refreshing as it doesn't get
     // called so often in trends view.
-    dr = d;
+    selected = d;
     if (comparing() && compared_ && !stale) return; // it has dates of its own
 
     refresh();
@@ -206,6 +210,9 @@ UserChart::refresh()
 {
     if (!shown()) { stale=missed=true; return; }
 
+    // those selected, unless it has dates of its own, which are not the same every day
+    if (rangemode) dr = chartinfo.dates.range(selected, QDate::currentDate(), Periods::firstDayOfWeek());
+
     // it may have been deleted since the dates were chosen
     if (rangemode) ride = DataFilter::activityFor(context, dr);
 
@@ -237,6 +244,10 @@ UserChart::refresh()
         }
     }
 
+    // the same for every series
+    shared.declared = FormulaParameters::in(chartinfo.parameters);
+    shared.values = chartinfo.values;
+
     // ok, we've run out of excuses, looks like we need to plot
     chart->setBackgroundColor(RGBColor(chartinfo.bgcolor));
     chart->initialiseChart(chartinfo.title, chartinfo.type, chartinfo.animate, chartinfo.legendpos, chartinfo.stack, chartinfo.orientation, chartinfo.scale);
@@ -258,7 +269,7 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject)
 
     // re-create program (may be edited)
     if (series.user1 != NULL) delete static_cast<UserChartData*>(series.user1);
-    series.user1 = new UserChartData(subject.context, this, series.string1, rangemode);
+    series.user1 = new UserChartData(subject.context, this, series.string1, rangemode, shared, series.values);
     connect(static_cast<UserChartData*>(series.user1)->program, SIGNAL(annotate(GenericAnnotationInfo&)), this, SLOT(annotate(GenericAnnotationInfo&)));
 
     // cast so we can work with it
@@ -731,8 +742,7 @@ UserChart::groupForDate(int groupby, QDate date)
     switch(groupby) {
     case GenericAxisInfo::WEEK:
         {
-        // must start from 1 not zero!
-        return date.toJulianDay() / 7;
+        return Periods::group(Periods::Week, date);
         }
     case GenericAxisInfo::MONTH: return (date.year()*12) + (date.month()-1);
     case GenericAxisInfo::YEAR:  return date.year();
@@ -748,8 +758,7 @@ UserChart::dateForGroup(int groupby, long group)
     switch(groupby) {
     case GenericAxisInfo::WEEK:
         {
-        // must start from 1 not zero!
-        return QDate::fromJulianDay(group*7);
+        return Periods::groupStart(Periods::Week, group);
         }
     case GenericAxisInfo::MONTH:
         {
@@ -785,6 +794,57 @@ UserChart::annotate(GenericAnnotationInfo &annotation)
 //
 // Read amd Write settings from a JSON document
 //
+static QString
+datesToJson(const DateSetting &x)
+{
+    QJsonObject obj;
+    obj["mode"] = x.mode;
+    switch (x.mode) {
+    case DateSetting::From: obj["start"] = x.start.toString(Qt::ISODate); break;
+    case DateSetting::Between: obj["from"] = x.from.toString(Qt::ISODate); obj["to"] = x.to.toString(Qt::ISODate); break;
+    case DateSetting::Last: obj["last"] = x.lastN; obj["unit"] = x.lastNX; break;
+    case DateSetting::This: obj["period"] = x.thisN; obj["prior"] = x.prevN; break;
+    }
+    return QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+}
+
+static DateSetting
+datesFromJson(const QJsonObject &obj)
+{
+    DateSetting x;
+    x.mode = obj["mode"].toInt();
+    x.start = QDate::fromString(obj["start"].toString(), Qt::ISODate);
+    x.from = QDate::fromString(obj["from"].toString(), Qt::ISODate);
+    x.to = QDate::fromString(obj["to"].toString(), Qt::ISODate);
+    x.lastN = obj["last"].toInt(x.lastN);
+    x.lastNX = obj["unit"].toInt();
+    x.thisN = obj["period"].toInt();
+    x.prevN = obj["prior"].toInt();
+    return x;
+}
+
+static QString
+valuesToJson(const QHash<QString, QVariant> &values)
+{
+    QJsonObject obj;
+    for (auto i = values.begin(); i != values.end(); ++i) {
+        if (i.value().typeId() == QMetaType::QString) obj[i.key()] = Utils::jsonprotect2(i.value().toString());
+        else obj[i.key()] = i.value().toDouble();
+    }
+    return QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+}
+
+static QHash<QString, QVariant>
+valuesFromJson(const QJsonObject &obj)
+{
+    QHash<QString, QVariant> values;
+    for (auto i = obj.begin(); i != obj.end(); ++i) {
+        if (i.value().isString()) values.insert(i.key(), Utils::jsonunprotect2(i.value().toString()));
+        else if (i.value().isDouble()) values.insert(i.key(), i.value().toDouble());
+    }
+    return values;
+}
+
 QString
 UserChart::settings() const
 {
@@ -804,6 +864,9 @@ UserChart::settings() const
     out << "\"stack\": "         << (chartinfo.stack ? "true" : "false") << ",\n";
     out << "\"orientation\": "   << chartinfo.orientation << ",\n";
     out << "\"bgcolor\": \""       << chartinfo.bgcolor.name() << "\", \n";
+    if (chartinfo.parameters != "") out << "\"parameters\": \"" << Utils::jsonprotect2(chartinfo.parameters) << "\",\n";
+    if (chartinfo.values.count()) out << "\"values\": " << valuesToJson(chartinfo.values) << ",\n";
+    if (chartinfo.dates.mode != DateSetting::Selected) out << "\"dates\": " << datesToJson(chartinfo.dates) << ",\n";
     out << "\"scale\": "         << QString("%1").arg(chartinfo.scale); // note no trailing comma
 
     // seriesinfos
@@ -823,6 +886,7 @@ UserChart::settings() const
         out << "\"xname\": \""   << Utils::jsonprotect2(series.xname) << "\", ";
         out << "\"yname\": \""   << Utils::jsonprotect2(series.yname) << "\", ";
         out << "\"program\": \"" << Utils::jsonprotect2(series.string1) << "\", ";
+        if (series.values.count()) out << "\"values\": " << valuesToJson(series.values) << ", ";
         out << "\"line\": "      << series.line << ", ";
         out << "\"symbol\": "    << series.symbol << ", ";
         out << "\"size\": "      << series.size << ", ";
@@ -899,6 +963,10 @@ UserChart::applySettings(QString x)
     if (obj.contains("intervalrefresh")) chartinfo.intervalrefresh = obj["intervalrefresh"].toBool();
     else chartinfo.intervalrefresh = false;
 
+    chartinfo.parameters = Utils::jsonunprotect2(obj["parameters"].toString());
+    chartinfo.values = valuesFromJson(obj["values"].toObject());
+    chartinfo.dates = datesFromJson(obj["dates"].toObject());
+
     // array of series, but userchartdata needs to be deleted
     foreach(GenericSeriesInfo series, seriesinfo)
         if (series.user1 != NULL)
@@ -916,6 +984,7 @@ UserChart::applySettings(QString x)
         add.xname = Utils::jsonunprotect2(series["xname"].toString());
         add.yname = Utils::jsonunprotect2(series["yname"].toString());
         add.string1 = Utils::jsonunprotect2(series["program"].toString());
+        add.values = valuesFromJson(series["values"].toObject());
         add.line = series["line"].toInt();
         add.symbol = series["symbol"].toInt();
         add.size = series["size"].toDouble();
@@ -1066,6 +1135,33 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     intervalrefresh->setChecked(chart.intervalrefresh);
     cf->addRow(" ", intervalrefresh);
 
+    // a date range of its own
+    dates = NULL;
+    if (rangemode) {
+        QWidget *datesPage = new QWidget(this);
+        QVBoxLayout *datesLayout = new QVBoxLayout(datesPage);
+        dates = new DateSettingsEdit(this);
+        datesLayout->addWidget(dates);
+        datesLayout->addStretch();
+        tabs->addTab(datesPage, tr("Dates"));
+        connect(dates, &DateSettingsEdit::changed, this, [this]() {
+            if (chartinfo.dates == dates->setting()) return; // one choice replaces another, which is told twice
+            chartinfo.dates = dates->setting();
+            emit chartConfigChanged();
+        });
+    }
+
+    // Options tab, which comes first when there is something on it
+    QScrollArea *optionsScroller = new QScrollArea(this);
+    optionsScroller->setWidgetResizable(true);
+    optionsScroller->setFrameStyle(QFrame::NoFrame);
+    optionsPage = new QWidget(this);
+    optionsLayout = new QVBoxLayout(optionsPage);
+    optionsScroller->setWidget(optionsPage);
+    tabs->insertTab(0, optionsScroller, tr("Options"));
+    tabs->setTabVisible(0, false);
+    tabs->setCurrentIndex(1);
+
     // Series tab
     QWidget *seriesWidget = new QWidget(this);
     QVBoxLayout *seriesLayout = new QVBoxLayout(seriesWidget);
@@ -1102,6 +1198,9 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
         duplicateButton->setEnabled(index.isValid());
     });
     connect(duplicateButton, &QPushButton::clicked, this, &UserChartSettings::duplicateSeries);
+    QPushButton *sharedButton = new QPushButton(tr("Shared Options..."), this);
+    sharedButton->setToolTip(tr("Declare options that the formulas of every series can use"));
+    connect(sharedButton, &QPushButton::clicked, this, &UserChartSettings::editShared);
     connect(seriesActionButtons, &ActionButtonBox::editRequested, this, &UserChartSettings::editSeries);
     connect(seriesActionButtons, &ActionButtonBox::addRequested, this, &UserChartSettings::addSeries);
     connect(seriesActionButtons, &ActionButtonBox::deleteRequested, this, &UserChartSettings::deleteSeries);
@@ -1109,6 +1208,7 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     connect(seriesActionButtons, &ActionButtonBox::downRequested, this, &UserChartSettings::moveSeriesDown);
 
     seriesLayout->addWidget(seriesActionButtons);
+    seriesLayout->addWidget(sharedButton, 0, Qt::AlignLeft);
 
     // Axes tab
     // axis tab
@@ -1187,6 +1287,7 @@ UserChartSettings::refreshChartInfo()
     scale->setValue(1 + ((chartinfo.scale-1)*2)); // 1-5 mapped to 1-7, where scale is 1,1.5,2,2.5,3,3.5,4,4.5,5
     intervalrefresh->setChecked(chartinfo.intervalrefresh);
     bgcolor->setColor(QColor(chartinfo.bgcolor));
+    if (dates) dates->setSetting(chartinfo.dates);
     updating=false;
 }
 
@@ -1224,7 +1325,7 @@ void
 UserChartSettings::addSeries()
 {
     GenericSeriesInfo add;
-    EditUserSeriesDialog dialog(context, rangemode, add);
+    EditUserSeriesDialog dialog(context, rangemode, add, FormulaParameters { FormulaParameters::in(chartinfo.parameters), chartinfo.values });
 
     if (dialog.exec()) {
 
@@ -1258,7 +1359,7 @@ UserChartSettings::seriesClicked(int row,int)
 {
 
     GenericSeriesInfo edit = seriesinfo[row];
-    EditUserSeriesDialog dialog(context, rangemode, edit);
+    EditUserSeriesDialog dialog(context, rangemode, edit, FormulaParameters { FormulaParameters::in(chartinfo.parameters), chartinfo.values });
 
     if (dialog.exec()) {
 
@@ -1328,7 +1429,7 @@ UserChartSettings::editSeries()
     int index = seriesTable->row(items.first());
 
     GenericSeriesInfo edit = seriesinfo[index];
-    EditUserSeriesDialog dialog(context, rangemode, edit);
+    EditUserSeriesDialog dialog(context, rangemode, edit, FormulaParameters { FormulaParameters::in(chartinfo.parameters), chartinfo.values });
 
     if (dialog.exec()) {
 
@@ -1450,7 +1551,160 @@ UserChartSettings::refreshSeriesTab()
     // axes are implied from series setup
     refreshAxesTab();
 
+    // and options from the programs
+    refreshOptionsTab();
+
     //if (selected) seriesTable->setCurrentItem(selected);
+}
+
+void
+UserChartSettings::refreshOptionsTab()
+{
+    // it may be one of these that is telling us
+    while (QLayoutItem *item = optionsLayout->takeAt(0)) {
+        if (item->widget()) {
+            item->widget()->hide();
+            item->widget()->deleteLater();
+        }
+        delete item;
+    }
+
+    const bool was = tabs->isTabVisible(0);
+    bool any = addOptions(tr("All series"), FormulaParameters::in(chartinfo.parameters), chartinfo.values);
+    for (int i=0; i<seriesinfo.count(); i++)
+        any |= addOptions(seriesinfo[i].name, FormulaParameters::in(seriesinfo[i].string1), seriesinfo[i].values);
+    optionsLayout->addStretch();
+
+    tabs->setTabVisible(0, any);
+    if (any && !was) tabs->setCurrentIndex(0);
+}
+
+bool
+UserChartSettings::addOptions(QString title, const QList<FormulaParameter> &declared, QHash<QString, QVariant> &values)
+{
+    if (declared.isEmpty()) return false;
+
+    QGroupBox *box = new QGroupBox(title, optionsPage);
+    QFormLayout *form = new QFormLayout(box);
+    for (const FormulaParameter &p : declared) form->addRow(p.kind == FormulaParameter::Tick ? QString() : p.label, control(p, values));
+    optionsLayout->addWidget(box);
+    return true;
+}
+
+// The values are those of the chart or a series, and stay where they are until these are made again
+QWidget *
+UserChartSettings::control(const FormulaParameter &p, QHash<QString, QVariant> &values)
+{
+    const QVariant value = p.allowed(values.value(p.name));
+
+    // one that is as declared is not kept, so that it follows what is declared
+    const auto set = [this, p, &values](const QVariant &x) {
+        if (x == p.value) values.remove(p.name);
+        else values.insert(p.name, x);
+        emit chartConfigChanged();
+    };
+
+    if (p.kind == FormulaParameter::Tick) {
+        QCheckBox *box = new QCheckBox(p.label, optionsPage);
+        box->setChecked(value.toDouble() != 0);
+        connect(box, &QCheckBox::toggled, this, [set](bool on) { set(on ? 1.0 : 0.0); });
+        return box;
+    }
+
+    if (p.kind == FormulaParameter::Number) {
+        QDoubleSpinBox *box = new QDoubleSpinBox(optionsPage);
+        int decimals = 0;
+        for (double x : { p.value.toDouble(), p.least, p.most })
+            decimals = qMax(decimals, int(QString::number(x, 'f', 6).remove(QRegularExpression("0+$")).section('.', 1).length()));
+        box->setDecimals(decimals);
+        box->setSingleStep(pow(10, -decimals));
+        box->setRange(p.least, p.most);
+        box->setValue(value.toDouble());
+        box->setKeyboardTracking(false); // it is drawn again for each
+        connect(box, &QDoubleSpinBox::valueChanged, this, [set](double x) { set(x); });
+        return box;
+    }
+
+    // the rest are chosen from a list
+    QComboBox *combo = new QComboBox(optionsPage);
+    combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    combo->setMinimumContentsLength(20);
+    switch (p.kind) {
+    case FormulaParameter::Metric: {
+            const RideMetricFactory &factory = RideMetricFactory::instance();
+            QMap<QString, QString> names; // in order
+            for (int i=0; i<factory.metricCount(); i++) {
+                const RideMetric *m = factory.rideMetric(factory.metricName(i));
+                names.insert(Utils::unprotect(m->name()), m->internalName().replace(" ", "_"));
+            }
+            for (auto i = names.begin(); i != names.end(); ++i) combo->addItem(i.key(), i.value());
+        }
+        break;
+    case FormulaParameter::Series:
+        foreach (const QString &symbol, RideFile::symbols())
+            if (symbol != "" && symbol != "INDEX") combo->addItem(RideFile::seriesName(RideFile::seriesForSymbol(symbol)), symbol);
+        break;
+    case FormulaParameter::Period:
+        for (int i=0; i<FormulaParameter::periods().count(); i++) combo->addItem(FormulaParameter::periodName(i), FormulaParameter::periods().at(i));
+        break;
+    default:
+        for (int i=0; i<p.choices.count(); i++) combo->addItem(p.choices[i], double(i));
+        break;
+    }
+
+    // it may be a metric that is not there any more
+    int index = combo->findData(value);
+    if (index < 0) {
+        combo->addItem(value.toString(), value);
+        index = combo->count() - 1;
+    }
+    combo->setCurrentIndex(index);
+    connect(combo, &QComboBox::currentIndexChanged, this, [set, combo](int i) { set(combo->itemData(i)); });
+    return combo;
+}
+
+void
+UserChartSettings::editShared()
+{
+    EditSharedParametersDialog dialog(context, chartinfo.parameters);
+    if (dialog.exec()) {
+        refreshOptionsTab();
+        emit chartConfigChanged();
+    }
+}
+
+EditSharedParametersDialog::EditSharedParametersDialog(Context *context, QString &parameters)
+    : QDialog(context->mainWindow, Qt::Dialog), original(parameters)
+{
+    setWindowTitle(tr("Shared Options"));
+    setMinimumSize(600 *dpiXFactor, 350 *dpiYFactor);
+
+    QVBoxLayout *main = new QVBoxLayout(this);
+    main->addWidget(new QLabel(tr("Options declared here are for the whole chart, and the formula of any series can use them."), this));
+    program = new DataFilterEdit(this, context);
+    main->addWidget(program);
+    errors = new QLabel(this);
+    errors->setWordWrap(true);
+    errors->setStyleSheet("color: red;");
+    main->addWidget(errors);
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    main->addWidget(buttons);
+
+    connect(program, &DataFilterEdit::syntaxErrors, this, [this](QStringList &list) {
+        errors->setText(program->toPlainText().trimmed().isEmpty() ? QString() : list.join("; "));
+    });
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, this, [this]() {
+        original = program->toPlainText().trimmed();
+        accept();
+    });
+
+    program->setText(original != "" ? original :
+        "{\n"
+        "    parameters {\n"
+        "        $group <- period(\"Group by\", week);\n"
+        "    }\n"
+        "}\n");
 }
 
 void
@@ -1606,7 +1860,7 @@ UserChartSettings::refreshAxesTab()
 //
 // Data series settings
 //
-EditUserSeriesDialog::EditUserSeriesDialog(Context *context, bool rangemode, GenericSeriesInfo &info)
+EditUserSeriesDialog::EditUserSeriesDialog(Context *context, bool rangemode, GenericSeriesInfo &info, const FormulaParameters &shared)
     : QDialog(context->mainWindow, Qt::Dialog), context(context), original(info)
 {
     setWindowTitle(tr("Edit Data Series"));
@@ -1794,6 +2048,7 @@ EditUserSeriesDialog::EditUserSeriesDialog(Context *context, bool rangemode, Gen
             "}\n";
         }
     }
+    program->setShared(shared);
     program->setText(original.string1);
     xname->setText(original.xname);
     yname->setText(original.yname);
