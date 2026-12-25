@@ -830,6 +830,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M10** | AllPlot, Aerolab, TreeMap, small charts | A decision for each: User Chart, port or drop. Then the work | XL | Not started | |
 | **M11** | Tabs, tiles, Train | qwt removed | L | Not started | |
 | **M12** | Python and R charts on the Overview | A script as an Overview tile | M | Not started | |
+| **M13** | Translation | Every word of a chart we ship in the language of the user, those in formulas too | M | Not started | |
 
 Status is one of: not started, in progress, ready for user testing, signed off. Sizes are relative. There are no dates.
 
@@ -867,8 +868,9 @@ Unify Charts: <description> Part x of y
 | 16, 17 | Unify Charts: AllPlot, Aerolab and small charts / Remove old versions | M10 |
 | 18, 19 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
 | 20 | Unify Charts: Python and R charts on Overview | M12 |
+| 21 | Unify Charts: Translation | M13 |
 
-M12 was added after Part 5, and M6a after Part 6, so there are now 20 parts. Titles keep "of 18" until they are all renumbered, as below.
+M12 was added after Part 5, M6a after Part 6, and M13 during M7, so there are now 21 parts. Titles keep "of 18" until they are all renumbered, as below.
 
 **Fixes found on the way that are not part of the plan keep commits of their own**, so that the history shows them. They have plain titles
 with no part number, and go before the milestone they were found in. From M0:
@@ -903,9 +905,9 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 >
 > - **Where we are:** M0 to M6a are signed off and squashed. See 11.4.
 > - **Next:** M7 is started. The proof was done first, as plain User Charts without parameters, and passes (11.4). Parameters, `trend()` and the date setting are
->   built. **The settings pages are built again**, to the design in 4.5, with the kinds of chart and how each curve is drawn. Mark agreed to them on 25 December. **PfPv
->   and Scatter are the first of the four charts to go** (11.4): each is a kind of User Chart, and saved ones are converted. Mark has approved PfPv, and is still to see Scatter. Next are HrPw and
->   Histogram with Distribution, each converted in the same way, and then the Zone and Donut tiles.
+>   built. **The settings pages are built again**, to the design in 4.5, with the kinds of chart and how each curve is drawn. Mark agreed to them on 25 December. **PfPv,
+>   Scatter and HrPw are the first of the four charts to go** (11.4): each is a kind of User Chart, and saved ones are converted. Mark has approved PfPv, and is still to see the other two. Next is
+>   Histogram with Distribution, converted in the same way, and then the Zone and Donut tiles.
 > - **Waiting on Mark:** still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
 > - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
 > - **Changed on 23 December:** M7 to M10 retire the built-in charts for pre-built User Charts, instead of porting them (4.5). The review of the layout, which was M13,
@@ -1081,6 +1083,24 @@ new feature, and qwt and QtCharts are gone without it.
 
 *Exit:* the same script gives the same chart in a window and on a tile, a tile that cannot be seen runs nothing, and the time to select a ride with
 several of them is recorded. *User test:* your own scripts on an Overview.
+
+#### M13: translation
+
+Added by Mark, 25 December 2026. The charts we ship were C++, where every word went through `tr()`. They are now programs, with words in them as string literals: the labels of `parameters { }`,
+the choices, what `annotate()` writes, and the names of series and axes.
+
+**Now:** `ChartKinds` puts the words in with `tr()` when a chart is made. So a new one is right, but its words are then saved with it: it stays in that language when the user changes theirs, or
+gives the chart to someone else. The formulas in the layouts we ship are XML, and are not translated at all. `Perspective::translateChartTitles` does the titles, from a list in the code.
+
+- **Proposed: `tr("Smooth")` in the formula language.** The program is saved with the English, and the word is looked up when it runs or its controls are made. A user's own text has no `tr()`, so it is never changed.
+  Names of series and axes, which are not in a program, need the same mark.
+- `lupdate` does not read formulas or XML. A script in `util/` can write the words it finds in both to a source file that it does read.
+- A program must not depend on a word: `curve()` already takes the place of a series, and `choice()` gives a number.
+- **Room:** words are longer in some languages, so check the settings pages, legends and corners. The words need translators, and those without a translation stay in English.
+
+**`tr()` itself should come earlier, before a version with converted charts is released**, as the words in every chart saved until then stay as they are. The rest can wait until the end, when no more words are being added.
+
+*Exit:* a test makes every kind of chart and layout we ship in a made-up language, and finds no word that is not translated. A chart saved in one language opens in another. *User test:* the application in French or German.
 
 ### 11.4 Results
 
@@ -1844,6 +1864,7 @@ Distribution in Trends, were written as plain User Chart programs with fixed val
 | **Scatter as it is shipped: three series** | 3.3, 6.4 | **2.6, 3.8** |
 | **Scatter with a trend line, smooth** | not timed | **2.7, 4.7** |
 | HrPw | 13.3, 19.4 | 7.8, 13.4 |
+| **HrPw as it is shipped: five series** | 13.3, 19.4 | **6.0, 11.5** |
 | PfPv, a series for each band of gear ratio | 3.7, 6.1 | **5.5, 8.6** |
 | PfPv, one series, without the colours or averages | 3.7, 6.1 | 3.3, 4.9 |
 | PfPv, one series with a colour for each point, and the averages of intervals | 3.7, 6.1 | 3.3, 4.3 |
@@ -1869,6 +1890,10 @@ Distribution in Trends, were written as plain User Chart programs with fixed val
 - **Gone from Scatter:** the right side of torque effectiveness and pedal smoothness, the ways of comparing that took X or Y from the first interval, and the points of an interval under the mouse in the sidebar.
 - Pedal force and velocity are not data series. Of each other, a saved Scatter becomes `pfpv`. With anything else the formula is put in place of the parameter (`UserChart::Instead`). Torque
   would not do instead: files from FIT have none.
+- **HrPw is the kind `hrpw`, and the old chart becomes one.** The checks are in `unittests/Charts/baseline/hrpw.h`, and run the old chart beside it: the fit, R, delay, power at 150 bpm, averages, points and both
+  histograms are the same. Smoothing and the delay are in seconds, whatever the recording interval; they were never saved. Points are coloured by time, power zone or not at all. As in PfPv, a zone colour takes the
+  place of the shading. **Different on purpose:** the axes end where the data does, and not at 500 watts, and the histograms are outlines, as an area is only filled downwards. The last 6 points, which the original left out,
+  are there. **Gone:** the small chart of power and heart rate below it, which was hidden in the one we ship.
 - **A converted chart does not make its settings pages until they are seen.** Each saved property converts it again, which took 58 ms to open one, and takes 3.
 - When comparing, each subject has its own quadrants, one below the other. The original added them all up.
 - **Checking a program was most of the cost of a short one.** Twelve regular expressions were made again for every function in it, about 0.9 ms for each series. They are made once for each thread. PfPv went from
@@ -1904,7 +1929,7 @@ stopped on 28 January. A week starts on the day set in Preferences in a User Cha
 what is saved. A chart that is added now shows its settings beside it, which were hidden before. Bars and lines on one chart have 18,
 with `--only '^bars$'`. 408 files recorded from other charts are the same as in M6a, but for `Functions` and `Weekly bars`, whose axes now fit every bar. Not checked: the look on a real screen.
 
-**Not checked yet:** other settings of each chart, compare, and rides with gaps or not recorded every second. HrPw smooths by time and the program by samples.
+**Not checked yet:** other settings of each chart, compare, and rides with gaps or not recorded every second.
 
 ### 11.5 If we stop early
 

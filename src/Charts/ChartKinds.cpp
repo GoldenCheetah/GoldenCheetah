@@ -139,6 +139,16 @@ points(const QString &name, const QString &program, const QString &color, double
     return info;
 }
 
+// the power zone of each w as its shade, one of shades
+static const QString byZone = "            low <- zones(power, low);\n"
+                              "            shades <- color(c(\"none\", zones(power, color)));\n"
+                              "            shade <- 0*w;\n"
+                              "            i <- 0;\n"
+                              "            while (i < length(low)) {\n"
+                              "                shade <- shade + bool(w>=round(low[i]));\n"
+                              "                i <- i+1;\n"
+                              "            }\n";
+
 // The points of the intervals that are selected. The program it is given sets px and py, for every sample
 // of the ride, and keep, which is 1 for those that are drawn. It is not run when there are none
 static GenericSeriesInfo
@@ -358,52 +368,125 @@ ChartKind::make(bool rangemode) const
         made.parameters = QString("{\n"
                                   "    parameters {\n"
                                   "        $smooth <- number(\"%1\", 240, 1, 500);\n"
-                                  "        $delay  <- number(\"%2\", 0, 0, 60);\n"
+                                  "        $delay  <- number(\"%2\", 0, 0, 100);\n"
+                                  "        $by     <- choice(\"%3\", 1, \"%4\", \"%5\", \"%6\");\n"
+                                  "        $join   <- tick(\"%7\", 0);\n"
                                   "    }\n"
-                                  "}\n").arg(tr("Smooth (samples)"), tr("Heart rate delay, 0 to find it"));
-        const QString smooth = "        # averages of power and heart rate, where there are both\n"
+                                  "}\n").arg(tr("Smooth (seconds)"), tr("Heart rate delay (seconds), 0 to find it"), tr("Color by"), tr("Nothing"), tr("Time"), tr("Power zone"), tr("Join points"));
+        const QString smooth = "        # averages of power and heart rate, from 50 bpm and up to 500 watts\n"
                                "        p <- samples(POWER);\n"
                                "        r <- samples(HEARTRATE);\n"
                                "        n <- length(p);\n"
-                               "        k <- $smooth;\n"
-                               "        cp <- c(0, cumsum(p));\n"
-                               "        cr <- c(0, cumsum(r));\n"
-                               "        w <- (mid(cp, k, n-k) - mid(cp, 0, n-k))/k;\n"
-                               "        h <- (mid(cr, k, n-k) - mid(cr, 0, n-k))/k;\n"
-                               "        ok <- nonzero(bool(h>=50)*bool(w>=0)*bool(w<500));\n"
-                               "        w <- w[ok];\n"
-                               "        h <- h[ok];\n"
+                               "        k <- round($smooth/RECINTSECS)+1;\n"
+                               "        any <- n > k and sum(p) > 0 and sum(r) > 0;\n"
+                               "        w <- 0;\n"
+                               "        h <- 0;\n"
+                               "        if (any) {\n"
+                               "            cp <- c(0, cumsum(p));\n"
+                               "            cr <- c(0, cumsum(r));\n"
+                               "            w <- (mid(cp, k, n-k) - mid(cp, 0, n-k))/k;\n"
+                               "            h <- (mid(cr, k, n-k) - mid(cr, 0, n-k))/k;\n"
+                               "            ok <- nonzero(bool(h>=50)*bool(w>=0)*bool(w<500));\n"
+                               "            w <- w[ok];\n"
+                               "            h <- h[ok];\n"
+                               "            any <- length(ok) > 0;\n"
+                               "        }\n"
                                "        m <- length(w);\n";
-        GenericSeriesInfo points = series("{\n    finalise {\n" + smooth +
-                                          "        ten <- 10*seq(0, floor(m/10)-1, 1);\n"
-                                          "    }\n"
-                                          "\n"
-                                          "    x { w[ten]; }\n"
-                                          "    y { h[ten]; }\n"
-                                          "}\n", blue);
-        points.name = tr("Points");
-        points.line = Qt::NoPen;
-        points.symbol = 1;
-        points.size = 4;
+        const QString some = "        # one every 10 seconds\n"
+                             "        step <- max(1, round(10/RECINTSECS));\n"
+                             "        ten <- step*seq(0, max(1, floor(m/step))-1, 1);\n"
+                             "        w <- w[ten];\n"
+                             "        h <- h[ten];\n";
+        QStringList hues;
+        for (int i=0; i<36; i++) hues << "\"" + QColor::fromHsv((60 + i*10) % 360, 255, 255).name() + "\"";
+        const GenericSeriesInfo dots = points(tr("Heart Rate"), "{\n    finalise {\n" + smooth + some +
+                                              "\n"
+                                              "        # each has a color by its time or power zone\n"
+                                              "        if ($by = 1) {\n"
+                                              "            shades <- color(" + hues.join(", ") + ");\n"
+                                              "            shade <- floor(36*seq(0, length(w)-1, 1)/length(w));\n"
+                                              "        }\n"
+                                              "        if ($by = 2) {\n" + byZone +
+                                              "        }\n"
+                                              "    }\n"
+                                              "\n"
+                                              "    x { any ? w : c(); }\n"
+                                              "    y { any ? h : c(); }\n"
+                                              "    z { any and $by > 0 ? shades[shade] : c(); }\n"
+                                              "}\n", blue, 5);
+        GenericSeriesInfo join = series("{\n"
+                                        "    x { $join = 1 ? curve(4, x) : c(); }\n"
+                                        "    y { $join = 1 ? curve(4, y) : c(); }\n"
+                                        "}\n", blue);
+        join.name = tr("Joined");
+        join.size = 1;
         GenericSeriesInfo fit = series("{\n    finalise {\n" + smooth +
                                        "\n"
                                        "        # the delay that fits best\n"
-                                       "        fits <- sapply(seq(10, 60, 1), lr(head(w, m-x), tail(h, m-x))[2]);\n"
-                                       "        d <- $delay > 0 ? $delay : 10+argsort(descend, fits)[0];\n"
-                                       "        fit <- lr(head(w, m-d), tail(h, m-d));\n"
-                                       "        annotate(label, \"R\", round(sqrt(fit[2])*1000)/1000, \" delay\", d, \" power at 150 bpm\", floor((150-fit[1])/fit[0]));\n"
-                                       "        ends <- c(0, max(w));\n"
+                                       "        any <- any and m*RECINTSECS > 120;\n"
+                                       "        if (any) {\n"
+                                       "            d <- $delay;\n"
+                                       "            if (d = 0) {\n"
+                                       "                fits <- sapply(seq(10, 60, 1), lr(head(w, m-round(x/RECINTSECS)), tail(h, m-round(x/RECINTSECS)))[2]);\n"
+                                       "                d <- 10+argsort(descend, fits)[0];\n"
+                                       "            }\n"
+                                       "            late <- round(d/RECINTSECS);\n"
+                                       "            fit <- lr(head(w, m-late), tail(h, m-late));\n"
+                                       "            annotate(vline, \"\", dash, mean(w));\n"
+                                       "            annotate(hline, \"\", dash, mean(h));\n"
+                                       "            annotate(label, round(fit[0]*1000)/1000, \"x +\", round(fit[1]*10)/10, \" R\", round(sqrt(fit[2])*1000)/1000,\n"
+                                       "                     \" %1\", d, \"s  %2\", floor((150-fit[1])/fit[0]), \"W\");\n"
+                                       "            ends <- c(0, max(w));\n"
+                                       "        }\n"
                                        "    }\n"
                                        "\n"
-                                       "    x { ends; }\n"
-                                       "    y { fit[1] + ends*fit[0]; }\n"
+                                       "    x { any ? ends : c(); }\n"
+                                       "    y { any ? fit[1] + ends*fit[0] : c(); }\n"
                                        "}\n", red);
+        fit.string1.replace("%1", tr("Delay")).replace("%2", tr("Power at 150 bpm"));
         fit.name = tr("Best fit");
-        for (GenericSeriesInfo *info : { &points, &fit }) {
-            info->xname = ChartNames::unit(FormulaParameter::Series, "POWER");
-            info->yname = ChartNames::unit(FormulaParameter::Series, "HEARTRATE");
+        // the time at each power along the bottom, and at each heart rate up the side
+        GenericSeriesInfo power = series("{\n    finalise {\n" + smooth +
+                                         "\n"
+                                         "        # how many of every 10 watts, as steps\n"
+                                         "        t <- bin(round(w), seq(9.5, 499.5, 10));\n"
+                                         "        t <- head(t, 49);\n"
+                                         "        top <- max(nonzero(t))+1;\n"
+                                         "        at <- floor(seq(0, 2*top+1, 1)/2);\n"
+                                         "        t <- c(0, head(t, top), 0);\n"
+                                         "        high <- floor(seq(1, 2*top+2, 1)/2);\n"
+                                         "    }\n"
+                                         "\n"
+                                         "    x { any ? 10+10*at : c(); }\n"
+                                         "    y { any ? 50+300*t[high]/m : c(); }\n"
+                                         "}\n", QColor(1, 1, CPOWER).name());
+        power.name = tr("Time at power");
+        power.size = 1;
+        GenericSeriesInfo rate = series("{\n    finalise {\n" + smooth +
+                                        "\n"
+                                        "        # how many of every 2 bpm, as steps\n"
+                                        "        t <- bin(round(h), seq(49.5, 249.5, 2));\n"
+                                        "        t <- head(t, 100);\n"
+                                        "        top <- max(nonzero(t))+1;\n"
+                                        "        at <- floor(seq(0, 2*top+1, 1)/2);\n"
+                                        "        t <- c(0, head(t, top), 0);\n"
+                                        "        high <- floor(seq(1, 2*top+2, 1)/2);\n"
+                                        "    }\n"
+                                        "\n"
+                                        "    x { any ? 500*t[high]/m : c(); }\n"
+                                        "    y { any ? 50+2*at : c(); }\n"
+                                        "}\n", QColor(1, 1, CHEARTRATE).name());
+        rate.name = tr("Time at heart rate");
+        rate.size = 1;
+        for (GenericSeriesInfo info : { rate, power, fit, dots, join }) {
+            info.xname = tr("Power (watts)");
+            info.yname = tr("Heart Rate (bpm)");
+            info.legend = info.name == dots.name; // which has the heart rate of the point under the mouse
+            made.series << info;
         }
-        made.series << points << fit;
+        made.axes << axis(made.series[0].xname, GenericAxisInfo::CONTINUOUS, Qt::Horizontal) << axis(made.series[0].yname, GenericAxisInfo::CONTINUOUS, Qt::Vertical);
+        for (GenericAxisInfo &info : made.axes) info.fixed = true; // to as far as there is something
+        made.axes[1].minx = made.axes[1].miny = 50;
 
     } else if (id == "pfpv") {
         made.type = GC_CHART_SCATTER;
@@ -434,15 +517,7 @@ ChartKind::make(bool rangemode) const
                                           "            shades <- color(\"none\", \"red\", \"yellow\", \"#00ff00\", \"blue\");\n"
                                           "            shade <- bool(g>0)+bool(g>1)+bool(g>2.5)+bool(g>4);\n"
                                           "        }\n"
-                                          "        if ($by = 2) {\n"
-                                          "            low <- zones(power, low);\n"
-                                          "            shades <- color(c(\"none\", zones(power, color)));\n"
-                                          "            shade <- 0*w;\n"
-                                          "            i <- 0;\n"
-                                          "            while (i < length(low)) {\n"
-                                          "                shade <- shade + bool(w>=round(low[i]));\n"
-                                          "                i <- i+1;\n"
-                                          "            }\n"
+                                          "        if ($by = 2) {\n" + byZone +
                                           "        }\n"
                                           "    }\n"
                                           "\n"

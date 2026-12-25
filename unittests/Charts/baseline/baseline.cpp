@@ -409,6 +409,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "settings.h"
 #include "pfpv.h"
 #include "scatter.h"
+#include "hrpw.h"
 
 namespace {
 
@@ -635,6 +636,10 @@ void run(MainWindow *window, Context *context)
     if (testing && QRegularExpression(only).match("scatter").hasMatch()) {
         results.chart = "scatter";
         testScatter(context, ride, results);
+    }
+    if (testing && QRegularExpression(only).match("hrpw").hasMatch()) {
+        results.chart = "hrpw";
+        testHrPw(context, ride, results);
     }
     if (testing && QRegularExpression(only).match("settings").hasMatch()) {
         results.chart = "settings";

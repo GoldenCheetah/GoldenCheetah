@@ -27,7 +27,6 @@
 #include "HistogramWindow.h"
 #include "LTMWindow.h"
 #include "VideoWindow.h"
-#include "HrPwWindow.h"
 #include "RideEditor.h"
 #include "RideNavigator.h"
 #include "RideMapWindow.h"
@@ -214,7 +213,7 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
     case GcWindowTypes::LTM: returning = new LTMWindow(context); break;
     case GcWindowTypes::Model: returning = new GcChartWindow(context); break;
     case GcWindowTypes::PfPv: returning = new RetiredPfPv(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
-    case GcWindowTypes::HrPw: returning = new HrPwWindow(context); break;
+    case GcWindowTypes::HrPw: returning = new RetiredHrPw(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
     case GcWindowTypes::RideEditor: returning = NULL; break;
     case GcWindowTypes::Scatter: returning = new RetiredScatter(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
     case GcWindowTypes::TreeMap: returning = new TreeMapWindow(context); break;

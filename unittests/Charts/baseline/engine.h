@@ -111,6 +111,7 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
 
     // hover
     const bool scatter = first.type == SeriesSpec::Scatter;
+    QPointF empty; // of any point, in a scatter chart
     if (scatter) {
         const QPointF pointed = mouse.snap(s.position(first.id, first.data->column(0)->count() / 2) + QPointF(3,-2)); // upwards, as it may be on the bottom edge
         mouse.move(pointed);
@@ -125,7 +126,6 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
         results.check("the legend has the value of that point only", values() == 1);
         // the emptiest place there is
         double most = 0;
-        QPointF empty;
         for (int i=1; i<20; i++) for (int j=1; j<20; j++) {
             const QPointF p = at(i / 20.0, j / 20.0);
             double least = 1e99;
@@ -241,14 +241,14 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
     mouse.twice(at(0.5, 0.5));
     results.check("double click a selection to zoom to it, and again to see everything", zoomed && s.range(x) == full);
     mouse.drag(from, to);
-    mouse.click(scatter ? at(0.01, 0.02) : at(0.9, 0.5));
+    mouse.click(scatter ? empty : at(0.9, 0.5));
     results.check("click without dragging clears the selection", !s.selecting());
 
     // all of that without copying a sample, or sending one to the GPU a second time
     const qint64 sent = RhiRenderer::sampleBytesSent();
     mouse.move(at(0.2, 0.4)); mouse.move(at(0.7, 0.6));
     mouse.drag(from, to);
-    mouse.click(scatter ? at(0.01, 0.02) : at(0.9, 0.5));
+    mouse.click(scatter ? empty : at(0.9, 0.5));
     const QSize size = window->size();
     window->setFixedSize(size - QSize(40, 40));
     settle(100);
