@@ -37,6 +37,8 @@ void testBars(RideItem *ride, Context *context, Results &results)
     is("percent is of a hundred", range(GC_CHART_PERCENT, { "1,2", "30,40" }), "0 to 100");
     is("a fixed range is kept", range(GC_CHART_BAR, { "1,2", "30,40" }, ",\"fixed\":true,\"miny\":0,\"maxy\":10"), "0 to 10");
 
+    is("one that ends where it starts fits the data there", range(GC_CHART_LINE, { "11,12", "30,40" }, ",\"fixed\":true,\"miny\":0,\"maxy\":0"), "0 to 40");
+
     // lines and bars on one chart
     struct One { const char *name; int draw; QString x, y, axis; };
     const auto look = [&](int type, const QList<One> &all, std::function<QString(UserChart &, ChartEngine::ChartScene *)> says, int xtype = 0) {

@@ -15,12 +15,13 @@ struct ChartMade
     QHash<QString, QVariant> values;
     QList<GenericSeriesInfo> series;
     QList<GenericAxisInfo> axes;        // only those that are not as they would be for the series
+    bool intervals = false;             // drawn again when others are selected
 };
 
 // The kinds of chart a User Chart can start as. See "The settings of a chart" in 4.5 of doc/agents/CHARTING.md
 struct ChartKind
 {
-    enum Picture { Bars, Steps, Dots, Fit, Ring, Code };
+    enum Picture { Bars, Steps, Dots, Fit, Ring, Code, Quadrants };
 
     QString id;                         // saved with the chart, so never change one
     QString name, about;

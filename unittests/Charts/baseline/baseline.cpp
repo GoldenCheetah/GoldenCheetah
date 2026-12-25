@@ -405,6 +405,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "grouping.h"
 #include "bars.h"
 #include "settings.h"
+#include "pfpv.h"
 
 namespace {
 
@@ -623,6 +624,10 @@ void run(MainWindow *window, Context *context)
     if (testing && QRegularExpression(only).match("bars").hasMatch()) {
         results.chart = "bars";
         testBars(ride, context, results);
+    }
+    if (testing && QRegularExpression(only).match("pfpv").hasMatch()) {
+        results.chart = "pfpv";
+        testPfPv(context, ride, results);
     }
     if (testing && QRegularExpression(only).match("settings").hasMatch()) {
         results.chart = "settings";

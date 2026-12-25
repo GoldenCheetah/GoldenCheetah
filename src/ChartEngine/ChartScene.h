@@ -132,6 +132,7 @@ private:
     void drawPie(DrawList &list, const SeriesSpec &series, double opacity) const;
     void drawValues(DrawList &list, const SeriesSpec &series, double opacity) const;
     void drawMarker(DrawList &list, const MarkerSpec &marker) const;
+    int cornered(Qt::Alignment corner, const MarkerSpec *before = nullptr) const;
     void drawFit(DrawList &list, const SeriesSpec &series, const Stats &fit, Range x, QColor color, double width, Dash dash) const;
     void layoutLegend(QRectF &space);
     bool layoutTable(QRectF &space);

@@ -45,7 +45,7 @@ class GenericAnnotationInfo {
 
     public:
 
-        enum annotationType { None, Label, VLine, HLine, LR, Voronoi };
+        enum annotationType { None, Label, VLine, HLine, LR, Voronoi, Corner };
         typedef annotationType AnnotationType;
         AnnotationType type;
 
@@ -53,6 +53,7 @@ class GenericAnnotationInfo {
 
         // labels
         QStringList labels;
+        Qt::Alignment corner = Qt::AlignLeft | Qt::AlignTop; // of the plot, for Corner
 
         // voronoi
         QString vname;

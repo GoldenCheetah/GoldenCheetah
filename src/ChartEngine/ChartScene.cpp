@@ -1295,6 +1295,17 @@ void ChartScene::drawFit(DrawList &list, const SeriesSpec &s, const Stats &fit, 
     }
 }
 
+// How many texts there are in a corner, or before this one
+int ChartScene::cornered(Qt::Alignment corner, const MarkerSpec *before) const
+{
+    int found = 0;
+    for (const MarkerSpec &m : spec_.markers) {
+        if (&m == before) break;
+        if (m.kind == MarkerSpec::Corner && m.corner == corner && (m.series.isEmpty() || opacity(m.series) > 0)) found++;
+    }
+    return found;
+}
+
 void ChartScene::drawMarker(DrawList &list, const MarkerSpec &m) const
 {
     const Theme &t = spec_.theme;
@@ -1312,6 +1323,12 @@ void ChartScene::drawMarker(DrawList &list, const MarkerSpec &m) const
             const QPointF a(sx.map(toScale(*x, l.x1())), sy.map(toScale(*y, l.y1()))), b(sx.map(toScale(*x, l.x2())), sy.map(toScale(*y, l.y2())));
             if (std::isfinite(a.x() + a.y() + b.x() + b.y())) list.push_back(Shape { Shape::Line, a, b, faded(m.color, seen), QColor(), 1, {} });
         }
+    } else if (m.kind == MarkerSpec::Corner) {
+        const bool right = m.corner & Qt::AlignRight, bottom = m.corner & Qt::AlignBottom;
+        // clear of what a selection writes along the bottom
+        const double line = QFontMetricsF(t.legend).height(), in = 6 * k, from = in + (bottom && selection_ ? line : 0)
+                     + line * (bottom ? cornered(m.corner) - cornered(m.corner, &m) - 1 : cornered(m.corner, &m)); // the first is highest
+        list.push_back(Text { m.label, t.legend, m.color, QPointF(right ? plot_.right() - in : plot_.left() + in, bottom ? plot_.bottom() - from : plot_.top() + from), m.corner, 0, seen });
     } else if (m.kind == MarkerSpec::Level) {
         const AxisSpec *a = spec_.axis(m.axis);
         const double p = a ? scale(a->id).map(toScale(*a, m.at)) : std::nan("");
@@ -1393,7 +1410,7 @@ void ChartScene::drawSelection(DrawList &list) const
     const QRectF r = selection().normalized();
     list.push_back(Shape { Shape::Rect, r.topLeft(), r.bottomRight(), faded(t.marker, 0.07), QColor(), 1, {} });
 
-    double line = plot_.top() + 4;
+    double line = plot_.top() + 4 + cornered(Qt::AlignLeft | Qt::AlignTop) * QFontMetricsF(t.legend).height();
     bool first = true;
     for (const SeriesSpec &s : spec_.series) {
         if (!visible(s)) continue;

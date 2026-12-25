@@ -69,11 +69,22 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
         QVector<QMap<QString, Drawn>> alone;
         QStringList texts;
         QVector<QImage> images;
+        // what is said in the corners of the plot, and of whom
+        auto corners = [&](const QString &who) {
+            QStringList said;
+            for (int p=0; p<views().count(); p++) {
+                const ChartSpec &spec = views().scene(p)->spec();
+                for (const MarkerSpec &m : spec.markers) if (m.kind == MarkerSpec::Corner && (who == "" || spec.find(m.series)->who.startsWith(who))) said << m.label;
+            }
+            return said.join(" ");
+        };
+        QStringList said;
         bool steady;
         foreach (const Compared &s, subjects) {
             pick(s);
             alone << seriesOf(chart);
             texts << textOf(chart);
+            said << corners("");
             images << picture(chart, steady);
         }
 
@@ -82,8 +93,12 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
         tickOnly(0);
         compare(true);
         settle(300);
-        results.check("a comparison of one is what it is when selected, to the byte", textOf(chart) == texts[0]);
-        results.check("and to the pixel", picture(chart, steady) == images[0]);
+        // the averages of the intervals of a ride are not there when it is itself an interval
+        const bool averages = alone[0].contains("Interval averages");
+        if (!averages) {
+            results.check("a comparison of one is what it is when selected, to the byte", textOf(chart) == texts[0]);
+            results.check("and to the pixel", picture(chart, steady) == images[0]);
+        }
 
         compare(false);
         settle(300);
@@ -94,6 +109,8 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
         compare(true);
         settle(300);
         picture(chart, steady).save(out.filePath(QString(results.chart).replace(' ', '_') + ".png"));
+        if (said[0] != "") for (int i=0; i<subjects.count(); i++)
+            results.check("what is said in the corners is of each", corners(subjects[i].name) == said[i] && said[0] != said[1], subjects[i].name + ": " + corners(subjects[i].name) + " and " + said[i]);
         int found = 0, wrong = 0;
         QStringList which;
         QSet<QString> colours;
@@ -121,6 +138,7 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
                     }
                 }
                 if (!s.subject.isEmpty()) colours << s.color.name();
+                if (averages && s.name == "Interval averages") ok = x.empty() && y.empty();
                 if (!ok) { wrong++; which << s.id; }
             }
         }
@@ -132,7 +150,7 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
         bool apart = true;
         for (int p=0; overlaid && p<views().count(); p++) {
             QMap<QString, QString> looks;
-            for (const SeriesSpec &s : views().scene(p)->spec().series) looks[s.name] = s.type == SeriesSpec::Scatter ? QString::number(int(s.symbol)) : QString::number(int(s.line));
+            for (const SeriesSpec &s : views().scene(p)->spec().series) looks[s.name] = s.type == SeriesSpec::Scatter && s.symbol != Symbol::None ? "symbol " + QString::number(int(s.symbol)) : QString::number(int(s.line));
             apart &= QSet<QString>(looks.begin(), looks.end()).count() == looks.count();
         }
         if (overlaid) results.check("series in one chart have lines or symbols of their own", apart);

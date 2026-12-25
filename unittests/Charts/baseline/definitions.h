@@ -284,8 +284,16 @@ QStringList saveAgain(Context *context, QString xml, int type, QString folder)
     QList<Properties> was = readLayout(xml, error), now = readLayout(textOf(first), error);
     if (error != "") problems << "once saved " + error;
     if (was.count() != now.count()) problems << QString("%1 charts became %2").arg(was.count()-1).arg(now.count()-1);
-    else for (int i=0; i<was.count(); i++)
+    else for (int i=0; i<was.count(); i++) {
+        // one that had code of its own is now a User Chart of that kind. What its settings become is in pfpv.h
+        if (was[i].value("(id)").second == "10") {
+            const QJsonObject is = toJson(now[i].value("settings").second);
+            if (now[i].value("(id)").second != "46" || is["kind"].toString().trimmed() != "pfpv") problems << was[i].value("(title)").second + ": is not a User Chart of its kind";
+            for (const char *gone : { "watts", "rpm", "crank", "shade", "merge", "frame", "gearRatio" }) was[i].remove(gone);
+            was[i].remove("(id)");
+        }
         foreach (QString problem, lost(was[i], now[i])) problems << (i ? was[i].value("(title)").second + ": " : "") + problem;
+    }
 
     Perspective *again = Perspective::fromFile(context, first, type);
     if (!again) problems << "does not load once saved";

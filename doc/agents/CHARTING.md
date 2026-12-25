@@ -338,6 +338,8 @@ its name on *Series* beside the formula, its colour behind *Edit* and its units 
   Afterwards they are always on the first tab, with the one it is marked, as behind a *Change* button they were not found. It is *Chart...* that adds one, first in the menu. The kinds can go in the menu when the built-in charts of the same names go. Only data the user chose is kept: what a kind begins with is not.
 - **How it is drawn is something else:** line, bars or points belongs to each curve, and saved as `draw` of a series. *Built.* On a chart with bars, a line
   goes by the same places along the x axis as they do: those of all the series there, in order. Side by side, stacked or percent belongs to the chart.
+- **A fixed axis that ends where it starts, or before, fits the data at that end.** So 0 to 0 is from 0 to as far as there is something.
+- `curve()` takes the place of a series, from 1, as well as its name: a series of a chart we ship may be renamed, and its name is translated.
 - The other pages are *Dates* (Trends), *Axes & Layout*, with what belongs to the whole chart, as the look of a curve is with its data, and *Formula*, with the shared options and every series, whether or not it declares anything.
 - *Group By* of an axis and *Aggregate* of a series are only shown on a chart that uses them, as `trend()` does both.
 - **Points can each have a colour:** `z { }` gives a number for each, which `color("red", ...)` makes from names, so `color("red","blue")[bool(x>1)]` colours by value. They are one more column of
@@ -900,9 +902,9 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 >
 > - **Where we are:** M0 to M6a are signed off and squashed. See 11.4.
 > - **Next:** M7 is started. The proof was done first, as plain User Charts without parameters, and passes (11.4). Parameters, `trend()` and the date setting are
->   built. **The settings pages are built again**, to the design in 4.5, with the kinds of chart and how each curve is drawn. Mark agreed to them on 25 December. PfPv is
->   first of the four charts, as it needs the most drawing: its points have colours and it passes for speed (11.4). Next for it are the zone shading, the labels in the corners,
->   selected intervals and compare, then the conversion of saved ones. After it the other three, and the Zone and Donut tiles.
+>   built. **The settings pages are built again**, to the design in 4.5, with the kinds of chart and how each curve is drawn. Mark agreed to them on 25 December. **PfPv
+>   is the first of the four charts to go** (11.4): it is a kind of User Chart, and saved ones are converted. Mark is still to see it as it is now. Next are Scatter, HrPw and
+>   Histogram with Distribution, each converted in the same way, and then the Zone and Donut tiles.
 > - **Waiting on Mark:** still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
 > - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
 > - **Changed on 23 December:** M7 to M10 retire the built-in charts for pre-built User Charts, instead of porting them (4.5). The review of the layout, which was M13,
@@ -1841,7 +1843,9 @@ Distribution in Trends, were written as plain User Chart programs with fixed val
 | HrPw | 13.3, 19.4 | 7.8, 13.4 |
 | PfPv, a series for each band of gear ratio | 3.7, 6.1 | **5.5, 8.6** |
 | PfPv, one series, without the colours or averages | 3.7, 6.1 | 3.3, 4.9 |
-| **PfPv, one series with a colour for each point, and the averages of intervals** | 3.7, 6.1 | **3.3, 4.3** |
+| PfPv, one series with a colour for each point, and the averages of intervals | 3.7, 6.1 | 3.3, 4.3 |
+| **PfPv as it is shipped: five series, by gear ratio** | 3.7, 6.2 | **3.5, 5.1** |
+| **The same, by power zone** | 3.7, 6.2 | **3.5, 5.2** |
 | Distribution, power | 2.4, 2.5 | 1.9, 1.6 |
 
 - **PfPv is one series, with a colour for each point.** It passes, but only just did at first (4.3 against 3.7). Two things made up for it. Only the first series gets the samples, and
@@ -1849,7 +1853,14 @@ Distribution in Trends, were written as plain User Chart programs with fixed val
   series of any chart whenever it is drawn. Drawing PfPv again takes 1.3, against 2.1.
 - The 3,703 different points, the four quadrants and the averages of all 22 intervals are the same as in the original. **Different on purpose:** a point without a gear ratio is drawn in the colour of
   the series, where the original leaves it out. An interval has its own colour, not one by its place in the list.
-- PfPv has no zone shading as we ship it, though a new one does. It is not there yet.
+- **PfPv is a kind of User Chart, `pfpv`, and the old chart becomes one when it is loaded** (`src/Charts/RetiredCharts.h`). It has the maximum power curve, the time in each quadrant in the
+  corners (`annotate(topleft, ...)`, and the other three), and the points of selected intervals, with or without the rest. The checks are in `unittests/Charts/baseline/pfpv.h`, which works everything out from the
+  ride itself. The code of the old one is still built, but not used, until Mark signs off.
+- **Points are coloured by power zone, instead of shading behind them** (Mark, 25 December 2026). *Color by* is nothing, gear ratio or power zone. A saved chart with shading on becomes one by power zone, whatever it
+  had for gear ratio. **Gone:** *Merge intervals*, which was hidden, and the points of an interval when the mouse is over it in the sidebar. A saved watts, cadence or crank length was never used.
+- When comparing, each subject has its own quadrants, one below the other. The original added them all up.
+- **Checking a program was most of the cost of a short one.** Twelve regular expressions were made again for every function in it, about 0.9 ms for each series. They are made once for each thread. PfPv went from
+  7.5 to 3.5, and every formula gains.
 - **The M0 time for PfPv is wrong.** ChartTest has no crank length, so the original drew no points. The times here are with 172.5 mm. Set it for the baselines.
 - PfPv ignores the watts and cadence saved with it: choosing a ride puts CP and the average cadence in their place. The User Chart does what is seen, not what is saved.
 - At first HrPw took 17.5 and 38.6. The functions for vectors were made up to 7 times quicker, for every formula. 142 recorded charts, all those with a formula among them,

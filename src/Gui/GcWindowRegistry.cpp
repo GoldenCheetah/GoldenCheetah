@@ -27,7 +27,6 @@
 #include "HistogramWindow.h"
 #include "LTMWindow.h"
 #include "VideoWindow.h"
-#include "PfPvWindow.h"
 #include "HrPwWindow.h"
 #include "RideEditor.h"
 #include "RideNavigator.h"
@@ -57,6 +56,7 @@
 #include "Overview.h"
 #endif
 #include "UserChartWindow.h"
+#include "RetiredCharts.h"
 #include "HtmlChart.h"
 #include "VideoHtmlWindow.h"
 
@@ -214,7 +214,7 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
             break;
     case GcWindowTypes::LTM: returning = new LTMWindow(context); break;
     case GcWindowTypes::Model: returning = new GcChartWindow(context); break;
-    case GcWindowTypes::PfPv: returning = new PfPvWindow(context); break;
+    case GcWindowTypes::PfPv: returning = new RetiredPfPv(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
     case GcWindowTypes::HrPw: returning = new HrPwWindow(context); break;
     case GcWindowTypes::RideEditor: returning = NULL; break;
     case GcWindowTypes::Scatter: returning = new ScatterWindow(context); break;
