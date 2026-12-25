@@ -827,6 +827,18 @@ Sie müssen diesen möglicherweise manuell deaktivieren.</translation>
         <source>no autosync</source>
         <translation>Kein Auto-Sync</translation>
     </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="887"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="890"/>
+        <source>Yes</source>
+        <translation>Ja</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="887"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="890"/>
+        <source>No</source>
+        <translation>Nein</translation>
+    </message>
 </context>
 <context>
     <name>AddFirmware</name>
@@ -1436,6 +1448,11 @@ Gerät gefunden.
         <location filename="../../Cloud/AddCloudWizard.cpp" line="752"/>
         <source>Autosync measures</source>
         <translation>Messwerte automatisch synchronisieren</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="670"/>
+        <source>None</source>
+        <translation>Keine</translation>
     </message>
 </context>
 <context>
@@ -15319,6 +15336,11 @@ Drehmomentkorrektur - Der absolute Korrekturwert in Nm (oder Pfund pro Quadratin
         <location filename="../../Cloud/Garmin.h" line="40"/>
         <source>Sync with the Garmin Personal API.</source>
         <translation>Mit der Garmin Personal API synchronisieren.</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/Garmin.cpp" line="49"/>
+        <source>Activity Name</source>
+        <translation>Aktivitätsname</translation>
     </message>
 </context>
 <context>
@@ -36994,6 +37016,11 @@ Falls eine neu erstellte Aktivität zeitlich mit einer bereits existierenden zus
         <location filename="../../Cloud/Strava.h" line="35"/>
         <source>Sync with the social network for cyclists and runners.</source>
         <translation>Mit dem sozialen Netzwerk für Radfahrer, Läufer und Schwimmer synchronisieren.</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/Strava.cpp" line="71"/>
+        <source>Activity Name</source>
+        <translation>Aktivitätsname</translation>
     </message>
 </context>
 <context>

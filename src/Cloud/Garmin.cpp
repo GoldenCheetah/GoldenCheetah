@@ -46,7 +46,7 @@ Garmin::Garmin(Context *context) : CloudService(context), context(context), root
     settings.insert(Key, GC_GARMIN_API_KEY);
     settings.insert(Local1, GC_GARMIN_REFRESH_TOKEN);
     settings.insert(Local2, GC_GARMIN_LAST_REFRESH);
-    settings.insert(Metadata1, QString("%1::Activity Name").arg(GC_GARMIN_ACTIVITY_NAME));
+    settings.insert(Metadata1, QString("%1::%2").arg(GC_GARMIN_ACTIVITY_NAME, tr("Activity Name")));
 }
 
 Garmin::~Garmin() = default;

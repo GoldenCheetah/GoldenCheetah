@@ -665,9 +665,9 @@ AddSettings::AddSettings(AddCloudWizard *parent) : QWizardPage(parent), wizard(p
     formLayout = newQFormLayout(this);
     formLayout->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
 
-    metaLabel = new QLabel("none", this);
+    metaLabel = new QLabel(this);
     metaCombo = new QComboBox(this);
-    metaCombo->addItem("None", QVariant("")); // default "None" .. before adding the rest
+    metaCombo->addItem(tr("None"), QVariant(""));
     // add an entry for every single metadata field, which is a text
     foreach(FieldDefinition field, GlobalContext::context()->rideMetadata->getFields()) {
 
@@ -723,7 +723,7 @@ AddSettings::initializePage()
         metaLabel->show(); metaCombo->show();
         QString current = wizard->cloudService->getSetting(cname.split("::").at(0), "").toString();
         if (current != "") {
-            int index=metaCombo->findText(current);
+            int index=metaCombo->findData(current);
             if (index >=0) metaCombo->setCurrentIndex(index);
         }
     }
@@ -879,11 +879,13 @@ AddFinish::initializePage()
         else layout->addRow(new QLabel(label), new QLabel (value));
     }
     QString syncstartup = wizard->cloudService->getSetting(wizard->cloudService->syncOnStartupSettingName(), "").toString();
-    if (syncstartup != "") layout->addRow(new QLabel(tr("Sync on start")), new QLabel (syncstartup));
+    const bool syncOnStartup = (syncstartup == "true");
+    if (!syncstartup.isEmpty())
+        layout->addRow(tr("Sync on start"), new QLabel(syncOnStartup ? tr("Yes") : tr("No")));
     QString syncimport = wizard->cloudService->getSetting(wizard->cloudService->syncOnImportSettingName(), "").toString();
-    if (syncimport != "") layout->addRow(new QLabel(tr("Sync on import")), new QLabel (syncimport));
+    if (!syncimport.isEmpty())
+        layout->addRow(tr("Sync on import"), new QLabel(syncimport == "true" ? tr("Yes") : tr("No")));
     if (wizard->cloudService->type() & CloudService::Measures) {
-        bool syncOnStartup = (syncstartup == "true");
         QString noAutosync = "<span style='font-weight: 200;'> &middot; " + tr("no autosync") + "</span>";
         QString desc = tr("Supported measures");
         QStringList selectedMeasures = wizard->cloudService->getSetting(wizard->cloudService->syncMeasuresSettingName()).toStringList();
