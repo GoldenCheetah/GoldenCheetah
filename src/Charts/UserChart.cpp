@@ -447,27 +447,6 @@ UserChart::draw(const Subject &subject)
             }
         }
 
-        // we need to set max and min based upon the barsets for bar charts since
-        // the generic plot only looks are series associated with an axis and we have 0 of those
-        if (min==-1 && max==-1 && (chartinfo.type == GC_CHART_BAR || chartinfo.type == GC_CHART_STACK || chartinfo.type == GC_CHART_PERCENT) && axis.orientation == Qt::Vertical) {
-
-            // loop through all the series and look at max and min y values
-            bool first=true;
-            foreach(GenericSeriesInfo s, seriesinfo) {
-                if (s.yname == axis.name && s.user1) {
-                    UserChartData *ucd = static_cast<UserChartData*>(s.user1);
-                    for(int i=0; i<ucd->y.asNumeric().count(); i++) {
-                        double yy = ucd->y.asNumeric()[i];
-                        if (first || yy > max) max = yy;
-                        if (first || yy < min) min = yy;
-                        first = false;
-                    }
-                    break;
-                }
-            }
-            if (min >0 && max >0) min=0;
-        }
-
         // we do NOT set align, this is managed in generic plot on our behalf
         // we also don't hide axes, so visible is always set to true
         chart->configureAxis(axis.name, true, -1, min, max, axis.type,
