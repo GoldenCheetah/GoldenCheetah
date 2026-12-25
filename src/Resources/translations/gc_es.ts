@@ -148,7 +148,7 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
     <message>
         <location filename="../../Gui/AboutDialog.cpp" line="56"/>
         <source>&lt;center&gt;&lt;img src=&quot;:images/gc.png&quot; height=80&gt;&lt;h2&gt;GoldenCheetah&lt;/h2&gt;Cycling Power Analysis Software&lt;br&gt;for Linux, Mac, and Windows&lt;p&gt;GoldenCheetah is licensed under the&lt;br&gt;&lt;a href=&quot;http://www.gnu.org/copyleft/gpl.html&quot;&gt;GNU General Public License&lt;/a&gt;.&lt;p&gt;Source code can be obtained from&lt;br&gt;&lt;a href=&quot;https://www.goldencheetah.org/&quot;&gt;https://www.goldencheetah.org/&lt;/a&gt;.&lt;br&gt;&lt;p&gt;Activity files and other data are stored in&lt;br&gt;&lt;a href=&quot;%1&quot;&gt;%2&lt;/a&gt;&lt;p&gt;Athlete ID %3&lt;br&gt;&lt;p&gt;Trademarks used with permission&lt;br&gt;BikeScore, xPower, SwimScore courtesy of &lt;a href=&quot;http://www.physfarm.com&quot;&gt;Physfarm Training Systems&lt;/a&gt;.&lt;br&gt;Virtual Speed courtesy of Tom Compton &lt;a href=&quot;http://www.analyticcycling.com&quot;&gt;AnalyticCycling&lt;/a&gt;.&lt;br&gt;&lt;br&gt;The core body temperature module was developed by the &lt;br&gt;&lt;a href=&quot;http://www.usariem.army.mil/&quot;&gt;U.S. Army Research Institute of Environmental Medicine&lt;/a&gt;&lt;br&gt; and is patent pending&lt;br&gt;&lt;br&gt;&lt;img src=&quot;:images/services/strava_compatible.png&quot;/&gt;&lt;br&gt;&lt;/center&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;center&gt;&lt;img src=&quot;:images/gc.png&quot; height=80&gt;&lt;h2&gt;GoldenCheetah&lt;/h2&gt;Programa de análisis de datos de potencia en ciclismo&lt;br&gt;para Linux, Mac y Windows&lt;p&gt;GoldenCheetah tiene como licencia la&lt;br&gt;&lt;a href=&quot;http://www.gnu.org/copyleft/gpl.html&quot;&gt;GNU General Public License&lt;/a&gt;.&lt;p&gt;Puede obtener el código fuente en&lt;br&gt;&lt;a href=&quot;https://www.goldencheetah.org/&quot;&gt;https://www.goldencheetah.org/&lt;/a&gt;.&lt;br&gt;&lt;p&gt;Los ficheros de las actividades y otros datos se almacenan en&lt;br&gt;&lt;a href=&quot;%1&quot;&gt;%2&lt;/a&gt;&lt;p&gt;ID del atleta %3&lt;br&gt;&lt;p&gt;Marcas registradas utilizadas con autorización&lt;br&gt;BikeScore, xPower, SwimScore cortesía de &lt;a href=&quot;http://www.physfarm.com&quot;&gt;Physfarm Training Systems&lt;/a&gt;.&lt;br&gt;Virtual Speed cortesía de Tom Compton &lt;a href=&quot;http://www.analyticcycling.com&quot;&gt;AnalyticCycling&lt;/a&gt;.&lt;br&gt;&lt;br&gt;El módulo de temperatura corporal central es un desarrollo del &lt;br&gt;&lt;a href=&quot;http://www.usariem.army.mil/&quot;&gt;U.S. Army Research Institute of Environmental Medicine&lt;/a&gt;&lt;br&gt; y está pendiente de obtener una patente&lt;br&gt;&lt;br&gt;&lt;img src=&quot;:images/services/strava_compatible.png&quot;/&gt;&lt;br&gt;&lt;/center&gt;</translation>
     </message>
 </context>
 <context>
@@ -552,7 +552,7 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="307"/>
         <source>User Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Clave de usuario</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="308"/>
@@ -577,47 +577,47 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="323"/>
         <source>Calendar</source>
-        <translation type="unfinished">Calendario</translation>
+        <translation>Calendario</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="327"/>
         <source>Discover Calendars</source>
-        <translation type="unfinished"></translation>
+        <translation>Descubrir calendarios</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="385"/>
         <source>Google Calendar authorization was successful.</source>
-        <translation type="unfinished"></translation>
+        <translation>La autorización de Google Calendar fue exitosa</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="386"/>
         <source>Information</source>
-        <translation type="unfinished">Información</translation>
+        <translation>Información</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="390"/>
         <source>Google Authorisation Failed</source>
-        <translation type="unfinished"></translation>
+        <translation>La autorización de Google falló</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="442"/>
         <source>Google Calendar not enabled in this build</source>
-        <translation type="unfinished"></translation>
+        <translation>Google Calendar no está activado en esta compilación</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="457"/>
         <source>No Calendars Found</source>
-        <translation type="unfinished"></translation>
+        <translation>No se encontraron calendarios</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="470"/>
         <source>Choose Calendar</source>
-        <translation type="unfinished"></translation>
+        <translation>Elegir calendario</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="470"/>
         <source>Calendar:</source>
-        <translation type="unfinished"></translation>
+        <translation>Calendario:</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="513"/>
@@ -627,7 +627,7 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="588"/>
         <source>Connection Failed</source>
-        <translation type="unfinished">Falló la conexión</translation>
+        <translation>Falló la conexión</translation>
     </message>
 </context>
 <context>
@@ -6562,14 +6562,14 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Cloud/CalDAV.cpp" line="374"/>
         <source>Missing id</source>
-        <translation type="unfinished"></translation>
+        <translation>ID no definido</translation>
     </message>
     <message>
         <location filename="../../Cloud/CalDAV.cpp" line="403"/>
         <location filename="../../Cloud/CalDAV.cpp" line="423"/>
         <location filename="../../Cloud/CalDAV.cpp" line="440"/>
         <source>CalDAV URL, username or password is missing in preferences</source>
-        <translation type="unfinished"></translation>
+        <translation>La URL de CalDAV, el nombre de usuario o la contraseña no están definidos en las preferencias</translation>
     </message>
 </context>
 <context>
@@ -6585,7 +6585,7 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Cloud/CalDAVCloud.h" line="40"/>
         <source>Generic CalDAV Calendar such as Nextcloud or Apple iCloud</source>
-        <translation type="unfinished"></translation>
+        <translation>Calendario CalDAV genérico como Nextcloud o Apple iCloud</translation>
     </message>
 </context>
 <context>
@@ -6699,7 +6699,7 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Gui/Calendar.cpp" line="224"/>
         <source>event</source>
-        <translation type="unfinished"></translation>
+        <translation>evento</translation>
     </message>
     <message>
         <location filename="../../Gui/Calendar.cpp" line="225"/>
@@ -6709,7 +6709,7 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Gui/Calendar.cpp" line="231"/>
         <source>phase</source>
-        <translation type="unfinished"></translation>
+        <translation>fase</translation>
     </message>
     <message>
         <location filename="../../Gui/Calendar.cpp" line="233"/>
@@ -6724,17 +6724,17 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Gui/Calendar.cpp" line="326"/>
         <source>Sync %1 to &apos;%2&apos;</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar %1 a &apos;%2&apos;</translation>
     </message>
     <message>
         <location filename="../../Gui/Calendar.cpp" line="329"/>
         <source>Sync season to &apos;%1&apos;</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar temporada a &apos;%1&apos;</translation>
     </message>
     <message>
         <location filename="../../Gui/Calendar.cpp" line="331"/>
         <source>Sync phase to &apos;%1&apos;</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar fase a &apos;%1&apos;</translation>
     </message>
     <message>
         <source>Export schedule</source>
@@ -6999,112 +6999,112 @@ ddd, dd MMM yyyy</source>
         <location filename="../../Core/CalendarSync.cpp" line="276"/>
         <location filename="../../Core/CalendarSync.cpp" line="388"/>
         <source>CloudService for CalDAV is not configured</source>
-        <translation type="unfinished"></translation>
+        <translation>CloudService para CalDAV no configurado</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="515"/>
         <source>Season %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Temporada %1</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="537"/>
         <source>Phase %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Fase %1</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="539"/>
         <source>Prep</source>
-        <translation type="unfinished">Pretemporada</translation>
+        <translation>Pretemporada</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="541"/>
         <source>Base</source>
-        <translation type="unfinished">Base/volumen</translation>
+        <translation>Base/volumen</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="543"/>
         <source>Build</source>
-        <translation type="unfinished">Específica/intensidad</translation>
+        <translation>Específica/intensidad</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="545"/>
         <source>Camp</source>
-        <translation type="unfinished">Competición</translation>
+        <translation>Competición</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="573"/>
         <source>%1 Activity</source>
-        <translation type="unfinished"></translation>
+        <translation>Actividad %1</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="575"/>
         <source>Unknown Activity</source>
-        <translation type="unfinished"></translation>
+        <translation>Actividad desconocida</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="583"/>
         <source>%1: Can&apos;t add id to activity with unsaved changes. Save and retry</source>
-        <translation type="unfinished"></translation>
+        <translation>%1: No se puede añadir ID a una actividad con cambios no guardados. Guárdelos y reinténtelo</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="590"/>
         <source>Completed: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Completado: %1</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="592"/>
         <source>Planned: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Planeado: %1</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="595"/>
         <source>Actual: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Actual: %1</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="608"/>
         <source>invalid ride</source>
-        <translation type="unfinished"></translation>
+        <translation>actividad no válida</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="619"/>
         <source>invalid event</source>
-        <translation type="unfinished"></translation>
+        <translation>evento no válido</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="625"/>
         <source>Unnamed Event</source>
-        <translation type="unfinished"></translation>
+        <translation>Evento sin nombre</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="627"/>
         <source>(Uncategorized)</source>
-        <translation type="unfinished"></translation>
+        <translation>(sin categorizar)</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="629"/>
         <source>(Category A)</source>
-        <translation type="unfinished"></translation>
+        <translation>(categoría A)</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="631"/>
         <source>(Category B)</source>
-        <translation type="unfinished"></translation>
+        <translation>(categoría B)</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="633"/>
         <source>(Category C)</source>
-        <translation type="unfinished"></translation>
+        <translation>(categoría C)</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="635"/>
         <source>(Category D)</source>
-        <translation type="unfinished"></translation>
+        <translation>(categoría D)</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="637"/>
         <source>(Category E)</source>
-        <translation type="unfinished"></translation>
+        <translation>(categoría E)</translation>
     </message>
 </context>
 <context>
@@ -7112,201 +7112,201 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="33"/>
         <source>Synchronize to &apos;%1&apos;</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar con &apos;%1&apos;</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="37"/>
         <source>Synchronize to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar con %1</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="42"/>
         <source>Season %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Tenporada %1</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="44"/>
         <source>Phase %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Fase %1</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="46"/>
         <source>Event %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Evento %1</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="50"/>
         <source>Planned Activity %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Actividad planificada %1</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="54"/>
         <source>Actual Activity %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Actividad real %1</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="70"/>
         <source>Syncing only affects your CalDAV calendar - no data in GoldenCheetah is changed or deleted.</source>
-        <translation type="unfinished"></translation>
+        <translation>La sincronización sólo afecta al calendario CalDAV, ningún otro dato en GoldenCheetah se ha cambiado ni eliminado.</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="76"/>
         <source>Fields for activities</source>
-        <translation type="unfinished"></translation>
+        <translation>Campos para actividades</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="77"/>
         <source>Title</source>
-        <translation type="unfinished">Título</translation>
+        <translation>Título</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="78"/>
         <source>Description</source>
-        <translation type="unfinished">Descripción</translation>
+        <translation>Descripción</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="80"/>
         <source>Sync strategy</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar estrategia</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="81"/>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="396"/>
         <source>Seasons</source>
-        <translation type="unfinished"></translation>
+        <translation>Temporadas</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="82"/>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="397"/>
         <source>Phases</source>
-        <translation type="unfinished"></translation>
+        <translation>Fases</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="83"/>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="398"/>
         <source>Events</source>
-        <translation type="unfinished">Eventos</translation>
+        <translation>Eventos</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="84"/>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="399"/>
         <source>Planned Activities</source>
-        <translation type="unfinished"></translation>
+        <translation>Actividades planificadas</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="85"/>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="400"/>
         <source>Actual Activities</source>
-        <translation type="unfinished"></translation>
+        <translation>Actividades reales</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="101"/>
         <source>Category</source>
-        <translation type="unfinished">Categoría</translation>
+        <translation>Categoría</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="101"/>
         <source>Successes</source>
-        <translation type="unfinished"></translation>
+        <translation>Éxitos</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="101"/>
         <source>Failures</source>
-        <translation type="unfinished"></translation>
+        <translation>Incumplimientos</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="101"/>
         <source>Skipped</source>
-        <translation type="unfinished"></translation>
+        <translation>Omitidos</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="173"/>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="198"/>
         <source>Sync</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="181"/>
         <source>Synchronisation canceled</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronización cancelada</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="181"/>
         <source>Synchronisation completed</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronización completada</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="199"/>
         <source>Sync &amp; cleanup</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronización y limpieza</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="200"/>
         <source>Skip</source>
-        <translation type="unfinished"></translation>
+        <translation>Omitir</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="201"/>
         <source>Remove all synced entries</source>
-        <translation type="unfinished"></translation>
+        <translation>Eliminar todas las actividades sincronizadas</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="237"/>
         <source>---</source>
-        <translation type="unfinished"></translation>
+        <translation>---</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="252"/>
         <source> / %1 available</source>
-        <translation type="unfinished"></translation>
+        <translation> / %1 disponible</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="314"/>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="330"/>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="381"/>
         <source>Cleanup</source>
-        <translation type="unfinished"></translation>
+        <translation>Limpiar</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="328"/>
         <source>Reading remote calendar</source>
-        <translation type="unfinished"></translation>
+        <translation>Leyendo calendario remoto</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="349"/>
         <source>Syncing Seasons</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizando temporadas</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="351"/>
         <source>Syncing Phases</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizando fases</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="353"/>
         <source>Syncing Events</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizando eventos</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="355"/>
         <source>Syncing planned Activities</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizando actividades planificadas</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="357"/>
         <source>Syncing actual Activities</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizando actividades reales</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="383"/>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="402"/>
         <source>Sync Technical</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronización técnica</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="395"/>
         <source>Sync Overall</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronización general</translation>
     </message>
 </context>
 <context>
@@ -11117,12 +11117,12 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="636"/>
         <source>Mesocycle</source>
-        <translation type="unfinished"></translation>
+        <translation>Mesociclo</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="658"/>
         <source>Description...</source>
-        <translation type="unfinished"></translation>
+        <translation>Descripción...</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="662"/>
@@ -11137,7 +11137,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="672"/>
         <source>Season %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Temporada %1</translation>
     </message>
 </context>
 <context>
@@ -11268,7 +11268,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="198"/>
         <source>Description...</source>
-        <translation type="unfinished"></translation>
+        <translation>Descripción...</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="201"/>
@@ -11288,7 +11288,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="212"/>
         <source>Phases &amp;&amp; Events cover</source>
-        <translation type="unfinished"></translation>
+        <translation>Portada de fases y eventos</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="213"/>
@@ -11299,17 +11299,17 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="347"/>
         <source>The start date is after the end date, so the season will be empty</source>
-        <translation type="unfinished"></translation>
+        <translation>La fecha de inicio es posterior a la fecha de fin, por lo que la temporada estará vacía</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="350"/>
         <source>The season range must cover all of its phases and events</source>
-        <translation type="unfinished"></translation>
+        <translation>La duración de la temporada ha de abarcar todas sus fases y eventos</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="356"/>
         <source>WARNING</source>
-        <translation type="unfinished"></translation>
+        <translation>AVISO</translation>
     </message>
     <message>
         <source>dd MMM yyyy</source>
@@ -11335,17 +11335,17 @@ le sugerirá los posibles nombres
         <location filename="../../Core/SeasonDialogs.cpp" line="544"/>
         <location filename="../../Core/SeasonDialogs.cpp" line="550"/>
         <source>W</source>
-        <translation type="unfinished">W</translation>
+        <translation>W</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="554"/>
         <source>Description...</source>
-        <translation type="unfinished"></translation>
+        <translation>Descripción...</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="562"/>
         <source>Season %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Temporada %1</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="564"/>
@@ -11365,22 +11365,22 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="569"/>
         <source>Target values</source>
-        <translation type="unfinished"></translation>
+        <translation>Valores objetivo</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="570"/>
         <source>LTS</source>
-        <translation type="unfinished"></translation>
+        <translation>LTS</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="571"/>
         <source>CP</source>
-        <translation type="unfinished"></translation>
+        <translation>CP</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="572"/>
         <source>FTP</source>
-        <translation type="unfinished">FTP</translation>
+        <translation>FTP</translation>
     </message>
     <message>
         <source>Description</source>
@@ -15323,32 +15323,32 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Cloud/Garmin.cpp" line="70"/>
         <source>You must set a Garmin Personal API key first</source>
-        <translation type="unfinished"></translation>
+        <translation>Ha de asignar una clave de API  personald e Garmin</translation>
     </message>
     <message>
         <location filename="../../Cloud/Garmin.cpp" line="71"/>
         <source>See https://developer.garmin.com/gc-developer-program/personal/personal-api</source>
-        <translation type="unfinished"></translation>
+        <translation>Visite https://developer.garmin.com/gc-developer-program/personal/personal-api</translation>
     </message>
     <message>
         <location filename="../../Cloud/Garmin.cpp" line="105"/>
         <source>Garmin service not initialized</source>
-        <translation type="unfinished"></translation>
+        <translation>El servicio de Garmin no está inicializado</translation>
     </message>
     <message>
         <location filename="../../Cloud/Garmin.cpp" line="167"/>
         <source>Completed.</source>
-        <translation type="unfinished">Finalizado.</translation>
+        <translation>Finalizado.</translation>
     </message>
     <message>
         <location filename="../../Cloud/Garmin.h" line="39"/>
         <source>Garmin</source>
-        <translation type="unfinished"></translation>
+        <translation>Garmin</translation>
     </message>
     <message>
         <location filename="../../Cloud/Garmin.h" line="40"/>
         <source>Sync with the Garmin Personal API.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar con la clave de API personal de Garmin</translation>
     </message>
 </context>
 <context>
@@ -15356,7 +15356,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Cloud/GarminMeasuresDownload.cpp" line="67"/>
         <source>You must set a Garmin Personal API key first</source>
-        <translation type="unfinished"></translation>
+        <translation>Ha de asignar una clave de API personal de Garmin</translation>
     </message>
 </context>
 <context>
@@ -15369,7 +15369,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="520"/>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="603"/>
         <source>Another Garmin request is already in progress</source>
-        <translation type="unfinished"></translation>
+        <translation>Está en progreso otra petición a Garmin</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="230"/>
@@ -15378,7 +15378,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="527"/>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="610"/>
         <source>Invalid date range</source>
-        <translation type="unfinished"></translation>
+        <translation>Rango de fechas no válido</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="249"/>
@@ -15387,7 +15387,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="543"/>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="624"/>
         <source>Unexpected content type in reply: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Contenido inesperado en la respuesta: %1</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="256"/>
@@ -15396,132 +15396,132 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="550"/>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="631"/>
         <source>Failed to parse JSON: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Falló la interpretación de JSON: %1</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="260"/>
         <source>Invalid JSON: expected an array of activities</source>
-        <translation type="unfinished"></translation>
+        <translation>JSON no válido: se esperaba un vector de actividades</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="311"/>
         <source>Invalid activity id</source>
-        <translation type="unfinished"></translation>
+        <translation>Identificador de actividad no válido</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="322"/>
         <source>Empty download reply</source>
-        <translation type="unfinished"></translation>
+        <translation>La respuesta descargada está vacía</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="324"/>
         <source>The reply is not a ZIP archive (content type: %1)</source>
-        <translation type="unfinished"></translation>
+        <translation>La respuesta no es un archivo ZIP (tipo de contenido: %1)</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="373"/>
         <source>Invalid JSON: expected an object of hrv summaries</source>
-        <translation type="unfinished"></translation>
+        <translation>JSON no válido: se esperaba un objeto con resúmenes de HRV</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="439"/>
         <source>Invalid JSON: expected an object of user summaries</source>
-        <translation type="unfinished"></translation>
+        <translation>JSON no válido: se esperaba un objeto con resúmenes de usuario</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="554"/>
         <source>Invalid JSON: expected an array of sleep summaries</source>
-        <translation type="unfinished"></translation>
+        <translation>JSON no válido: se esperaba un vector de resúmenes de sueño</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="635"/>
         <source>Invalid JSON: expected an array of weight summaries</source>
-        <translation type="unfinished"></translation>
+        <translation>JSON no válido: se esperaba un vector de resumen de peso corporal</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="811"/>
         <source>%1 (not retrying before %2)</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 (no se volverá a intentar antes de %2)</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="843"/>
         <source>Garmin rejected the API key (HTTP %1). It is invalid, expired or deleted; create a new one in Garmin Connect (%2)</source>
-        <translation type="unfinished"></translation>
+        <translation>Garmin rechazó la clave de API (HTTP %1): no es válida, está caducada o se eliminó. Cree una nueva en Garmin Connect (%2)</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="848"/>
         <source>Could not obtain an access token: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>No se ha podido obtener un token de acceso: %1</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="850"/>
         <source>Could not obtain an access token: the reply could not be understood</source>
-        <translation type="unfinished"></translation>
+        <translation>No se ha podido obtener un token de acceso: la respuesta no ha podido ser entendida</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="852"/>
         <source>Could not obtain an access token: the received token is already expired</source>
-        <translation type="unfinished"></translation>
+        <translation>No se ha podido obtener un token de acceso: el token recibido está caducado</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="898"/>
         <source>This build of Qt has no usable TLS support (available backends: %1)</source>
-        <translation type="unfinished"></translation>
+        <translation>Esta compilación de QT ni contiene TLS usable (backends disponibles: %1)</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="943"/>
         <source>Could not establish a secure connection to Garmin (%1). Check that the system date and time are correct and whether a proxy, VPN or security software intercepts HTTPS traffic</source>
-        <translation type="unfinished"></translation>
+        <translation>No se pudo establecer una conexión segura con Garmin (%1). Compruebe que la fecha y hora del sistema son correctas y si hay algún proxi, VPN u otro software de seguridad que esté interceptando el tráfico HTTPS</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="953"/>
         <source>Request timed out (no data for %1 s)</source>
-        <translation type="unfinished"></translation>
+        <translation>Se ha agotado el tiempo de espera (sin datos durante %1 s)</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="954"/>
         <source>Network error: %1</source>
-        <translation type="unfinished">Error de red: %1</translation>
+        <translation>Error de red: %1</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="977"/>
         <source>Invalid request (HTTP 400)</source>
-        <translation type="unfinished"></translation>
+        <translation>Solicitud inválida (HTTP 400)</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="979"/>
         <source>Authorization failed (HTTP 401): the token or API key is invalid, expired or revoked</source>
-        <translation type="unfinished"></translation>
+        <translation>Falló la autorización (HTTP 401): el token o la clave de API no son válidos, han caducado o han sido rechazados</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="981"/>
         <source>No access to this resource (HTTP 403)</source>
-        <translation type="unfinished"></translation>
+        <translation>No hay acceso a este recurso (HTTP 403)</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="983"/>
         <source>Resource not found (HTTP 404)</source>
-        <translation type="unfinished"></translation>
+        <translation>Recurso no encontrado (HTTP 404)</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="985"/>
         <source>Too many requests (HTTP 429)</source>
-        <translation type="unfinished"></translation>
+        <translation>Demasiadas peticiones (HTTP 429)</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="987"/>
         <source>, retry after %1</source>
-        <translation type="unfinished"></translation>
+        <translation>, reinténtelo tras %1</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="993"/>
         <source>Garmin server error (HTTP %1), try again later</source>
-        <translation type="unfinished"></translation>
+        <translation>Error del servidor de Garmin (HTTP %1), inténtelo más tarde</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="995"/>
         <source>Unexpected reply (HTTP %1): %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Respuesta inesperada (HTTP %1): %2</translation>
     </message>
 </context>
 <context>
@@ -15641,7 +15641,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/GcCrashDialog.cpp" line="238"/>
         <source>&lt;table&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QT&lt;/td&gt;&lt;td&gt;%1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QWT&lt;/td&gt;&lt;td&gt;%2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;%3&lt;/td&gt;&lt;td&gt;%4&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SRMIO&lt;/td&gt;&lt;td&gt;%5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;D2XX&lt;/td&gt;&lt;td&gt;%6&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;ICAL&lt;/td&gt;&lt;td&gt;%9&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;USBXPRESS&lt;/td&gt;&lt;td&gt;%10&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LIBUSB&lt;/td&gt;&lt;td&gt;%11&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VIDEO&lt;/td&gt;&lt;td&gt;%13&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SAMPLERATE&lt;/td&gt;&lt;td&gt;%14&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SSL&lt;/td&gt;&lt;td&gt;%15&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;R&lt;/td&gt;&lt;td&gt;%16&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Python&lt;/td&gt;&lt;td&gt;%18&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LMFIT&lt;/td&gt;&lt;td&gt;7.0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;GSL&lt;/td&gt;&lt;td&gt;%19&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;table&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QT&lt;/td&gt;&lt;td&gt;%1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QWT&lt;/td&gt;&lt;td&gt;%2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;%3&lt;/td&gt;&lt;td&gt;%4&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SRMIO&lt;/td&gt;&lt;td&gt;%5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;D2XX&lt;/td&gt;&lt;td&gt;%6&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;ICAL&lt;/td&gt;&lt;td&gt;%9&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;USBXPRESS&lt;/td&gt;&lt;td&gt;%10&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LIBUSB&lt;/td&gt;&lt;td&gt;%11&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VIDEO&lt;/td&gt;&lt;td&gt;%13&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SAMPLERATE&lt;/td&gt;&lt;td&gt;%14&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SSL&lt;/td&gt;&lt;td&gt;%15&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;R&lt;/td&gt;&lt;td&gt;%16&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Python&lt;/td&gt;&lt;td&gt;%18&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LMFIT&lt;/td&gt;&lt;td&gt;7.0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;GSL&lt;/td&gt;&lt;td&gt;%19&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
     </message>
     <message>
         <source>&lt;table&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QT&lt;/td&gt;&lt;td&gt;%1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QWT&lt;/td&gt;&lt;td&gt;%2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;%3&lt;/td&gt;&lt;td&gt;%4&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SRMIO&lt;/td&gt;&lt;td&gt;%5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;D2XX&lt;/td&gt;&lt;td&gt;%6&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;ICAL&lt;/td&gt;&lt;td&gt;%9&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;USBXPRESS&lt;/td&gt;&lt;td&gt;%10&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LIBUSB&lt;/td&gt;&lt;td&gt;%11&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VLC&lt;/td&gt;&lt;td&gt;%12&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VIDEO&lt;/td&gt;&lt;td&gt;%13&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SAMPLERATE&lt;/td&gt;&lt;td&gt;%14&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SSL&lt;/td&gt;&lt;td&gt;%15&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;R&lt;/td&gt;&lt;td&gt;%16&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Python&lt;/td&gt;&lt;td&gt;%18&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LMFIT&lt;/td&gt;&lt;td&gt;7.0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;GSL&lt;/td&gt;&lt;td&gt;%19&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
@@ -16162,7 +16162,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/GcWindowRegistry.cpp" line="115"/>
         <source>Video + HTML</source>
-        <translation type="unfinished"></translation>
+        <translation>Vídeo + HTML</translation>
     </message>
     <message>
         <location filename="../../Gui/GcWindowRegistry.cpp" line="119"/>
@@ -16615,7 +16615,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Cloud/GoogleCalDAVCloud.cpp" line="86"/>
         <source>Sync planned workouts to Google Calendar.</source>
-        <translation type="unfinished"></translation>
+        <translation>Planeada sincronización de actividades con Google Calendar.</translation>
     </message>
 </context>
 <context>
@@ -20172,12 +20172,12 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <location filename="../../Gui/LTMSidebar.cpp" line="618"/>
         <location filename="../../Gui/LTMSidebar.cpp" line="648"/>
         <source>Export plan</source>
-        <translation type="unfinished">Exportar programa</translation>
+        <translation>Exportar programa</translation>
     </message>
     <message>
         <location filename="../../Gui/LTMSidebar.cpp" line="628"/>
         <source>Sync phase to &apos;%1&apos;</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar fase con &apos;%1&apos;</translation>
     </message>
     <message>
         <location filename="../../Gui/LTMSidebar.cpp" line="643"/>
@@ -20187,12 +20187,12 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Gui/LTMSidebar.cpp" line="658"/>
         <source>Sync season to &apos;%1&apos;</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar temporada con &apos;%1&apos;</translation>
     </message>
     <message>
         <location filename="../../Gui/LTMSidebar.cpp" line="725"/>
         <source>Sync event to &apos;%1&apos;</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar evento con &apos;%1&apos;</translation>
     </message>
     <message>
         <location filename="../../Gui/LTMSidebar.cpp" line="801"/>
@@ -24794,7 +24794,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="47"/>
         <source>Garmin</source>
-        <translation type="unfinished"></translation>
+        <translation>Garmin</translation>
     </message>
     <message>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="48"/>
@@ -26312,7 +26312,7 @@ No se han encontrado actividades para importar.
     <message>
         <location filename="../../Cloud/OAuthDialog.cpp" line="595"/>
         <source>Wahoo authorization was successful.</source>
-        <translation type="unfinished"></translation>
+        <translation>Autorización de Wahoo exitosa.</translation>
     </message>
     <message>
         <location filename="../../Cloud/OAuthDialog.cpp" line="603"/>
@@ -26734,7 +26734,7 @@ No se han encontrado actividades para importar.
     <message>
         <location filename="../../Metrics/PMCData.h" line="112"/>
         <source>Other</source>
-        <translation type="unfinished">Otro</translation>
+        <translation>Otro</translation>
     </message>
 </context>
 <context>
@@ -31085,127 +31085,129 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Cloud/CalDAVAuth.cpp" line="61"/>
         <source>Not signed in - use Authorise to sign in to Google Calendar</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>Sesión no iniciada, use Authorise para iniciar sesión en Google Calendar</translatorcomment>
+        <translation></translation>
     </message>
     <message>
         <location filename="../../Cloud/CalDAVDiscovery.cpp" line="88"/>
         <source>.well-known/caldav did not redirect (status %1)</source>
-        <translation type="unfinished"></translation>
+        <translation>.well-known/caldav no se redirigió (estado %1)</translation>
     </message>
     <message>
         <location filename="../../Cloud/CalDAVDiscovery.cpp" line="110"/>
         <source>Server URL, username or password is missing</source>
-        <translation type="unfinished"></translation>
+        <translation>Falta la URL del servidor, el nombre de usuario o la contraseña</translation>
     </message>
     <message>
         <location filename="../../Cloud/CalDAVDiscovery.cpp" line="199"/>
         <source>No calendars found - check the URL points at or above your CalDAV calendar home</source>
-        <translation type="unfinished"></translation>
+        <translation>No se encontraron calendarios. Compruebe que la URL apunte a su página de inicio del calendario CalDAV o a una página superior</translation>
     </message>
     <message>
         <location filename="../../Cloud/GoogleCalendarDiscovery.cpp" line="45"/>
         <source>No account configured</source>
-        <translation type="unfinished"></translation>
+        <translation>No hay cuenta configurada</translation>
     </message>
     <message>
         <location filename="../../Cloud/GoogleCalendarDiscovery.cpp" line="53"/>
         <source>Authorise with Google first</source>
-        <translation type="unfinished"></translation>
+        <translation>Autorice primero con Google</translation>
     </message>
     <message>
         <location filename="../../Cloud/GoogleCalendarDiscovery.cpp" line="117"/>
         <source>No writable calendars found in this Google account</source>
-        <translation type="unfinished"></translation>
+        <translation>No se han encontrado calendarios con permiso de escritura en esta cuenta de Google</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="46"/>
         <source>JSON parser error: %1</source>
-        <translation type="unfinished">Error del analizador JSON: %1</translation>
+        <translation>Error del analizador JSON: %1</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="53"/>
         <source>JSON root object empty.</source>
-        <translation type="unfinished"></translation>
+        <translation>El objeto raíz JSON está vacío.</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="63"/>
         <source>You must authorize with Wahoo first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Debe autorizar primero con Wahoo.</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="80"/>
         <source>Invalid request: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Petición no válida: %1</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="83"/>
         <source>The API key %1 is revoked.</source>
-        <translation type="unfinished"></translation>
+        <translation>La clave de API %1 se ha rechazado.</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="86"/>
         <source>No access to this resource: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>No hay acceso a este recurso: %1</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="89"/>
         <source>Cannot find %1</source>
-        <translation type="unfinished"></translation>
+        <translation>No se puede encontrar %1</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="92"/>
         <source>Method %1 not allowd</source>
-        <translation type="unfinished"></translation>
+        <translation>El método %1 no está permitido</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="95"/>
         <source>Format is not json.</source>
-        <translation type="unfinished"></translation>
+        <translation>El formato no es JSON.</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="98"/>
         <source>This endpoint doesn&apos;t exist anymore: %1</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>Este punto de conexión no existe: %1</translatorcomment>
+        <translation></translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="101"/>
         <source>Unprocessable Entity because one or more parameters are missing or the API credentials are not approved.</source>
-        <translation type="unfinished"></translation>
+        <translation>La entidad no se puede procesar porque faltan uno o más parámetros o porque las credenciales de la clave de API no son válidas.</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="104"/>
         <source>Too many requests from GoldenCheetah to Wahoo API. Try again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Demasiadas solicitudes de GoldenCheetah a la API de Wahoo. Inténtelo más tarde.</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="111"/>
         <source>Problem with the Wahoo Server. Try again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>Problemas con el servidor de Wahoo. Inténtelo más tarde.</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="114"/>
         <source>The Wahoo API is temporarily offline for maintenance. Try again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>La API de Wahoo está temporalmente inactiva por mantenimiento. Inténtelo más tarde.</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="133"/>
         <source>Network error reading Wahoo workouts. </source>
-        <translation type="unfinished"></translation>
+        <translation>Error de red leyendo actividades de Wahoo. </translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="176"/>
         <source>Cannot parse total value of JSON root.</source>
-        <translation type="unfinished"></translation>
+        <translation>No se puede interpretar totalmente la raíz del JSON.</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="183"/>
         <source>Invalid value for total value of Wahoo API response: </source>
-        <translation type="unfinished"></translation>
+        <translation>Valor no válido de la respuesta de la API de Wahoo: </translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="262"/>
         <source>Wahoo API did not return a file URL.</source>
-        <translation type="unfinished"></translation>
+        <translation>La API de Wahoo no ha devuelto una URL de fichero.</translation>
     </message>
 </context>
 <context>
@@ -39627,27 +39629,27 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VideoHtmlWindow.cpp" line="220"/>
         <source>Show Editor</source>
-        <translation type="unfinished">Mostrar editor</translation>
+        <translation>Mostrar editor</translation>
     </message>
     <message>
         <location filename="../../Train/VideoHtmlWindow.cpp" line="224"/>
         <source>Show Title</source>
-        <translation type="unfinished">Mostrar título</translation>
+        <translation>Mostrar título</translation>
     </message>
     <message>
         <location filename="../../Train/VideoHtmlWindow.cpp" line="228"/>
         <source>Keep aspect ratio (no crop)</source>
-        <translation type="unfinished"></translation>
+        <translation>Mantener las proporciones (sin recortar)</translation>
     </message>
     <message>
         <location filename="../../Train/VideoHtmlWindow.cpp" line="232"/>
         <source>Apply HTML</source>
-        <translation type="unfinished"></translation>
+        <translation>Aplicar HTML</translation>
     </message>
     <message>
         <location filename="../../Train/VideoHtmlWindow.cpp" line="306"/>
         <source>HTML / CSS / JavaScript source…</source>
-        <translation type="unfinished"></translation>
+        <translation>Fuente HTML/CSS/JavaScrit...</translation>
     </message>
 </context>
 <context>
@@ -40129,22 +40131,22 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Cloud/Wahoo.cpp" line="80"/>
         <source>No authorization token configured.</source>
-        <translation type="unfinished">No hay token de autorización configurado.</translation>
+        <translation>No hay token de autorización configurado.</translation>
     </message>
     <message>
         <location filename="../../Cloud/Wahoo.cpp" line="213"/>
         <source>Completed.</source>
-        <translation type="unfinished">Finalizado.</translation>
+        <translation>Finalizado.</translation>
     </message>
     <message>
         <location filename="../../Cloud/Wahoo.h" line="51"/>
         <source>Wahoo</source>
-        <translation type="unfinished"></translation>
+        <translation>Wahoo</translation>
     </message>
     <message>
         <location filename="../../Cloud/Wahoo.h" line="52"/>
         <source>Sync workouts with Wahoo cloud service.</source>
-        <translation type="unfinished"></translation>
+        <translation>Sincronizar actividades con el servicio cloud de Wahoo.</translation>
     </message>
 </context>
 <context>
