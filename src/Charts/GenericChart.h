@@ -39,13 +39,14 @@
 #define GC_CHART_PIE       4
 #define GC_CHART_STACK     5 // stacked bar
 #define GC_CHART_PERCENT   6 // stacked percentage
+#define GC_CHART_STEPS     7 // a line with steps. Only of a series, not a chart
 
 // a chart annotation
 class GenericAnnotationInfo {
 
     public:
 
-        enum annotationType { None, Label, VLine, HLine, LR, Voronoi, Corner };
+        enum annotationType { None, Label, VLine, HLine, LR, Voronoi, Corner, VBands, HBands };
         typedef annotationType AnnotationType;
         AnnotationType type;
 
@@ -58,6 +59,9 @@ class GenericAnnotationInfo {
         // voronoi
         QString vname;
         QVector<double> vx, vy; //voronoi digram
+
+        // vbands and hbands, with a label for each: where it starts, up to the next one, and its colour as 0xRRGGBB
+        QVector<double> starts, colors;
 
         // vline and hline
         Qt::PenStyle linestyle; // also used by LR
@@ -127,7 +131,7 @@ class GenericSeriesInfo {
 
         QVector<double> pointcolors; // of each sample, as 0xRRGGBB, or empty when they are all the same
 
-        // GC_CHART_LINE, GC_CHART_SCATTER or GC_CHART_BAR, when it is not drawn as the type of the chart says. A line on
+        // GC_CHART_LINE, GC_CHART_STEPS, GC_CHART_SCATTER or GC_CHART_BAR, when it is not drawn as the type of the chart says. A line on
         // a chart with bars has the place of each point among the categories for x
         int draw = 0;
 
@@ -136,6 +140,7 @@ class GenericSeriesInfo {
         QString nameis, xis, yis;
         bool colorfollows = false, drawfollows = false;
         bool skipzeros = false; // when it is a line
+        bool barlabels = false; // datalabels are over bars too. They were not once, so a chart may have them ticked and show none
 };
 
 
@@ -161,6 +166,8 @@ class GenericChartInfo {
         QHash<QString, QVariant> values;
 
         DateSetting dates; // in trends, those selected or its own
+        QString filter; // in trends, of the activities, as search:text or filter:formula, or empty for all
+        bool pagefilter = false; // and those the page leaves out are, which was not so of charts from before there was a filter
 
         QString title;
         QString description;

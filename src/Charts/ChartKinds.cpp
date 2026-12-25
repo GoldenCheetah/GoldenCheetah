@@ -23,6 +23,7 @@ ChartKind::all(bool rangemode)
     QList<ChartKind> kinds;
     if (rangemode) kinds << ChartKind { "trend", tr("Trend"), tr("Metrics over days, weeks or months"), Bars };
     kinds << ChartKind { "histogram", tr("Histogram"), tr("Time spent at each value"), Steps };
+    if (rangemode) kinds << ChartKind { "distribution", tr("Distribution"), tr("Activities by the value of a metric"), Spread };
     kinds << ChartKind { "scatter", tr("Scatter"), rangemode ? tr("One metric against another") : tr("One data series against another"), Dots };
     if (!rangemode) kinds << ChartKind { "hrpw", tr("Heart rate v power"), tr("With heart rate delay and best fit"), Fit };
     if (!rangemode) kinds << ChartKind { "pfpv", tr("Pedal force v velocity"), tr("Quadrants, by gear ratio or power zone"), Quadrants };
@@ -247,45 +248,143 @@ ChartKind::make(bool rangemode) const
         made.parameters = QString("{\n"
                                   "    parameters {\n"
                                   "        $series <- series(\"%1\", POWER);\n"
-                                  "        $bin    <- number(\"%2\", 10, 1, 50);\n"
+                                  "        $bin    <- number(\"%2\", 10, 0.01, 1000);\n"
                                   "        $show   <- choice(\"%3\", 0, \"%4\", \"%5\");\n"
                                   "        $zeros  <- tick(\"%6\", 0);\n"
+                                  "        $shade  <- tick(\"%7\", 1);\n"
+                                  "        needs($shade, $series, POWER, WATTSKG, APOWER, HEARTRATE, SPEED, WBAL);\n"
                                   "    }\n"
-                                  "}\n").arg(tr("Data"), tr("Bin width"), tr("Show"), tr("Minutes"), tr("Percent"), tr("Include zeros"));
+                                  "}\n").arg(tr("Data"), tr("Bin width"), tr("Show"), tr("Minutes"), tr("Percent"), tr("Include zeros"), tr("Shade zones"));
+        const QString shading = "        # the zones it has, if any\n"
+                                "        if ($shade = 1) { annotate(vbands, zones($series, name), color(zones($series, color)), zones($series, from)*conversion($series)); }\n";
+        // All are counted in the smallest steps there are, as those of a range of dates always are, and a bin has a number of them
+        const QString count = "        v <- dist($series, values)*conversion($series);\n"
+                              "        t <- dist($series, secs);\n"
+                              "        unit <- dist($series, step);\n"
+                              "        step <- max(1, round($bin/unit));\n"
+                              "        at <- floor(v/unit);\n"
+                              "        some <- %1;\n"
+                              "        ok <- length(t) > 1 ? nonzero(bool(some)*($zeros+bool(at<>0))) : c();\n"
+                              "        any <- length(ok) > 1;\n"
+                              "        if (any) {\n"
+                              "            at <- at[ok];\n"
+                              "            from <- floor(min(at)/step);\n"
+                              "            n <- floor(max(at)/step)-from+1;\n"
+                              "            edges <- seq(from, from+n, 1)*step;\n"
+                              "            got <- bin(at+1/2, edges);\n"
+                              "            time <- $show = 1 ? 100*got/length(at) : got*min(RECINTSECS, t[1]-t[0])/60;\n"
+                              "        }\n";
+        const QString drawn = "\n"
+                              "    x { any ? edges*unit : c(); }\n"
+                              "    y { any ? time : c(); }\n"
+                              "}\n";
         GenericSeriesInfo info = series(rangemode ? "{\n"
                                                     "    finalise {\n"
                                                     "        # seconds at each value there can be, and how far apart those are\n"
                                                     "        got <- dist($series, data);\n"
-                                                    "        bins <- dist($series, bins);\n"
                                                     "        got <- $zeros = 1 ? got : c(0, tail(got, length(got)-1));\n"
-                                                    "        got <- head(got, 1+max(nonzero(got)));\n"
-                                                    "        step <- max(1, round($bin/bins[1]));\n"
-                                                    "        n <- ceil(length(got)/step);\n"
-                                                    "        sofar <- c(0, cumsum(got), rep(sum(got), step));\n"
-                                                    "        at <- seq(0, n, 1)*step;\n"
-                                                    "        time <- sofar[at[i>0]] - sofar[at[i<n]];\n"
-                                                    "        time <- $show = 1 ? 100*time/sum(time) : time/60;\n"
-                                                    "    }\n"
+                                                    "        has <- nonzero(got);\n"
+                                                    "        any <- length(has) > 0;\n"
+                                                    "        if (any) {\n"
+                                                    "            unit <- dist($series, step)*conversion($series);\n"
+                                                    "            width <- max($bin, unit);\n"
+                                                    "            from <- floor(round(min(has)*unit/width*1000000)/1000000);\n"
+                                                    "            n <- floor(round(max(has)*unit/width*1000000)/1000000)-from+1;\n"
+                                                    "            edges <- seq(from, from+n, 1);\n"
                                                     "\n"
-                                                    "    x { seq(0, n, 1)*step*bins[1]; }\n"
-                                                    "    y { c(time, 0); }\n"
-                                                    "}\n"
+                                                    "            # what there is below each edge, so that all of it is in one bin\n"
+                                                    "            sofar <- c(0, cumsum(got));\n"
+                                                    "            most <- length(got);\n"
+                                                    "            at <- round(edges*width/unit);\n"
+                                                    "            at <- at*bool(at<most) + most*bool(at>=most);\n"
+                                                    "            below <- sofar[at];\n"
+                                                    "            time <- c(tail(below, n) - head(below, n), 0);\n"
+                                                    "            time <- $show = 1 ? 100*time/sum(time) : time/60;\n"
+                                                    "            unit <- width;\n"
+                                                    "        }\n"
+                                                    + shading +
+                                                    "    }\n"
+                                                    + drawn
                                                   : "{\n"
                                                     "    finalise {\n"
-                                                    "        v <- samples($series);\n"
-                                                    "        v <- $zeros = 1 ? v : v[nonzero(v)];\n"
-                                                    "        got <- bin(v, seq(0, (ceil(max(v)/$bin)+1)*$bin, $bin));\n"
-                                                    "        time <- $show = 1 ? 100*got/length(v) : got*RECINTSECS/60;\n"
+                                                    + count.arg("0*at+1")
+                                                    + shading +
                                                     "    }\n"
-                                                    "\n"
-                                                    "    x { seq(0, length(got)-1, 1)*$bin; }\n"
-                                                    "    y { time; }\n"
-                                                    "}\n", QColor(1, 1, CPOWER).name());
+                                                    + drawn, QColor(1, 1, CPOWER).name());
         info.nameis = "$series";
-        info.xis = "$series.unit";
+        info.xis = "$series.counted";
         info.yis = "$show";
+        info.draw = GC_CHART_STEPS;
+        info.colorfollows = true;
         info.fill = true;
-        info.opacity = 50;
+        info.size = 1;
+        made.series << info;
+
+        // the same bins, of the intervals that are selected
+        if (!rangemode) {
+            const QString chosen = "        inside <- 0*t;\n"
+                                   "        a <- intervals(start);\n"
+                                   "        b <- intervals(stop);\n"
+                                   "        chosen <- intervals(selected);\n"
+                                   "        i <- 0;\n"
+                                   "        while (i < length(chosen)) {\n"
+                                   "            if (chosen[i] = 1) { inside <- inside + bool(t>=a[i])*bool(t<b[i]); }\n"
+                                   "            i <- i+1;\n"
+                                   "        }\n";
+            QString only = count.arg("inside");
+            only.insert(only.indexOf("        unit <-"), chosen);
+            GenericSeriesInfo selected = info;
+            selected.string1 = "{\n"
+                               "    finalise {\n"
+                               "        any <- 0;\n"
+                               "        if (sum(intervals(selected)) > 0) {\n"
+                               "    " + only.trimmed().prepend("        ").replace("\n        ", "\n            ") + "\n"
+                               "        }\n"
+                               "    }\n"
+                               + drawn;
+            selected.name = tr("Selected intervals");
+            selected.nameis = "";
+            selected.colorfollows = false;
+            selected.color = blue;
+            made.series << selected;
+            made.intervals = true;
+        }
+
+    } else if (id == "distribution") {
+        made.parameters = QString("{\n"
+                                  "    parameters {\n"
+                                  "        $x     <- metric(\"%1\", Average_Power);\n"
+                                  "        $y     <- metric(\"%2\", Duration);\n"
+                                  "        $bin   <- number(\"%3\", 10, 0.01, 1000);\n"
+                                  "        $zeros <- tick(\"%4\", 0);\n"
+                                  "    }\n"
+                                  "}\n").arg(tr("Activities by"), tr("Total of"), tr("Bin width"), tr("Include zeros"));
+        GenericSeriesInfo info = series("{\n"
+                                        "    finalise {\n"
+                                        "        # one for each activity, without those that have no temperature\n"
+                                        "        v <- metrics($x)*conversion($x);\n"
+                                        "        w <- metrics($y)*conversion($y);\n"
+                                        "        some <- length(v) > 0;\n"
+                                        "        ok <- some ? nonzero(bool(v<>0-255)*bool(round(v)<>0-427)*($zeros+bool(v<>0))) : c();\n"
+                                        "        any <- length(ok) > 0;\n"
+                                        "        if (any) {\n"
+                                        "            at <- floor(v[ok]/$bin+1/1000000);\n"
+                                        "            from <- min(at);\n"
+                                        "            edges <- seq(from, max(at)+1, 1);\n"
+                                        "            # each in the middle of its bin, and one that adds nothing as it takes two\n"
+                                        "            total <- bin(c(at, from)+1/2, edges, c(w[ok], 0));\n"
+                                        "        }\n"
+                                        "    }\n"
+                                        "\n"
+                                        "    x { any ? edges*$bin : c(); }\n"
+                                        "    y { any ? total : c(); }\n"
+                                        "}\n", QColor(1, 1, CPOWER).name());
+        info.nameis = "$y";
+        info.xis = "$x.counted";
+        info.yis = "$y.counted";
+        info.draw = GC_CHART_STEPS;
+        info.fill = true;
+        info.size = 1;
         made.series << info;
 
     } else if (id == "scatter" && !rangemode) {
@@ -349,8 +448,8 @@ ChartKind::make(bool rangemode) const
                                   "}\n").arg(tr("Y axis"), tr("X axis"), tr("Ignore zeros"));
         GenericSeriesInfo info = points("", "{\n"
                                             "    finalise {\n"
-                                            "        xx <- metrics($x);\n"
-                                            "        yy <- metrics($y);\n"
+                                            "        xx <- metrics($x)*conversion($x);\n"
+                                            "        yy <- metrics($y)*conversion($y);\n"
                                             "        ok <- $ignore = 1 ? nonzero(bool(xx<>0)*bool(yy<>0)) : seq(0, length(xx)-1, 1);\n"
                                             "    }\n"
                                             "\n"
@@ -359,8 +458,8 @@ ChartKind::make(bool rangemode) const
                                             "    y { yy[ok]; }\n"
                                             "}\n", blue, 8);
         info.nameis = tr("%1 v %2").arg("$y", "$x");
-        info.xis = "$x.axis";
-        info.yis = "$y.axis";
+        info.xis = "$x.counted";
+        info.yis = "$y.counted";
         made.series << info;
 
     } else if (id == "hrpw") {
@@ -594,16 +693,34 @@ ChartKind::make(bool rangemode) const
         made.type = GC_CHART_PIE;
         made.parameters = QString("{\n"
                                   "    parameters {\n"
-                                  "        $of <- choice(\"%1\", 0, \"%2\", \"%3\");\n"
+                                  "        $of    <- choice(\"%1\", 0, \"%2\", \"%3\", \"%4\", \"%5\");\n"
+                                  "        $show  <- choice(\"%6\", 1, \"%7\", \"%8\");\n"
+                                  "%9"
                                   "    }\n"
-                                  "}\n").arg(tr("Zones of"), tr("Power"), tr("Heart rate"));
+                                  "}\n").arg(tr("Zones of"), tr("Power"), tr("Heart rate"), tr("Pace"), tr("W'bal"), tr("Show"), tr("Minutes"), tr("Percent"),
+                                             rangemode ? QString() : QString("        $zeros <- tick(\"%1\", 1);\n").arg(tr("Include zeros")));
+        const auto zones = [](const QString &of) {
+            return QString("$of = 1 ? zones(hr, %1) : ($of = 2 ? zones(pace, %1) : ($of = 3 ? zones(fatigue, %1) : zones(power, %1)))").arg(of);
+        };
         GenericSeriesInfo info = series("{\n"
-                                        "    x { $of = 1 ? zones(hr, name) : zones(power, name); }\n"
-                                        "    y { $of = 1 ? zones(hr, percent) : zones(power, percent); }\n"
+                                        "    finalise {\n"
+                                        "        secs <- " + zones("seconds") + ";\n" +
+                                        (rangemode ? "" :
+                                        "        if ($zeros = 0 and $of < 3 and length(secs) > 1) {\n"
+                                        "            # they are in the first\n"
+                                        "            v <- $of = 1 ? dist(HEARTRATE, values) : ($of = 2 ? dist(SPEED, values) : dist(POWER, values));\n"
+                                        "            secs <- secs - c(sum(bool(v=0))*RECINTSECS, rep(0, length(secs)-1));\n"
+                                        "        }\n") +
+                                        "        all <- sum(secs);\n"
+                                        "    }\n"
+                                        "\n"
+                                        "    x { " + zones("label") + "; }\n"
+                                        "    y { all > 0 ? ($show = 1 ? round(1000*secs/all)/10 : round(secs/6)/10) : c(); }\n"
                                         "}\n", blue);
         info.nameis = "$of";
         info.xname = tr("Zone");
-        info.yname = tr("Percent");
+        info.yis = "$show";
+        info.datalabels = info.barlabels = true;
         made.series << info;
         made.axes << axis(info.xname, GenericAxisInfo::CATEGORY, Qt::Horizontal);
 
@@ -659,7 +776,7 @@ QStringList
 ChartKind::use(ChartMade &made, const QStringList &data, bool rangemode) const
 {
     // as this kind has them
-    const bool metrics = rangemode && (id == "trend" || id == "scatter");
+    const bool metrics = rangemode && (id == "trend" || id == "scatter" || id == "distribution");
     QStringList fits;
     for (const QString &x : data) {
         QString found;
@@ -681,6 +798,9 @@ ChartKind::use(ChartMade &made, const QStringList &data, bool rangemode) const
         kept = fits;
     } else if (id == "histogram" && fits.count()) {
         made.values.insert("$series", fits[0]);
+        kept << fits[0];
+    } else if (id == "distribution" && fits.count()) {
+        made.values.insert("$x", fits[0]);
         kept << fits[0];
     } else if (id == "scatter" && fits.count()) {
         const QList<FormulaParameter> declared = FormulaParameters::in(made.parameters);
@@ -775,6 +895,7 @@ ChartKindButton::paintEvent(QPaintEvent *)
         line({ {13,22}, {29,17}, {45,19}, {61,8}, {77,11} });
         break;
     case ChartKind::Steps: bars({ 6, 18, 34, 28, 14, 5 }, 11, 1); break;
+    case ChartKind::Spread: bars({ 12, 30, 22, 36, 10, 18 }, 11, 1); break;
     case ChartKind::Dots:
         dots({ {14,36}, {22,30}, {27,38}, {34,25}, {39,31}, {46,20}, {52,27}, {57,14}, {66,21}, {74,10}, {45,36}, {63,32} });
         break;

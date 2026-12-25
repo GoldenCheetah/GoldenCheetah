@@ -290,13 +290,15 @@ extra = {
                                   python('Python axes', python_axes), python('Python dates', python_dates), python('Python same name', python_same),
                                   overview(42, 'More tiles', [panels, marked, styles, annotated])], 'Details')
                 + perspective(2, [user(46, c) for c in programs[:3]], 'Programs')
-                + perspective(2, [user(46, c) for c in (two, own, metrics, scatter, panels, bars('Bars', BAR), stacked, percent, pie)] + [window(1, 'Ignores'), compared_tiles('analysis', 42, two), window(10, 'Was PfPv'), window(15, 'Was Scatter', xseries=0, yseries=2, trendLine=1), window(20, 'Was HrPw', shadeZones=False)], 'Compared') # becomes a User Chart
+                + perspective(2, [user(46, c) for c in (two, own, metrics, scatter, panels, bars('Bars', BAR), stacked, percent, pie)] + [window(1, 'Ignores'), compared_tiles('analysis', 42, two), window(10, 'Was PfPv'), window(15, 'Was Scatter', xseries=0, yseries=2, trendLine=1), window(20, 'Was HrPw', shadeZones=False), window(6, 'Was Histogram', series=0, bin=10.0, zeroes=False, shade=True)], 'Compared') # becomes a User Chart
                 + perspective(2, [every['analysis']], 'Tiles'),
     'home': perspective(8, [user(45, weekly), overview(47, 'User Charts on Overview', [weekly, pie, rides]), user(45, rides)])
                 # the same three times: as it is, with a filter on the perspective, and with something typed in the search box (see baseline.cpp)
                 + ''.join(perspective(8, [user(45, c) for c in programs], name, filter)
                           for name, filter in (('Programs', ''), ('Programs filtered', 'Distance > 50'), ('Programs searched', '')))
                 + perspective(8, [user(45, c) for c in (days, weekly, dated('Months', LINE, 3), rides, dated('Weekly bars', BAR, 2), dated('Monthly stack', STACK, 3), dated('Days percent', PERCENT, 0),
-                                                        program('Power zones', 'zones(power, name)', 'zones(power, percent)'), zones)] + [window(18, 'Ignores'), compared_tiles('home', 47, weekly)], 'Compared')
+                                                        program('Power zones', 'zones(power, name)', 'zones(power, percent)'), zones)] + [window(18, 'Ignores'), compared_tiles('home', 47, weekly),
+                                     window(34, 'Was Distribution', series=0, bin=10.0, percent=0, zeroes=False, shade=True, filter='filter:Distance > 30', dataMode=True, useSelected=0),
+                                     window(34, 'Was Distribution of a metric', bin=10.0, distmetric='average_power', totalmetric='workout_time', plotColor='#a040c0', dataMode=False, useSelected=0)], 'Compared') # become User Charts
                 + perspective(8, [every['home']], 'Tiles') + perspective(8, [user(45, mixed)], 'Mixed'),
 }

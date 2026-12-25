@@ -344,7 +344,7 @@ its name on *Series* beside the formula, its colour behind *Edit* and its units 
 - *Group By* of an axis and *Aggregate* of a series are only shown on a chart that uses them, as `trend()` does both.
 - **Points can each have a colour:** `z { }` gives a number for each, which `color("red", ...)` makes from names, so `color("red","blue")[bool(x>1)]` colours by value. They are one more column of
   samples, sent to the GPU once. A point without one has the colour of the series, as in the legend. When comparing, all have that of whose they are.
-- **Samples are always metric**, so `conversion(SPEED)` gives what to multiply them by for the units of the user: 1 but for speed, distance and altitude. The histogram kind does not use it yet.
+- **Samples are always metric**, so `conversion(SPEED)` gives what to multiply them by for the units of the user: 1 but for speed, distance and altitude. The histogram kind uses it too.
 - A line can leave out zeros (`skipzeros`), as LTM does, because `trend()` gives 0 for a period without activities. New curves in Trends do.
 - An option may need zones to mean anything. `tick("Colour by zone", 1, zones($series))` would turn it off, and say why, when the series has none. This is new to the language.
 
@@ -359,6 +359,11 @@ of the week, a new setting in Preferences that is Monday to begin with. The Cale
 **Dates are a setting of every User Chart** in Trends, on a *Dates* tab, not a parameter for each author to write: follow the sidebar, or the last so many days, this month
 or the one before, or fixed dates. Built in M7 as `DateSetting`, with the control that LTM and Histogram have. A season by name can wait until a chart needs it. The
 program is given that range (9.4) and does not change.
+
+**So is a filter**, on the same tab, now *Dates & Filter*. It is kept as the charts that have one keep it, `search:text` or `filter:formula`. With those of the window it becomes
+`DataFilterRuntime::only`, once each time the chart is drawn, so every function of a formula has it, and it is worked out for the athlete of each range that is compared. Python and R
+in a formula do not see it, as they do not see what is compared. What a page leaves out was followed by `activity {}` and `trend()` and nothing else. A chart that is new, or converted, saves
+`pagefilter` and follows it in everything. One saved without it is as it was, or its numbers would change without a word.
 
 **Drawing to add, once for every chart:** zone bands, colour and size by value, labels on the highest few points, results panels, linked zoom, time labels on a log
 axis. `ChartSpec` can already describe bands and colours for each point, which User Chart does not offer.
@@ -906,8 +911,8 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 > - **Where we are:** M0 to M6a are signed off and squashed. See 11.4.
 > - **Next:** M7 is started. The proof was done first, as plain User Charts without parameters, and passes (11.4). Parameters, `trend()` and the date setting are
 >   built. **The settings pages are built again**, to the design in 4.5, with the kinds of chart and how each curve is drawn. Mark agreed to them on 25 December. **PfPv,
->   Scatter and HrPw are the first of the four charts to go** (11.4): each is a kind of User Chart, and saved ones are converted. Mark has approved PfPv, and is still to see the other two. Next is
->   Histogram with Distribution, converted in the same way, and then the Zone and Donut tiles.
+>   Scatter, HrPw, Histogram and Distribution are User Charts now** (11.4), and saved ones are converted. Mark has seen all but Distribution, which is Histogram in Trends, and likes that the look and feel is what it was. Changing
+>   that is for a later plan. Next are the Zone and Donut tiles.
 > - **Waiting on Mark:** still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
 > - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
 > - **Changed on 23 December:** M7 to M10 retire the built-in charts for pre-built User Charts, instead of porting them (4.5). The review of the layout, which was M13,
@@ -1860,6 +1865,7 @@ Distribution in Trends, were written as plain User Chart programs with fixed val
 | Chart | Original | User Chart |
 |---|---|---|
 | Histogram, power | 14.6, 30.7 | 2.1, 1.8 |
+| **Histogram as it is shipped, with zones and intervals** | 14.6, 30.7 | **2.1, 2.6** |
 | Scatter | 3.3, 6.4 | 2.0, 2.3 |
 | **Scatter as it is shipped: three series** | 3.3, 6.4 | **2.6, 3.8** |
 | **Scatter with a trend line, smooth** | not timed | **2.7, 4.7** |
@@ -1903,6 +1909,33 @@ Distribution in Trends, were written as plain User Chart programs with fixed val
 - At first HrPw took 17.5 and 38.6. The functions for vectors were made up to 7 times quicker, for every formula. 142 recorded charts, all those with a formula among them,
   are the same to the byte.
 - Hover takes about 1 ms, nearly all of it waiting for the GPU, where the originals take 0.05.
+
+**Histogram** in Activities is the kind `histogram`, and the old chart becomes one, or the kind `zones` with bars when it showed the time in zones. The checks are in
+`unittests/Charts/baseline/histogram.h`, and run the old chart beside it: every bin is the same for 9 kinds of data and widths, from 0.05 W/kg to 3 watts, with and without zeros, in
+minutes and percent, and in miles per hour. So is the time in each zone of power, heart rate and W'bal.
+
+- **What it needed.** *Steps* as a way to draw a series, which are in the engine so that a bin is counted once in a selection, and hovering is in the bin up to its end.
+  `annotate(vbands|hbands, labels, colors, starts)`, for the zones behind it. `dist(SERIES, values|secs|step)`: what is counted, when it was, and how far apart the bins are. `zones()` takes a data series, and
+  has `from`, `seconds` and `label`. A bin can be as narrow as 0.01.
+- **Different on purpose:** the time in the intervals that are selected is drawn. The original has a curve for it, but `isSelected()` tests for no ride where it means a ride, so it was always empty but for W'bal.
+  The axis starts at the first bin with something in it, for all data and not only heart rate. Zones always have their limits, and there are none for speed on a ride, where the original went back to
+  the plain histogram. Torque stays in N-m in imperial units, as everywhere else.
+- **Gone:** polarised zones, which Mark agreed to on 25 December.
+- *Show Data Labels* was never obeyed by bars, and two charts we ship have it ticked. `barlabels` says that it is, for those of the kind `zones`, and any where it is ticked from now on.
+- With seven zones in a narrow chart, some names along the axis are left out for want of room.
+
+**Distribution in Trends and Plan** is converted too. 62 checks, with `--only '^distribution$'`, and 17 for the filter, with `--only '^filter$'`. Of data it is the kind `histogram`, and every bin is what
+the original has, for nine kinds of data. The last bin, which the original loses, is there. Of a metric it is a kind of its own, `distribution`: the total of one metric for the activities at each value of
+another. The original cut what each activity adds to a whole number. Now it is what the activities add up to, checked in both units.
+
+- Its dates and filter are those of any User Chart now (4.5). With a filter, `dist()` and the bests have to read every activity, so a program does that once each time it is drawn.
+- **Different on purpose:** zones of W'bal are those of the metrics. The original cut the percentage to a whole number first, so 25.9% was in 0-25%, which moved about 2% of the time.
+- **The same on purpose:** zones are not shaded in a converted chart. *Shade zones* was ticked in most, and never did anything in Trends. It works when it is ticked from now on, with the zones at the end
+  of the range.
+- For a metric, percent, a log axis and zeros were ignored, and still are when one is converted. *Include zeros* is there to be ticked.
+- *This* week, month or year did not save which of them it was, and was a week when loaded. It still is.
+- **Added to formulas:** `bin(values, bins, weights)`, and `conversion(metric)`, which has a metric of time in minutes. Scatter in Trends uses it, where it had seconds.
+- In 7704e08d0 the kind `histogram` in Trends had data that is not in whole numbers, such as speed, in the wrong place. Put right here.
 
 **Missing from formulas, and added:** `GEARRATIO`, `WATTSKG`, `APOWER`, `O2HB` and `HHB` as series. Without them neither Scatter nor PfPv could be made as we ship them.
 

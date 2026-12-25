@@ -163,7 +163,7 @@ GenericChart::configureAxis(QString name, bool visible, int align, double min, d
 }
 
 // is it drawn as bars, on a chart that has them?
-static bool barred(const GenericSeriesInfo &series) { return series.draw != GC_CHART_LINE && series.draw != GC_CHART_SCATTER; }
+static bool barred(const GenericSeriesInfo &series) { return series.draw != GC_CHART_LINE && series.draw != GC_CHART_SCATTER && series.draw != GC_CHART_STEPS; }
 
 // can't be drawn on top of each other, so when comparing there is a plot for each subject
 static bool apart(int type) { return type == GC_CHART_PIE || type == GC_CHART_STACK || type == GC_CHART_PERCENT; }
@@ -257,6 +257,29 @@ static QVector<MarkerSpec> markers(const GenericSeriesInfo &series, const QStrin
     return list;
 }
 
+// parts of an axis that a program shaded. The colours are behind all else, so are faint
+static QVector<BandSpec> bands(const GenericSeriesInfo &series)
+{
+    QVector<BandSpec> list;
+    foreach (const GenericAnnotationInfo &note, series.annotations) {
+        if (note.type != GenericAnnotationInfo::VBands && note.type != GenericAnnotationInfo::HBands) continue;
+        const int count = qMin(note.starts.count(), note.colors.count());
+        for (int i=0; i<count; i++) {
+            BandSpec band;
+            band.axis = note.type == GenericAnnotationInfo::VBands ? series.xname : series.yname;
+            band.id = QString("%1 %2").arg(band.axis).arg(i);
+            band.from = note.starts[i];
+            band.to = i+1 < count ? note.starts[i+1] : std::numeric_limits<double>::infinity();
+            if (!std::isfinite(note.colors[i])) continue;
+            band.color = QColor(QRgb(note.colors[i]));
+            band.color.setAlphaF(0.15);
+            band.label = note.labels.value(i);
+            list << band;
+        }
+    }
+    return list;
+}
+
 // Everything we were told about these series and their axes, as a spec
 ChartSpec
 GenericChart::describe(const QList<GenericSeriesInfo> &all) const
@@ -336,7 +359,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
         series.width = int(info.size * scale); // whole pixels
         series.size = info.size * scale;
         series.legend = info.legend;
-        series.values = info.datalabels && !(bars && barred(info));
+        series.values = info.datalabels && (info.barlabels || !(bars && barred(info)));
 
         QStringList keys;
         const bool bar = bars && barred(info);
@@ -356,8 +379,10 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
                 series.type = SeriesSpec::Area;
                 series.fill = 64 / 255.0;
                 series.fades = false;
+                if (info.draw == GC_CHART_STEPS && !overlaid) series.fill = 0.65; // it may be over bands
                 series.width = int(info.size); // has never been scaled
             }
+            series.steps = info.draw == GC_CHART_STEPS;
             if (info.draw == GC_CHART_SCATTER) { // only the points
                 series.type = SeriesSpec::Line;
                 series.line = Qt::NoPen;
@@ -385,6 +410,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
         }
         spec.series << series;
         spec.markers << markers(info, series.id, overlaid ? color : spec.theme.marker);
+        if (spec.bands.isEmpty()) spec.bands = bands(info); // they are the same for all, or can't be told apart
     }
 
     // now what was said about the axes, if anything was. The first to be set wins
