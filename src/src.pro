@@ -528,11 +528,11 @@ SOURCES += Gui/ChartPage.cpp Gui/ChartSpace.cpp Gui/TileGrid.cpp Charts/Overview
 
 # generic chart
 DEFINES += GC_HAVE_GENERIC
-HEADERS += Charts/UserChartWindow.h Charts/UserChartOverviewItem.h Charts/UserChart.h Charts/UserChartData.h \
+HEADERS += Charts/UserChartWindow.h Charts/UserChartOverviewItem.h Charts/UserChart.h Charts/ChartOptions.h Charts/ChartKinds.h Charts/UserChartData.h \
            Charts/GenericChart.h \
 	   Charts/ChartHost.h Charts/ChartProperties.h Charts/ChartWidget.h
 
-SOURCES += Charts/UserChartWindow.cpp Charts/UserChartOverviewItem.cpp Charts/UserChart.cpp Charts/UserChartData.cpp \
+SOURCES += Charts/UserChartWindow.cpp Charts/UserChartOverviewItem.cpp Charts/UserChart.cpp Charts/ChartOptions.cpp Charts/ChartKinds.cpp Charts/UserChartData.cpp \
            Charts/GenericChart.cpp \
 	   Charts/ChartHost.cpp Charts/ChartProperties.cpp Charts/ChartWidget.cpp
 

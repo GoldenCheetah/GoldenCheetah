@@ -323,6 +323,42 @@ inline void testClips(const Rides &rides)
     }
 }
 
+// each point may have a colour of its own, which a selection still takes from those outside it
+inline void testPointColors()
+{
+    Offscreen gpu;
+    const QSize size(400, 100);
+    const std::vector<QColor> want { QColor("#ff0000"), QColor("#123456"), QColor("#000000"), QColor("#ffffff"), QColor("#00ff01"), QColor("#808080") };
+    std::vector<double> x, y, colors;
+    for (size_t i = 0; i < want.size(); i++) { x.push_back(double(i)); y.push_back(1); colors.push_back(i == 5 ? NAN : double(want[i].rgb() & 0xffffff)); }
+    Points dots;
+    dots.x = Column::make(std::move(x));
+    dots.y = Column::make(std::move(y));
+    dots.colors = Column::make(std::move(colors));
+    dots.sx = { 0, 60, 40 };
+    dots.sy = { 1, 1, 50 };
+    dots.clip = QRectF(QPointF(0, 0), size);
+    dots.size = 20;
+    dots.symbol = Symbol::Square;
+    dots.color = QColor("#808080"); // of the last, which has none
+    dots.unselected = QColor("#404040");
+    dots.selection = QRectF(0, 0, 130, 100);
+    for (bool selecting : { false, true }) {
+        dots.selecting = selecting;
+        gpu.size(size, 2);
+        QImage painted(size * 2, QImage::Format_ARGB32_Premultiplied);
+        painted.setDevicePixelRatio(2);
+        painted.fill(gl_ground);
+        { QPainter p(&painted); paint(p, { dots }, 2); }
+        const QImage drawn = gpu.image({ dots }, gl_ground);
+        for (const auto &[name, image] : { std::pair<const char*, const QImage&>("GPU", drawn), { "QPainter", painted } })
+            for (size_t i = 0; i < want.size(); i++) {
+                const QColor is = image.pixelColor(QPoint(40 + 60 * int(i), 50) * 2), should = selecting && i > 1 ? dots.unselected : want[i];
+                check(is.rgb() == should.rgb(), QString("point %1 is %2 with the %3%4: %5").arg(i).arg(should.name(), name, selecting ? ", selecting" : "", is.name()));
+            }
+    }
+}
+
 inline void testPictures()
 {
     Offscreen gpu;
@@ -890,7 +926,7 @@ inline int runTests(const Rides &rides, const QString &only)
 {
     const QVector<QPair<QString, std::function<void()>>> tests {
         { "text", []() { testText(); } }, { "thinning", [&]() { testThinning(rides); } }, { "copies", [&]() { testCopies(rides); } },
-        { "shapes", []() { testShapes(); } }, { "pictures", []() { testPictures(); } }, { "clips", [&]() { testClips(rides); } }, { "placed", [&]() { testPlaced(rides); } }, { "kinds", []() { testKinds(); } }, { "mouse", [&]() { testMouse(rides); } }, { "transitions", [&]() { testTransitions(rides); } },
+        { "shapes", []() { testShapes(); } }, { "pictures", []() { testPictures(); } }, { "colors", []() { testPointColors(); } }, { "clips", [&]() { testClips(rides); } }, { "placed", [&]() { testPlaced(rides); } }, { "kinds", []() { testKinds(); } }, { "mouse", [&]() { testMouse(rides); } }, { "transitions", [&]() { testTransitions(rides); } },
         { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } }, { "compared", []() { testCompared(); } } };
     for (const auto &t : tests) if (only.isEmpty() || t.first == only) t.second();
     printf("%d of %d checks failed\n", gl_failed, gl_checked);

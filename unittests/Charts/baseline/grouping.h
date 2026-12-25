@@ -11,7 +11,6 @@
 
 typedef void (LTMPlot::*LTMData)(Context *, LTMSettings *, MetricDetail, QVector<double>&, QVector<double>&, int&, bool);
 READER(LTMPlotData, LTMData, &LTMPlot::createMetricData)
-READER(UserChartSeries, QList<GenericSeriesInfo> UserChart::*, &UserChart::seriesinfo)
 READER(LTMPlotSettings, LTMSettings *LTMPlot::*, &LTMPlot::settings)
 
 namespace {
@@ -200,7 +199,7 @@ void testDates(Context *context, Results &results)
         chart.applySettings(saved);
         results.check("and saved", chart.settings() == saved && edit->mode() == DateSetting::Last && saved.contains("\"dates\""));
         chart.settingsTool()->resize(560, 760);
-        chart.settingsTool()->findChild<QTabWidget*>()->setCurrentIndex(2); // the first is hidden
+        chart.settingsTool()->findChild<QTabWidget*>()->setCurrentIndex(2);
         chart.settingsTool()->grab().save(out.filePath("settings.png"));
     }
     UserChart ride(NULL, context, false);

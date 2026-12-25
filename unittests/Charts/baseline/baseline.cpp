@@ -404,6 +404,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "parameters.h"
 #include "grouping.h"
 #include "bars.h"
+#include "settings.h"
 
 namespace {
 
@@ -565,7 +566,7 @@ void run(MainWindow *window, Context *context)
         context->notifyCompareIntervals(false);
         context->notifyCompareDateRanges(false);
         if (testing && v.view != 2) {
-            view->perspectiveSelected(perspectives-2); // the last is of tiles
+            for (int p=0; p<perspectives && (p == 0 || view->page()->title() != "Compared"); p++) view->perspectiveSelected(p);
             settle(200);
             if (only.isEmpty() || only.contains("compared")) {
                 if (view->page()->title() != "Compared") qFatal("the page of charts to compare is missing");
@@ -622,6 +623,11 @@ void run(MainWindow *window, Context *context)
     if (testing && QRegularExpression(only).match("bars").hasMatch()) {
         results.chart = "bars";
         testBars(ride, context, results);
+    }
+    if (testing && QRegularExpression(only).match("settings").hasMatch()) {
+        results.chart = "settings";
+        testSettings(context, results);
+        testKinds(context, ride, results);
     }
     if (qEnvironmentVariableIsSet("GC_BASELINE_PART")) { file.close(); return; }
     if (testing) testVisibility(context);

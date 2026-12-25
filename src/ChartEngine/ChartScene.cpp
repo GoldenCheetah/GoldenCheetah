@@ -109,7 +109,8 @@ const AxisSpec *ChartScene::xAxis() const
 }
 
 bool ChartScene::scatter() const { return !spec_.series.isEmpty() && spec_.series[0].type == SeriesSpec::Scatter; }
-bool ChartScene::bars() const { return !spec_.series.isEmpty() && spec_.series[0].type == SeriesSpec::Bar; }
+// there may be lines over them, which are then placed by the number of the category
+bool ChartScene::bars() const { return std::any_of(spec_.series.begin(), spec_.series.end(), [](const SeriesSpec &s) { return s.type == SeriesSpec::Bar; }); }
 bool ChartScene::pie() const { return !spec_.series.isEmpty() && spec_.series[0].type == SeriesSpec::Pie; }
 
 double ChartScene::toScale(const AxisSpec &a, double v) { return !a.log ? v : v > 0 ? std::log10(v) : std::nan(""); }
@@ -270,7 +271,7 @@ void ChartScene::fit()
         if (from && to && *from == *to) { from.reset(); to.reset(); }
 
         Range r;
-        bool any = false;
+        bool any = false, bar = false;
         auto include = [&](double v) {
             if (!std::isfinite(v)) return;
             r = any ? Range { std::min(r.from, v), std::max(r.to, v) } : Range { v, v };
@@ -282,6 +283,7 @@ void ChartScene::fit()
             if (!s.data || s.type == SeriesSpec::Pie || (a.vertical ? s.yaxis : s.xaxis) != a.id || a.kind == AxisSpec::Category) continue;
             if (s.type == SeriesSpec::Bar) {
                 if (!a.vertical) continue;
+                bar = true;
                 for (int i = 0; i < s.data->column(s.y)->count(); i++) {
                     const Range ends = barEnds(s, i, true);
                     include(toScale(a, ends.from));
@@ -313,8 +315,8 @@ void ChartScene::fit()
         // the end that was given may be beyond the data
         if (r.from >= r.to) r = from && to ? Range { r.to, r.from } : from ? Range { r.from, r.from + 1 } : Range { r.to - 1, r.to };
         // bars on top of each other always fit, and percentages always go up to 100
-        if (a.vertical && bars() && spec_.bars == ChartSpec::Stacked) r.to = std::max(r.to, toScale(a, highest));
-        if (a.vertical && bars() && spec_.bars == ChartSpec::Percent) r = { 0, 100 };
+        if (bar && spec_.bars == ChartSpec::Stacked) r.to = std::max(r.to, toScale(a, highest));
+        if (bar && spec_.bars == ChartSpec::Percent) r = { 0, 100 };
         axes_[a.id].full = r;
     }
 }
@@ -762,7 +764,16 @@ void ChartScene::hover()
 
     if (bars()) {
         const int i = int(std::floor(scale(x->id).invert(pointer_.x()) + 0.5));
-        for (const SeriesSpec &s : spec_.series) if (visible(s) && s.data && i >= 0 && i < s.data->column(s.y)->count()) { hovered_[s.id] = i; nearest_ = s.id; }
+        for (const SeriesSpec &s : spec_.series) {
+            if (!visible(s) || !s.data || i < 0) continue;
+            if (s.type == SeriesSpec::Bar) {
+                if (i < s.data->column(s.y)->count()) { hovered_[s.id] = i; nearest_ = s.id; }
+                continue;
+            }
+            const Column &xs = *s.data->column(s.x), &ys = *s.data->column(s.y);
+            for (int k = 0; k < std::min(xs.count(), ys.count()); k++)
+                if (std::isfinite(xs[k]) && std::isfinite(ys[k]) && std::lround(xs[k]) == i) { hovered_[s.id] = k; if (nearest_.isEmpty()) nearest_ = s.id; break; }
+        }
 
     } else if (scatter()) {
         double best = gl_near * grain_ * gl_near * grain_;
@@ -1325,6 +1336,7 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
         Points p;
         p.x = x;
         p.y = y;
+        if (s.tint >= 0) p.colors = s.data->column(s.tint);
         p.sx = scale(s.xaxis);
         p.sy = scale(s.yaxis);
         p.clip = plot_;
@@ -1448,7 +1460,9 @@ void ChartScene::draw(DrawList &list) const
     }
     if (pie()) list.push_back(Clip { rect_ }); // the names may need more room
     for (const Leaving &l : leaving_) if (spec_.bars == ChartSpec::Grouped || l.series.type != SeriesSpec::Bar) drawSeries(list, l.series, l.opacity.now());
-    for (const SeriesSpec &s : spec_.series) drawSeries(list, s, opacity(s.id));
+    // lines are over the bars, whichever comes first
+    for (const SeriesSpec &s : spec_.series) if (s.type == SeriesSpec::Bar) drawSeries(list, s, opacity(s.id));
+    for (const SeriesSpec &s : spec_.series) if (s.type != SeriesSpec::Bar) drawSeries(list, s, opacity(s.id));
     for (const MarkerSpec &m : spec_.markers) drawMarker(list, m);
     drawSelection(list);
 
@@ -1507,7 +1521,9 @@ void ChartScene::drawOverlay(DrawList &list) const
         }
     }
     list.push_back(Clip { plot_ });
-    if (!bars() && !pie()) for (auto i = hovered_.constBegin(); i != hovered_.constEnd(); ++i) {
+    if (!pie()) for (auto i = hovered_.constBegin(); i != hovered_.constEnd(); ++i) {
+        const SeriesSpec *s = series(i.key());
+        if (!s || s->type == SeriesSpec::Bar) continue;
         const QPointF p = position(i.key(), i.value()), r(gl_marker / 2 * spec_.scale, gl_marker / 2 * spec_.scale);
         list.push_back(Shape { Shape::Ellipse, p - r, p + r, t.text, QColor(), 1, {} });
     }

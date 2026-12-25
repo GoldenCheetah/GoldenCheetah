@@ -55,7 +55,7 @@ private:
         enum Kind { Paint, Points, Shapes, Texts, Pictures } kind = Paint;
         quint32 uniforms = 0;
         int texture = 0;
-        QRhiBuffer *x = nullptr, *y = nullptr;
+        QRhiBuffer *x = nullptr, *y = nullptr, *colors = nullptr;
         quint32 offset = 0, count = 0;
         QRect scissor;
         QRhiShaderResourceBindings *picture = nullptr;

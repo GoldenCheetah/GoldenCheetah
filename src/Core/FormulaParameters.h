@@ -21,10 +21,13 @@ class DataFilterRuntime;
 //          $bin    <- number("Bin width", 5, 1, 100);
 //          $zeroes <- tick("Include zeroes", 0);
 //          $show   <- choice("Show", 0, "Time", "Percent");
+//          needs($zeroes, $show, 0);
 //      }
 //
 // A metric, series or period is a name, and can be used wherever the name itself can. The others are
 // numbers: a tick is 1 or 0, and a choice counts from 0.
+// One that needs another to have one of some values can't be set when it has not. That is only for the controls: the
+// program has to do without it itself.
 struct FormulaParameter {
 
     enum Kind { Metric, Series, Period, Number, Tick, Choice };
@@ -35,6 +38,8 @@ struct FormulaParameter {
     QVariant value;                         // to begin with
     double least = 0, most = 0;             // of a number
     QStringList choices;
+    QString needs;                          // the name of another,
+    QVariantList when;                      // and what it has to be
 
     bool isName() const { return kind == Metric || kind == Series || kind == Period; }
 
@@ -51,6 +56,9 @@ struct FormulaParameters {
     QHash<QString, QVariant> values;        // that differ from those declared, by name
 
     const FormulaParameter *find(const QString &name) const;
+
+    // whether what one needs is so. One that is off itself is not in the way of any other
+    bool isOn(const FormulaParameter &p) const;
 
     // what a program declares, whether or not the rest of it makes sense
     static QList<FormulaParameter> in(const QString &program, QStringList *errors = NULL);

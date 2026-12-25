@@ -51,6 +51,10 @@ class UserChartWindow : public GcChartWindow {
         // redraw, see ChartHost::Change
         void refresh(int what);
 
+    signals:
+
+        void kindChanged(QString from, QString to);
+
     private:
 
         Context *context;

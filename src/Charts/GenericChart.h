@@ -123,6 +123,18 @@ class GenericSeriesInfo {
         // of the samples, when xseries counts from the start of what is compared
         QString subject, who;
         QVector<double> dates;
+
+        QVector<double> pointcolors; // of each sample, as 0xRRGGBB, or empty when they are all the same
+
+        // GC_CHART_LINE, GC_CHART_SCATTER or GC_CHART_BAR, when it is not drawn as the type of the chart says. A line on
+        // a chart with bars has the place of each point among the categories for x
+        int draw = 0;
+
+        // What the user has not typed follows the parameters of the program, see ChartNames. Those here say how
+        // to make the name and units, and are empty when they were typed
+        QString nameis, xis, yis;
+        bool colorfollows = false, drawfollows = false;
+        bool skipzeros = false; // when it is a line
 };
 
 
@@ -140,6 +152,8 @@ class GenericChartInfo {
 
         // available for use (e.g. UserChartSettings)
         void *localinfo;
+
+        QString kind; // it was made as, see ChartKinds.h, or empty for a formula of your own
 
         // what the programs of all the series share, and the values given
         QString parameters;

@@ -62,6 +62,13 @@ UserChartWindow::UserChartWindow(Context *context, bool rangemode) : GcChartWind
     connect(host(), SIGNAL(configChanged(qint32)), this, SLOT(configChanged()));
 
     connect(chart, SIGNAL(userChartConfigChanged()), this, SLOT(configChanged()));
+
+    // it is called what it is, until it is given a name
+    connect(chart, &UserChart::kindChanged, this, [this](const QString &from, const QString &to) {
+        const QString is = title().trimmed();
+        if (is == "" || is == tr("User Chart") || is == from) setTitle(to);
+        emit kindChanged(from, to);
+    });
 }
 
 void

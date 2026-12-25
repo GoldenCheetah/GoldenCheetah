@@ -101,10 +101,16 @@ void paintPoints(QPainter &p, const Points &c)
     const QRectF seen = c.clip.adjusted(-r, -r, r, r);
     QColor grey = c.unselected;
     grey.setAlphaF(grey.alphaF() * c.color.alphaF());
-    for (int i = 0; i < std::min(c.x->count(), c.y->count()); i++) {
+    const int count = std::min({ c.x->count(), c.y->count(), c.colors ? c.colors->count() : c.x->count() });
+    for (int i = 0; i < count; i++) {
         const QPointF at(c.sx.map((*c.x)[i]), c.sy.map((*c.y)[i]));
         if (!seen.contains(at)) continue; // or missing
-        p.setBrush(c.selecting && !c.selection.contains(at) ? grey : c.color);
+        QColor color = c.color;
+        if (c.colors && std::isfinite((*c.colors)[i])) {
+            color = QColor(QRgb((*c.colors)[i]));
+            color.setAlphaF(c.color.alphaF());
+        }
+        p.setBrush(c.selecting && !c.selection.contains(at) ? grey : color);
         switch (c.symbol) {
         case Symbol::Circle: p.drawEllipse(at, r, r); break;
         case Symbol::Square: p.drawRect(QRectF(at.x() - r, at.y() - r, 2 * r, 2 * r)); break;

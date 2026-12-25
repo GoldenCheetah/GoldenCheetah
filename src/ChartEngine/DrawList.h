@@ -53,6 +53,7 @@ enum class Symbol { Circle, Square, Triangle, Diamond, Cross, None };
 struct Points
 {
     Column::Handle x, y;
+    Column::Handle colors;          // of each, as the number 0xRRGGBB, or none. One that is missing has the colour below
     Scale sx, sy;
     QRectF clip;
     Symbol symbol = Symbol::Circle;
