@@ -11,6 +11,7 @@
 
 #include "Pages.h"
 #include "Units.h"
+#include "Trend.h"
 #include "Settings.h"
 #include "UserMetricParser.h"
 #include "Colors.h"
@@ -105,6 +106,12 @@ GeneralPage::GeneralPage(Context *context) : context(context)
 
     metricSwimPace = new QCheckBox(tr("Metric Swim Pace"), this);
     metricSwimPace->setCheckState(appsettings->value(this, GC_SWIMPACE, GlobalContext::context()->useMetricUnits).toBool() ? Qt::Checked : Qt::Unchecked);
+
+    // for charts that group by week
+    firstDayCombo = new QComboBox();
+    for (int i=Qt::Monday; i<=Qt::Sunday; i++) firstDayCombo->addItem(QLocale().dayName(i, QLocale::LongFormat));
+    firstDayCombo->setCurrentIndex(Periods::firstDayOfWeek() - 1);
+    firstDayCombo->setToolTip(tr("For User Charts that group by week. The Calendar has a setting of its own"));
 
     //
     // Garmin crap
@@ -247,6 +254,7 @@ GeneralPage::GeneralPage(Context *context) : context(context)
     form->addRow(tr("Unit"), unitCombo);
     form->addRow("", metricRunPace);
     form->addRow("", metricSwimPace);
+    form->addRow(tr("First Day of Week"), firstDayCombo);
     form->addItem(new QSpacerItem(0, 15 * dpiYFactor));
     form->addRow(new QLabel(HLO + tr("Application Behaviour") + HLC));
     form->addRow(tr("Athlete Library"), athleteDirectoryLayout);
@@ -285,6 +293,7 @@ GeneralPage::GeneralPage(Context *context) : context(context)
 
     // save away initial values
     b4.unit = unitCombo->currentIndex();
+    b4.firstDay = firstDayCombo->currentIndex();
     b4.metricRunPace = metricRunPace->isChecked();
     b4.metricSwimPace = metricSwimPace->isChecked();
     b4.hyst = elevationHysteresis.toFloat();
@@ -340,6 +349,7 @@ GeneralPage::saveClicked()
 
     appsettings->setValue(GC_PACE, metricRunPace->isChecked());
     appsettings->setValue(GC_SWIMPACE, metricSwimPace->isChecked());
+    Periods::setFirstDayOfWeek(static_cast<Qt::DayOfWeek>(firstDayCombo->currentIndex() + 1));
 
 #ifdef GC_WANT_HTTP
     // start http
@@ -358,10 +368,10 @@ GeneralPage::saveClicked()
 
     // general stuff changed ?
 #ifdef GC_WANT_HTTP
-    if (b4.hyst != hystedit->text().toFloat() ||
+    if (b4.hyst != hystedit->text().toFloat() || b4.firstDay != firstDayCombo->currentIndex() ||
         b4.starthttp != startHttp->isChecked())
 #else
-    if (b4.hyst != hystedit->text().toFloat())
+    if (b4.hyst != hystedit->text().toFloat() || b4.firstDay != firstDayCombo->currentIndex())
 #endif
         state += CONFIG_GENERAL;
 

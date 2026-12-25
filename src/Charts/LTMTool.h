@@ -18,6 +18,7 @@
 
 #ifndef _GC_LTMTool_h
 #define _GC_LTMTool_h 1
+#include "FormulaParameters.h"
 #include "GoldenCheetah.h"
 
 #include "Context.h"
@@ -258,6 +259,9 @@ public:
     void setCompleter(QCompleter *c);
     QCompleter *completer() const;
 
+    // parameters declared elsewhere, that it may use
+    void setShared(const FormulaParameters &x) { shared = x; checkErrors(); }
+
 protected:
     void keyPressEvent(QKeyEvent *e);
     void focusInEvent(QFocusEvent *e);
@@ -277,6 +281,7 @@ private:
 private:
     QCompleter *c;
     Context *context;
+    FormulaParameters shared;
 };
 
 #endif // _GC_LTMTool_h

@@ -19,6 +19,7 @@
 #ifndef _GC_GenericChart_h
 #define _GC_GenericChart_h 1
 
+#include "TimeUtils.h"
 #include "GoldenCheetah.h"
 #include "Settings.h"
 #include "Context.h"
@@ -93,6 +94,7 @@ class GenericSeriesInfo {
         // available for use (e.g. UserChartSettings)
         void *user1, *user2, *user3, *user4;
         QString string1, string2, string3, string4;
+        QHash<QString, QVariant> values; // of the parameters its program declares
 
         // properties, from setCurve(...)
         QString name;
@@ -138,6 +140,12 @@ class GenericChartInfo {
 
         // available for use (e.g. UserChartSettings)
         void *localinfo;
+
+        // what the programs of all the series share, and the values given
+        QString parameters;
+        QHash<QString, QVariant> values;
+
+        DateSetting dates; // in trends, those selected or its own
 
         QString title;
         QString description;

@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#ifndef GC_baseline_grouping_h
+#define GC_baseline_grouping_h
+
+// The checks of trend(), see 4.5 of CHARTING.md: that every metric is grouped as LTM does it, in a range
+// that starts on the first day of a week, and what LTM does not do. Included by baseline.cpp.
+
+#include "LTMPlot.h"
+#include "Trend.h"
+#include "UserChartData.h"
+
+typedef void (LTMPlot::*LTMData)(Context *, LTMSettings *, MetricDetail, QVector<double>&, QVector<double>&, int&, bool);
+READER(LTMPlotData, LTMData, &LTMPlot::createMetricData)
+READER(UserChartSeries, QList<GenericSeriesInfo> UserChart::*, &UserChart::seriesinfo)
+READER(LTMPlotSettings, LTMSettings *LTMPlot::*, &LTMPlot::settings)
+
+namespace {
+
+void testTrend(QWidget *window, Context *context, RideItem *ride, Results &results)
+{
+    const DateRange range(QDate(2026,6,22), QDate(2026,12,21), "Baseline");
+    const auto run = [&](const QString &y, const DateRange &over) {
+        UserChartData data(context, NULL, "{ y { " + y + " } }", true);
+        if (data.program->getErrors().count()) fprintf(stderr, "%s: %s\n", y.toUtf8().constData(), data.program->getErrors().join("; ").toUtf8().constData());
+        else data.compute(ride, Specification(), over);
+        return data.y.asNumeric();
+    };
+    const auto text = [](const QVector<double> &v) { QStringList s; for (double x : v) s << QString::number(x); return s.join(" "); };
+    const auto is = [&](const char *what, const QVector<double> &got, const QVector<double> &want) {
+        results.check(what, got == want, text(got).left(200) + ", not " + text(want).left(200));
+    };
+
+    LTMPlot *plot = window->findChild<LTMPlot*>();
+    results.check("there is an LTM chart to compare with", plot != NULL);
+    if (plot) {
+        const RideMetricFactory &factory = RideMetricFactory::instance();
+        LTMSettings settings, *was = plot->*get(LTMPlotSettings());
+        settings.start = QDateTime(range.from, QTime(0,0));
+        settings.end = QDateTime(range.to, QTime(23,59,59));
+        settings.specification.setDateRange(range);
+        plot->*get(LTMPlotSettings()) = &settings;
+
+        const struct { int ltm; const char *name; } periods[] = { { LTM_DAY, "day" }, { LTM_WEEK, "week" }, { LTM_MONTH, "month" }, { LTM_YEAR, "year" }, { LTM_ALL, "all" } };
+        for (const auto &period : periods) {
+            settings.groupBy = period.ltm;
+            int compared = 0, values = 0;
+            QStringList differ;
+            foreach (const QString &symbol, factory.allMetrics()) {
+                const RideMetric *metric = factory.rideMetric(symbol);
+                const QString name = metric->internalName().replace(" ", "_");
+                DataFilter known(NULL, context);
+                if (known.rt.lookupMap.value(name) != symbol) continue;
+                // some have signs that a formula can't have
+                if (known.check("{ y { trend(" + name + ", day); } }").count()) continue;
+
+                MetricDetail detail;
+                detail.symbol = symbol;
+                detail.metric = metric;
+                // a line in LTM leaves out every zero, and bars count those that the metric says to
+                if (metric->aggregateZero()) detail.curveStyle = QwtPlotCurve::Steps;
+                QVector<double> x, y;
+                int n = 0;
+                (plot->*get(LTMPlotData()))(context, &settings, detail, x, y, n, false);
+
+                // LTM takes the weight as a whole number, which is far out for one that is in hours
+                double sum = 0, weights = 0;
+                bool whole = true;
+                foreach (RideItem *item, context->athlete->rideCache->rides()) {
+                    if (!range.pass(item->dateTime.date())) continue;
+                    const double weight = item->getCountForSymbol(symbol), value = item->getForSymbol(symbol);
+                    if (weight < 1000 && weight != floor(weight)) whole = false;
+                    if (value) { sum += value * weight; weights += weight; }
+                }
+                if (!whole && metric->type() == RideMetric::Average) {
+                    if (period.ltm != LTM_ALL) continue;
+                    const double got = run("trend(" + name + ", all);", range).value(0);
+                    results.check("weighted by all of the time: " + name, qAbs(got - sum/weights) < 1e-9, QString("%1 not %2").arg(got).arg(sum/weights));
+                    continue;
+                }
+
+                QVector<double> got = run("trend(" + name + ", " + period.name + ");", range);
+                const double hours = metric->units(true) == "seconds" ? 3600 : 1;
+                QVector<double> want(got.count(), 0);
+                for (int i=0; i<=n && i<x.count(); i++) if (x[i] >= 0 && x[i] < want.count()) want[int(x[i])] = y[i] * hours;
+                compared++;
+                for (int i=0; i<got.count(); i++) {
+                    if (want[i]) values++;
+                    if (qAbs(got[i] - want[i]) > 1e-9 * qMax(1.0, qAbs(want[i]))) {
+                        differ << QString("%1 [%2] %3 not %4 (rule %5 zero %6)").arg(name).arg(i).arg(got[i]).arg(want[i]).arg(metric->type()).arg(metric->aggregateZero());
+                        break;
+                    }
+                }
+            }
+            results.check(QString("every metric by %1 is as in LTM").arg(period.name), differ.isEmpty() && compared > 200 && values > 0, QString("%1 metrics, %2 values. ").arg(compared).arg(values) + differ.join(", ").left(900));
+        }
+        plot->*get(LTMPlotSettings()) = was;
+    }
+
+    const QVector<double> weeks = run("trend(date, week);", range);
+    results.check("weeks without a gap", weeks.count() == 27 && weeks[1] - weeks[0] == 7 && weeks[0] == QDate(1900,1,1).daysTo(range.from), text(weeks).left(100));
+    results.check("as many values as dates", run("trend(Distance, month);", range).count() == run("trend(date, month);", range).count());
+
+    const Qt::DayOfWeek first = Periods::firstDayOfWeek();
+    results.check("a week starts on Monday unless it is changed", first == Qt::Monday);
+    Periods::setFirstDayOfWeek(Qt::Sunday);
+    const QVector<double> sundays = run("trend(date, week);", range), distance = run("trend(Distance, week);", range), days = run("trend(Distance, day);", range);
+    results.check("weeks from Sunday", sundays.count() == 27 && QDate(1900,1,1).addDays(sundays[0]) == QDate(2026,6,21), text(sundays).left(60));
+    double week = 0;
+    for (int i=6; i<13; i++) week += days[i]; // the second, from 28 June
+    results.check("and what is in them", qAbs(distance[1] - week) < 1e-9 && week > 0, QString("%1 not %2").arg(distance[1]).arg(week));
+    UserChart chart(NULL, context, true);
+    results.check("an axis grouped by week starts them there too", chart.dateForGroup(GenericAxisInfo::WEEK, chart.groupForDate(GenericAxisInfo::WEEK, QDate(2026,6,24))) == QDate(2026,6,21));
+    Periods::setFirstDayOfWeek(first);
+
+    const QString own = "trend(c(10,20,30), daterange(start)+c(0,1,15), week, %1);";
+    const DateRange four(QDate(2026,6,22), QDate(2026,7,19));
+    is("your own values, summed, with the empty weeks", run(own.arg("sum"), four), { 30, 0, 30, 0 });
+    is("averaged", run(own.arg("average"), four), { 15, 0, 30, 0 });
+    is("averaged by weight", run(own.arg("average, c(1,3,1)"), four), { 17.5, 0, 30, 0 });
+    is("the highest", run(own.arg("peak"), four), { 20, 0, 30, 0 });
+    is("the lowest", run(own.arg("low"), four), { 10, 0, 30, 0 });
+    is("a zero counts in those", run("trend(c(0,20), daterange(start)+c(0,1), all, average);", four), { 10 });
+
+    const QVector<double> hours = run("trend(Distance, timeofday);", range);
+    double all = 0;
+    for (double x : hours) all += x;
+    results.check("by time of day", hours.count() == 24 && qAbs(all - run("trend(Distance, all);", range)[0]) < 1e-6);
+    results.check("a range with no end stops at the last activity", run("trend(date, month);", DateRange()).count() > 0);
+
+    for (const char *wrong : { "trend(Distance);", "trend(Distance, fortnight);", "trend(No_Such, week);", "trend(c(1), c(1), week, middle);" }) {
+        DataFilter df(NULL, context);
+        results.check(QString("a mistake is reported: %1").arg(wrong), df.check(QString("{ y { %1 } }").arg(wrong)).count() > 0, df.getErrors().join("; "));
+    }
+
+    QElapsedTimer timer;
+    timer.start();
+    for (int i=0; i<20; i++) run("trend(Average_Power, week);", range);
+    fprintf(stderr, "TIME trend %.3f ms\n", timer.nsecsElapsed() / 20e6);
+}
+
+// the dates a User Chart may have of its own
+void testDates(Context *context, Results &results)
+{
+    const DateRange selected(QDate(2026,6,22), QDate(2026,12,31), "Season");
+    const QDate today(2026,3,31); // a Tuesday
+    const auto is = [&](const char *what, const DateSetting &x, QDate from, QDate to, QDate day, Qt::DayOfWeek first = Qt::Monday) {
+        const DateRange got = x.range(selected, day, first);
+        results.check(what, got.from == from && got.to == to, got.from.toString(Qt::ISODate) + " to " + got.to.toString(Qt::ISODate));
+    };
+    DateSetting x;
+    is("those selected", x, selected.from, selected.to, today);
+    x.mode = DateSetting::ThroughToday;
+    is("those selected, until today", x, selected.from, QDate(2026,12,24), QDate(2026,12,24));
+    is("unless they end before", x, selected.from, selected.to, QDate(2027,1,5));
+    x.mode = DateSetting::From; x.start = QDate(2026,1,10);
+    is("from a date", x, x.start, today, today);
+    x.mode = DateSetting::Between; x.from = QDate(2025,1,1); x.to = QDate(2025,2,1);
+    is("between dates", x, x.from, x.to, today);
+    x.mode = DateSetting::Last; x.lastN = 6;
+    const QDate back[] = { QDate(2026,3,25), QDate(2026,2,17), QDate(2025,9,30), QDate(2020,3,31) };
+    for (x.lastNX=0; x.lastNX<4; x.lastNX++) is("the last so many", x, back[x.lastNX], today, today);
+    x.mode = DateSetting::This; x.thisN = 0; x.prevN = 0;
+    is("this week", x, QDate(2026,3,30), QDate(2026,4,5), today);
+    is("this week, from Sunday", x, QDate(2026,3,29), QDate(2026,4,4), today, Qt::Sunday);
+    x.prevN = 2;
+    is("two weeks before", x, QDate(2026,3,16), QDate(2026,3,22), today);
+    x.thisN = 1; x.prevN = 1;
+    is("the month before, all of it", x, QDate(2026,1,1), QDate(2026,1,31), QDate(2026,2,10));
+    x.thisN = 2;
+    is("the year before", x, QDate(2025,1,1), QDate(2025,12,31), today);
+
+    // a chart of when its dates start and stop
+    UserChart chart(NULL, context, true);
+    chart.resize(400, 300);
+    chart.show();
+    const QString settings = "{\"title\":\"T\",\"type\":1,%1\"SERIES\":[{\"name\":\"A\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"{ x { 0; } y { c(daterange(start),daterange(stop)); } }\"}]}";
+    const auto shows = [&]() {
+        const QVector<double> y = (chart.*get(UserChartSeries()))[0].yseries;
+        return y.count() == 2 ? DateRange(QDate(1900,1,1).addDays(y[0]), QDate(1900,1,1).addDays(y[1])) : DateRange();
+    };
+    chart.applySettings(settings.arg(""));
+    chart.setDateRange(selected);
+    results.check("a chart follows what is selected", shows() == DateRange(selected.from, selected.to), shows().from.toString(Qt::ISODate));
+    results.check("and does not save that", !chart.settings().contains("\"dates\""));
+
+    chart.applySettings(settings.arg("\"dates\":{\"mode\":2,\"from\":\"2026-08-01\",\"to\":\"2026-08-31\"},"));
+    results.check("or has its own", shows() == DateRange(QDate(2026,8,1), QDate(2026,8,31)), shows().from.toString(Qt::ISODate));
+    chart.setDateRange(DateRange(QDate(2026,7,1), QDate(2026,7,31)));
+    results.check("whatever is selected", shows() == DateRange(QDate(2026,8,1), QDate(2026,8,31)));
+
+    DateSettingsEdit *edit = chart.settingsTool()->findChild<DateSettingsEdit*>();
+    results.check("the settings show them", edit && edit->mode() == DateSetting::Between && edit->fromDate() == QDate(2026,8,1));
+    if (edit) {
+        int told = 0;
+        QObject::connect(chart.settingsTool(), &UserChartSettings::chartConfigChanged, &chart, [&]() { told++; });
+        const auto radios = edit->findChildren<QRadioButton*>();
+        for (QRadioButton *radio : radios) if (radio->text() == QObject::tr("Last")) radio->click();
+        results.check("a change is drawn, once", told == 1 && shows().to == QDate::currentDate() && shows().from == QDate::currentDate().addDays(-7), QString::number(told));
+        const QString saved = chart.settings();
+        chart.applySettings(saved);
+        results.check("and saved", chart.settings() == saved && edit->mode() == DateSetting::Last && saved.contains("\"dates\""));
+        chart.settingsTool()->resize(560, 760);
+        chart.settingsTool()->findChild<QTabWidget*>()->setCurrentIndex(2); // the first is hidden
+        chart.settingsTool()->grab().save(out.filePath("settings.png"));
+    }
+    UserChart ride(NULL, context, false);
+    results.check("a chart of an activity has no dates to set", ride.settingsTool()->findChild<DateSettingsEdit*>() == NULL);
+}
+
+}
+#endif

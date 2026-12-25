@@ -28,6 +28,7 @@
 #include <QStringList>
 #include <QTextDocument>
 #include "RideCache.h"
+#include "FormulaParameters.h"
 #include "RideFile.h" //for SeriesType
 #include "Utils.h" //for SeriesType
 #include "Specification.h"
@@ -225,7 +226,8 @@ class DataFilter : public QObject
 
     public:
         DataFilter(QObject *parent, Context *context);
-        DataFilter(QObject *parent, Context *context, QString formula);
+        DataFilter(QObject *parent, Context *context, QString formula, const FormulaParameters &shared = FormulaParameters(),
+                   const QHash<QString, QVariant> &values = QHash<QString, QVariant>());
         ~DataFilter();
 
         // runtime passed by datafilter
@@ -265,7 +267,7 @@ class DataFilter : public QObject
 
     public slots:
         QStringList parseFilter(Context *context, QString query, QStringList *list=0);
-        QStringList check(QString query);
+        QStringList check(QString query, const FormulaParameters &shared = FormulaParameters());
         void clearFilter();
         void configChanged(qint32);
         void dynamicParse();
