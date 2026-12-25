@@ -354,7 +354,7 @@ static struct {
                             // returning a vector of numbers, the values are converted to strings as
                             // appropriate for the metric (e.g. rowing pace xxx/500m).
 
-    { "zones", 2 },   // zones(power|hr|pace|fatigue, name|description|low|high|unit|time|percent) - returns a vector
+    { "zones", 2 },   // zones(power|hr|pace|fatigue, name|description|low|high|unit|time|percent|color) - returns a vector
                       // of the zone details and the time in zone and percentage metric.
 
     { "string", 1 }, // string(a) will convert the passed entries to a string if they are numeric.
@@ -667,7 +667,7 @@ DataFilter::builtins(Context *context)
 
         } else if (i == 66) {
 
-            returning << "annotate(label|lr|hline|vline|voronoi, ...)";
+            returning << "annotate(label|topleft|topright|bottomleft|bottomright|lr|hline|vline|voronoi, ...)";
 
         } else if (i == 67) {
 
@@ -679,7 +679,7 @@ DataFilter::builtins(Context *context)
 
         } else if (i == 71) {
 
-            returning << "curve(series, x|y|z|d|t)";
+            returning << "curve(series|number, x|y|z|d|t)";
 
         } else if (i == 72) {
 
@@ -762,7 +762,7 @@ DataFilter::builtins(Context *context)
 
         } else if (i== 118) {
             // zone details
-            returning << "zones(hr|power|pace|fatigue, name|description|units|low|high|time|percent)";
+            returning << "zones(hr|power|pace|fatigue, name|description|units|low|high|time|percent|color)";
 
         } else if (i  == 127) {
 
@@ -1932,19 +1932,19 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
 
     case Leaf::Function :
         {
-            // is the symbol valid?
-            QRegExp bestValidSymbols("^(apower|power|hr|cadence|speed|torque|vam|xpower|isopower|wpk)$", Qt::CaseInsensitive);
-            QRegExp tizValidSymbols("^(power|hr)$", Qt::CaseInsensitive);
-            QRegExp configValidSymbols("^(cranklength|cp|aetp|ftp|w\\'|pmax|cv|aetv|height|weight|lthr|aethr|maxhr|rhr|units|dob|sex)$", Qt::CaseInsensitive);
-            QRegExp constValidSymbols("^(e|pi)$", Qt::CaseInsensitive); // just do basics for now
-            QRegExp dateRangeValidSymbols("^(start|stop)$", Qt::CaseInsensitive); // date range
-            QRegExp pmcValidSymbols("^(stress|lts|sts|sb|rr|date)$", Qt::CaseInsensitive);
-            QRegExp pmcValidTypes("^(actual|planned|expected)$", Qt::CaseInsensitive);
-            QRegExp smoothAlgos("^(sma|ewma)$", Qt::CaseInsensitive);
-            QRegExp annotateTypes("^(label|lr|hline|vline|voronoi)$", Qt::CaseInsensitive);
-            QRegExp curveData("^(x|y|z|d|t)$", Qt::CaseInsensitive);
-            QRegExp aggregateFunc("^(mean|sum|max|min|count)$", Qt::CaseInsensitive);
-            QRegExp interpolateAlgorithms("^(linear|cubic|akima|steffen)$", Qt::CaseInsensitive);
+            // is the symbol valid? Made once for each thread, as there may be hundreds of functions to check
+            static thread_local const QRegExp bestValidSymbols("^(apower|power|hr|cadence|speed|torque|vam|xpower|isopower|wpk)$", Qt::CaseInsensitive);
+            static thread_local const QRegExp tizValidSymbols("^(power|hr)$", Qt::CaseInsensitive);
+            static thread_local const QRegExp configValidSymbols("^(cranklength|cp|aetp|ftp|w\\'|pmax|cv|aetv|height|weight|lthr|aethr|maxhr|rhr|units|dob|sex)$", Qt::CaseInsensitive);
+            static thread_local const QRegExp constValidSymbols("^(e|pi)$", Qt::CaseInsensitive); // just do basics for now
+            static thread_local const QRegExp dateRangeValidSymbols("^(start|stop)$", Qt::CaseInsensitive); // date range
+            static thread_local const QRegExp pmcValidSymbols("^(stress|lts|sts|sb|rr|date)$", Qt::CaseInsensitive);
+            static thread_local const QRegExp pmcValidTypes("^(actual|planned|expected)$", Qt::CaseInsensitive);
+            static thread_local const QRegExp smoothAlgos("^(sma|ewma)$", Qt::CaseInsensitive);
+            static thread_local const QRegExp annotateTypes("^(label|topleft|topright|bottomleft|bottomright|lr|hline|vline|voronoi)$", Qt::CaseInsensitive);
+            static thread_local const QRegExp curveData("^(x|y|z|d|t)$", Qt::CaseInsensitive);
+            static thread_local const QRegExp aggregateFunc("^(mean|sum|max|min|count)$", Qt::CaseInsensitive);
+            static thread_local const QRegExp interpolateAlgorithms("^(linear|cubic|akima|steffen)$", Qt::CaseInsensitive);
 
             if (leaf->series) { // old way of hand crafting each function in the lexer including support for literal parameter e.g. (power, 1)
 
@@ -2048,7 +2048,7 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                     } else {
 
                         QRegExp reseries("^(hr|power|pace|fatigue)$", Qt::CaseInsensitive);
-                        QRegExp refield("^(name|description|units|low|high|time|percent)$", Qt::CaseInsensitive);
+                        QRegExp refield("^(name|description|units|low|high|time|percent|color)$", Qt::CaseInsensitive);
 
                         // lets check the combinations
                         QString series = *leaf->fparms[0]->lvalue.n;
@@ -2059,7 +2059,7 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                     }
 
                     // same error for any badly formed function call
-                    if (leaf->inerror) DataFiltererrors << QString(tr("zones(hr|power|pace|fatigue, name|description|low|high|units|time|percent) needs 2 specific parameters"));
+                    if (leaf->inerror) DataFiltererrors << QString(tr("zones(hr|power|pace|fatigue, name|description|low|high|units|time|percent|color) needs 2 specific parameters"));
 
                 } else if (leaf->function == "exists") {
 
@@ -2715,9 +2715,9 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
 
                     // on a user chart we can access computed values
                     // for other series, reduces overhead etc
-                    if (leaf->fparms.count() != 2 || leaf->fparms[0]->type != Leaf::Symbol || leaf->fparms[1]->type != Leaf::Symbol) {
+                    if (leaf->fparms.count() != 2 || (leaf->fparms[0]->type != Leaf::Symbol && leaf->fparms[0]->type != Leaf::Integer) || leaf->fparms[1]->type != Leaf::Symbol) {
                         leaf->inerror = true;
-                        DataFiltererrors << QString(tr("curve(seriesname, x|y|z|d|t), need to specify series name and data."));
+                        DataFiltererrors << QString(tr("curve(seriesname|number, x|y|z|d|t), need to specify series name, or its place from 1, and data."));
                     } else {
                         // check series data
                         QString symbol = *(leaf->fparms[1]->lvalue.n);
@@ -2804,7 +2804,7 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                     if (leaf->fparms.count() < 2 || leaf->fparms[0]->type != Leaf::Symbol) {
 
                        leaf->inerror = true;
-                       DataFiltererrors << QString(tr("annotate(label|hline|vline|voronoi, ...) need at least 2 parameters."));
+                       DataFiltererrors << QString(tr("annotate(label|topleft|topright|bottomleft|bottomright|lr|hline|vline|voronoi, ...) need at least 2 parameters."));
 
                     } else {
 
@@ -4362,6 +4362,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 for (int i=0; i<WPrime::zoneCount(); i++) {
                     if (field == "name") strings << WPrime::zoneName(i);
                     else if (field == "description") strings << WPrime::zoneDesc(i);
+                    else if (field == "color") strings << zoneColor(i, WPrime::zoneCount()).name();
                     else if (field == "low") strings << QString("%1").arg(WPrime::zoneLo(i, WPRIME));
                     else if (field == "high") strings << QString("%1").arg(WPrime::zoneHi(i, WPRIME));
                 }
@@ -4424,6 +4425,8 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     if (field == "name")  strings << name;
 
                     else if (field == "description") strings << desc;
+
+                    else if (field == "color") strings << zoneColor(n, nzones).name();
 
                     else if (field == "low") {
                         if (series != "pace") strings << QString("%1").arg(low);
@@ -6420,10 +6423,11 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             Result returning(0);
 
-            // lets see if we can find the series
-            QString symbol = *(leaf->fparms[0]->lvalue.n);
+            // lets see if we can find the series, by its place when that is given as it may be renamed
+            const bool place = leaf->fparms[0]->type == Leaf::Integer;
+            QString symbol = place ? QString() : *(leaf->fparms[0]->lvalue.n);
             for(int i=0; i<df->chart->seriesinfo.count(); i++) {
-                if (df->chart->seriesinfo[i].name == symbol) {
+                if (place ? i+1 == leaf->fparms[0]->lvalue.i : df->chart->seriesinfo[i].name == symbol) {
                     // woop!
                     QString data=*(leaf->fparms[1]->lvalue.n);
                     if (data == "x") returning = Result(df->chart->seriesinfo[i].xseries); // with its total, or mean() is 0
@@ -6446,10 +6450,11 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             if (!list.isVector()) return returning;
 
             if (list.isNumber) {
-                // lets do it with std::lower_bound then
-                QVector<double>::const_iterator i = std::lower_bound(list.asNumeric().begin(), list.asNumeric().end(), value.number(), Utils::comparedouble());
-                if (i == list.asNumeric().end()) return Result(list.asNumeric().size());
-                return Result(i - list.asNumeric().begin());
+                // lets do it with std::lower_bound then, without a copy of the list
+                const QVector<double> values = list.asNumeric();
+                QVector<double>::const_iterator i = std::lower_bound(values.begin(), values.end(), value.number(), Utils::comparedouble());
+                if (i == values.end()) return Result(values.size());
+                return Result(i - values.begin());
             } else {
                 QVector<QString>::const_iterator i = std::lower_bound(list.asString().begin(), list.asString().end(), value.string(), Utils::compareqstring());
                 if (i == list.asString().end()) return Result(list.asNumeric().size());
@@ -6697,7 +6702,9 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             QString type = *(leaf->fparms[0]->lvalue.n);
 
-            if (type == "label") {
+            const QStringList corners { "topleft", "topright", "bottomleft", "bottomright" };
+            const int corner = corners.indexOf(type);
+            if (type == "label" || corner >= 0) {
 
                 QStringList list;
 
@@ -6732,7 +6739,8 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
                 // send the signal.
                 if (list.count())  {
-                    GenericAnnotationInfo label(GenericAnnotationInfo::Label);
+                    GenericAnnotationInfo label(corner >= 0 ? GenericAnnotationInfo::Corner : GenericAnnotationInfo::Label);
+                    label.corner = (corner % 2 ? Qt::AlignRight : Qt::AlignLeft) | (corner > 1 ? Qt::AlignBottom : Qt::AlignTop);
                     label.labels = list;
                     df->owner->annotate(label);
                 }

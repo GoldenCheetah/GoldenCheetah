@@ -220,6 +220,12 @@ static QVector<MarkerSpec> markers(const GenericSeriesInfo &series, const QStrin
             marker.label = annotation.labels.join(" ");
             marker.color = RGBColor(QColor(series.color));
             break;
+        case GenericAnnotationInfo::Corner:
+            marker.kind = MarkerSpec::Corner;
+            marker.label = annotation.labels.join("");
+            marker.color = plain; // or that of whose it is
+            marker.corner = annotation.corner;
+            break;
         case GenericAnnotationInfo::LR:
             marker.kind = MarkerSpec::Trend;
             marker.color = QColor(annotation.color);

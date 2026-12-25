@@ -562,7 +562,7 @@ UserChart::draw(const Subject &subject)
         double min=-1,max=-1;
         if (axis.fixed) {
             min = axis.min();
-            max = axis.max();
+            max = axis.max() > min ? axis.max() : -1; // or it fits the data
         }
 
         // force plot marker color for x-axis, helps to refresh after
@@ -767,7 +767,7 @@ UserChart::draw(const QVector<Subject> &subjects)
         // one end of a year can't be the end of another
         if (axis.fixed && !dates) {
             min = axis.min();
-            max = axis.max();
+            max = axis.max() > min ? axis.max() : -1; // or it fits the data
         } else if (!across && totals.value(axis.name) > 0) max = totals[axis.name];
 
         // the colors of the series are not used, so neither are those that go with them
@@ -1223,6 +1223,7 @@ UserChart::setKind(const QString &id)
     chartinfo.type = made.type;
     chartinfo.orientation = Qt::Vertical;
     chartinfo.stack = false;
+    chartinfo.intervalrefresh = made.intervals;
     chartinfo.parameters = made.parameters;
     chartinfo.values = made.values;
     seriesinfo = made.series;
@@ -1236,6 +1237,15 @@ UserChart::setKind(const QString &id)
     if (empty && kind.id == "") settingsTool_->showFormulas();
     chartConfigChanged();
     emit kindChanged(empty ? QString() : was.name, kind.name);
+}
+
+void
+UserChart::setValue(const QString &name, const QVariant &value)
+{
+    if (chartinfo.values.value(name) == value) return;
+    chartinfo.values.insert(name, value);
+    settingsTool_->refreshSeriesTab();
+    chartConfigChanged();
 }
 
 void
@@ -2383,6 +2393,7 @@ EditUserAxisDialog::EditUserAxisDialog(Context *context, GenericAxisInfo &info)
     zz->addWidget(new QLabel(tr(" from ")));
     zz->addWidget(min);
     zz->addWidget(new QLabel(tr(" to ")));
+    max->setToolTip(tr("Fits the data when it is no more than where the range starts"));
     zz->addWidget(max);
     zz->addStretch();
     cf->addRow(tr("Range"),zz);

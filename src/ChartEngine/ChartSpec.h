@@ -76,7 +76,8 @@ struct MarkerSpec
     enum Kind { Level,                      // a line across the chart at a value on an axis
                 Trend,                      // the straight line that fits a series, and its equation
                 Segments,                   // lines between points on a series' axes
-                Note };                     // text beside the legend
+                Note,                       // text beside the legend
+                Corner };                   // text in a corner of the plot, below any other there
     QString id, axis;
     double at = 0;
     QColor color;
@@ -85,6 +86,7 @@ struct MarkerSpec
     QString series;                         // hidden when this is
     Qt::PenStyle line = Qt::DashLine;
     QVector<QLineF> segments;
+    Qt::Alignment corner = Qt::AlignLeft | Qt::AlignTop;
 };
 
 struct ChartSpec

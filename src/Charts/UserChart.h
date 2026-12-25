@@ -112,6 +112,9 @@ class UserChart : public QWidget {
         void setKind(const QString &id);
         void undoKind();
 
+        // of a parameter that belongs to the chart
+        void setValue(const QString &name, const QVariant &value);
+
         // catch annotations from program
         void annotate(GenericAnnotationInfo&);
 

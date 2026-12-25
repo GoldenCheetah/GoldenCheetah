@@ -915,6 +915,20 @@ inline void testCompared()
     QMap<double, int> lines;
     for (const auto &d : drawn(s)) if (const Text *t = std::get_if<Text>(&d)) if (t->text.endsWith(" First") || t->text.endsWith(" Second")) lines[t->at.y()]++;
     check(lines.size() == 3 && lines.first() == 2 && lines.last() == 2 && lines.firstKey() > s.legendRowRect("s3").bottom() && lines.lastKey() < s.plot().top(), "compared: what is said of each subject is on a line of its own under the table");
+    for (MarkerSpec &m : noted.markers) { m.kind = MarkerSpec::Corner; m.corner = Qt::AlignRight | (m.label.endsWith("First") ? Qt::AlignTop : Qt::AlignBottom); }
+    s.setSpec(noted, false);
+    QMap<double, int> tops, bottoms;
+    QMap<double, QString> up, down;
+    bool inside = true;
+    for (const auto &d : drawn(s)) if (const Text *t = std::get_if<Text>(&d)) {
+        if (!t->text.endsWith(" First") && !t->text.endsWith(" Second")) continue;
+        (t->text.endsWith(" First") ? tops : bottoms)[t->at.y()]++;
+        (t->text.endsWith(" First") ? up : down)[t->at.y()] = t->text.section(' ', 0, -2);
+        inside &= s.plot().contains(t->at) && t->at.x() > s.plot().center().x();
+    }
+    const int each = noted.markers.count() / 2;
+    check(inside && tops.size() == each && bottoms.size() == each && tops.lastKey() < bottoms.firstKey(), "text in a corner is inside the plot, each on a line of its own");
+    check(up.values() == down.values(), "and in the same order at the top and the bottom");
     s.setSpec(comparedSpec(ChartSpec::Top, 1), false);
     check(s.legendColumnRect("Distance").isEmpty() && text(drawn(s), "Summer") && !text(drawn(s), "Distance") && s.legendRect("0/s2").isValid(), "compared: with one series there is an entry for each subject");
     s.setSpec(comparedSpec(), false);

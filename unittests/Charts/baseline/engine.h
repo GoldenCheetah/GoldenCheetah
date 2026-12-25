@@ -182,12 +182,14 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
     }
     results.check("hover over an axis shows only its series, until the pointer leaves", isolated, QString("%1 axes").arg(axes));
 
-    mouse.click(s.legendRect(first.id).center());
-    settle(400);
-    const bool hid = s.hidden(first.id) && s.opacity(first.id) == 0;
-    mouse.click(s.legendRect(first.id).center());
-    settle(400);
-    results.check("click a legend entry to hide a series, and again to show it", hid && s.opacity(first.id) == 1, first.id);
+    if (first.legend) { // it may have none
+        mouse.click(s.legendRect(first.id).center());
+        settle(400);
+        const bool hid = s.hidden(first.id) && s.opacity(first.id) == 0;
+        mouse.click(s.legendRect(first.id).center());
+        settle(400);
+        results.check("click a legend entry to hide a series, and again to show it", hid && s.opacity(first.id) == 1, first.id);
+    }
 
     // selection, with statistics compared with our own
     QString found;

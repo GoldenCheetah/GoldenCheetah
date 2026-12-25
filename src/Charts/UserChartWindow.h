@@ -55,6 +55,12 @@ class UserChartWindow : public GcChartWindow {
 
         void kindChanged(QString from, QString to);
 
+    protected:
+
+        // what a chart that was something else becomes, see RetiredCharts.h
+        void setKind(const QString &id) { chart->setKind(id); }
+        void setValue(const QString &name, const QVariant &value) { chart->setValue(name, value); }
+
     private:
 
         Context *context;
