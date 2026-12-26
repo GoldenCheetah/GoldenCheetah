@@ -107,38 +107,38 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
         <translation type="vanished">Constante de tiempo para LTS (estrés a largo plazo), en días</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="489"/>
+        <location filename="../../Gui/AthletePages.cpp" line="490"/>
         <source>s</source>
         <translation>s</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="502"/>
-        <location filename="../../Gui/AthletePages.cpp" line="507"/>
+        <location filename="../../Gui/AthletePages.cpp" line="503"/>
+        <location filename="../../Gui/AthletePages.cpp" line="508"/>
         <source>days</source>
         <translation>días</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="510"/>
+        <location filename="../../Gui/AthletePages.cpp" line="511"/>
         <source>PMC Stress Balance Today</source>
         <translation>Balance de estrés hoy (PMC)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="513"/>
+        <location filename="../../Gui/AthletePages.cpp" line="514"/>
         <source>Restore Defaults</source>
         <translation>Restaurar valores por defecto</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="517"/>
+        <location filename="../../Gui/AthletePages.cpp" line="518"/>
         <source>W&apos;bal tau</source>
         <translation>Tau para W&apos;bal</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="518"/>
+        <location filename="../../Gui/AthletePages.cpp" line="519"/>
         <source>Short Term Stress (STS) average</source>
         <translation>Constante de tiempo para STS (estrés a corto plazo)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="519"/>
+        <location filename="../../Gui/AthletePages.cpp" line="520"/>
         <source>Long Term Stress (LTS) average</source>
         <translation>Constante de tiempo para LTS (estrés a largo plazo)</translation>
     </message>
@@ -154,96 +154,96 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
 <context>
     <name>AboutRiderPage</name>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="357"/>
+        <location filename="../../Gui/AthletePages.cpp" line="358"/>
         <source>Nickname</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="358"/>
+        <location filename="../../Gui/AthletePages.cpp" line="359"/>
         <source>Date of Birth</source>
         <translation>Fecha de nacimiento</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="359"/>
+        <location filename="../../Gui/AthletePages.cpp" line="360"/>
         <source>Sex</source>
         <translation>Sexo</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="361"/>
+        <location filename="../../Gui/AthletePages.cpp" line="362"/>
         <source>Weight</source>
         <translation>Peso</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="360"/>
+        <location filename="../../Gui/AthletePages.cpp" line="361"/>
         <source>Height</source>
         <translation>Altura</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="264"/>
+        <location filename="../../Gui/AthletePages.cpp" line="265"/>
         <source>Male</source>
         <translation>Masculino</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="265"/>
+        <location filename="../../Gui/AthletePages.cpp" line="266"/>
         <source>Female</source>
         <translation>Femenino</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="276"/>
-        <location filename="../../Gui/AthletePages.cpp" line="415"/>
+        <location filename="../../Gui/AthletePages.cpp" line="277"/>
+        <location filename="../../Gui/AthletePages.cpp" line="416"/>
         <source> kg</source>
         <translation> kg</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="276"/>
-        <location filename="../../Gui/AthletePages.cpp" line="415"/>
+        <location filename="../../Gui/AthletePages.cpp" line="277"/>
+        <location filename="../../Gui/AthletePages.cpp" line="416"/>
         <source> lb</source>
         <translation> lb</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="283"/>
-        <location filename="../../Gui/AthletePages.cpp" line="416"/>
+        <location filename="../../Gui/AthletePages.cpp" line="284"/>
+        <location filename="../../Gui/AthletePages.cpp" line="417"/>
         <source> cm</source>
         <translation> cm</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="283"/>
-        <location filename="../../Gui/AthletePages.cpp" line="416"/>
+        <location filename="../../Gui/AthletePages.cpp" line="284"/>
+        <location filename="../../Gui/AthletePages.cpp" line="417"/>
         <source> in</source>
         <translation> &quot;</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="344"/>
+        <location filename="../../Gui/AthletePages.cpp" line="345"/>
         <source>Calculate...</source>
         <translation>Calcular...</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="363"/>
+        <location filename="../../Gui/AthletePages.cpp" line="364"/>
         <source>Bike</source>
         <translation>Bicicleta</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="364"/>
+        <location filename="../../Gui/AthletePages.cpp" line="365"/>
         <source>Crank Length</source>
         <translation>Longitud de las bielas (mm)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="365"/>
+        <location filename="../../Gui/AthletePages.cpp" line="366"/>
         <source>Wheelsize</source>
         <translation>Tamaño de rueda</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="341"/>
+        <location filename="../../Gui/AthletePages.cpp" line="342"/>
         <source>mm</source>
         <translation>mm</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="422"/>
+        <location filename="../../Gui/AthletePages.cpp" line="423"/>
         <source>Choose Picture</source>
         <translation>Seleccionar foto</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="423"/>
+        <location filename="../../Gui/AthletePages.cpp" line="424"/>
         <source>Images</source>
         <translation>Imágenes</translation>
     </message>
@@ -324,12 +324,12 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
         <translation type="vanished">No se han encontrado perspectivas adecuadas para la vista actual.</translation>
     </message>
     <message>
-        <location filename="../../Gui/AbstractView.cpp" line="763"/>
+        <location filename="../../Gui/AbstractView.cpp" line="769"/>
         <source>Add New Perspective...</source>
         <translation>Añadir nueva perspectiva...</translation>
     </message>
     <message>
-        <location filename="../../Gui/AbstractView.cpp" line="764"/>
+        <location filename="../../Gui/AbstractView.cpp" line="770"/>
         <source>Manage Perspectives...</source>
         <translation>Administrar perspectivas...</translation>
     </message>
@@ -337,37 +337,37 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
 <context>
     <name>ActionButtonBox</name>
     <message>
-        <location filename="../../Gui/ActionButtonBox.cpp" line="33"/>
+        <location filename="../../Gui/ActionButtonBox.cpp" line="20"/>
         <source>Up</source>
         <translation>Arriba</translation>
     </message>
     <message>
-        <location filename="../../Gui/ActionButtonBox.cpp" line="34"/>
+        <location filename="../../Gui/ActionButtonBox.cpp" line="21"/>
         <source>Down</source>
         <translation>Abajo</translation>
     </message>
     <message>
-        <location filename="../../Gui/ActionButtonBox.cpp" line="54"/>
+        <location filename="../../Gui/ActionButtonBox.cpp" line="41"/>
         <source>Edit</source>
         <translation>Editar</translation>
     </message>
     <message>
-        <location filename="../../Gui/ActionButtonBox.cpp" line="70"/>
+        <location filename="../../Gui/ActionButtonBox.cpp" line="57"/>
         <source>+</source>
         <translation>+</translation>
     </message>
     <message>
-        <location filename="../../Gui/ActionButtonBox.cpp" line="71"/>
+        <location filename="../../Gui/ActionButtonBox.cpp" line="58"/>
         <source>-</source>
         <translation>-</translation>
     </message>
     <message>
-        <location filename="../../Gui/ActionButtonBox.cpp" line="73"/>
+        <location filename="../../Gui/ActionButtonBox.cpp" line="60"/>
         <source>Add</source>
         <translation>Añadir</translation>
     </message>
     <message>
-        <location filename="../../Gui/ActionButtonBox.cpp" line="74"/>
+        <location filename="../../Gui/ActionButtonBox.cpp" line="61"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
@@ -510,12 +510,12 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
 <context>
     <name>AddAthlete</name>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="633"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="605"/>
         <source>Coached Athletes</source>
         <translation>Atletas entrenados</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="634"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="606"/>
         <source>Select Athlete for this account</source>
         <translation>Elija un atleta para esta cuenta</translation>
     </message>
@@ -523,25 +523,25 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
 <context>
     <name>AddAuth</name>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="276"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="260"/>
         <source>Service Credentials </source>
         <translation>Credenciales del servicio </translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="277"/>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="487"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="261"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="460"/>
         <source>Credentials and authorisation</source>
         <translation>Credenciales y autorización</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="301"/>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="310"/>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="529"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="285"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="294"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="502"/>
         <source>Authorise</source>
         <translation>Autorizar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="306"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="290"/>
         <source>URL</source>
         <translation>URL</translation>
     </message>
@@ -550,82 +550,82 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
         <translation type="vanished">Clave (opcional)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="307"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="291"/>
         <source>User Key</source>
         <translation>Clave de usuario</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="308"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="292"/>
         <source>Username</source>
         <translation>Nombre de usuario</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="309"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="293"/>
         <source>Password</source>
         <translation>Clave</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="311"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="295"/>
         <source>Token</source>
         <translation>Token</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="312"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="296"/>
         <source>Message</source>
         <translation>Mensaje</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="323"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="307"/>
         <source>Calendar</source>
         <translation>Calendario</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="327"/>
-        <source>Discover Calendars</source>
-        <translation>Descubrir calendarios</translation>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="432"/>
+        <source>%1 failed</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="385"/>
+        <source>Discover Calendars</source>
+        <translation type="vanished">Descubrir calendarios</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="369"/>
         <source>Google Calendar authorization was successful.</source>
         <translation>La autorización de Google Calendar fue exitosa</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="386"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="370"/>
         <source>Information</source>
         <translation>Información</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="390"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="374"/>
         <source>Google Authorisation Failed</source>
         <translation>La autorización de Google falló</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="442"/>
         <source>Google Calendar not enabled in this build</source>
-        <translation>Google Calendar no está activado en esta compilación</translation>
+        <translation type="vanished">Google Calendar no está activado en esta compilación</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="457"/>
         <source>No Calendars Found</source>
-        <translation>No se encontraron calendarios</translation>
+        <translation type="vanished">No se encontraron calendarios</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="470"/>
         <source>Choose Calendar</source>
-        <translation>Elegir calendario</translation>
+        <translation type="vanished">Elegir calendario</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="470"/>
         <source>Calendar:</source>
-        <translation>Calendario:</translation>
+        <translation type="vanished">Calendario:</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="513"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="486"/>
         <source>%1 Credentials and authorisation</source>
         <translation>%1 Credenciales y autorización</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="588"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="560"/>
         <source>Connection Failed</source>
         <translation>Falló la conexión</translation>
     </message>
@@ -633,42 +633,42 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
 <context>
     <name>AddClass</name>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="109"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="93"/>
         <source>Service Type</source>
         <translation>Tipo de servicio</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="110"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="94"/>
         <source>What type of Service are you adding an account for ?</source>
         <translation>¿Para qué tipo de servicio está agregando esta cuenta?</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="120"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="104"/>
         <source>Activities</source>
         <translation>Actividades</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="120"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="104"/>
         <source>Sync activities with services like Today&apos;s Plan, Strava, Dropbox and Google Drive</source>
         <translation>Sincronizar actividades con servicios como Today&apos;s Plan, Strava, Dropbox y Google Drive</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="127"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="111"/>
         <source>Measures</source>
         <translation>Mediciones</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="127"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="111"/>
         <source>Download measures such as weight, body fat, HRV and sleep.</source>
         <translation>Descarga de mediciones tales como peso, grasa corporal, HRV y sueño.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="134"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="118"/>
         <source>Sync planned workouts to WebDAV and CalDAV calendars like Google Calendar.</source>
         <translation>Sincronizar entrenamientos programados con calendarios WebDAV, CalDAV y Google.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="134"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="118"/>
         <source>Calendar</source>
         <translation>Calendario</translation>
     </message>
@@ -676,12 +676,12 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
 <context>
     <name>AddCloudWizard</name>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="69"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="53"/>
         <source>Add Cloud Wizard</source>
         <translation>Asistente para conexiones a servicios en línea</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="77"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="61"/>
         <source>Edit Account Details</source>
         <translation>Editar detalles de la cuenta</translation>
     </message>
@@ -689,17 +689,17 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
 <context>
     <name>AddConsent</name>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="237"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="221"/>
         <source>Terms of Service</source>
         <translation>Términos del servicio</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="238"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="222"/>
         <source>Your consent is needed</source>
         <translation>En necesario su consentimiento</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="248"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="232"/>
         <source>Accept</source>
         <translation>Aceptar</translation>
     </message>
@@ -757,60 +757,82 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
 <context>
     <name>AddFinish</name>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="825"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="824"/>
         <source>Done</source>
         <translation>Listo</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="826"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="825"/>
         <source>Add Cloud Account</source>
         <translation>Añadir cuenta de servicio en línea</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="853"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="852"/>
         <source>URL</source>
         <translation>URL</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="854"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="853"/>
         <source>Key</source>
         <translation>Clave</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="855"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="854"/>
         <source>Username</source>
         <translation>Nombre de usuario</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="856"/>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="879"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="855"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="878"/>
         <source>Password</source>
         <translation>Clave</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="857"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="856"/>
         <source>Token</source>
         <translation>Token</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="858"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="857"/>
         <source>Folder</source>
         <translation>Carpeta</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="859"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="858"/>
         <source>Athlete ID</source>
         <translation>ID del atleta</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="883"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="884"/>
         <source>Sync on start</source>
         <translation>Sincronizar al arranque</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="885"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="884"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="887"/>
+        <source>Yes</source>
+        <translation type="unfinished">Sí</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="884"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="887"/>
+        <source>No</source>
+        <translation type="unfinished">No</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="887"/>
         <source>Sync on import</source>
         <translation>Sincronizar al importar</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="889"/>
+        <source>no autosync</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="890"/>
+        <source>Supported measures</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1207,72 +1229,72 @@ Si usted elige copiar a la biblioteca el archivo será copiado a la biblioteca d
 <context>
     <name>AddPerspectiveDialog</name>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1879"/>
+        <location filename="../../Gui/Perspective.cpp" line="1880"/>
         <source>Edit Perspective</source>
         <translation>Editar perspectiva</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1880"/>
+        <location filename="../../Gui/Perspective.cpp" line="1881"/>
         <source>Add Perspective</source>
         <translation>Añadir perspectiva</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1889"/>
+        <location filename="../../Gui/Perspective.cpp" line="1890"/>
         <source>Perspective Name</source>
         <translation>Nombre de perspectiva</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1897"/>
+        <location filename="../../Gui/Perspective.cpp" line="1900"/>
         <source>Switch expression</source>
         <translation>Fórmula de selección</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1898"/>
+        <location filename="../../Gui/Perspective.cpp" line="1901"/>
         <source>Activities filter</source>
         <translation>Filtro de actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1903"/>
+        <location filename="../../Gui/Perspective.cpp" line="1906"/>
         <source>Don&apos;t switch</source>
         <translation>No cambiar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1904"/>
+        <location filename="../../Gui/Perspective.cpp" line="1907"/>
         <source>Erg Workout</source>
         <translation>Ergómetro</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1905"/>
+        <location filename="../../Gui/Perspective.cpp" line="1908"/>
         <source>Slope Workout</source>
         <translation>Simulación</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1906"/>
+        <location filename="../../Gui/Perspective.cpp" line="1909"/>
         <source>Video Workout</source>
         <translation>Vídeo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1907"/>
+        <location filename="../../Gui/Perspective.cpp" line="1910"/>
         <source>Map Workout</source>
         <translation>Mapa</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1909"/>
+        <location filename="../../Gui/Perspective.cpp" line="1912"/>
         <source>Switch for</source>
         <translation>Cambiar a</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1913"/>
+        <location filename="../../Gui/Perspective.cpp" line="1916"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1914"/>
+        <location filename="../../Gui/Perspective.cpp" line="1917"/>
         <source>Add</source>
         <translation>Añadir</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1915"/>
+        <location filename="../../Gui/Perspective.cpp" line="1918"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -1365,12 +1387,12 @@ Presione siguiente para continuar
 <context>
     <name>AddService</name>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="156"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="140"/>
         <source>Account Type</source>
         <translation>Tipo de cuenta</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="157"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="141"/>
         <source>Select the cloud service type</source>
         <translation>Seleccionar el tipo de servicio en línea</translation>
     </message>
@@ -1378,42 +1400,52 @@ Presione siguiente para continuar
 <context>
     <name>AddSettings</name>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="691"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="663"/>
         <source>Cloud Service Settings</source>
         <translation>Configuración de servicio en línea</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="707"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="670"/>
+        <source>None</source>
+        <translation type="unfinished">Ninguno</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="678"/>
         <source>Folder</source>
         <translation>Carpeta</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="711"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="682"/>
         <source>Browse</source>
         <translation>Buscar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="712"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="683"/>
         <source>Sync on startup</source>
         <translation>Sincronizar al arranque</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="713"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="684"/>
         <source>Sync on import</source>
         <translation>Sincronizar al importar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="731"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="707"/>
         <source>Service Settings</source>
         <translation>Configuración del servicio</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="801"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="752"/>
+        <source>Autosync measures</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="800"/>
         <source>Connection Failed</source>
         <translation>Falló la conexión</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="808"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="807"/>
         <source>Choose Athlete Directory</source>
         <translation>Elegir carpeta del atleta</translation>
     </message>
@@ -2003,7 +2035,7 @@ Presione siguiente para continuar
         <location filename="../../Charts/AllPlot.cpp" line="3804"/>
         <location filename="../../Charts/AllPlot.cpp" line="4499"/>
         <location filename="../../Charts/AllPlot.cpp" line="4506"/>
-        <location filename="../../Charts/AllPlot.cpp" line="6974"/>
+        <location filename="../../Charts/AllPlot.cpp" line="6971"/>
         <source>Speed</source>
         <translation>Velocidad</translation>
     </message>
@@ -2052,7 +2084,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="3017"/>
         <location filename="../../Charts/AllPlot.cpp" line="3048"/>
-        <location filename="../../Charts/AllPlot.cpp" line="6991"/>
+        <location filename="../../Charts/AllPlot.cpp" line="6988"/>
         <source>Hb</source>
         <translation>Hb</translation>
     </message>
@@ -2090,7 +2122,7 @@ Presione siguiente para continuar
         <translation>Frec. cardíaca</translation>
     </message>
     <message>
-        <location filename="../../Charts/AllPlot.cpp" line="6993"/>
+        <location filename="../../Charts/AllPlot.cpp" line="6990"/>
         <source>R-R</source>
         <translation>R-R</translation>
     </message>
@@ -2188,7 +2220,7 @@ Presione siguiente para continuar
         <location filename="../../Charts/AllPlot.cpp" line="3924"/>
         <location filename="../../Charts/AllPlot.cpp" line="4643"/>
         <location filename="../../Charts/AllPlot.cpp" line="4646"/>
-        <location filename="../../Charts/AllPlot.cpp" line="6995"/>
+        <location filename="../../Charts/AllPlot.cpp" line="6992"/>
         <source>Gear Ratio</source>
         <translation>Desarrollo</translation>
     </message>
@@ -2258,41 +2290,41 @@ Presione siguiente para continuar
         <translation>Despl. del centro del pedal (PCO) derecho</translation>
     </message>
     <message>
-        <location filename="../../Charts/AllPlot.cpp" line="6978"/>
+        <location filename="../../Charts/AllPlot.cpp" line="6975"/>
         <source>min/km</source>
         <translation>min/km</translation>
     </message>
     <message>
-        <location filename="../../Charts/AllPlot.cpp" line="6978"/>
+        <location filename="../../Charts/AllPlot.cpp" line="6975"/>
         <source>min/mile</source>
         <translation>min/milla</translation>
     </message>
     <message>
-        <location filename="../../Charts/AllPlot.cpp" line="6979"/>
+        <location filename="../../Charts/AllPlot.cpp" line="6976"/>
+        <location filename="../../Charts/AllPlot.cpp" line="6980"/>
         <location filename="../../Charts/AllPlot.cpp" line="6983"/>
-        <location filename="../../Charts/AllPlot.cpp" line="6986"/>
         <source>
 %1 %2</source>
         <translation>
 %1 %2</translation>
     </message>
     <message>
-        <location filename="../../Charts/AllPlot.cpp" line="6982"/>
+        <location filename="../../Charts/AllPlot.cpp" line="6979"/>
         <source>min/100m</source>
         <translation>min/100m</translation>
     </message>
     <message>
-        <location filename="../../Charts/AllPlot.cpp" line="6982"/>
+        <location filename="../../Charts/AllPlot.cpp" line="6979"/>
         <source>min/100yd</source>
         <translation>min/100yd</translation>
     </message>
     <message>
-        <location filename="../../Charts/AllPlot.cpp" line="6985"/>
+        <location filename="../../Charts/AllPlot.cpp" line="6982"/>
         <source>min/500m</source>
         <translation>min/500m</translation>
     </message>
     <message>
-        <location filename="../../Charts/AllPlot.cpp" line="6988"/>
+        <location filename="../../Charts/AllPlot.cpp" line="6985"/>
         <source>W&apos;</source>
         <translation>W&apos;</translation>
     </message>
@@ -2976,7 +3008,7 @@ Presione siguiente para continuar
     </message>
     <message>
         <location filename="../../Charts/AllPlotWindow.cpp" line="377"/>
-        <location filename="../../Charts/AllPlotWindow.cpp" line="1503"/>
+        <location filename="../../Charts/AllPlotWindow.cpp" line="1504"/>
         <source>Alt/Slope</source>
         <translation>Altitud/pendiente</translation>
     </message>
@@ -3026,7 +3058,7 @@ Presione siguiente para continuar
         <translation>Intervalos</translation>
     </message>
     <message>
-        <location filename="../../Charts/AllPlotWindow.cpp" line="2228"/>
+        <location filename="../../Charts/AllPlotWindow.cpp" line="2232"/>
         <source>Selection #%1 </source>
         <translation>Selección #%1 </translation>
     </message>
@@ -3360,7 +3392,7 @@ Presione siguiente para continuar
         <translation>Posible valor anormal en los datos</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2974"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2980"/>
         <source>Anomalies</source>
         <translation>Anomalías</translation>
     </message>
@@ -3587,75 +3619,75 @@ Presione siguiente para continuar
 <context>
     <name>AthleteBackup</name>
     <message>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="71"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="72"/>
         <source>Abort Backup and Reset Counter</source>
         <translation>Abortar copia de seguridad y restablecer contador</translation>
     </message>
     <message>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="81"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="82"/>
         <source>Select Backup Directory</source>
         <translation>Elegir directorio para copia de seguridad</translation>
     </message>
     <message>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="84"/>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="90"/>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="105"/>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="130"/>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="139"/>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="143"/>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="162"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="85"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="91"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="106"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="131"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="140"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="144"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="163"/>
         <source>Athlete Backup</source>
         <translation>Copia de seguridad del atleta</translation>
     </message>
     <message>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="84"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="85"/>
         <source>No backup directory selected - backup aborted</source>
         <translation>No se ha seleccionado carpeta de copia de seguridad - Copia de seguridad cancelada</translation>
     </message>
     <message>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="91"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="92"/>
         <source>Any unsaved data will not be included into the backup .zip file.</source>
         <translation>Los datos no guardados no serán incluidos en el archivo .zip de resguardo.</translation>
     </message>
     <message>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="92"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="93"/>
         <source>Do you want to proceed?</source>
         <translation>¿Quiere continuar?</translation>
     </message>
     <message>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="104"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="105"/>
         <source>Abort Backup</source>
         <translation>Cancelar copia de seguridad</translation>
     </message>
     <message>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="105"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="106"/>
         <source>Backup successfully stored in 
 %1</source>
         <translation>Copia de seguridad almacenada en 
 %1</translation>
     </message>
     <message>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="130"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="131"/>
         <source>No files found for athlete %1 - all athlete sub-directories are empty.</source>
         <translation>No se encontraron archivos para el atleta %1 - Todos los subdirectorios están vacíos.</translation>
     </message>
     <message>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="139"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="140"/>
         <source>Not enough space available on disk: %1 - no backup .zip file created</source>
         <translation>No hay suficiente espacio disponible en el disco: %1 - No se creó el archivo .zip de resguardo</translation>
     </message>
     <message>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="143"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="144"/>
         <source>Directory %1 not available. No backup .zip file created for athlete %2.</source>
         <translation>El directorio %1 no está disponible. No se creará un archivo .zip de resguardo para el atleta %2.</translation>
     </message>
     <message>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="162"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="163"/>
         <source>Backup file %1 cannot be created.</source>
         <translation>No se puede crear la copia de seguridad %1.</translation>
     </message>
     <message>
-        <location filename="../../FileIO/AthleteBackup.cpp" line="168"/>
+        <location filename="../../FileIO/AthleteBackup.cpp" line="169"/>
         <source>Adding files to backup %1 for athlete %2 ...</source>
         <translation>Agregando archivos a la copia de seguridad %1 para el atleta %2 ...</translation>
     </message>
@@ -3750,62 +3782,62 @@ Presione siguiente para continuar
 <context>
     <name>AthleteConfig</name>
     <message>
-        <location filename="../../Gui/AthleteConfigDialog.cpp" line="208"/>
+        <location filename="../../Gui/AthleteConfigDialog.cpp" line="204"/>
         <source>About</source>
         <translation>Acerca de</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthleteConfigDialog.cpp" line="212"/>
+        <location filename="../../Gui/AthleteConfigDialog.cpp" line="208"/>
         <source>Model</source>
         <translation>Modelo</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthleteConfigDialog.cpp" line="210"/>
+        <location filename="../../Gui/AthleteConfigDialog.cpp" line="206"/>
         <source>Zones</source>
         <translation>Zonas</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthleteConfigDialog.cpp" line="209"/>
+        <location filename="../../Gui/AthleteConfigDialog.cpp" line="205"/>
         <source>Accounts</source>
         <translation>Cuentas</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthleteConfigDialog.cpp" line="170"/>
+        <location filename="../../Gui/AthleteConfigDialog.cpp" line="166"/>
         <source>Power</source>
         <translation>Potencia</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthleteConfigDialog.cpp" line="163"/>
+        <location filename="../../Gui/AthleteConfigDialog.cpp" line="159"/>
         <source>Refresh in Progress</source>
         <translation>Actualización en curso</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthleteConfigDialog.cpp" line="164"/>
+        <location filename="../../Gui/AthleteConfigDialog.cpp" line="160"/>
         <source>A metric refresh is currently running, please try again once that has completed.</source>
         <translation>Se están actualizando las métricas. Por favor, inténtelo de nuevo cuando la actualización haya terminado.</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthleteConfigDialog.cpp" line="171"/>
+        <location filename="../../Gui/AthleteConfigDialog.cpp" line="167"/>
         <source>Heartrate</source>
         <translation>Frecuencia cardíaca</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthleteConfigDialog.cpp" line="172"/>
+        <location filename="../../Gui/AthleteConfigDialog.cpp" line="168"/>
         <source>Pace</source>
         <translation>Ritmo</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthleteConfigDialog.cpp" line="211"/>
+        <location filename="../../Gui/AthleteConfigDialog.cpp" line="207"/>
         <source>Measures</source>
         <translation>Medidas</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthleteConfigDialog.cpp" line="213"/>
+        <location filename="../../Gui/AthleteConfigDialog.cpp" line="209"/>
         <source>Auto Import</source>
         <translation>Importación automática</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthleteConfigDialog.cpp" line="214"/>
+        <location filename="../../Gui/AthleteConfigDialog.cpp" line="210"/>
         <source>Backup</source>
         <translation>Copia de seguridad</translation>
     </message>
@@ -3825,7 +3857,7 @@ Presione siguiente para continuar
         <translation type="vanished">Configuración del atleta</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthleteConfigDialog.cpp" line="57"/>
+        <location filename="../../Gui/AthleteConfigDialog.cpp" line="45"/>
         <source>Athlete settings for %1</source>
         <translation>Configuración del atleta para %1</translation>
     </message>
@@ -3972,17 +4004,17 @@ Presione siguiente para continuar
         <translation type="vanished">Abajo</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3770"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3771"/>
         <source>Enter a directory</source>
         <translation>Ingrese carpeta</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3775"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3776"/>
         <source>Directory</source>
         <translation>Carpeta</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3776"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3777"/>
         <source>Import Rule</source>
         <translation>Regla de importación</translation>
     </message>
@@ -4707,107 +4739,107 @@ Presione siguiente para continuar
         <translation>Conectado al dispositivo/servicio: </translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="687"/>
+        <location filename="../../Train/BT40Device.cpp" line="690"/>
         <source>InRide Spindown Updated: </source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="740"/>
+        <location filename="../../Train/BT40Device.cpp" line="743"/>
         <source>Smart Control - Initializing</source>
         <translation>Smart Control - Inicializando</translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="743"/>
+        <location filename="../../Train/BT40Device.cpp" line="746"/>
         <source>Smart Control - Speed Up to 35kph</source>
         <translation>Smart Control - Acelere hasta 35 km/h</translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="747"/>
+        <location filename="../../Train/BT40Device.cpp" line="750"/>
         <source>Smart Control - Stop Pedalling</source>
         <translation>Smart Control - Pare de pedalear</translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="750"/>
+        <location filename="../../Train/BT40Device.cpp" line="753"/>
         <source>Smart Control - Interference Detected - Try Again</source>
         <translation>Smart Control - Interferencia detectada - Inténtelo de nuevo</translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="925"/>
+        <location filename="../../Train/BT40Device.cpp" line="928"/>
         <source>Reconnecting to %1 (attempt %2)...</source>
         <translation>Reconectando con %1 (intento %2)...</translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1055"/>
+        <location filename="../../Train/BT40Device.cpp" line="1058"/>
         <source>Kurt_SmartControl: write gradient</source>
         <translation>Kurt_SmartControl: escribir pendiente</translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1060"/>
+        <location filename="../../Train/BT40Device.cpp" line="1063"/>
         <source>FTMS Device: Set gradient</source>
         <translation>Dispositivo FTMS: asignar pendiente</translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1084"/>
+        <location filename="../../Train/BT40Device.cpp" line="1087"/>
         <source>Kurt_InRide: STARTING CALIBRATION:</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1097"/>
+        <location filename="../../Train/BT40Device.cpp" line="1100"/>
         <source>Kurt_SmartControl: STARTING CALIBRATION</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1137"/>
+        <location filename="../../Train/BT40Device.cpp" line="1140"/>
         <source>Kurt_InRide: STOPPING CALIBRATION, systemID:</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1150"/>
+        <location filename="../../Train/BT40Device.cpp" line="1153"/>
         <source>Kurt_SmartControl: STOPPING CALIBRATION</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1247"/>
+        <location filename="../../Train/BT40Device.cpp" line="1250"/>
         <source>Kurt_SmartControl: set_mode_erg </source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1252"/>
+        <location filename="../../Train/BT40Device.cpp" line="1255"/>
         <source>FTMS Device: Set target power </source>
         <translation>Dispositivo FTMS: asignar objetivo de potencia </translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1254"/>
+        <location filename="../../Train/BT40Device.cpp" line="1257"/>
         <source>FTMS Device: Set target power - after scaling </source>
         <translation>Dispositivo FTMS: asignar objetivo de potencia - después del escalado </translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1280"/>
+        <location filename="../../Train/BT40Device.cpp" line="1283"/>
         <source>Kurt_SmartControl: set_mode_fluid </source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1287"/>
+        <location filename="../../Train/BT40Device.cpp" line="1290"/>
         <source>FTMS Device: Set load intensity </source>
         <translation>Dispositivo FTMS: asignar intensidad de carga </translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1289"/>
+        <location filename="../../Train/BT40Device.cpp" line="1292"/>
         <source>FTMS Device: Set load intensity - after scaling </source>
         <translation>Dispositivo FTMS: asignar intensidad de carga - después del escalado </translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1319"/>
+        <location filename="../../Train/BT40Device.cpp" line="1322"/>
         <source>FTMS Device: Set load level </source>
         <translation>Dispositivo FTMS: asignar nivel de carga </translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1321"/>
+        <location filename="../../Train/BT40Device.cpp" line="1324"/>
         <source>FTMS Device: Set load level - after scaling </source>
         <translation>Dispositivo FTMS: asignar nivel de carga - después del escalado </translation>
     </message>
     <message>
-        <location filename="../../Train/BT40Device.cpp" line="1401"/>
+        <location filename="../../Train/BT40Device.cpp" line="1404"/>
         <source>FTMS Device: Send simulation parameteres</source>
         <translation>Dispositivo FTMS: enviar parámetros para simulación</translation>
     </message>
@@ -4815,37 +4847,37 @@ Presione siguiente para continuar
 <context>
     <name>BackupPage</name>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="593"/>
+        <location filename="../../Gui/AthletePages.cpp" line="594"/>
         <source>Enter a directory</source>
         <translation>Elegir carpeta</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="601"/>
+        <location filename="../../Gui/AthletePages.cpp" line="602"/>
         <source>every</source>
         <translation>siempre</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="602"/>
+        <location filename="../../Gui/AthletePages.cpp" line="603"/>
         <source>times</source>
         <translation>veces</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="603"/>
+        <location filename="../../Gui/AthletePages.cpp" line="604"/>
         <source>never</source>
         <translation>nunca</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="605"/>
+        <location filename="../../Gui/AthletePages.cpp" line="606"/>
         <source>Backup now</source>
         <translation>Guardar ahora</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="608"/>
+        <location filename="../../Gui/AthletePages.cpp" line="609"/>
         <source>Auto Backup Folder</source>
         <translation>Carpeta de autoresguardo</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="609"/>
+        <location filename="../../Gui/AthletePages.cpp" line="610"/>
         <source>Auto Backup after closing the athlete</source>
         <translation>Autoguardado después de cerrar el atleta</translation>
     </message>
@@ -5712,12 +5744,12 @@ Comencemos la configuración.</translation>
         <translation type="vanished">-</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1157"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1158"/>
         <source>Review...</source>
         <translation>Revisar...</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1159"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1160"/>
         <source>Changed power estimates are available</source>
         <translation>Estimaciones de potencia disponibles</translation>
     </message>
@@ -5730,7 +5762,7 @@ Comencemos la configuración.</translation>
         <translation type="vanished">Eliminar</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1165"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1166"/>
         <source>Def</source>
         <translation>Def</translation>
     </message>
@@ -5739,27 +5771,27 @@ Comencemos la configuración.</translation>
         <translation type="vanished">Fecha desde</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1225"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1226"/>
         <source>Critical Power</source>
         <translation>Potencia crítica</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1226"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1227"/>
         <source>AeTP</source>
         <translation>AeTP</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1227"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1228"/>
         <source>FTP</source>
         <translation>FTP</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1228"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1229"/>
         <source>W&apos;</source>
         <translation>W&apos;</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1229"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1230"/>
         <source>Pmax</source>
         <translation>Pmáx</translation>
     </message>
@@ -5768,207 +5800,207 @@ Comencemos la configuración.</translation>
         <translation type="vanished">La potencia crítica debe ser &gt; 0</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1268"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1269"/>
         <source>Short</source>
         <translation>Código</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1176"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1177"/>
         <source>Use CP for all metrics</source>
         <translation>Usar potencia crítica para todas las métricas</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1169"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1170"/>
         <source>Manual</source>
         <translation>Manual</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1170"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1171"/>
         <source>Semi-Automatic (CP2)</source>
         <translation>Semiautomático (modelo de 2 parámetros)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1171"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1172"/>
         <source>Semi-Automatic (CP3)</source>
         <translation>Semiautomático (modelo de 3 parámetros)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1172"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1173"/>
         <source>Semi-Automatic (Extended)</source>
         <translation>Semiautomático (modelo extendido)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1177"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1178"/>
         <source>Use FTP for Coggan metrics</source>
         <translation>Usar FTP para las métricas de Coggan</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1194"/>
-        <location filename="../../Gui/AthletePages.cpp" line="1200"/>
-        <location filename="../../Gui/AthletePages.cpp" line="1206"/>
-        <location filename="../../Gui/AthletePages.cpp" line="1218"/>
-        <location filename="../../Gui/AthletePages.cpp" line="1263"/>
-        <location filename="../../Gui/AthletePages.cpp" line="1525"/>
-        <location filename="../../Gui/AthletePages.cpp" line="1530"/>
-        <location filename="../../Gui/AthletePages.cpp" line="1538"/>
-        <location filename="../../Gui/AthletePages.cpp" line="1545"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2174"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2180"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2188"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2201"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1195"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1201"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1207"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1219"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1264"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1526"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1531"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1539"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1546"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2175"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2181"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2189"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2202"/>
         <source>W</source>
         <translation>W</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1212"/>
-        <location filename="../../Gui/AthletePages.cpp" line="1540"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2195"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1213"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1541"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2196"/>
         <source>J</source>
         <translation>J</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1224"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2139"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1225"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2140"/>
         <source>Start Date</source>
         <translation>Fecha de inicio</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1230"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1231"/>
         <source>Model Fit</source>
         <translation>Ajuste de modelo</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1269"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1270"/>
         <source>Long</source>
         <translation>Nombre descriptivo</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1270"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1271"/>
         <source>From Watts</source>
         <translation>Potencia de inicio</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1505"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1506"/>
         <source>Review range starting on %1</source>
         <translation>Comprobación del intervalo que comienza el %1</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1521"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1522"/>
         <source>Current</source>
         <translation>Actual</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1522"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1523"/>
         <source>Estimate</source>
         <translation>Estimación</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1523"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1524"/>
         <source>Accept</source>
         <translation>Aceptar</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1684"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1685"/>
         <source>🗹</source>
         <translation>🗹</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1685"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1686"/>
         <source>Estimate and settings &lt;b&gt;match&lt;/b&gt;</source>
         <translation>Estimación y configuración &lt;b&gt;coinciden&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1688"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1689"/>
         <source>☐</source>
         <translation>☐</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1689"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1690"/>
         <source>Estimate and settings &lt;b&gt;differ&lt;/b&gt;</source>
         <translation>Estimación y configuración &lt;b&gt;no coinciden&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1693"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1694"/>
         <source>⏲</source>
         <translation>⏲</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1696"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1697"/>
         <source>Range is %1 days older than closest estimate</source>
         <translation>El intervalo es %1 día(s) más antiguo que la estimación más cercana</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1698"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1699"/>
         <source>Range is %1 days younger than closest estimate</source>
         <translation>El intervalo es %1 día(s) más moderno que la estimación más cercana</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1704"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1705"/>
         <source>∅</source>
         <translation>∅</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1705"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1706"/>
         <source>No estimate available</source>
         <translation>No hay estimación disponible</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1798"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1799"/>
         <source>New range from estimate</source>
         <translation>Nuevo intervalo a partir de la estimación</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2128"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2129"/>
         <source>The proposed value for AeTP is a very rough estimate, assuming %1 % of CP. Usually it is determined by a&lt;ul&gt;&lt;li&gt;Metabolic test&lt;/li&gt;&lt;li&gt;Lactate ramp test&lt;/li&gt;&lt;li&gt;Run / Cycling ‘conversational’ test&lt;/li&gt;&lt;li&gt;Run Decoupling test&lt;/li&gt;&lt;/ul&gt;</source>
         <translation>El valor propuesto para umbral aeróbico de potencia (AeTP) es una estimación grosera calculado como el %1 % de la potencia crítica (CP). Normalmente se estima con un&lt;ul&gt;&lt;li&gt;Test metabólico (metabolic test)&lt;/li&gt;&lt;li&gt;Test de lactato en rampa (lactate ramp test)&lt;/li&gt;&lt;li&gt;Test de carrera/ciclismo &apos;conversacional&apos; (run/cycling ‘conversational’ test)&lt;/li&gt;&lt;li&gt;Test de desacople en carrera (run decoupling test)&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2130"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2131"/>
         <source>Updating FTP internally to match CP</source>
         <translation>Se actualiza internamente el valor de FTP para que coincida con el de potencia crítica (CP)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2133"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2134"/>
         <source>Your selected model does not deliver values for&lt;ul&gt;&lt;li&gt;FTP, using CP instead&lt;/li&gt;&lt;/ul&gt;</source>
         <translation>El modelo selecionado no proporciona valores de &lt;ul&gt;&lt;li&gt;FTP (se usa la potencia crítica -CP- en su lugar)&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2135"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2136"/>
         <source>Your selected model does not deliver values for PMax, using default value of %1 W instead</source>
         <translation>El modelo selecionado no proporciona valores de Pmáx (se usa el valor %1 W)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2137"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2138"/>
         <source>Your selected model does not deliver values for&lt;ul&gt;&lt;li&gt;FTP, using CP instead&lt;/li&gt;&lt;li&gt;PMax, assuming a default of %1 W&lt;/li&gt;&lt;/ul&gt;</source>
         <translation>El modelo selecionado no proporciona valores de &lt;ul&gt;&lt;li&gt;FTP (se usa la potencia crítica -CP- en su lugar)&lt;/li&gt;&lt;li&gt;Pmáx (se usa el valor %1 W)&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2141"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2142"/>
         <source>Critical Power (CP)</source>
         <translation>Potencia crítica (CP)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2143"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2144"/>
         <source>Aerobic Threshold Power (AeTP)</source>
         <translation>Umbral aeróbico de potencia (AeTP)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2145"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2146"/>
         <source>Functional Threshold Power (FTP)</source>
         <translation>Potencia al umbral funcional (FTP)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2147"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2148"/>
         <source>Anaerobic Work Capacity (W&apos;)</source>
         <translation>Capacidad de trabajo anaeróbico (W&apos;)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2149"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2150"/>
         <source>Maximum Power (PMax)</source>
         <translation>Potencia máxima (Pmáx)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2161"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2162"/>
         <source>Manual range</source>
         <translation>Intervalo manual</translation>
     </message>
@@ -5977,14 +6009,14 @@ Comencemos la configuración.</translation>
         <translation type="vanished">Se alcanzó el máximo de 10 zonas.</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1910"/>
-        <location filename="../../Gui/AthletePages.cpp" line="1917"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1911"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1918"/>
         <source>New</source>
         <translation>Nueva</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1912"/>
-        <location filename="../../Gui/AthletePages.cpp" line="1919"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1913"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1920"/>
         <source>New (%1)</source>
         <translation>Nueva (%1)</translation>
     </message>
@@ -6454,28 +6486,28 @@ ddd, dd MMM yyyy</source>
         <translation type="vanished">Eliminar</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3111"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3112"/>
         <source>Def</source>
         <translation>Def</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3129"/>
-        <location filename="../../Gui/AthletePages.cpp" line="3269"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3130"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3270"/>
         <source>Start Date</source>
         <translation>Fecha de inicio</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3246"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3247"/>
         <source>New range</source>
         <translation>Nuevo intervalo</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3270"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3271"/>
         <source>Critical Velocity (CV)</source>
         <translation>Velocidad crítica (CV)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3271"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3272"/>
         <source>Aerobic Threshold (AeT)</source>
         <translation>Umbral aeróbico (AeT)</translation>
     </message>
@@ -6484,12 +6516,12 @@ ddd, dd MMM yyyy</source>
         <translation type="vanished">Fecha desde</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3130"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3131"/>
         <source>Critical Velocity</source>
         <translation>Velocidad crítica</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3131"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3132"/>
         <source>Aerobic Threshold</source>
         <translation>Umbral aeróbico</translation>
     </message>
@@ -6498,17 +6530,17 @@ ddd, dd MMM yyyy</source>
         <translation type="vanished">La velocidad crítica debe ser &gt; 0</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3173"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3174"/>
         <source>Short</source>
         <translation>Corto</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3174"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3175"/>
         <source>Long</source>
         <translation>Largo</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3175"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3176"/>
         <source>From</source>
         <translation>Desde</translation>
     </message>
@@ -6517,14 +6549,14 @@ ddd, dd MMM yyyy</source>
         <translation type="vanished">Se alcanzó el máximo de 10 zonas.</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3436"/>
-        <location filename="../../Gui/AthletePages.cpp" line="3443"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3437"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3444"/>
         <source>New</source>
         <translation>Nueva</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3438"/>
-        <location filename="../../Gui/AthletePages.cpp" line="3445"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3439"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3446"/>
         <source>New (%1)</source>
         <translation>Nueva (%1)</translation>
     </message>
@@ -6586,6 +6618,16 @@ ddd, dd MMM yyyy</source>
         <location filename="../../Cloud/CalDAVCloud.h" line="40"/>
         <source>Generic CalDAV Calendar such as Nextcloud or Apple iCloud</source>
         <translation>Calendario CalDAV genérico como Nextcloud o Apple iCloud</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CalDAVCloud.cpp" line="49"/>
+        <source>Discover Calendars</source>
+        <translation type="unfinished">Descubrir calendarios</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CalDAVCloud.cpp" line="61"/>
+        <source>No calendars found</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -8342,32 +8384,32 @@ Are you sure?</source>
 <context>
     <name>CloudService</name>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="80"/>
+        <location filename="../../Cloud/CloudService.cpp" line="67"/>
         <source>Upload</source>
         <translation>Cargar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="80"/>
+        <location filename="../../Cloud/CloudService.cpp" line="67"/>
         <source>Planned activity upload is not supported</source>
         <translation>La carga de actividades programadas no está permitida</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="245"/>
+        <location filename="../../Cloud/CloudService.cpp" line="232"/>
         <source>expected compressed activity file.</source>
         <translation>se esperaba un archivo de actividad comprimido.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="304"/>
+        <location filename="../../Cloud/CloudService.cpp" line="291"/>
         <source>HTTP</source>
         <translation>HTTP</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="304"/>
+        <location filename="../../Cloud/CloudService.cpp" line="291"/>
         <source>SSL error(s) has occurred: %1</source>
         <translation>Error(es) SSL: %1</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.h" line="91"/>
+        <location filename="../../Cloud/CloudService.h" line="80"/>
         <source>None</source>
         <translation>Ninguno</translation>
     </message>
@@ -8375,17 +8417,17 @@ Are you sure?</source>
 <context>
     <name>CloudServiceAutoDownloadWidget</name>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="2059"/>
+        <location filename="../../Cloud/CloudService.cpp" line="2074"/>
         <source>Downloading</source>
         <translation>Descargando</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="2060"/>
+        <location filename="../../Cloud/CloudService.cpp" line="2075"/>
         <source>Checking</source>
         <translation>Verificando</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="2096"/>
+        <location filename="../../Cloud/CloudService.cpp" line="2111"/>
         <source>Last 30 days</source>
         <translation>Últimos 30 días</translation>
     </message>
@@ -8393,43 +8435,43 @@ Are you sure?</source>
 <context>
     <name>CloudServiceDialog</name>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="453"/>
-        <location filename="../../Cloud/CloudService.cpp" line="655"/>
+        <location filename="../../Cloud/CloudService.cpp" line="440"/>
+        <location filename="../../Cloud/CloudService.cpp" line="642"/>
         <source>Folder</source>
         <translation>Carpeta</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="460"/>
+        <location filename="../../Cloud/CloudService.cpp" line="447"/>
         <source>Name</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="461"/>
+        <location filename="../../Cloud/CloudService.cpp" line="448"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="462"/>
+        <location filename="../../Cloud/CloudService.cpp" line="449"/>
         <source>Modified</source>
         <translation>Modificado</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="477"/>
+        <location filename="../../Cloud/CloudService.cpp" line="464"/>
         <source>Create Folder</source>
         <translation>Crear carpeta</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="478"/>
+        <location filename="../../Cloud/CloudService.cpp" line="465"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="479"/>
+        <location filename="../../Cloud/CloudService.cpp" line="466"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="668"/>
+        <location filename="../../Cloud/CloudService.cpp" line="655"/>
         <source>d MMM yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
         <translation></translation>
@@ -8438,176 +8480,182 @@ Are you sure?</source>
 <context>
     <name>CloudServiceSyncDialog</name>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="715"/>
+        <location filename="../../Cloud/CloudService.cpp" line="702"/>
         <source>Synchronise </source>
         <translation>Sincronizar </translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="723"/>
-        <location filename="../../Cloud/CloudService.cpp" line="925"/>
+        <location filename="../../Cloud/CloudService.cpp" line="710"/>
+        <location filename="../../Cloud/CloudService.cpp" line="914"/>
         <source>Sync with </source>
         <translation>Sincronizar con </translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="724"/>
+        <location filename="../../Cloud/CloudService.cpp" line="711"/>
         <source>Unable to connect, check your configuration in preferences.</source>
         <translation>Imposible conectar, verifique la configuración en preferencias.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="743"/>
-        <location filename="../../Cloud/CloudService.cpp" line="775"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1128"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1240"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1334"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1401"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1501"/>
+        <location filename="../../Cloud/CloudService.cpp" line="730"/>
+        <location filename="../../Cloud/CloudService.cpp" line="762"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1125"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1238"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1332"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1399"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1499"/>
         <source>Download</source>
         <translation>Descargar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="744"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1210"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1244"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1616"/>
+        <location filename="../../Cloud/CloudService.cpp" line="731"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1208"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1242"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1614"/>
         <source>Upload</source>
         <translation>Cargar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="746"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1248"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1446"/>
+        <location filename="../../Cloud/CloudService.cpp" line="733"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1246"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1444"/>
         <source>Synchronize</source>
         <translation>Sincronizar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="761"/>
+        <location filename="../../Cloud/CloudService.cpp" line="748"/>
         <source>From:</source>
         <translation>Desde:</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="762"/>
+        <location filename="../../Cloud/CloudService.cpp" line="749"/>
         <source>To:</source>
         <translation>Hasta:</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="773"/>
+        <location filename="../../Cloud/CloudService.cpp" line="760"/>
         <source>Refresh List</source>
         <translation>Actualizar lista de actividades</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="774"/>
+        <location filename="../../Cloud/CloudService.cpp" line="761"/>
         <source>Close</source>
         <translation>Cerrar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="777"/>
-        <location filename="../../Cloud/CloudService.cpp" line="804"/>
-        <location filename="../../Cloud/CloudService.cpp" line="834"/>
+        <location filename="../../Cloud/CloudService.cpp" line="764"/>
+        <location filename="../../Cloud/CloudService.cpp" line="792"/>
+        <location filename="../../Cloud/CloudService.cpp" line="822"/>
         <source>Select all</source>
         <translation>Seleccionar todo</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="783"/>
+        <location filename="../../Cloud/CloudService.cpp" line="770"/>
         <source>Workout Name</source>
         <translation>Nombre del entrenamiento</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="784"/>
-        <location filename="../../Cloud/CloudService.cpp" line="811"/>
-        <location filename="../../Cloud/CloudService.cpp" line="850"/>
+        <location filename="../../Cloud/CloudService.cpp" line="771"/>
+        <location filename="../../Cloud/CloudService.cpp" line="799"/>
+        <location filename="../../Cloud/CloudService.cpp" line="838"/>
         <source>Date</source>
         <translation>Fecha</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="785"/>
-        <location filename="../../Cloud/CloudService.cpp" line="812"/>
-        <location filename="../../Cloud/CloudService.cpp" line="851"/>
+        <location filename="../../Cloud/CloudService.cpp" line="772"/>
+        <location filename="../../Cloud/CloudService.cpp" line="800"/>
+        <location filename="../../Cloud/CloudService.cpp" line="839"/>
         <source>Time</source>
         <translation>Hora</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="786"/>
-        <location filename="../../Cloud/CloudService.cpp" line="815"/>
+        <location filename="../../Cloud/CloudService.cpp" line="773"/>
+        <location filename="../../Cloud/CloudService.cpp" line="803"/>
         <source>Exists</source>
         <translation>Ya existe</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="787"/>
-        <location filename="../../Cloud/CloudService.cpp" line="816"/>
-        <location filename="../../Cloud/CloudService.cpp" line="855"/>
+        <location filename="../../Cloud/CloudService.cpp" line="774"/>
+        <location filename="../../Cloud/CloudService.cpp" line="804"/>
+        <location filename="../../Cloud/CloudService.cpp" line="843"/>
         <source>Status</source>
         <translation>Estado</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="788"/>
-        <location filename="../../Cloud/CloudService.cpp" line="856"/>
+        <location filename="../../Cloud/CloudService.cpp" line="775"/>
+        <location filename="../../Cloud/CloudService.cpp" line="844"/>
         <source>Workout Id</source>
         <translation>Id del entrenamiento</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="810"/>
+        <location filename="../../Cloud/CloudService.cpp" line="776"/>
+        <location filename="../../Cloud/CloudService.cpp" line="845"/>
+        <source>File Name</source>
+        <translation type="unfinished">Nombre de fichero</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudService.cpp" line="798"/>
         <source>File</source>
         <translation>Archivo</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="813"/>
-        <location filename="../../Cloud/CloudService.cpp" line="852"/>
+        <location filename="../../Cloud/CloudService.cpp" line="801"/>
+        <location filename="../../Cloud/CloudService.cpp" line="840"/>
         <source>Duration</source>
         <translation>Duración</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="814"/>
-        <location filename="../../Cloud/CloudService.cpp" line="853"/>
+        <location filename="../../Cloud/CloudService.cpp" line="802"/>
+        <location filename="../../Cloud/CloudService.cpp" line="841"/>
         <source>Distance</source>
         <translation>Distancia</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="837"/>
+        <location filename="../../Cloud/CloudService.cpp" line="825"/>
         <source>Keep all do not delete</source>
         <translation>Mantener todo, no borrar ninguna actividad</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="838"/>
+        <location filename="../../Cloud/CloudService.cpp" line="826"/>
         <source>Keep %1 but delete Local</source>
         <translation>Mantener %1 pero borrar copia local</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="839"/>
+        <location filename="../../Cloud/CloudService.cpp" line="827"/>
         <source>Keep Local but delete %1</source>
         <translation>Mantener copia local pero borrar %1</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="849"/>
+        <location filename="../../Cloud/CloudService.cpp" line="837"/>
         <source>Source</source>
         <translation>Origen</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="854"/>
+        <location filename="../../Cloud/CloudService.cpp" line="842"/>
         <source>Action</source>
         <translation>Acción</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="876"/>
+        <location filename="../../Cloud/CloudService.cpp" line="865"/>
         <source>Initial</source>
         <translation>Inicial</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="878"/>
+        <location filename="../../Cloud/CloudService.cpp" line="867"/>
         <source>Overwrite existing files</source>
         <translation>Sobrescribir archivos existentes</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="927"/>
+        <location filename="../../Cloud/CloudService.cpp" line="916"/>
         <source>One of your activities has unsaved changes.</source>
         <translation>Una de sus actividades tiene cambios no guardados.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="929"/>
+        <location filename="../../Cloud/CloudService.cpp" line="918"/>
         <source>%1 of your activities have unsaved changes.</source>
         <translation>%1 actividades suyas tienen cambios no guardados.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="931"/>
+        <location filename="../../Cloud/CloudService.cpp" line="920"/>
         <source>Changes in activities which are not saved, will not be synchronized. 
 
 This may lead to inconsistencies between your local GoldenCheetah activities and the uploaded activities. We recommend to save the changed activities before proceeding.</source>
@@ -8616,120 +8664,120 @@ This may lead to inconsistencies between your local GoldenCheetah activities and
 Esto puede conducir a inconsistencias entre sus actividades locales en GoldenCheetah y las actividades cargadas en línea. Recomendamos guardar las actividades modificadas antes de continuar.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="978"/>
+        <location filename="../../Cloud/CloudService.cpp" line="967"/>
         <source>km</source>
         <translation>km</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="978"/>
+        <location filename="../../Cloud/CloudService.cpp" line="967"/>
         <source>mi</source>
         <translation>mi</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1047"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1110"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1156"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1202"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1040"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1107"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1154"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1200"/>
         <source>MMM d, yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1235"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1344"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1233"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1342"/>
         <source>Abort</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1295"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1309"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1323"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1293"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1307"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1321"/>
         <source>%1 of %2 selected</source>
         <translation>%1 de %2 seleccionado(s)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1400"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1398"/>
         <source>Processed %1 of %2</source>
         <translation>%1 de %2 procesado(s)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1402"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1483"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1400"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1481"/>
         <source>Downloading</source>
         <translation>Descargando</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1410"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1584"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1408"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1582"/>
         <source>Uploading</source>
         <translation>Cargando</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1430"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1604"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1428"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1602"/>
         <source>Parse failure</source>
         <translation>Error de formato</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1445"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1443"/>
         <source>Sync complete</source>
         <translation>Sincronización completa</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1457"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1455"/>
         <source>Processed %1 of %2 successfully</source>
         <translation>%1 de %2 procesado(s) correctamente</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1475"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1576"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1674"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1473"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1574"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1672"/>
         <source>File exists</source>
         <translation>El archivo ya existe</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1485"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1483"/>
         <source>Downloaded %1 of %2</source>
         <translation>%1 de %2 descargado(s)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1500"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1498"/>
         <source>Downloads complete</source>
         <translation>Descarga completa</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1511"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1509"/>
         <source>Downloaded %1 of %2 successfully</source>
         <translation>%1 de %2 descargado(s) correctamente</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1528"/>
-        <location filename="../../Cloud/CloudService.cpp" line="1638"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1526"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1636"/>
         <source>Aborted</source>
         <translation>Cancelado</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1546"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1544"/>
         <source>Saved</source>
         <translation>Guardado</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1586"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1584"/>
         <source>Uploaded %1 of %2</source>
         <translation>%1 de %2 cargado(s)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1615"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1613"/>
         <source>Uploads complete</source>
         <translation>Carga completa</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1626"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1624"/>
         <source>Uploaded %1 of %2 successfully</source>
         <translation>%1 de %2 cargado(s) correctamente</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="1646"/>
+        <location filename="../../Cloud/CloudService.cpp" line="1644"/>
         <source>Completed.</source>
         <translation>Finalizado.</translation>
     </message>
@@ -8737,27 +8785,27 @@ Esto puede conducir a inconsistencias entre sus actividades locales en GoldenChe
 <context>
     <name>CloudServiceUploadDialog</name>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="333"/>
+        <location filename="../../Cloud/CloudService.cpp" line="320"/>
         <source>Uploading %1 bytes...</source>
         <translation>Cargando %1 bytes...</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="341"/>
+        <location filename="../../Cloud/CloudService.cpp" line="328"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="358"/>
+        <location filename="../../Cloud/CloudService.cpp" line="345"/>
         <source>Upload to </source>
         <translation>Cargar a </translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="359"/>
+        <location filename="../../Cloud/CloudService.cpp" line="346"/>
         <source>The activity you want to upload has unsaved changes.</source>
         <translation>La actividad que usted quiere cargar tiene cambios no guardados.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="360"/>
+        <location filename="../../Cloud/CloudService.cpp" line="347"/>
         <source>Unsaved changes in activities will be uploaded as well. 
 
 This may lead to inconsistencies between your local activities and the uploaded activities if you do not save the activity in GoldenCheetah. We recommend to save the changed activity before proceeding.</source>
@@ -8766,17 +8814,17 @@ This may lead to inconsistencies between your local activities and the uploaded 
 Esto puede conducir a inconsistencias entre sus activides locales en GoldenCheetah y las actividades cargadas en línea. Recomendamos guardar la actividad modificada antes de continuar.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="400"/>
+        <location filename="../../Cloud/CloudService.cpp" line="387"/>
         <source>Upload Failed</source>
         <translation>Falló la carga</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="401"/>
+        <location filename="../../Cloud/CloudService.cpp" line="388"/>
         <source>Unable to upload, check your configuration in preferences.</source>
         <translation>Imposible cargar, verifique la configuración en preferencias.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="433"/>
+        <location filename="../../Cloud/CloudService.cpp" line="420"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
@@ -8792,77 +8840,77 @@ Esto puede conducir a inconsistencias entre sus activides locales en GoldenCheet
 <context>
     <name>ColorsPage</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1312"/>
+        <location filename="../../Gui/Pages.cpp" line="1290"/>
         <source>Color</source>
         <translation>Color</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1313"/>
+        <location filename="../../Gui/Pages.cpp" line="1291"/>
         <source>Select</source>
         <translation>Selección</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1323"/>
+        <location filename="../../Gui/Pages.cpp" line="1301"/>
         <source>Activity Scrollbar</source>
         <translation>Barra de desplazamiento de actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1325"/>
+        <location filename="../../Gui/Pages.cpp" line="1303"/>
         <source>Activity Headings</source>
         <translation>Encabezados de actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1361"/>
+        <location filename="../../Gui/Pages.cpp" line="1339"/>
         <source>The quick brown fox jumps over the lazy dog</source>
         <translation>Canta, oh Diosa, la cólera del pelida Aquileo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1371"/>
+        <location filename="../../Gui/Pages.cpp" line="1349"/>
         <source>Line Width</source>
         <translation>Ancho de línea</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1366"/>
+        <location filename="../../Gui/Pages.cpp" line="1344"/>
         <source>Font</source>
         <translation>Tipo de letra</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1367"/>
+        <location filename="../../Gui/Pages.cpp" line="1345"/>
         <source>Font Scaling</source>
         <translation>Escala del texto</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1318"/>
+        <location filename="../../Gui/Pages.cpp" line="1296"/>
         <source>Antialias</source>
         <translation>Antialiasing</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1293"/>
+        <location filename="../../Gui/Pages.cpp" line="1271"/>
         <source>Swatch</source>
         <translation>Muestra</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1294"/>
+        <location filename="../../Gui/Pages.cpp" line="1272"/>
         <source>Name</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1304"/>
+        <location filename="../../Gui/Pages.cpp" line="1282"/>
         <source>Search</source>
         <translation>Buscar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1311"/>
+        <location filename="../../Gui/Pages.cpp" line="1289"/>
         <source>Group</source>
         <translation>Grupo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1321"/>
+        <location filename="../../Gui/Pages.cpp" line="1299"/>
         <source>Mac styled Forms</source>
         <translation>Estilo Mac</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1332"/>
+        <location filename="../../Gui/Pages.cpp" line="1310"/>
         <source>Apply Theme</source>
         <translation>Aplicar tema</translation>
     </message>
@@ -8871,12 +8919,12 @@ Esto puede conducir a inconsistencias entre sus activides locales en GoldenCheet
         <translation type="vanished">Canta, oh Diosa, la cólera del pelida Aquileo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1387"/>
+        <location filename="../../Gui/Pages.cpp" line="1365"/>
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1393"/>
+        <location filename="../../Gui/Pages.cpp" line="1371"/>
         <source>Colors</source>
         <translation>Colores</translation>
     </message>
@@ -9062,12 +9110,12 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
         <translation type="vanished">Eliminar</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="68"/>
+        <location filename="../../Gui/AthletePages.cpp" line="69"/>
         <source>Service</source>
         <translation>Servicio</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="69"/>
+        <location filename="../../Gui/AthletePages.cpp" line="70"/>
         <source>Description</source>
         <translation>Descripción</translation>
     </message>
@@ -9544,12 +9592,12 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
 <context>
     <name>CustomMetricsPage</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1654"/>
+        <location filename="../../Gui/Pages.cpp" line="1632"/>
         <source>Symbol</source>
         <translation>Símbolo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1655"/>
+        <location filename="../../Gui/Pages.cpp" line="1633"/>
         <source>Name</source>
         <translation>Nombre</translation>
     </message>
@@ -9558,22 +9606,22 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
         <translation type="vanished">Editar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1659"/>
+        <location filename="../../Gui/Pages.cpp" line="1637"/>
         <source>Export</source>
         <translation>Exportar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1661"/>
+        <location filename="../../Gui/Pages.cpp" line="1639"/>
         <source>Import</source>
         <translation>Importar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1664"/>
+        <location filename="../../Gui/Pages.cpp" line="1642"/>
         <source>Upload</source>
         <translation>Publicar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1666"/>
+        <location filename="../../Gui/Pages.cpp" line="1644"/>
         <source>Download</source>
         <translation>Descargar</translation>
     </message>
@@ -9594,74 +9642,74 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
         <translation type="vanished">Eliminar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1722"/>
-        <location filename="../../Gui/Pages.cpp" line="1726"/>
+        <location filename="../../Gui/Pages.cpp" line="1700"/>
+        <location filename="../../Gui/Pages.cpp" line="1704"/>
         <source>User Metrics</source>
         <translation>Métricas personalizadas</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1722"/>
+        <location filename="../../Gui/Pages.cpp" line="1700"/>
         <source>Duplicate Symbol: %1, one metric will be discarded</source>
         <translation>Símbolo duplicado: %1, una metrica se descartará</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1726"/>
+        <location filename="../../Gui/Pages.cpp" line="1704"/>
         <source>Duplicate Name: %1, one metric will not be acessible in formulas</source>
         <translation>Nombre duplicado: %1, una metrica no se podrá utilizar en las fórmulas</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1752"/>
+        <location filename="../../Gui/Pages.cpp" line="1730"/>
         <source>Are you sure you want to delete this metric?</source>
         <translation>¿Está seguro de eliminar esta métrica?</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1754"/>
+        <location filename="../../Gui/Pages.cpp" line="1732"/>
         <source>Remove</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1858"/>
+        <location filename="../../Gui/Pages.cpp" line="1836"/>
         <source>Export Metric</source>
         <translation>Exportar métrica</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1858"/>
+        <location filename="../../Gui/Pages.cpp" line="1836"/>
         <source>GoldenCheetah Metric File (*.gmetric)</source>
         <translation>Archivo de métrica GoldenCheetah (*.gmetric)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1869"/>
+        <location filename="../../Gui/Pages.cpp" line="1847"/>
         <source>Select Metric file to import</source>
         <translation>Elegir archivo de métrica para importar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1869"/>
+        <location filename="../../Gui/Pages.cpp" line="1847"/>
         <source>GoldenCheetah Metric Files (*.gmetric)</source>
         <translation>Archivos de métricas GoldenCheetah (*.gmetric)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1872"/>
-        <location filename="../../Gui/Pages.cpp" line="1890"/>
+        <location filename="../../Gui/Pages.cpp" line="1850"/>
+        <location filename="../../Gui/Pages.cpp" line="1868"/>
         <source>Import Metric</source>
         <translation>Importar métrica</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1872"/>
+        <location filename="../../Gui/Pages.cpp" line="1850"/>
         <source>No Metric file selected!</source>
         <translation>¡No se seleccionó un archivo de métrica!</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1890"/>
+        <location filename="../../Gui/Pages.cpp" line="1868"/>
         <source>No Metric found in the selected file!</source>
         <translation>¡No se encontró ninguna métrica en el archivo seleccionado!</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1992"/>
+        <location filename="../../Gui/Pages.cpp" line="1970"/>
         <source>Download Metric</source>
         <translation>Descargar métrica</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1992"/>
+        <location filename="../../Gui/Pages.cpp" line="1970"/>
         <source>No valid Metric found!</source>
         <translation>¡No se encontró ninguna métrica válida!</translation>
     </message>
@@ -9746,8 +9794,8 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
 <context>
     <name>DataFilter</name>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3431"/>
-        <location filename="../../Core/DataFilter.cpp" line="3471"/>
+        <location filename="../../Core/DataFilter.cpp" line="3438"/>
+        <location filename="../../Core/DataFilter.cpp" line="3478"/>
         <source>malformed expression.</source>
         <translation>expresión mal conformada.</translation>
     </message>
@@ -9939,32 +9987,32 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
         <translation type="vanished">Abajo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3441"/>
+        <location filename="../../Gui/Pages.cpp" line="3419"/>
         <source>Field</source>
         <translation>Campo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3442"/>
+        <location filename="../../Gui/Pages.cpp" line="3420"/>
         <source>Value</source>
         <translation>Valor</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3443"/>
+        <location filename="../../Gui/Pages.cpp" line="3421"/>
         <source>Linked field</source>
         <translation>Campo vinculado</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3444"/>
+        <location filename="../../Gui/Pages.cpp" line="3422"/>
         <source>Default Value</source>
         <translation>Valor por omisión</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3523"/>
+        <location filename="../../Gui/Pages.cpp" line="3501"/>
         <source>New</source>
         <translation>Nuevo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3525"/>
+        <location filename="../../Gui/Pages.cpp" line="3503"/>
         <source>New (%1)</source>
         <translation>Nuevo (%1)</translation>
     </message>
@@ -10114,7 +10162,7 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
 <context>
     <name>DirectoryPathWidget</name>
     <message>
-        <location filename="../../Gui/StyledItemDelegates.cpp" line="397"/>
+        <location filename="../../Gui/StyledItemDelegates.cpp" line="407"/>
         <source>Browse</source>
         <translation>Buscar</translation>
     </message>
@@ -12701,12 +12749,12 @@ $COPYRIGHT</translation>
 <context>
     <name>FavouriteMetricsPage</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1615"/>
+        <location filename="../../Gui/Pages.cpp" line="1593"/>
         <source>Available Metrics</source>
         <translation>Métricas disponibles</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1615"/>
+        <location filename="../../Gui/Pages.cpp" line="1593"/>
         <source>Favourites</source>
         <translation>Favoritas</translation>
     </message>
@@ -12722,42 +12770,42 @@ $COPYRIGHT</translation>
 <context>
     <name>FieldsPage</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2871"/>
+        <location filename="../../Gui/Pages.cpp" line="2849"/>
         <source>&lt;h3&gt;Manage allowed values&lt;/h3&gt;If the list is empty, any value is accepted. A list containing &lt;tt&gt;*&lt;/tt&gt; as its only entry indicates previous values for the same field will be used to autocomplete input.</source>
         <translation>&lt;h3&gt;Gestión de valores&lt;/h3&gt;Si la lista está vacía se acepta cualquier valor. Una lista que contenga &lt;tt&gt;*&lt;/tt&gt; como única entrada implica que se usarán los valores previos para el mismo campo.</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2809"/>
+        <location filename="../../Gui/Pages.cpp" line="2787"/>
         <source>Text</source>
         <translation>Texto</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2810"/>
+        <location filename="../../Gui/Pages.cpp" line="2788"/>
         <source>Textbox</source>
         <translation>Texto largo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2811"/>
+        <location filename="../../Gui/Pages.cpp" line="2789"/>
         <source>ShortText</source>
         <translation>Texto corto</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2812"/>
+        <location filename="../../Gui/Pages.cpp" line="2790"/>
         <source>Integer</source>
         <translation>Entero</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2813"/>
+        <location filename="../../Gui/Pages.cpp" line="2791"/>
         <source>Double</source>
         <translation>Real</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2814"/>
+        <location filename="../../Gui/Pages.cpp" line="2792"/>
         <source>Date</source>
         <translation>Fecha</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2815"/>
+        <location filename="../../Gui/Pages.cpp" line="2793"/>
         <source>Time</source>
         <translation>Hora</translation>
     </message>
@@ -12774,17 +12822,17 @@ $COPYRIGHT</translation>
         <translation type="vanished">Abajo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2804"/>
+        <location filename="../../Gui/Pages.cpp" line="2782"/>
         <source>Summary</source>
         <translation>Resumen</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2805"/>
+        <location filename="../../Gui/Pages.cpp" line="2783"/>
         <source>Interval</source>
         <translation>Intervalo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2806"/>
+        <location filename="../../Gui/Pages.cpp" line="2784"/>
         <source>Expression</source>
         <translation>Expresión</translation>
     </message>
@@ -12793,7 +12841,7 @@ $COPYRIGHT</translation>
         <translation type="vanished">+</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2816"/>
+        <location filename="../../Gui/Pages.cpp" line="2794"/>
         <source>Checkbox</source>
         <translation>Botón selección</translation>
     </message>
@@ -12806,37 +12854,37 @@ $COPYRIGHT</translation>
         <translation type="vanished">Agregar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2800"/>
+        <location filename="../../Gui/Pages.cpp" line="2778"/>
         <source>Screen Tab</source>
         <translation>Pestaña</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2801"/>
+        <location filename="../../Gui/Pages.cpp" line="2779"/>
         <source>Field</source>
         <translation>Campo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2802"/>
+        <location filename="../../Gui/Pages.cpp" line="2780"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2803"/>
+        <location filename="../../Gui/Pages.cpp" line="2781"/>
         <source>Values</source>
         <translation>Valores</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2854"/>
+        <location filename="../../Gui/Pages.cpp" line="2832"/>
         <source>Summary rows in activities list</source>
         <translation>Filas de resumen en la lista de actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2946"/>
+        <location filename="../../Gui/Pages.cpp" line="2924"/>
         <source>New</source>
         <translation>Nueva</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2948"/>
+        <location filename="../../Gui/Pages.cpp" line="2926"/>
         <source>New (%1)</source>
         <translation>Nueva (%1)</translation>
     </message>
@@ -12975,88 +13023,88 @@ $COPYRIGHT</translation>
 <context>
     <name>FindDialog</name>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2106"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2112"/>
         <source>Find values</source>
         <translation>Buscar valores</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2108"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2114"/>
         <source>Between</source>
         <translation>Entre</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2109"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2115"/>
         <source>Not Between</source>
         <translation>No entre</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2110"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2116"/>
         <source>Greater Than</source>
         <translation>Mayor que</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2111"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2117"/>
         <source>Less Than</source>
         <translation>Menor que</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2112"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2118"/>
         <source>Equal To</source>
         <translation>Igual a</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2113"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2119"/>
         <source>Not Equal To</source>
         <translation>Diferente de</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2115"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2121"/>
         <source>and</source>
         <translation>y</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2131"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2137"/>
         <source>Clear</source>
         <translation>Borrar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2141"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2147"/>
         <source>Time</source>
         <translation>Tiempo</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2141"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2147"/>
         <source>Column</source>
         <translation>Columna</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2141"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2147"/>
         <source>Value</source>
         <translation>Valor</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2149"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2155"/>
         <source>Replace</source>
         <translation>Reemplazar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2150"/>
-        <location filename="../../Charts/RideEditor.cpp" line="2268"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2156"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2274"/>
         <source>Replace All</source>
         <translation>Reemplazar todo</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2269"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2275"/>
         <source>Replaced %1 values</source>
         <translation>Se reemplazaron %1 valores</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2476"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2482"/>
         <source>Power</source>
         <translation>Potencia</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2130"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2136"/>
         <source>Find</source>
         <translation>Buscar</translation>
     </message>
@@ -14492,17 +14540,17 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
 <context>
     <name>FolderNameDialog</name>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="692"/>
+        <location filename="../../Cloud/CloudService.cpp" line="679"/>
         <source>Folder Name</source>
         <translation>Nombre de carpeta</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="699"/>
+        <location filename="../../Cloud/CloudService.cpp" line="686"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="700"/>
+        <location filename="../../Cloud/CloudService.cpp" line="687"/>
         <source>Create</source>
         <translation>Crear</translation>
     </message>
@@ -14521,12 +14569,12 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     </message>
     <message>
         <location filename="../../Metrics/RideMetadata.cpp" line="909"/>
-        <location filename="../../Metrics/RideMetadata.cpp" line="978"/>
+        <location filename="../../Metrics/RideMetadata.cpp" line="982"/>
         <source>seconds</source>
         <translation>segundos</translation>
     </message>
     <message>
-        <location filename="../../Metrics/RideMetadata.cpp" line="1220"/>
+        <location filename="../../Metrics/RideMetadata.cpp" line="1228"/>
         <source>You entered &apos;%1&apos; which is not an expected value.</source>
         <translation>El valor ingresado &apos;%1&apos; no es válido.</translation>
     </message>
@@ -15321,32 +15369,52 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
 <context>
     <name>Garmin</name>
     <message>
-        <location filename="../../Cloud/Garmin.cpp" line="70"/>
+        <location filename="../../Cloud/Garmin.cpp" line="49"/>
+        <source>Activity Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/Garmin.cpp" line="59"/>
+        <source>Create a Garmin Personal API Key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/Garmin.cpp" line="72"/>
+        <source>Failed to open Browser</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/Garmin.cpp" line="73"/>
+        <source>Visit %1, create a Personal API Key and copy it to the field above</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/Garmin.cpp" line="86"/>
         <source>You must set a Garmin Personal API key first</source>
         <translation>Ha de asignar una clave de API  personald e Garmin</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Garmin.cpp" line="71"/>
+        <location filename="../../Cloud/Garmin.cpp" line="87"/>
         <source>See https://developer.garmin.com/gc-developer-program/personal/personal-api</source>
         <translation>Visite https://developer.garmin.com/gc-developer-program/personal/personal-api</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Garmin.cpp" line="105"/>
+        <location filename="../../Cloud/Garmin.cpp" line="121"/>
         <source>Garmin service not initialized</source>
         <translation>El servicio de Garmin no está inicializado</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Garmin.cpp" line="167"/>
+        <location filename="../../Cloud/Garmin.cpp" line="185"/>
         <source>Completed.</source>
         <translation>Finalizado.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Garmin.h" line="39"/>
+        <location filename="../../Cloud/Garmin.h" line="46"/>
         <source>Garmin</source>
         <translation>Garmin</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Garmin.h" line="40"/>
+        <location filename="../../Cloud/Garmin.h" line="47"/>
         <source>Sync with the Garmin Personal API.</source>
         <translation>Sincronizar con la clave de API personal de Garmin</translation>
     </message>
@@ -15354,7 +15422,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
 <context>
     <name>GarminMeasuresDownload</name>
     <message>
-        <location filename="../../Cloud/GarminMeasuresDownload.cpp" line="67"/>
+        <location filename="../../Cloud/GarminMeasuresDownload.cpp" line="101"/>
         <source>You must set a Garmin Personal API key first</source>
         <translation>Ha de asignar una clave de API personal de Garmin</translation>
     </message>
@@ -15362,164 +15430,164 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
 <context>
     <name>GarminPersonalAPI</name>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="223"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="305"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="341"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="405"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="520"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="603"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="269"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="352"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="388"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="467"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="597"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="692"/>
         <source>Another Garmin request is already in progress</source>
         <translation>Está en progreso otra petición a Garmin</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="230"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="348"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="412"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="527"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="610"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="276"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="395"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="474"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="604"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="699"/>
         <source>Invalid date range</source>
         <translation>Rango de fechas no válido</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="249"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="362"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="428"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="543"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="624"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="295"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="421"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="506"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="632"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="725"/>
         <source>Unexpected content type in reply: %1</source>
         <translation>Contenido inesperado en la respuesta: %1</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="256"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="369"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="435"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="550"/>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="631"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="302"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="428"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="513"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="639"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="732"/>
         <source>Failed to parse JSON: %1</source>
         <translation>Falló la interpretación de JSON: %1</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="260"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="306"/>
         <source>Invalid JSON: expected an array of activities</source>
         <translation>JSON no válido: se esperaba un vector de actividades</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="311"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="358"/>
         <source>Invalid activity id</source>
         <translation>Identificador de actividad no válido</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="322"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="369"/>
         <source>Empty download reply</source>
         <translation>La respuesta descargada está vacía</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="324"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="371"/>
         <source>The reply is not a ZIP archive (content type: %1)</source>
         <translation>La respuesta no es un archivo ZIP (tipo de contenido: %1)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="373"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="432"/>
         <source>Invalid JSON: expected an object of hrv summaries</source>
         <translation>JSON no válido: se esperaba un objeto con resúmenes de HRV</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="439"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="517"/>
         <source>Invalid JSON: expected an object of user summaries</source>
         <translation>JSON no válido: se esperaba un objeto con resúmenes de usuario</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="554"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="643"/>
         <source>Invalid JSON: expected an array of sleep summaries</source>
         <translation>JSON no válido: se esperaba un vector de resúmenes de sueño</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="635"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="736"/>
         <source>Invalid JSON: expected an array of weight summaries</source>
         <translation>JSON no válido: se esperaba un vector de resumen de peso corporal</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="811"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="915"/>
         <source>%1 (not retrying before %2)</source>
         <translation>%1 (no se volverá a intentar antes de %2)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="843"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="947"/>
         <source>Garmin rejected the API key (HTTP %1). It is invalid, expired or deleted; create a new one in Garmin Connect (%2)</source>
         <translation>Garmin rechazó la clave de API (HTTP %1): no es válida, está caducada o se eliminó. Cree una nueva en Garmin Connect (%2)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="848"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="952"/>
         <source>Could not obtain an access token: %1</source>
         <translation>No se ha podido obtener un token de acceso: %1</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="850"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="954"/>
         <source>Could not obtain an access token: the reply could not be understood</source>
         <translation>No se ha podido obtener un token de acceso: la respuesta no ha podido ser entendida</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="852"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="956"/>
         <source>Could not obtain an access token: the received token is already expired</source>
         <translation>No se ha podido obtener un token de acceso: el token recibido está caducado</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="898"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1002"/>
         <source>This build of Qt has no usable TLS support (available backends: %1)</source>
         <translation>Esta compilación de QT ni contiene TLS usable (backends disponibles: %1)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="943"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1047"/>
         <source>Could not establish a secure connection to Garmin (%1). Check that the system date and time are correct and whether a proxy, VPN or security software intercepts HTTPS traffic</source>
         <translation>No se pudo establecer una conexión segura con Garmin (%1). Compruebe que la fecha y hora del sistema son correctas y si hay algún proxi, VPN u otro software de seguridad que esté interceptando el tráfico HTTPS</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="953"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1057"/>
         <source>Request timed out (no data for %1 s)</source>
         <translation>Se ha agotado el tiempo de espera (sin datos durante %1 s)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="954"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1058"/>
         <source>Network error: %1</source>
         <translation>Error de red: %1</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="977"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1081"/>
         <source>Invalid request (HTTP 400)</source>
         <translation>Solicitud inválida (HTTP 400)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="979"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1083"/>
         <source>Authorization failed (HTTP 401): the token or API key is invalid, expired or revoked</source>
         <translation>Falló la autorización (HTTP 401): el token o la clave de API no son válidos, han caducado o han sido rechazados</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="981"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1085"/>
         <source>No access to this resource (HTTP 403)</source>
         <translation>No hay acceso a este recurso (HTTP 403)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="983"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1087"/>
         <source>Resource not found (HTTP 404)</source>
         <translation>Recurso no encontrado (HTTP 404)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="985"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1089"/>
         <source>Too many requests (HTTP 429)</source>
         <translation>Demasiadas peticiones (HTTP 429)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="987"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1091"/>
         <source>, retry after %1</source>
         <translation>, reinténtelo tras %1</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="993"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1097"/>
         <source>Garmin server error (HTTP %1), try again later</source>
         <translation>Error del servidor de Garmin (HTTP %1), inténtelo más tarde</translation>
     </message>
     <message>
-        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="995"/>
+        <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1099"/>
         <source>Unexpected reply (HTTP %1): %2</source>
         <translation>Respuesta inesperada (HTTP %1): %2</translation>
     </message>
@@ -15640,20 +15708,24 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     </message>
     <message>
         <location filename="../../Gui/GcCrashDialog.cpp" line="238"/>
+        <source>&lt;table&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Qt&lt;/td&gt;&lt;td&gt;%1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Qt WebEngine&lt;/td&gt;&lt;td&gt;%2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QWT&lt;/td&gt;&lt;td&gt;%3&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;%4&lt;/td&gt;&lt;td&gt;%5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SRMIO&lt;/td&gt;&lt;td&gt;%6&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;D2XX&lt;/td&gt;&lt;td&gt;%7&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;ICAL&lt;/td&gt;&lt;td&gt;%8&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;USBXPRESS&lt;/td&gt;&lt;td&gt;%9&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LIBUSB&lt;/td&gt;&lt;td&gt;%10&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VIDEO&lt;/td&gt;&lt;td&gt;%11&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SAMPLERATE&lt;/td&gt;&lt;td&gt;%12&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SSL&lt;/td&gt;&lt;td&gt;%13&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;R&lt;/td&gt;&lt;td&gt;%14&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Python&lt;/td&gt;&lt;td&gt;%15&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LMFIT&lt;/td&gt;&lt;td&gt;7.0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;GSL&lt;/td&gt;&lt;td&gt;%16&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>&lt;table&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QT&lt;/td&gt;&lt;td&gt;%1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QWT&lt;/td&gt;&lt;td&gt;%2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;%3&lt;/td&gt;&lt;td&gt;%4&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SRMIO&lt;/td&gt;&lt;td&gt;%5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;D2XX&lt;/td&gt;&lt;td&gt;%6&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;ICAL&lt;/td&gt;&lt;td&gt;%9&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;USBXPRESS&lt;/td&gt;&lt;td&gt;%10&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LIBUSB&lt;/td&gt;&lt;td&gt;%11&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VIDEO&lt;/td&gt;&lt;td&gt;%13&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SAMPLERATE&lt;/td&gt;&lt;td&gt;%14&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SSL&lt;/td&gt;&lt;td&gt;%15&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;R&lt;/td&gt;&lt;td&gt;%16&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Python&lt;/td&gt;&lt;td&gt;%18&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LMFIT&lt;/td&gt;&lt;td&gt;7.0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;GSL&lt;/td&gt;&lt;td&gt;%19&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
-        <translation>&lt;table&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QT&lt;/td&gt;&lt;td&gt;%1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QWT&lt;/td&gt;&lt;td&gt;%2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;%3&lt;/td&gt;&lt;td&gt;%4&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SRMIO&lt;/td&gt;&lt;td&gt;%5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;D2XX&lt;/td&gt;&lt;td&gt;%6&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;ICAL&lt;/td&gt;&lt;td&gt;%9&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;USBXPRESS&lt;/td&gt;&lt;td&gt;%10&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LIBUSB&lt;/td&gt;&lt;td&gt;%11&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VIDEO&lt;/td&gt;&lt;td&gt;%13&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SAMPLERATE&lt;/td&gt;&lt;td&gt;%14&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SSL&lt;/td&gt;&lt;td&gt;%15&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;R&lt;/td&gt;&lt;td&gt;%16&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Python&lt;/td&gt;&lt;td&gt;%18&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LMFIT&lt;/td&gt;&lt;td&gt;7.0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;GSL&lt;/td&gt;&lt;td&gt;%19&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
+        <translation type="vanished">&lt;table&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QT&lt;/td&gt;&lt;td&gt;%1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QWT&lt;/td&gt;&lt;td&gt;%2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;%3&lt;/td&gt;&lt;td&gt;%4&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SRMIO&lt;/td&gt;&lt;td&gt;%5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;D2XX&lt;/td&gt;&lt;td&gt;%6&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;ICAL&lt;/td&gt;&lt;td&gt;%9&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;USBXPRESS&lt;/td&gt;&lt;td&gt;%10&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LIBUSB&lt;/td&gt;&lt;td&gt;%11&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VIDEO&lt;/td&gt;&lt;td&gt;%13&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SAMPLERATE&lt;/td&gt;&lt;td&gt;%14&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SSL&lt;/td&gt;&lt;td&gt;%15&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;R&lt;/td&gt;&lt;td&gt;%16&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Python&lt;/td&gt;&lt;td&gt;%18&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LMFIT&lt;/td&gt;&lt;td&gt;7.0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;GSL&lt;/td&gt;&lt;td&gt;%19&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
     </message>
     <message>
         <source>&lt;table&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QT&lt;/td&gt;&lt;td&gt;%1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QWT&lt;/td&gt;&lt;td&gt;%2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;%3&lt;/td&gt;&lt;td&gt;%4&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SRMIO&lt;/td&gt;&lt;td&gt;%5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;D2XX&lt;/td&gt;&lt;td&gt;%6&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;ICAL&lt;/td&gt;&lt;td&gt;%9&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;USBXPRESS&lt;/td&gt;&lt;td&gt;%10&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LIBUSB&lt;/td&gt;&lt;td&gt;%11&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VLC&lt;/td&gt;&lt;td&gt;%12&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VIDEO&lt;/td&gt;&lt;td&gt;%13&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SAMPLERATE&lt;/td&gt;&lt;td&gt;%14&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SSL&lt;/td&gt;&lt;td&gt;%15&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;R&lt;/td&gt;&lt;td&gt;%16&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Python&lt;/td&gt;&lt;td&gt;%18&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LMFIT&lt;/td&gt;&lt;td&gt;7.0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;GSL&lt;/td&gt;&lt;td&gt;%19&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
         <translation type="vanished">&lt;table&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QT&lt;/td&gt;&lt;td&gt;%1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QWT&lt;/td&gt;&lt;td&gt;%2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;%3&lt;/td&gt;&lt;td&gt;%4&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SRMIO&lt;/td&gt;&lt;td&gt;%5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;D2XX&lt;/td&gt;&lt;td&gt;%6&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;ICAL&lt;/td&gt;&lt;td&gt;%9&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;USBXPRESS&lt;/td&gt;&lt;td&gt;%10&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LIBUSB&lt;/td&gt;&lt;td&gt;%11&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VLC&lt;/td&gt;&lt;td&gt;%12&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VIDEO&lt;/td&gt;&lt;td&gt;%13&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SAMPLERATE&lt;/td&gt;&lt;td&gt;%14&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SSL&lt;/td&gt;&lt;td&gt;%15&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;R&lt;/td&gt;&lt;td&gt;%16&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Python&lt;/td&gt;&lt;td&gt;%18&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LMFIT&lt;/td&gt;&lt;td&gt;7.0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;GSL&lt;/td&gt;&lt;td&gt;%19&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
     </message>
     <message>
-        <location filename="../../Gui/GcCrashDialog.cpp" line="433"/>
+        <location filename="../../Gui/GcCrashDialog.cpp" line="435"/>
         <source>Save Diagnostics</source>
         <translation>Guardar diagnósticos</translation>
     </message>
     <message>
-        <location filename="../../Gui/GcCrashDialog.cpp" line="433"/>
+        <location filename="../../Gui/GcCrashDialog.cpp" line="435"/>
         <source>Text File (*.txt)</source>
         <translation>Archivo de texto (*.txt)</translation>
     </message>
@@ -15991,17 +16063,17 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
 <context>
     <name>GcWindowDialog</name>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1307"/>
+        <location filename="../../Gui/Perspective.cpp" line="1308"/>
         <source>Chart Setup</source>
         <translation>Configuración de gráfico</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1366"/>
+        <location filename="../../Gui/Perspective.cpp" line="1367"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1367"/>
+        <location filename="../../Gui/Perspective.cpp" line="1368"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
@@ -16209,97 +16281,97 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
 <context>
     <name>GeneralPage</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="263"/>
+        <location filename="../../Gui/Pages.cpp" line="246"/>
         <source>Language</source>
         <translation>Idioma</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="69"/>
+        <location filename="../../Gui/Pages.cpp" line="57"/>
         <source>English</source>
         <translation>Inglés</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="70"/>
+        <location filename="../../Gui/Pages.cpp" line="58"/>
         <source>French</source>
         <translation>Francés</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="71"/>
+        <location filename="../../Gui/Pages.cpp" line="59"/>
         <source>Japanese</source>
         <translation>Japonés</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="72"/>
+        <location filename="../../Gui/Pages.cpp" line="60"/>
         <source>Portugese (Brazil)</source>
         <translation>Portugués (Brasil)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="73"/>
+        <location filename="../../Gui/Pages.cpp" line="61"/>
         <source>Italian</source>
         <translation>Italiano</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="74"/>
+        <location filename="../../Gui/Pages.cpp" line="62"/>
         <source>German</source>
         <translation>Alemán</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="75"/>
+        <location filename="../../Gui/Pages.cpp" line="63"/>
         <source>Russian</source>
         <translation>Ruso</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="76"/>
+        <location filename="../../Gui/Pages.cpp" line="64"/>
         <source>Czech</source>
         <translation>Checo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="77"/>
+        <location filename="../../Gui/Pages.cpp" line="65"/>
         <source>Spanish</source>
         <translation>Español</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="78"/>
+        <location filename="../../Gui/Pages.cpp" line="66"/>
         <source>Portugese</source>
         <translation>Portugués</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="79"/>
+        <location filename="../../Gui/Pages.cpp" line="67"/>
         <source>Chinese (Simplified)</source>
         <translation>Chino (simplificado)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="80"/>
+        <location filename="../../Gui/Pages.cpp" line="68"/>
         <source>Chinese (Traditional)</source>
         <translation>Chino (tradicional)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="81"/>
+        <location filename="../../Gui/Pages.cpp" line="69"/>
         <source>Dutch</source>
         <translation>Holandés</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="82"/>
+        <location filename="../../Gui/Pages.cpp" line="70"/>
         <source>Swedish</source>
         <translation>Sueco</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="134"/>
+        <location filename="../../Gui/Pages.cpp" line="122"/>
         <source>s</source>
         <translation>s</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="153"/>
+        <location filename="../../Gui/Pages.cpp" line="141"/>
         <source>m</source>
         <translation>m</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="240"/>
+        <location filename="../../Gui/Pages.cpp" line="223"/>
         <source>Deviate from default location</source>
         <translation>Introduzca directorio</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="252"/>
+        <location filename="../../Gui/Pages.cpp" line="235"/>
         <source>Trends</source>
         <translation>Tendencias</translation>
     </message>
@@ -16308,42 +16380,42 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
         <translation type="vanished">Actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="254"/>
+        <location filename="../../Gui/Pages.cpp" line="237"/>
         <source>Plan</source>
         <translation>Plan</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="255"/>
+        <location filename="../../Gui/Pages.cpp" line="238"/>
         <source>Train</source>
         <translation>Entrenar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="262"/>
+        <location filename="../../Gui/Pages.cpp" line="245"/>
         <source>Localization</source>
         <translation>Idioma y unidades</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="264"/>
+        <location filename="../../Gui/Pages.cpp" line="247"/>
         <source>Unit</source>
         <translation>Unidades</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="107"/>
+        <location filename="../../Gui/Pages.cpp" line="95"/>
         <source>Metric</source>
         <translation>Métricas</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="108"/>
+        <location filename="../../Gui/Pages.cpp" line="96"/>
         <source>Imperial</source>
         <translation>Imperiales</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="115"/>
+        <location filename="../../Gui/Pages.cpp" line="103"/>
         <source>Metric Run Pace</source>
         <translation>Ritmo de carrera métrico</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="118"/>
+        <location filename="../../Gui/Pages.cpp" line="106"/>
         <source>Metric Swim Pace</source>
         <translation>Ritmo de natación métrico</translation>
     </message>
@@ -16356,136 +16428,135 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
         <translation type="vanished">Histéresis para altimetría (m)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="280"/>
+        <location filename="../../Gui/Pages.cpp" line="262"/>
         <source>W&apos; bal formula</source>
         <translation>Fórmula para W&apos;bal</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="170"/>
+        <location filename="../../Gui/Pages.cpp" line="158"/>
         <source>Start with last opened Athlete</source>
         <translation>Comenzar con el último atleta abierto</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="181"/>
+        <location filename="../../Gui/Pages.cpp" line="169"/>
         <source>Enable R</source>
         <translation>Utilizar R</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="207"/>
+        <location filename="../../Gui/Pages.cpp" line="195"/>
         <source>Enable Python</source>
         <translation>Utilizar Python</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="230"/>
         <source>Share to the OpenData project</source>
-        <translation>Compartir con el proyecto OpenData</translation>
+        <translation type="vanished">Compartir con el proyecto OpenData</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="269"/>
+        <location filename="../../Gui/Pages.cpp" line="252"/>
         <source>Athlete Library</source>
         <translation>Biblioteca de atletas</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="294"/>
+        <location filename="../../Gui/Pages.cpp" line="276"/>
         <source>R Installation Directory</source>
         <translation>Directorio de instalación de R</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="290"/>
+        <location filename="../../Gui/Pages.cpp" line="272"/>
         <source>Python Home</source>
         <translation>Directorio de inicio de Python</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="408"/>
+        <location filename="../../Gui/Pages.cpp" line="386"/>
         <source>R Installation (R_HOME)</source>
         <translation>Directorio de instalación de R (R_HOME)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="126"/>
+        <location filename="../../Gui/Pages.cpp" line="114"/>
         <source>Use Garmin Smart Recording</source>
         <translation>Usar Garmin Smart Recording</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="158"/>
+        <location filename="../../Gui/Pages.cpp" line="146"/>
         <source>Differential</source>
         <translation>Diferencial</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="159"/>
+        <location filename="../../Gui/Pages.cpp" line="147"/>
         <source>Integral</source>
         <translation>Integral</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="165"/>
+        <location filename="../../Gui/Pages.cpp" line="153"/>
         <source>Warn for unsaved activities on exit</source>
         <translation>Advertir por actividades no guardadas al salir</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="177"/>
+        <location filename="../../Gui/Pages.cpp" line="165"/>
         <source>Enable API Web Services</source>
         <translation>Habilitar servicios de interfaz web (API services)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="253"/>
+        <location filename="../../Gui/Pages.cpp" line="236"/>
         <source>Activities</source>
         <translation>Actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="268"/>
+        <location filename="../../Gui/Pages.cpp" line="251"/>
         <source>Application Behaviour</source>
         <translation>Comportamiento general</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="270"/>
+        <location filename="../../Gui/Pages.cpp" line="253"/>
         <source>Startup View</source>
         <translation>Vista al inicio</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="276"/>
+        <location filename="../../Gui/Pages.cpp" line="258"/>
         <source>Recording and Calculation</source>
         <translation>Parámetros generales de cálculo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="278"/>
+        <location filename="../../Gui/Pages.cpp" line="260"/>
         <source>Smart Recording Threshold</source>
         <translation>Umbral para el Smart recording</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="279"/>
+        <location filename="../../Gui/Pages.cpp" line="261"/>
         <source>Elevation hysteresis</source>
         <translation>Histéresis para altitud</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="283"/>
+        <location filename="../../Gui/Pages.cpp" line="265"/>
         <source>Integration</source>
         <translation>Integración con Python y R</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="419"/>
+        <location filename="../../Gui/Pages.cpp" line="397"/>
         <source>Python Installation (PYTHONHOME)</source>
         <translation>Directorio de instalación de Python (PYTHONHOME)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="428"/>
+        <location filename="../../Gui/Pages.cpp" line="406"/>
         <source>Invalid Folder</source>
         <translation>Carpeta no válida</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="428"/>
+        <location filename="../../Gui/Pages.cpp" line="406"/>
         <source>Python does not appear to be installed in that location.
 </source>
         <translation>Python no parece estar instalado en esta ubicación.
 </translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="442"/>
+        <location filename="../../Gui/Pages.cpp" line="420"/>
         <source>Select Athlete Library</source>
         <translation>Seleccionar biblioteca de atletas</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="190"/>
-        <location filename="../../Gui/Pages.cpp" line="215"/>
-        <location filename="../../Gui/Pages.cpp" line="243"/>
+        <location filename="../../Gui/Pages.cpp" line="178"/>
+        <location filename="../../Gui/Pages.cpp" line="203"/>
+        <location filename="../../Gui/Pages.cpp" line="226"/>
         <source>Browse</source>
         <translation>Buscar</translation>
     </message>
@@ -16613,9 +16684,19 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
 <context>
     <name>GoogleCalDAVCloud</name>
     <message>
-        <location filename="../../Cloud/GoogleCalDAVCloud.cpp" line="86"/>
+        <location filename="../../Cloud/GoogleCalDAVCloud.cpp" line="87"/>
         <source>Sync planned workouts to Google Calendar.</source>
         <translation>Planeada sincronización de actividades con Google Calendar.</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/GoogleCalDAVCloud.cpp" line="103"/>
+        <source>Discover Calendars</source>
+        <translation type="unfinished">Descubrir calendarios</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/GoogleCalDAVCloud.cpp" line="115"/>
+        <source>No calendars found</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -17840,27 +17921,27 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
         <translation type="vanished">-</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2326"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2327"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2337"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2338"/>
         <source>Short</source>
         <translation>Abreviatura</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2338"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2339"/>
         <source>Long</source>
         <translation>Descripción</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2339"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2340"/>
         <source>Percent of LT</source>
         <translation>Porcentaje del umbral de lactato</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2340"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2341"/>
         <source>Trimp k</source>
         <translation>Trimp k</translation>
     </message>
@@ -17869,14 +17950,14 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
         <translation type="vanished">Se alcanzó el máximo de 10 zonas.</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2384"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2391"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2385"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2392"/>
         <source>New</source>
         <translation>Nueva</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2386"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2393"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2387"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2394"/>
         <source>New (%1)</source>
         <translation>Nueva (%1)</translation>
     </message>
@@ -18066,17 +18147,17 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
 <context>
     <name>HrZonePage</name>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2239"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2240"/>
         <source>Sport</source>
         <translation>Deporte</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2286"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2287"/>
         <source>Lactate Threshold</source>
         <translation>Umbral de lactado</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2287"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2288"/>
         <source>Default</source>
         <translation>Por omisión</translation>
     </message>
@@ -18719,81 +18800,81 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
 <context>
     <name>IconsPage</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2327"/>
+        <location filename="../../Gui/Pages.cpp" line="2305"/>
         <source>Field</source>
         <translation>Campo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2327"/>
+        <location filename="../../Gui/Pages.cpp" line="2305"/>
         <source>Value</source>
         <translation>Valor</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2327"/>
+        <location filename="../../Gui/Pages.cpp" line="2305"/>
         <source>Icon</source>
         <translation>Icono</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2360"/>
+        <location filename="../../Gui/Pages.cpp" line="2338"/>
         <source>Download Default</source>
         <translation>Descargar por omisión</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2361"/>
+        <location filename="../../Gui/Pages.cpp" line="2339"/>
         <source>Import</source>
         <translation>Importar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2362"/>
+        <location filename="../../Gui/Pages.cpp" line="2340"/>
         <source>Export</source>
         <translation>Exportar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2385"/>
-        <location filename="../../Gui/Pages.cpp" line="2394"/>
-        <location filename="../../Gui/Pages.cpp" line="2400"/>
+        <location filename="../../Gui/Pages.cpp" line="2363"/>
+        <location filename="../../Gui/Pages.cpp" line="2372"/>
+        <location filename="../../Gui/Pages.cpp" line="2378"/>
         <source>Icon Bundle</source>
         <translation>Conjunto de iconos</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2385"/>
-        <location filename="../../Gui/Pages.cpp" line="2394"/>
+        <location filename="../../Gui/Pages.cpp" line="2363"/>
+        <location filename="../../Gui/Pages.cpp" line="2372"/>
         <source>Bundle file %1 cannot be imported.</source>
         <translation>El conjunto de ficheros %1 no se ha podido importar.</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2389"/>
+        <location filename="../../Gui/Pages.cpp" line="2367"/>
         <source>Import Icons</source>
         <translation>Importar iconos</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2389"/>
-        <location filename="../../Gui/Pages.cpp" line="2398"/>
+        <location filename="../../Gui/Pages.cpp" line="2367"/>
+        <location filename="../../Gui/Pages.cpp" line="2376"/>
         <source>Zip Files (*.zip)</source>
         <translation>Ficheros zip (*.zip)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2398"/>
+        <location filename="../../Gui/Pages.cpp" line="2376"/>
         <source>Export Icons</source>
         <translation>Exportar iconos</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2400"/>
+        <location filename="../../Gui/Pages.cpp" line="2378"/>
         <source>Bundle file %1 cannot be created.</source>
         <translation>El conjunto de ficheros %1 no se ha podido crear.</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2530"/>
+        <location filename="../../Gui/Pages.cpp" line="2508"/>
         <source>Complex Icon</source>
         <translation>Icono complejo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2530"/>
+        <location filename="../../Gui/Pages.cpp" line="2508"/>
         <source>The selected icon %1 appears to be complex and could impact performance. Are you sure you want to use this icon?</source>
         <translation>El icono seleccionado %1 parece que es complejo y puede afectar al rendimiento. ¿Está seguro de querer usarlo?</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2678"/>
+        <location filename="../../Gui/Pages.cpp" line="2656"/>
         <source>No icons available.
 Drag and drop .svg files here to add icons.</source>
         <translation>No hay iconos disponibles.
@@ -18811,37 +18892,37 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
 <context>
     <name>ImportChartDialog</name>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1733"/>
+        <location filename="../../Gui/Perspective.cpp" line="1734"/>
         <source>Import Charts</source>
         <translation>Importar gráficos</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1739"/>
+        <location filename="../../Gui/Perspective.cpp" line="1740"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1740"/>
+        <location filename="../../Gui/Perspective.cpp" line="1741"/>
         <source>Import</source>
         <translation>Importar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1751"/>
+        <location filename="../../Gui/Perspective.cpp" line="1752"/>
         <source>View</source>
         <translation>Vista</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1752"/>
+        <location filename="../../Gui/Perspective.cpp" line="1753"/>
         <source>Title</source>
         <translation>Título</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1779"/>
+        <location filename="../../Gui/Perspective.cpp" line="1780"/>
         <source>Plan</source>
         <translation>Plan</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1804"/>
+        <location filename="../../Gui/Perspective.cpp" line="1805"/>
         <source>Unknown</source>
         <translation>Desconocido</translation>
     </message>
@@ -18850,17 +18931,17 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <translation type="vanished">Agenda</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1780"/>
+        <location filename="../../Gui/Perspective.cpp" line="1781"/>
         <source>Trends</source>
         <translation>Tendencias</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1778"/>
+        <location filename="../../Gui/Perspective.cpp" line="1779"/>
         <source>Activities</source>
         <translation>Actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1781"/>
+        <location filename="../../Gui/Perspective.cpp" line="1782"/>
         <source>Train</source>
         <translation>Entrenar</translation>
     </message>
@@ -19357,7 +19438,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
 <context>
     <name>IntervalsPage</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3593"/>
+        <location filename="../../Gui/Pages.cpp" line="3571"/>
         <source>Enable interval auto-discovery</source>
         <translation>Habilitar autodetección de intervalos</translation>
     </message>
@@ -19538,7 +19619,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
 <context>
     <name>KeywordsPage</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2105"/>
+        <location filename="../../Gui/Pages.cpp" line="2083"/>
         <source>Field</source>
         <translation>Campo</translation>
     </message>
@@ -19559,33 +19640,33 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <translation type="vanished">Abajo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2162"/>
+        <location filename="../../Gui/Pages.cpp" line="2140"/>
         <source>&lt;h3&gt;Alternative Keywords&lt;/h3&gt;Add additional keyword to have the same color</source>
         <translation>&lt;h3&gt;Claves alternativas&lt;/h3&gt;Añada una combinación alternativa para obtener el mismo color</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2113"/>
+        <location filename="../../Gui/Pages.cpp" line="2091"/>
         <source>Keyword</source>
         <translation>Palabra clave</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2114"/>
+        <location filename="../../Gui/Pages.cpp" line="2092"/>
         <source>Color</source>
         <translation>Color</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2115"/>
+        <location filename="../../Gui/Pages.cpp" line="2093"/>
         <source>Related Notes Words</source>
         <translation>Palabras relacionadas</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2252"/>
-        <location filename="../../Gui/Pages.cpp" line="2258"/>
+        <location filename="../../Gui/Pages.cpp" line="2230"/>
+        <location filename="../../Gui/Pages.cpp" line="2236"/>
         <source>New</source>
         <translation>Nueva</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2260"/>
+        <location filename="../../Gui/Pages.cpp" line="2238"/>
         <source>New (%1)</source>
         <translation>Nueva (%1)</translation>
     </message>
@@ -21096,7 +21177,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <translation type="vanished">Eliminar</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2463"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2464"/>
         <source>Def</source>
         <translation>Def</translation>
     </message>
@@ -21105,14 +21186,14 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <translation type="vanished">Fecha desde</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2490"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2628"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2491"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2629"/>
         <source>Lactate Threshold</source>
         <translation>Umbral de lactado</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2491"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2629"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2492"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2630"/>
         <source>Aerobic Threshold</source>
         <translation>Umbral aeróbico</translation>
     </message>
@@ -21125,65 +21206,65 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <translation type="vanished">Se alcanzó el máximo de 10 zonas.</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2803"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2810"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2804"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2811"/>
         <source>New</source>
         <translation>Nueva</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2805"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2812"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2806"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2813"/>
         <source>New (%1)</source>
         <translation>Nueva (%1)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2492"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2630"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2493"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2631"/>
         <source>Rest HR</source>
         <translation>FC en reposo</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2469"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2474"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2479"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2484"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2529"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2608"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2613"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2618"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2623"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2470"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2475"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2480"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2485"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2530"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2609"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2614"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2619"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2624"/>
         <source>bpm</source>
         <translation>ppm</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2489"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2627"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2490"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2628"/>
         <source>Start Date</source>
         <translation>Fecha de inicio</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2493"/>
-        <location filename="../../Gui/AthletePages.cpp" line="2631"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2494"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2632"/>
         <source>Max HR</source>
         <translation>FC máxima</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2540"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2541"/>
         <source>Short</source>
         <translation>Abreviatura</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2541"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2542"/>
         <source>Long</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2542"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2543"/>
         <source>From BPM</source>
         <translation>Desde (ppm)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2543"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2544"/>
         <source>Trimp k</source>
         <translation>Trimp k</translation>
     </message>
@@ -21765,7 +21846,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <translation>sapply(list, expr) necesita los dos argumentos de entrada.</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3912"/>
+        <location filename="../../Core/DataFilter.cpp" line="3919"/>
         <source>Linked File Name</source>
         <translation>Nombre del fichero enlazado</translation>
     </message>
@@ -21880,57 +21961,57 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3901"/>
+        <location filename="../../Core/DataFilter.cpp" line="3908"/>
         <source>Date</source>
         <translation>Fecha</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3902"/>
+        <location filename="../../Core/DataFilter.cpp" line="3909"/>
         <source>Time</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3903"/>
+        <location filename="../../Core/DataFilter.cpp" line="3910"/>
         <source>Name</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3904"/>
+        <location filename="../../Core/DataFilter.cpp" line="3911"/>
         <source>Start</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3905"/>
+        <location filename="../../Core/DataFilter.cpp" line="3912"/>
         <source>Stop</source>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3906"/>
+        <location filename="../../Core/DataFilter.cpp" line="3913"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3907"/>
+        <location filename="../../Core/DataFilter.cpp" line="3914"/>
         <source>Test</source>
         <translation>Probar</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3908"/>
+        <location filename="../../Core/DataFilter.cpp" line="3915"/>
         <source>Color</source>
         <translation>Color</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3909"/>
+        <location filename="../../Core/DataFilter.cpp" line="3916"/>
         <source>Route</source>
         <translation>Ruta</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3910"/>
+        <location filename="../../Core/DataFilter.cpp" line="3917"/>
         <source>Selected</source>
         <translation>Seleccionado</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3911"/>
+        <location filename="../../Core/DataFilter.cpp" line="3918"/>
         <source>File Name</source>
         <translation>Nombre de fichero</translation>
     </message>
@@ -22276,12 +22357,12 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
 <context>
     <name>ListEditWidget</name>
     <message>
-        <location filename="../../Gui/StyledItemDelegates.cpp" line="854"/>
+        <location filename="../../Gui/StyledItemDelegates.cpp" line="864"/>
         <source>New</source>
         <translation>Nuevo</translation>
     </message>
     <message>
-        <location filename="../../Gui/StyledItemDelegates.cpp" line="856"/>
+        <location filename="../../Gui/StyledItemDelegates.cpp" line="866"/>
         <source>New (%1)</source>
         <translation>Nuevo (%1)</translation>
     </message>
@@ -22499,213 +22580,223 @@ encendido y muestra &quot;PC-Link&quot;</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="552"/>
+        <location filename="../../Gui/MainWindow.cpp" line="543"/>
         <source>&amp;Download from device...</source>
         <translation>&amp;Descargar del dispositivo...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="689"/>
+        <location filename="../../Gui/MainWindow.cpp" line="685"/>
         <source>Train</source>
         <translation>Entrenar</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="694"/>
+        <location filename="../../Gui/MainWindow.cpp" line="690"/>
         <source>Add Chart</source>
         <translation>Añadir gráfico</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="322"/>
+        <location filename="../../Gui/MainWindow.cpp" line="313"/>
         <source>Toggle Sidebar</source>
         <translation>Mostrar/ocultar barra lateral</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="688"/>
+        <location filename="../../Gui/MainWindow.cpp" line="684"/>
         <source>Activities</source>
         <translation>Actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="508"/>
+        <location filename="../../Gui/MainWindow.cpp" line="499"/>
         <source>&amp;Athlete</source>
         <translation>&amp;Atleta</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="551"/>
+        <location filename="../../Gui/MainWindow.cpp" line="542"/>
         <source>A&amp;ctivity</source>
         <translation>A&amp;ctividad</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="561"/>
+        <location filename="../../Gui/MainWindow.cpp" line="552"/>
         <source>&amp;Export...</source>
         <translation>&amp;Exportar...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="623"/>
+        <location filename="../../Gui/MainWindow.cpp" line="619"/>
         <source>Export Metrics as CSV...</source>
         <translation>Exportar métricas en formato CSV...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="554"/>
+        <location filename="../../Gui/MainWindow.cpp" line="545"/>
         <source>&amp;Manual entry...</source>
         <translation>Ingreso &amp;manual de actividad...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="565"/>
+        <location filename="../../Gui/MainWindow.cpp" line="556"/>
         <source>&amp;Save activity</source>
         <translation>&amp;Guardar actividad</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="566"/>
+        <location filename="../../Gui/MainWindow.cpp" line="557"/>
         <source>D&amp;elete activity...</source>
         <translation>&amp;Eliminar actividad...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="567"/>
+        <location filename="../../Gui/MainWindow.cpp" line="558"/>
         <source>Split &amp;activity...</source>
         <translation>&amp;Dividir actividad...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="615"/>
+        <location filename="../../Gui/MainWindow.cpp" line="611"/>
         <source>Create a new workout...</source>
         <translation>Crear nuevo entrenamiento...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="616"/>
+        <location filename="../../Gui/MainWindow.cpp" line="612"/>
         <source>Download workouts from TrainerDay...</source>
         <translation>Descargar entrenamientos desde TrainerDay...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="611"/>
+        <location filename="../../Gui/MainWindow.cpp" line="607"/>
         <source>Air Density (Rho) Estimator...</source>
         <translation>Estimador de la densidad del aire...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="201"/>
+        <location filename="../../Gui/MainWindow.cpp" line="192"/>
         <source>Setting up GUI...</source>
         <translation>Iniciando el entorno gráfico...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="221"/>
+        <location filename="../../Gui/MainWindow.cpp" line="212"/>
         <source>Setting up GUI: Scopebar...</source>
         <translation>Iniciando el entorno gráfico: barra principal...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="228"/>
+        <location filename="../../Gui/MainWindow.cpp" line="219"/>
         <source>athletes</source>
         <translation>Atletas</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="230"/>
+        <location filename="../../Gui/MainWindow.cpp" line="221"/>
         <source>plan</source>
         <translation>Plan</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="236"/>
-        <location filename="../../Gui/MainWindow.cpp" line="242"/>
+        <location filename="../../Gui/MainWindow.cpp" line="227"/>
+        <location filename="../../Gui/MainWindow.cpp" line="233"/>
         <source>Feature not implemented yet</source>
         <translation>Función no disponible todavía</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="232"/>
+        <location filename="../../Gui/MainWindow.cpp" line="223"/>
         <source>trends</source>
         <translation>Tendencias</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="234"/>
+        <location filename="../../Gui/MainWindow.cpp" line="155"/>
+        <source>Auto-Importing Measures: %1...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Gui/MainWindow.cpp" line="225"/>
         <source>activities</source>
         <translation>Actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="236"/>
+        <location filename="../../Gui/MainWindow.cpp" line="227"/>
         <source>reflect</source>
         <translation>Reflejar</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="239"/>
+        <location filename="../../Gui/MainWindow.cpp" line="230"/>
         <source>train</source>
         <translation>Entrenar</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="242"/>
+        <location filename="../../Gui/MainWindow.cpp" line="233"/>
         <source>apps</source>
         <translation>Apps</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="247"/>
+        <location filename="../../Gui/MainWindow.cpp" line="238"/>
         <source>sync</source>
         <translation>Sincronizar</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="249"/>
+        <location filename="../../Gui/MainWindow.cpp" line="240"/>
         <source>options</source>
         <translation>Opciones</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="258"/>
+        <location filename="../../Gui/MainWindow.cpp" line="249"/>
         <source>Setting up GUI: Context Help...</source>
         <translation>Iniciando el entorno gráfico: ayuda...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="271"/>
+        <location filename="../../Gui/MainWindow.cpp" line="262"/>
         <source>Setting up GUI: Toolbar...</source>
         <translation>Iniciando el entorno gráfico: barra de herramientas...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="333"/>
+        <location filename="../../Gui/MainWindow.cpp" line="324"/>
         <source>Toggle Tab/Tile</source>
         <translation>Cambiar pestañas/mosaico</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="345"/>
+        <location filename="../../Gui/MainWindow.cpp" line="336"/>
         <source>What&apos;s This?</source>
         <translation>¿Qué es esto?</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="427"/>
+        <location filename="../../Gui/MainWindow.cpp" line="418"/>
         <source>Setting up GUI: Central Widget...</source>
         <translation>Iniciando el entorno gráfico: widgets...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="499"/>
+        <location filename="../../Gui/MainWindow.cpp" line="490"/>
         <source>Setting up GUI: Application Menus...</source>
         <translation>Iniciando el entorno gráfico: menús...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="514"/>
+        <location filename="../../Gui/MainWindow.cpp" line="505"/>
         <source>Open...</source>
         <translation>Abrir...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="521"/>
+        <location filename="../../Gui/MainWindow.cpp" line="512"/>
         <source>Backup...</source>
         <translation>Copia de seguridad...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="527"/>
+        <location filename="../../Gui/MainWindow.cpp" line="518"/>
         <source>Delete...</source>
         <translation>Eliminar...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="540"/>
+        <location filename="../../Gui/MainWindow.cpp" line="531"/>
         <source>&amp;Quit</source>
         <translation>&amp;Salir</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="555"/>
+        <location filename="../../Gui/MainWindow.cpp" line="546"/>
         <source>&amp;Plan activity...</source>
         <translation>&amp;Planear actividad...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="570"/>
+        <location filename="../../Gui/MainWindow.cpp" line="561"/>
         <source>Find intervals...</source>
         <translation>Buscar intervalos...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="587"/>
+        <location filename="../../Gui/MainWindow.cpp" line="574"/>
+        <source>Cloud Accounts...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Gui/MainWindow.cpp" line="583"/>
         <source>Get Measures...</source>
         <translation>Obtener medidas...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="618"/>
+        <location filename="../../Gui/MainWindow.cpp" line="614"/>
         <source>Download workouts from Strava Routes...</source>
         <translation>Descargando entrenamientos de las rutas de Strava...</translation>
     </message>
@@ -22714,149 +22805,149 @@ encendido y muestra &quot;PC-Link&quot;</translation>
         <translation type="vanished">&amp;Editar actividad</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1770"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1760"/>
         <source>Select Activity</source>
         <translation>Elegir actividad</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1770"/>
-        <location filename="../../Gui/MainWindow.cpp" line="1959"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1760"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1949"/>
         <source>No activity selected!</source>
         <translation>¡No hay actividad seleccionada!</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1783"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1773"/>
         <source>Export Activity</source>
         <translation>Exportar actividad</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1836"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1826"/>
         <source>Export Failed</source>
         <translation>Falló la exportación</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1935"/>
-        <location filename="../../Gui/MainWindow.cpp" line="1947"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1925"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1937"/>
         <source>No activity selected</source>
         <translation>No hay actividad seleccionada</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1937"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1927"/>
         <source>Current activity contains no data to split</source>
         <translation>La actividad seleccionada no tiene datos para dividir</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="553"/>
+        <location filename="../../Gui/MainWindow.cpp" line="544"/>
         <source>&amp;Import from file...</source>
         <translation>&amp;Importar de archivo...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="608"/>
+        <location filename="../../Gui/MainWindow.cpp" line="604"/>
         <source>&amp;Tools</source>
         <translation>&amp;Herramientas</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="649"/>
+        <location filename="../../Gui/MainWindow.cpp" line="645"/>
         <source>&amp;Options...</source>
         <translation>&amp;Opciones...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="665"/>
+        <location filename="../../Gui/MainWindow.cpp" line="661"/>
         <source>&amp;View</source>
         <translation>&amp;Ver</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="667"/>
+        <location filename="../../Gui/MainWindow.cpp" line="663"/>
         <source>Toggle Full Screen</source>
         <translation>Cambiar a pantalla completa</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="672"/>
+        <location filename="../../Gui/MainWindow.cpp" line="668"/>
         <source>Show Left Sidebar</source>
         <translation>Mostrar barra lateral izquierda</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="678"/>
+        <location filename="../../Gui/MainWindow.cpp" line="674"/>
         <source>Show Toolbar</source>
         <translation>Mostrar barra de herramientas</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="311"/>
+        <location filename="../../Gui/MainWindow.cpp" line="302"/>
         <source>Toggle Compare Pane</source>
         <translation>Panel de comparación</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="533"/>
+        <location filename="../../Gui/MainWindow.cpp" line="524"/>
         <source>Settings...</source>
         <translation>Configuración...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="562"/>
+        <location filename="../../Gui/MainWindow.cpp" line="553"/>
         <source>&amp;Batch Processing...</source>
         <translation>&amp;Procesamiento por lotes...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="579"/>
+        <location filename="../../Gui/MainWindow.cpp" line="570"/>
         <source>Add Cloud Account...</source>
         <translation>Añadir cuenta de servicio en línea...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="585"/>
+        <location filename="../../Gui/MainWindow.cpp" line="581"/>
         <source>Upload Activity...</source>
         <translation>Cargar actividad...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="586"/>
+        <location filename="../../Gui/MainWindow.cpp" line="582"/>
         <source>Synchronise Activities...</source>
         <translation>Sincronizar actividades...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="589"/>
+        <location filename="../../Gui/MainWindow.cpp" line="585"/>
         <source>Check For New Activities</source>
         <translation>Buscar nuevas actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="609"/>
+        <location filename="../../Gui/MainWindow.cpp" line="605"/>
         <source>CP and W&apos; Estimator...</source>
         <translation>Estimador de potencia crítica y W&apos;...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="622"/>
+        <location filename="../../Gui/MainWindow.cpp" line="618"/>
         <source>Create Heat Map...</source>
         <translation>Crear mapa de calor...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="624"/>
+        <location filename="../../Gui/MainWindow.cpp" line="620"/>
         <source>Export Plan...</source>
         <translation>Exportar programa...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="632"/>
+        <location filename="../../Gui/MainWindow.cpp" line="628"/>
         <source>Cloud Status...</source>
         <translation>Estado de CloudDB...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="634"/>
+        <location filename="../../Gui/MainWindow.cpp" line="630"/>
         <source>Cloud Contributions</source>
         <translation>Contribuciones a CloudDB</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="636"/>
+        <location filename="../../Gui/MainWindow.cpp" line="632"/>
         <source>Maintain user metrics</source>
         <translation>Administrar métricas personalizadas</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="639"/>
+        <location filename="../../Gui/MainWindow.cpp" line="635"/>
         <source>Cloud Curator</source>
         <translation>Curador CloudDB</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="641"/>
+        <location filename="../../Gui/MainWindow.cpp" line="637"/>
         <source>Curate user metrics</source>
         <translation>Curar métricas personalizadas</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="656"/>
+        <location filename="../../Gui/MainWindow.cpp" line="652"/>
         <source>&amp;Edit</source>
         <translation>&amp;Editar</translation>
     </message>
@@ -22865,74 +22956,73 @@ encendido y muestra &quot;PC-Link&quot;</translation>
         <translation type="vanished">Procesadores Python</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="669"/>
+        <location filename="../../Gui/MainWindow.cpp" line="665"/>
         <source>Show View Sidebar</source>
         <translation>Mostrar barra lateral de vistas</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="675"/>
-        <location filename="../../Gui/MainWindow.cpp" line="1324"/>
-        <location filename="../../Gui/MainWindow.cpp" line="1374"/>
+        <location filename="../../Gui/MainWindow.cpp" line="671"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1314"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1364"/>
         <source>Show Compare Pane</source>
         <translation>Mostrar panel de comparación</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="681"/>
+        <location filename="../../Gui/MainWindow.cpp" line="677"/>
         <source>Show Athlete Tabs</source>
         <translation>Mostrar pestañas de atletas</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="687"/>
+        <location filename="../../Gui/MainWindow.cpp" line="683"/>
         <source>Trends</source>
         <translation>Tendencias</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="691"/>
+        <location filename="../../Gui/MainWindow.cpp" line="687"/>
         <source>Import Perspective...</source>
         <translation>Importar perspectiva...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="692"/>
+        <location filename="../../Gui/MainWindow.cpp" line="688"/>
         <source>Export Perspective...</source>
         <translation>Exportar perspectiva...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="695"/>
+        <location filename="../../Gui/MainWindow.cpp" line="691"/>
         <source>Import Chart...</source>
         <translation>Importar gráfico...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="701"/>
+        <location filename="../../Gui/MainWindow.cpp" line="697"/>
         <source>Reset Layout</source>
         <translation>Restablecer diseño</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="702"/>
+        <location filename="../../Gui/MainWindow.cpp" line="698"/>
         <source>Tabbed not Tiled</source>
         <translation>Vista con pestañas</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="715"/>
+        <location filename="../../Gui/MainWindow.cpp" line="711"/>
         <source>&amp;Help Overview</source>
         <translation>Opciones de &amp;ayuda</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="720"/>
+        <location filename="../../Gui/MainWindow.cpp" line="716"/>
         <source>&amp;Discussion and Support Forum</source>
         <translation>Foro de &amp;discusión y soporte</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="730"/>
+        <location filename="../../Gui/MainWindow.cpp" line="726"/>
         <source>Selecting ride...</source>
         <translation>Seleccionando actividad...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="761"/>
         <source>Checking for udates...</source>
-        <translation>Comprobando actualizaciones...</translation>
+        <translation type="vanished">Comprobando actualizaciones...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="768"/>
+        <location filename="../../Gui/MainWindow.cpp" line="757"/>
         <source>Asking for telemetry...</source>
         <translation>Solicitando telemetría...</translation>
     </message>
@@ -22941,12 +23031,12 @@ encendido y muestra &quot;PC-Link&quot;</translation>
         <translation type="vanished">%1 - compilación %2</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="917"/>
+        <location filename="../../Gui/MainWindow.cpp" line="907"/>
         <source>Select Chart file to import</source>
         <translation>Seleccionar archivo de gráfico para importar</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="917"/>
+        <location filename="../../Gui/MainWindow.cpp" line="907"/>
         <source>GoldenCheetah Chart Files (*.gchart)</source>
         <translation>Archivos de gráficos de GoldenCheetah (*.gchart)</translation>
     </message>
@@ -22959,18 +23049,18 @@ encendido y muestra &quot;PC-Link&quot;</translation>
         <translation type="vanished">¡Ningún archivo de gráfico seleccionado!</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="941"/>
+        <location filename="../../Gui/MainWindow.cpp" line="931"/>
         <source>Export Persepctive</source>
         <translation>Exportar perspectiva</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="946"/>
+        <location filename="../../Gui/MainWindow.cpp" line="936"/>
         <source>Export Perspective</source>
         <translation>Exportar perspectiva</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="946"/>
-        <location filename="../../Gui/MainWindow.cpp" line="969"/>
+        <location filename="../../Gui/MainWindow.cpp" line="936"/>
+        <location filename="../../Gui/MainWindow.cpp" line="959"/>
         <source>No perspective file selected!</source>
         <translation>¡No hay archivo de perspectiva seleccionado!</translation>
     </message>
@@ -22979,18 +23069,18 @@ encendido y muestra &quot;PC-Link&quot;</translation>
         <translation type="vanished">Elegir archivo de perspectiva para exportar</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="967"/>
+        <location filename="../../Gui/MainWindow.cpp" line="957"/>
         <source>GoldenCheetah Perspective Files (*.gchartset)</source>
         <translation>Archivos de perspectivas GoldenCheetah (*.gchartset)</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="969"/>
+        <location filename="../../Gui/MainWindow.cpp" line="959"/>
         <source>Import Perspective</source>
         <translation>Importar perspectiva</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1115"/>
-        <location filename="../../Gui/MainWindow.cpp" line="2113"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1105"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2103"/>
         <source>INFO for athlete %1
 
 Closing of athlete window not possible while background activity import is in progress...</source>
@@ -22999,163 +23089,163 @@ Closing of athlete window not possible while background activity import is in pr
 No es posible cerrar la ventana del atleta mientras haya un proceso de importación en segundo plano...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1220"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1210"/>
         <source>You are about to reset all charts to the default setup</source>
         <translation>Está por reconfigurar todos los gráficos a su estado por omisión</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1221"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1211"/>
         <source>Do you want to continue?</source>
         <translation>¿Desea continuar?</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1663"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1653"/>
         <source>Chart Import</source>
         <translation>Importar gráfico</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1700"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1690"/>
         <source>Import Images Failed</source>
         <translation>Fallo en la importación de imágenes</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1700"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1690"/>
         <source>You can only import images on the activities view with an activity selected.</source>
         <translation>Hay que seleccionar una actividad para poder importar imágenes.</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1706"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1696"/>
         <source>Import Images to Activity</source>
         <translation>Importar imágenes a la actividad</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1706"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1696"/>
         <source>%1 images imported.</source>
         <translation>%1 imagen/imágenes importada(s).</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1949"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1939"/>
         <source>Current activity contains no data to merge</source>
         <translation>La actividad seleccionada no tiene datos para combinar</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="511"/>
+        <location filename="../../Gui/MainWindow.cpp" line="502"/>
         <source>&amp;New Athlete...</source>
         <translation>&amp;Nuevo atleta...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="2437"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2427"/>
         <source>Refresh in Progress</source>
         <translation>Actualización en curso</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="714"/>
+        <location filename="../../Gui/MainWindow.cpp" line="710"/>
         <source>&amp;Help</source>
         <translation>&amp;Ayuda</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="718"/>
+        <location filename="../../Gui/MainWindow.cpp" line="714"/>
         <source>&amp;User Guide</source>
         <translation>Guía del &amp;usuario</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="719"/>
+        <location filename="../../Gui/MainWindow.cpp" line="715"/>
         <source>&amp;Log a bug or feature request</source>
         <translation>&amp;Registrar un error o petición</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="722"/>
+        <location filename="../../Gui/MainWindow.cpp" line="718"/>
         <source>&amp;About GoldenCheetah</source>
         <translation>&amp;Acerca de GoldenCheetah</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1959"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1949"/>
         <source>Delete Activity</source>
         <translation>Eliminar actividad</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="535"/>
+        <location filename="../../Gui/MainWindow.cpp" line="526"/>
         <source>Save all modified activities</source>
         <translation>Guardar todas las actividades modificadas</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="568"/>
+        <location filename="../../Gui/MainWindow.cpp" line="559"/>
         <source>Combine activities...</source>
         <translation>Combinar actividades...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="576"/>
+        <location filename="../../Gui/MainWindow.cpp" line="567"/>
         <source>Sha&amp;re</source>
         <translation>Compa&amp;rtir</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="610"/>
+        <location filename="../../Gui/MainWindow.cpp" line="606"/>
         <source>CP and W&apos; Solver...</source>
         <translation>Buscador de potencia crítica y W&apos;...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="612"/>
+        <location filename="../../Gui/MainWindow.cpp" line="608"/>
         <source>VDOT and T-Pace Calculator...</source>
         <translation>Calculadora de VDOT y ritmo umbral...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="617"/>
+        <location filename="../../Gui/MainWindow.cpp" line="613"/>
         <source>Download workouts from Tredict...</source>
         <translation>Descargar entrenamientos de Tredict...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="619"/>
+        <location filename="../../Gui/MainWindow.cpp" line="615"/>
         <source>Import workouts, videos, videoSyncs...</source>
         <translation>Importar entrenamientos, vídeos y VideoSyncs...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="620"/>
+        <location filename="../../Gui/MainWindow.cpp" line="616"/>
         <source>Scan disk for workouts, videos, videoSyncs...</source>
         <translation>Buscar entrenamientos, vídeos y VideoSyncs en el disco...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="635"/>
+        <location filename="../../Gui/MainWindow.cpp" line="631"/>
         <source>Maintain charts</source>
         <translation>Administrar gráficos</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="640"/>
+        <location filename="../../Gui/MainWindow.cpp" line="636"/>
         <source>Curate charts</source>
         <translation>Curar gráficos</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="686"/>
+        <location filename="../../Gui/MainWindow.cpp" line="682"/>
         <source>Plan</source>
         <translation>Programas</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="697"/>
+        <location filename="../../Gui/MainWindow.cpp" line="693"/>
         <source>Upload Chart...</source>
         <translation>Publicar gráfico...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="698"/>
+        <location filename="../../Gui/MainWindow.cpp" line="694"/>
         <source>Download Chart...</source>
         <translation>Descargar gráfico...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="967"/>
+        <location filename="../../Gui/MainWindow.cpp" line="957"/>
         <source>Select Perspective file to import</source>
         <translation>Elegir archivo de perspectiva para importar</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="985"/>
+        <location filename="../../Gui/MainWindow.cpp" line="975"/>
         <source>Perspective Import</source>
         <translation>Importar perspectiva</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="985"/>
+        <location filename="../../Gui/MainWindow.cpp" line="975"/>
         <source>No perspectives found that are appropriate for the current view.</source>
         <translation>No se han encontrado perspectivas adecuadas para la vista actual.</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1114"/>
-        <location filename="../../Gui/MainWindow.cpp" line="2112"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1104"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2102"/>
         <source>Activity Import</source>
         <translation>Importar actividad</translation>
     </message>
@@ -23164,37 +23254,37 @@ No es posible cerrar la ventana del atleta mientras haya un proceso de importaci
         <translation type="vanished">No es posible cerrar la ventana del atleta mientras se está realizando una importación de actividades en segundo plano...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1341"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1331"/>
         <source>Workout Control Pane</source>
         <translation>Panel de control de entrenamiento</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1663"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1653"/>
         <source>Imported %1 metric charts</source>
         <translation>%1 gráficos importados</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1837"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1827"/>
         <source>Failed to export activity, please check permissions</source>
         <translation>Error al exportar actividad, verifique los permisos</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1874"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1864"/>
         <source>There is no currently selected activity to save.</source>
         <translation>No hay actividad seleccionada para guardar.</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1935"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1925"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1927"/>
         <location filename="../../Gui/MainWindow.cpp" line="1937"/>
-        <location filename="../../Gui/MainWindow.cpp" line="1947"/>
-        <location filename="../../Gui/MainWindow.cpp" line="1949"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1939"/>
         <source>Split Activity</source>
         <translation>Dividir actividad</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="2508"/>
-        <location filename="../../Gui/MainWindow.cpp" line="2529"/>
-        <location filename="../../Gui/MainWindow.cpp" line="2550"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2498"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2519"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2540"/>
         <source>The workout directory is not configured, or the directory selected no longer exists.
 
 Please check your preference settings.</source>
@@ -23203,7 +23293,7 @@ Please check your preference settings.</source>
 Por favor, verifique la configuración de preferencias.</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="2726"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2718"/>
         <source>Loading activities: %1%</source>
         <translation>Cargando actividades: %1%</translation>
     </message>
@@ -23216,52 +23306,52 @@ Por favor, verifique la configuración de preferencias.</translation>
         <translation type="vanished">Administrar procesadores Python...</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="2826"/>
-        <location filename="../../Gui/MainWindow.cpp" line="2847"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2818"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2839"/>
         <source>CloudDB</source>
         <translation>CloudDB</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="2826"/>
-        <location filename="../../Gui/MainWindow.cpp" line="2847"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2818"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2839"/>
         <source>Current athlete is not registered as curator - please contact the GoldenCheetah team</source>
         <translation>Este atleta no está registrado como curador. Por favor, contacte con el equipo de GoldenCheetah</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1858"/>
-        <location filename="../../Gui/MainWindow.cpp" line="2464"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1848"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2454"/>
         <source>Import from File</source>
         <translation>Importar de archivo</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1873"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1863"/>
         <source>No Activity To Save</source>
         <translation>No hay actividad para guardar</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1965"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1955"/>
         <source>Are you sure you want to delete the activity:</source>
         <translation>¿Confirma que quiere eliminar la actividad:</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="2443"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2433"/>
         <source>Export Metrics</source>
         <translation>Exportar métricas</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="2443"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2433"/>
         <source>Comma Separated Variables (*.csv)</source>
         <translation>Variables separada por comas (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="2507"/>
-        <location filename="../../Gui/MainWindow.cpp" line="2528"/>
-        <location filename="../../Gui/MainWindow.cpp" line="2549"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2497"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2518"/>
+        <location filename="../../Gui/MainWindow.cpp" line="2539"/>
         <source>Workout Directory Invalid</source>
         <translation>Directorio de entrenamientos inválido</translation>
     </message>
     <message>
-        <location filename="../../Gui/MainWindow.cpp" line="1967"/>
+        <location filename="../../Gui/MainWindow.cpp" line="1957"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
@@ -24455,27 +24545,32 @@ Por favor, verifique la configuración de preferencias.</translation>
 <context>
     <name>Measure</name>
     <message>
-        <location filename="../../Core/Measures.cpp" line="56"/>
+        <location filename="../../Core/Measures.cpp" line="43"/>
         <source>Manual entry</source>
         <translation>Ingreso manual</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="58"/>
+        <location filename="../../Core/Measures.cpp" line="45"/>
         <source>Withings</source>
         <translation>Withings</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="60"/>
+        <location filename="../../Core/Measures.cpp" line="47"/>
         <source>CSV Upload</source>
         <translation>Carga de archivo CSV</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="62"/>
+        <location filename="../../Core/Measures.cpp" line="49"/>
         <source>Tredict</source>
         <translation>Tredict</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="64"/>
+        <location filename="../../Core/Measures.cpp" line="51"/>
+        <source>Garmin</source>
+        <translation type="unfinished">Garmin</translation>
+    </message>
+    <message>
+        <location filename="../../Core/Measures.cpp" line="53"/>
         <source>Unknown</source>
         <translation>Desconocido</translation>
     </message>
@@ -24483,124 +24578,124 @@ Por favor, verifique la configuración de preferencias.</translation>
 <context>
     <name>Measures</name>
     <message>
-        <location filename="../../Core/Measures.cpp" line="320"/>
+        <location filename="../../Core/Measures.cpp" line="340"/>
         <source>Body</source>
         <translation>Corporales</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="322"/>
+        <location filename="../../Core/Measures.cpp" line="342"/>
         <source>Weight</source>
         <translation>Peso</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="322"/>
+        <location filename="../../Core/Measures.cpp" line="342"/>
         <source>Fat Mass</source>
         <translation>Masa grasa</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="322"/>
+        <location filename="../../Core/Measures.cpp" line="342"/>
         <source>Muscle Mass</source>
         <translation>Masa muscular</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="322"/>
+        <location filename="../../Core/Measures.cpp" line="342"/>
         <source>Bone Mass</source>
         <translation>Masa ósea</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="322"/>
+        <location filename="../../Core/Measures.cpp" line="342"/>
         <source>Lean Mass</source>
         <translation>Masa magra</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="322"/>
+        <location filename="../../Core/Measures.cpp" line="342"/>
         <source>Fat Percent</source>
         <translation>Porcentaje graso</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="323"/>
+        <location filename="../../Core/Measures.cpp" line="343"/>
         <source>kg</source>
         <translation>kg</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="323"/>
-        <location filename="../../Core/Measures.cpp" line="324"/>
-        <location filename="../../Core/Measures.cpp" line="338"/>
-        <location filename="../../Core/Measures.cpp" line="339"/>
+        <location filename="../../Core/Measures.cpp" line="343"/>
+        <location filename="../../Core/Measures.cpp" line="344"/>
+        <location filename="../../Core/Measures.cpp" line="358"/>
+        <location filename="../../Core/Measures.cpp" line="359"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="324"/>
+        <location filename="../../Core/Measures.cpp" line="344"/>
         <source>lbs</source>
         <translation>lb</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="335"/>
+        <location filename="../../Core/Measures.cpp" line="355"/>
         <source>Hrv</source>
         <translation>HRV</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="337"/>
+        <location filename="../../Core/Measures.cpp" line="357"/>
         <source>RMSSD</source>
         <translation>RMSSD</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="337"/>
+        <location filename="../../Core/Measures.cpp" line="357"/>
         <source>HR</source>
         <translation>FC</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="337"/>
+        <location filename="../../Core/Measures.cpp" line="357"/>
         <source>AVNN</source>
         <translation>AVNN</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="337"/>
+        <location filename="../../Core/Measures.cpp" line="357"/>
         <source>SDNN</source>
         <translation>SDNN</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="337"/>
+        <location filename="../../Core/Measures.cpp" line="357"/>
         <source>PNN50</source>
         <translation>PNN50</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="337"/>
+        <location filename="../../Core/Measures.cpp" line="357"/>
         <source>LF</source>
         <translation>LF</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="337"/>
+        <location filename="../../Core/Measures.cpp" line="357"/>
         <source>HF</source>
         <translation>HF</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="337"/>
+        <location filename="../../Core/Measures.cpp" line="357"/>
         <source>Recovery Points</source>
         <translation>Puntos de recuperación</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="338"/>
-        <location filename="../../Core/Measures.cpp" line="339"/>
+        <location filename="../../Core/Measures.cpp" line="358"/>
+        <location filename="../../Core/Measures.cpp" line="359"/>
         <source>msec</source>
         <translation>ms</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="338"/>
-        <location filename="../../Core/Measures.cpp" line="339"/>
+        <location filename="../../Core/Measures.cpp" line="358"/>
+        <location filename="../../Core/Measures.cpp" line="359"/>
         <source>bpm</source>
         <translation>ppm</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="338"/>
-        <location filename="../../Core/Measures.cpp" line="339"/>
+        <location filename="../../Core/Measures.cpp" line="358"/>
+        <location filename="../../Core/Measures.cpp" line="359"/>
         <source>msec^2</source>
         <translation>ms^2</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="338"/>
-        <location filename="../../Core/Measures.cpp" line="339"/>
+        <location filename="../../Core/Measures.cpp" line="358"/>
+        <location filename="../../Core/Measures.cpp" line="359"/>
         <source>Rec.Points</source>
         <translation>Puntos de recuperación</translation>
     </message>
@@ -24612,14 +24707,14 @@ Por favor, verifique la configuración de preferencias.</translation>
         <translation type="vanished">Grupos de medidas</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3639"/>
-        <location filename="../../Gui/Pages.cpp" line="3653"/>
+        <location filename="../../Gui/Pages.cpp" line="3617"/>
+        <location filename="../../Gui/Pages.cpp" line="3635"/>
         <source>Symbol</source>
         <translation>Símbolo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3640"/>
-        <location filename="../../Gui/Pages.cpp" line="3654"/>
+        <location filename="../../Gui/Pages.cpp" line="3618"/>
+        <location filename="../../Gui/Pages.cpp" line="3636"/>
         <source>Name</source>
         <translation>Nombre</translation>
     </message>
@@ -24628,44 +24723,44 @@ Por favor, verifique la configuración de preferencias.</translation>
         <translation type="vanished">Campos de medidas</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3637"/>
+        <location filename="../../Gui/Pages.cpp" line="3615"/>
         <source>Groups</source>
         <translation>Grupos</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3655"/>
+        <location filename="../../Gui/Pages.cpp" line="3637"/>
         <source>Metric Units</source>
         <translation>Unidades métricas</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3656"/>
+        <location filename="../../Gui/Pages.cpp" line="3638"/>
         <source>Imperial Units</source>
         <translation>Unidades imperiales</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3657"/>
+        <location filename="../../Gui/Pages.cpp" line="3639"/>
         <source>Units Factor</source>
         <translation>Factor de conversión</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3658"/>
+        <location filename="../../Gui/Pages.cpp" line="3640"/>
         <source>CSV Headers</source>
         <translation>Encabezamientos CSV</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3797"/>
-        <location filename="../../Gui/Pages.cpp" line="3910"/>
+        <location filename="../../Gui/Pages.cpp" line="3803"/>
+        <location filename="../../Gui/Pages.cpp" line="3932"/>
         <source>New</source>
         <translation>Nuevo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3799"/>
-        <location filename="../../Gui/Pages.cpp" line="3912"/>
+        <location filename="../../Gui/Pages.cpp" line="3805"/>
+        <location filename="../../Gui/Pages.cpp" line="3934"/>
         <source>New (%1)</source>
         <translation>Nuevo (%1)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3831"/>
+        <location filename="../../Gui/Pages.cpp" line="3853"/>
         <source>Fields in Group &lt;i&gt;%1&lt;/i&gt;</source>
         <translation>Campos del grupo &lt;i&gt;%1&lt;/i&gt;</translation>
     </message>
@@ -24686,22 +24781,22 @@ Por favor, verifique la configuración de preferencias.</translation>
         <translation type="vanished">Restablecer configuración original</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3668"/>
+        <location filename="../../Gui/Pages.cpp" line="3651"/>
         <source>Saved changes take effect after restart</source>
         <translation>Los cambios guardados tendrán efecto tras reiniciar el programa</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3775"/>
+        <location filename="../../Gui/Pages.cpp" line="3781"/>
         <source>Are you sure you want to remove Measures customizations and reset to default configuration?</source>
         <translation>¿Está seguro de que quire eliminar la configuración personalizada de medida y volver a la original?</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3776"/>
+        <location filename="../../Gui/Pages.cpp" line="3782"/>
         <source>This action takes effect immediately and cannot be reverted</source>
         <translation>Esta acción tiene efectos inmediatos y no puede ser revertida</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3777"/>
+        <location filename="../../Gui/Pages.cpp" line="3783"/>
         <source>Reset</source>
         <translation>Restablecer</translation>
     </message>
@@ -24709,62 +24804,62 @@ Por favor, verifique la configuración de preferencias.</translation>
 <context>
     <name>MeasuresCsvImport</name>
     <message>
-        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="47"/>
+        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="69"/>
         <source>Select %1 measurements file to import</source>
         <translation>Elegir archivo de medidas %1 para importar</translation>
     </message>
     <message>
-        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="47"/>
+        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="69"/>
         <source>CSV Files (*.csv)</source>
         <translation>Archivos CSV (*.csv)</translation>
     </message>
     <message>
-        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="49"/>
+        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="71"/>
         <source>No file selected.</source>
         <translation>Ningún archivo seleccionado.</translation>
     </message>
     <message>
-        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="54"/>
+        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="76"/>
         <source>Selected file %1 cannot be opened for reading.</source>
         <translation>El archivo elegido %1 no se puede abrir en modo lectura.</translation>
     </message>
     <message>
-        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="78"/>
+        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="100"/>
         <source>Column header contains duplicate identifier</source>
         <translation>Encabezamiento de columna duplicado</translation>
     </message>
     <message>
-        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="88"/>
+        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="110"/>
         <source>Column &apos;timestamp_measurement&apos;/&apos;Datetime&apos;/&apos;date&apos; is missing.</source>
         <translation>Falta columna de fecha y hora: &apos;timestamp_measurement&apos;/&apos;Datetime&apos;/&apos;date&apos;.</translation>
     </message>
     <message>
-        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="92"/>
+        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="114"/>
         <source>Column &apos;%1&apos; is missing.</source>
         <translation>No se encuentra la columna %1.</translation>
     </message>
     <message>
-        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="105"/>
+        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="127"/>
         <source>Number of data columns: %1 in line %2 lower than header columns: %3</source>
         <translation>El número de columnas de datos: %1 en la línea %2 es menor a la del encabezamiento: %3</translation>
     </message>
     <message>
-        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="129"/>
+        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="151"/>
         <source>Invalid &apos;ts&apos; - Timestamp - in line %1</source>
         <translation>Valor inválido para &apos;ts&apos; - segundos desde 1/1/1970 - en la línea %1</translation>
     </message>
     <message>
-        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="150"/>
+        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="172"/>
         <source>Invalid &apos;timestamp&apos; - Date/Time not ISO 8601 format - in line %1</source>
         <translation>Fecha y hora (&apos;timestamp&apos;) inválida, no está en formato ISO 8601 - en la línea %1</translation>
     </message>
     <message>
-        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="163"/>
+        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="185"/>
         <source>Invalid &apos;date&apos; - Date not yyyy-dd-MM format - in line %1</source>
         <translation>Fecha y hora (&apos;date&apos;) inválida, no está en formato yyyy-dd-MM - en la línea %1</translation>
     </message>
     <message>
-        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="187"/>
+        <location filename="../../FileIO/MeasuresCsvImport.cpp" line="209"/>
         <source>Invalid &apos;%1&apos; - in line %2</source>
         <translation>%1 inválido en la línea %2</translation>
     </message>
@@ -24772,92 +24867,95 @@ Por favor, verifique la configuración de preferencias.</translation>
 <context>
     <name>MeasuresDownload</name>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="37"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="26"/>
         <source>%1 Measures download</source>
         <translation>%1 medidas descargadas</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="44"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="33"/>
         <source>Choose the download or import source</source>
         <translation>Elija el origen de la descarga o importación</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="45"/>
         <source>Withings</source>
-        <translation>Withings</translation>
+        <translation type="vanished">Withings</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="46"/>
         <source>Tredict</source>
-        <translation>Tredict</translation>
+        <translation type="vanished">Tredict</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="47"/>
         <source>Garmin</source>
-        <translation>Garmin</translation>
+        <translation type="vanished">Garmin</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="48"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="66"/>
         <source>Import CSV file</source>
         <translation>Importar archivo CSV</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="57"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="79"/>
         <source>Choose date range for download</source>
         <translation>Elija rango de fechas para la descarga</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="58"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="80"/>
         <source>From date of first recorded activity to today</source>
         <translation>Desde la fecha de la primera actividad registrada hasta hoy</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="59"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="81"/>
         <source>From date of last downloaded measurement to today</source>
         <translation>Desde la fecha de la última medición descargada hasta hoy</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="60"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="82"/>
         <source>Enter manually:</source>
         <translation>Ingresar de forma manual:</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="87"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="109"/>
         <source>Discard all existing measures</source>
         <translation>Descartar todas las medidas existentes</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="99"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="121"/>
         <source>Download</source>
         <translation>Descargar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="100"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="122"/>
         <source>Close</source>
         <translation>Cerrar</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="249"/>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="303"/>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="521"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="208"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="281"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="283"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="452"/>
         <source>%1 Measures</source>
         <translation>%1 medidas</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="249"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="208"/>
         <source>Invalid date range - please check your input</source>
         <translation>Rango de fechas inválido. Por favor, verifique lo ingresado</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="297"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="275"/>
         <source>Download completed.</source>
         <translation>Descarga completa.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="303"/>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="521"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="281"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="452"/>
         <source>Downloading of measures failed with error: %1</source>
         <translation>La descarga de medidas falló con error %1</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="283"/>
+        <source>Downloading of measures failed with unknown error</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -24914,24 +25012,24 @@ Por favor, verifique la configuración de preferencias.</translation>
         <translation type="vanished">Medidas %1 diarias</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="641"/>
+        <location filename="../../Gui/AthletePages.cpp" line="642"/>
         <source>From Date - Time</source>
         <translation>Fecha y hora</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="751"/>
+        <location filename="../../Gui/AthletePages.cpp" line="752"/>
         <source>Start Date</source>
         <translation>Fecha de inicio</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="869"/>
+        <location filename="../../Gui/AthletePages.cpp" line="870"/>
         <source>MMM d, yyyy - hh:mm:ss</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="644"/>
-        <location filename="../../Gui/AthletePages.cpp" line="778"/>
+        <location filename="../../Gui/AthletePages.cpp" line="645"/>
+        <location filename="../../Gui/AthletePages.cpp" line="779"/>
         <source>Comment</source>
         <translation>Comentario</translation>
     </message>
@@ -24956,12 +25054,12 @@ Por favor, verifique la configuración de preferencias.</translation>
         <translation type="vanished">Eliminar</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="668"/>
+        <location filename="../../Gui/AthletePages.cpp" line="669"/>
         <source>Source</source>
         <translation>Fuente</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="669"/>
+        <location filename="../../Gui/AthletePages.cpp" line="670"/>
         <source>Original Source</source>
         <translation>Fuente original</translation>
     </message>
@@ -25350,27 +25448,27 @@ Podrá importar o descargar los datos antes de combinarlos y ajustar manualmente
 <context>
     <name>MetadataPage</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2046"/>
+        <location filename="../../Gui/Pages.cpp" line="2024"/>
         <source>Fields</source>
         <translation>Campos</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2047"/>
+        <location filename="../../Gui/Pages.cpp" line="2025"/>
         <source>Colour Keywords</source>
         <translation>Claves para colorear</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2048"/>
+        <location filename="../../Gui/Pages.cpp" line="2026"/>
         <source>Icons</source>
         <translation>Iconos</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2049"/>
+        <location filename="../../Gui/Pages.cpp" line="2027"/>
         <source>Defaults</source>
         <translation>Valores por omisión</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="2050"/>
+        <location filename="../../Gui/Pages.cpp" line="2028"/>
         <source>Processors &amp;&amp; Automation</source>
         <translation>Procesadores y automatización</translation>
     </message>
@@ -25712,17 +25810,17 @@ No se han encontrado actividades para importar.
 <context>
     <name>MultiDeviceDialog</name>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2981"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2982"/>
         <source>Multiple Device Configuration</source>
         <translation>Configuración de múltiples dispositivos</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="3036"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="3037"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="3039"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="3040"/>
         <source>Apply</source>
         <translation>Aplicar</translation>
     </message>
@@ -26237,6 +26335,7 @@ No se han encontrado actividades para importar.
     </message>
     <message>
         <location filename="../../Cloud/OAuthDialog.cpp" line="61"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="286"/>
         <source>Authorization Error</source>
         <translation>Error de autorización</translation>
     </message>
@@ -26246,81 +26345,86 @@ No se han encontrado actividades para importar.
         <translation>Las librerías de seguridad SSL que se requieren para la autorización no están disponibles en esta instalación.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="565"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="582"/>
         <source>Withings authorization was successful.</source>
         <translation>La autorización en Withings fue exitosa.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="472"/>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="481"/>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="518"/>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="527"/>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="534"/>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="566"/>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="574"/>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="580"/>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="588"/>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="596"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="489"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="498"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="535"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="544"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="551"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="583"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="591"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="597"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="605"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="613"/>
         <source>Information</source>
         <translation>Información</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="272"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="274"/>
         <source>Authorizing...</source>
         <translation>Autorizando...</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="471"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="285"/>
+        <source>The authorization response could not be verified. Please try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="488"/>
         <source>Dropbox authorization was successful.</source>
         <translation>La autorización en Dropbox fue exitosa.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="480"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="497"/>
         <source>SportTracks authorization was successful.</source>
         <translation>La autorización en SportTracks fue exitosa.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="517"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="534"/>
         <source>Polar Flow authorization was successful.</source>
         <translation>La autorización en Polar Flow fue exitosa.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="526"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="543"/>
         <source>Strava authorization was successful.</source>
         <translation>La autorización en Strava fue exitosa.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="533"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="550"/>
         <source>Cycling Analytics authorization was successful.</source>
         <translation>La autorización en Cycling Analytics fue exitosa.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="573"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="590"/>
         <source>Nolio authorization was successful.</source>
         <translation>La autorización en Nolio fue exitosa.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="579"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="596"/>
         <source>Azum authorization was successful.</source>
         <translation>La autorización en Azum fue exitosa.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="587"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="604"/>
         <source>Tredict authorization was successful.</source>
         <translation>La autorización para Tredict fue exitosa.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="595"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="612"/>
         <source>Wahoo authorization was successful.</source>
         <translation>Autorización de Wahoo exitosa.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="603"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="620"/>
         <source>Error retrieving access token, %1 (%2)</source>
         <translation>Error recuperando el token de acceso, %1 (%2)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthDialog.cpp" line="604"/>
+        <location filename="../../Cloud/OAuthDialog.cpp" line="621"/>
         <source>SSL Token Refresh Error</source>
         <translation>Error al refrescar el token SSL</translation>
     </message>
@@ -26328,37 +26432,37 @@ No se han encontrado actividades para importar.
 <context>
     <name>OAuthPKCE</name>
     <message>
-        <location filename="../../Cloud/OAuthPKCE.cpp" line="109"/>
+        <location filename="../../Cloud/OAuthPKCE.cpp" line="134"/>
         <source>Failed to start local HTTP server: %1</source>
         <translation>Fallo al iniciar el servidor HTTP local: %1</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthPKCE.cpp" line="137"/>
+        <location filename="../../Cloud/OAuthPKCE.cpp" line="162"/>
         <source>Failed to open system browser.</source>
         <translation>Fallo al abrir el navegador del sistema.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthPKCE.cpp" line="237"/>
+        <location filename="../../Cloud/OAuthPKCE.cpp" line="262"/>
         <source>Authorization timed out. No response from browser.</source>
         <translation>Agotado el tiempo de espera para la autorización. No hay respuesta desde el navegador.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthPKCE.cpp" line="243"/>
+        <location filename="../../Cloud/OAuthPKCE.cpp" line="268"/>
         <source>No authorization code received.</source>
         <translation>No se ha recibido código de autorización.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthPKCE.cpp" line="277"/>
+        <location filename="../../Cloud/OAuthPKCE.cpp" line="302"/>
         <source>Token exchange failed: %1</source>
         <translation>Error al intercambiar tokens: %1</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthPKCE.cpp" line="288"/>
+        <location filename="../../Cloud/OAuthPKCE.cpp" line="313"/>
         <source>Failed to parse token response: %1</source>
         <translation>No se ha podido analizar el token de respuesta: %1</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthPKCE.cpp" line="302"/>
+        <location filename="../../Cloud/OAuthPKCE.cpp" line="327"/>
         <source>No access token in response.</source>
         <translation>No hay ningún token de acceso en la respuesta.</translation>
     </message>
@@ -26366,82 +26470,67 @@ No se han encontrado actividades para importar.
 <context>
     <name>OpenData</name>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="119"/>
         <source>Fetching server list.</source>
-        <translation>Obteniendo lista de servidores.</translation>
+        <translation type="vanished">Obteniendo lista de servidores.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="134"/>
         <source>Network Problem reading server list</source>
-        <translation>Problema de red leyendo lista de servidores</translation>
+        <translation type="vanished">Problema de red leyendo lista de servidores</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="150"/>
         <source>Invalid server list, please try again later</source>
-        <translation>Lista de servidores inválida. Por favor, inténtelo de nuevo más tarde</translation>
+        <translation type="vanished">Lista de servidores inválida. Por favor, inténtelo de nuevo más tarde</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="160"/>
         <source>Finding an available server.</source>
-        <translation>Buscando un servidor disponible.</translation>
+        <translation type="vanished">Buscando un servidor disponible.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="203"/>
         <source>No servers available, please try later.</source>
-        <translation>Ningún servidor disponible. Por favor, inténtelo más tarde.</translation>
+        <translation type="vanished">Ningún servidor disponible. Por favor, inténtelo más tarde.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="213"/>
         <source>Preparing data to send.</source>
-        <translation>Preparando para enviar.</translation>
+        <translation type="vanished">Preparando para enviar.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="288"/>
         <source>Sending data to server.</source>
-        <translation>Enviando datos al servidor.</translation>
+        <translation type="vanished">Enviando datos al servidor.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="331"/>
         <source>Server replied:</source>
-        <translation>Respuesta del servidor:</translation>
+        <translation type="vanished">Respuesta del servidor:</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="340"/>
         <source>Finishing.</source>
-        <translation>Terminando.</translation>
+        <translation type="vanished">Terminando.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="349"/>
         <source>Done</source>
-        <translation>Listo</translation>
+        <translation type="vanished">Listo</translation>
     </message>
 </context>
 <context>
     <name>OpenDataDialog</name>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="358"/>
         <source>OpenData</source>
-        <translation>OpenData</translation>
+        <translation type="vanished">OpenData</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="374"/>
         <source>&lt;b&gt;&lt;big&gt;OpenData Project&lt;/big&gt;&lt;/b&gt;</source>
-        <translation>&lt;b&gt;&lt;big&gt;Proyecto OpenData&lt;/big&gt;&lt;/b&gt;</translation>
+        <translation type="vanished">&lt;b&gt;&lt;big&gt;Proyecto OpenData&lt;/big&gt;&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="384"/>
         <source>We have started a new project to collect user activity data to enable researchers, coaches and others to develop new models and solutions using real world data.&lt;p&gt;All data that is shared is &lt;b&gt;anonymous&lt;/b&gt; and cannot be traced back to the original user, no personal data is shared and the workout data is limited to Power, Heartrate, Altitude, Cadence and Distance data along with metrics and distributions. No personally identifiable information is collected at all.&lt;p&gt;The data will be published to the general public in exactly the same format you have provided it in. And you can choose to remove your data at any time. You can also choose to opt out again in athlete preferences.&lt;p&gt;&lt;center&gt;Your data will only be sent once every year or so.&lt;/center&gt;&lt;br&gt;&lt;b&gt;WE WILL NOT&lt;/b&gt;:&lt;p&gt;- Collect personal information &lt;p&gt;- Collect GPS information &lt;p&gt;- Collect notes or other metadata  &lt;p&gt;&lt;p&gt;&lt;br&gt;&lt;b&gt;WE WILL&lt;/b&gt;:&lt;p&gt;- Collect basic athlete info: Gender, Year of Birth and UUID&lt;p&gt;- Collect basic activity samples for HR, Cadence, Power, Distance, Altitude&lt;p&gt;- Collect metrics for every activity stored for this athlete&lt;p&gt;- Collect distribution and mean-max aggregates of activity data&lt;p&gt;&lt;p&gt;&lt;br&gt;We publish the data at the &lt;a href=&quot;https://cos.io/&quot;&gt;Center for Open Science&lt;/a&gt; as an &lt;a href=&quot;https://osf.io/6hfpz/&quot;&gt;OpenData project&lt;/a&gt; open to everyone. &lt;p&gt;We have also setup an &lt;a href=&quot;https://github.com/GoldenCheetah/OpenData&quot;&gt;OpenData github project&lt;/a&gt; to publish tools for working with the dataset.&lt;p&gt;</source>
-        <translation>Hemos iniciado un nuevo proyecto para recolectar datos de actividad de los usuarios y permitir que investigadores, entrenadores y otros desarrollen nuevos modelos y soluciones utilizando datos del mundo real.&lt;p&gt;Todos los datos compartidos serán &lt;b&gt;anónimos&lt;/b&gt; y no podrán ser relacionados con el usuario original. Ningún dato personal será compartido y la información de los entrenamientos se limitará a valores potencia, frecuencia cardíaca, altimetría, cadencia y distancia, junto con métricas y distribuciones derivadas de ellos mismos. No se recolecta ninguna información de identificación personal en absoluto.&lt;p&gt;Los datos serán publicados para el público en general en exactamente el mismo formato que usted los ha generado. Usted puede elegir eliminar sus datos en cualquier momento. Usted también puede elegir no continuar con la recolección en Preferencias/Opciones.&lt;p&gt;&lt;center&gt;Sus datos serán enviados aproximadamente una vez por año.&lt;/center&gt;&lt;br&gt;&lt;b&gt;NOSOTROS NO recolectamos:&lt;/b&gt;&lt;p&gt;- información personal &lt;p&gt;- información de posiciones GNSS &lt;p&gt;- notas u otros metadatos  &lt;p&gt;&lt;p&gt;&lt;br&gt;&lt;b&gt;NOSOTROS SÍ recolectamos&lt;/b&gt;&lt;p&gt;- información básica del usuario (sexo, año de nacimiento y UUID)&lt;p&gt;- muestras de datos de FC, cadencia, potencia, distancia y altimetría&lt;p&gt;- métricas para cada actividad del atleta&lt;p&gt;- distribuciones y promedios máximos agregados de los datos de actividad&lt;p&gt;&lt;p&gt;&lt;br&gt;Nosotros publicamos los datos en &lt;a href=&quot;https://cos.io/&quot;&gt;Center for Open Science&lt;/a&gt; como un &lt;a href=&quot;https://osf.io/6hfpz/&quot;&gt;proyecto OpenData&lt;/a&gt; abierto a todo el mundo. &lt;p&gt;Nosotros también hemos creado un &lt;a href=&quot;https://github.com/GoldenCheetah/OpenData&quot;&gt;proyecto OpenData en github&lt;/a&gt; para publicar herramientas para trabajar con esta bases de datos.&lt;p&gt;</translation>
+        <translation type="vanished">Hemos iniciado un nuevo proyecto para recolectar datos de actividad de los usuarios y permitir que investigadores, entrenadores y otros desarrollen nuevos modelos y soluciones utilizando datos del mundo real.&lt;p&gt;Todos los datos compartidos serán &lt;b&gt;anónimos&lt;/b&gt; y no podrán ser relacionados con el usuario original. Ningún dato personal será compartido y la información de los entrenamientos se limitará a valores potencia, frecuencia cardíaca, altimetría, cadencia y distancia, junto con métricas y distribuciones derivadas de ellos mismos. No se recolecta ninguna información de identificación personal en absoluto.&lt;p&gt;Los datos serán publicados para el público en general en exactamente el mismo formato que usted los ha generado. Usted puede elegir eliminar sus datos en cualquier momento. Usted también puede elegir no continuar con la recolección en Preferencias/Opciones.&lt;p&gt;&lt;center&gt;Sus datos serán enviados aproximadamente una vez por año.&lt;/center&gt;&lt;br&gt;&lt;b&gt;NOSOTROS NO recolectamos:&lt;/b&gt;&lt;p&gt;- información personal &lt;p&gt;- información de posiciones GNSS &lt;p&gt;- notas u otros metadatos  &lt;p&gt;&lt;p&gt;&lt;br&gt;&lt;b&gt;NOSOTROS SÍ recolectamos&lt;/b&gt;&lt;p&gt;- información básica del usuario (sexo, año de nacimiento y UUID)&lt;p&gt;- muestras de datos de FC, cadencia, potencia, distancia y altimetría&lt;p&gt;- métricas para cada actividad del atleta&lt;p&gt;- distribuciones y promedios máximos agregados de los datos de actividad&lt;p&gt;&lt;p&gt;&lt;br&gt;Nosotros publicamos los datos en &lt;a href=&quot;https://cos.io/&quot;&gt;Center for Open Science&lt;/a&gt; como un &lt;a href=&quot;https://osf.io/6hfpz/&quot;&gt;proyecto OpenData&lt;/a&gt; abierto a todo el mundo. &lt;p&gt;Nosotros también hemos creado un &lt;a href=&quot;https://github.com/GoldenCheetah/OpenData&quot;&gt;proyecto OpenData en github&lt;/a&gt; para publicar herramientas para trabajar con esta bases de datos.&lt;p&gt;</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="417"/>
         <source>Yes, I want to share</source>
-        <translation>Sí, quiero compartir</translation>
+        <translation type="vanished">Sí, quiero compartir</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OpenData.cpp" line="420"/>
         <source>No thanks</source>
-        <translation>No, gracias</translation>
+        <translation type="vanished">No, gracias</translation>
     </message>
 </context>
 <context>
@@ -26821,22 +26910,22 @@ No se han encontrado actividades para importar.
         <translation type="vanished">Eliminar</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2982"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2983"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2987"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2988"/>
         <source>Short</source>
         <translation>Abreviatura</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2988"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2989"/>
         <source>Long</source>
         <translation>Descripción</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2989"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2990"/>
         <source>Percent of CV</source>
         <translation>Porcentaje de la velocidad crítica</translation>
     </message>
@@ -26845,14 +26934,14 @@ No se han encontrado actividades para importar.
         <translation type="vanished">Se alcanzó el máximo de 10 zonas.</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3030"/>
-        <location filename="../../Gui/AthletePages.cpp" line="3037"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3031"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3038"/>
         <source>New</source>
         <translation>Nueva</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3032"/>
-        <location filename="../../Gui/AthletePages.cpp" line="3039"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3033"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3040"/>
         <source>New (%1)</source>
         <translation>Nueva (%1)</translation>
     </message>
@@ -27052,27 +27141,27 @@ No se han encontrado actividades para importar.
 <context>
     <name>PaceZonePage</name>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2905"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2906"/>
         <source>Sport</source>
         <translation>Deporte</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2907"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2908"/>
         <source>Run</source>
         <translation>Carrera</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2908"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2909"/>
         <source>Swim</source>
         <translation>Natación</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2949"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2950"/>
         <source>Critical Velocity</source>
         <translation>Velocidad crítica</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="2950"/>
+        <location filename="../../Gui/AthletePages.cpp" line="2951"/>
         <source>Default</source>
         <translation>Por omisión</translation>
     </message>
@@ -27536,186 +27625,186 @@ No se han encontrado actividades para importar.
 <context>
     <name>PasteSpecialDialog</name>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2530"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2536"/>
         <source>Paste mode</source>
         <translation>Modo de pegado</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2531"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2537"/>
         <source>Separator options</source>
         <translation>Opciones de separadores</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2532"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2538"/>
         <source>Columns</source>
         <translation>Columnas</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2534"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2540"/>
         <source>Append</source>
         <translation>Añadir</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2535"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2541"/>
         <source>Overwrite</source>
         <translation>Sobrescribir</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2544"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2550"/>
         <source>First line has headings</source>
         <translation>Encabezados en la primera línea</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2545"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2551"/>
         <source>Tab</source>
         <translation>Tab</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2547"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2553"/>
         <source>Comma</source>
         <translation>Coma</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2548"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2554"/>
         <source>Semi-colon</source>
         <translation>Punto y coma</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2549"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2555"/>
         <source>Space</source>
         <translation>Espacio</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2550"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2556"/>
         <source>Other</source>
         <translation>Otro</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2586"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2592"/>
         <source>Column Type</source>
         <translation>Tipo de la columna</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2602"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2608"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2603"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2609"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2588"/>
-        <location filename="../../Charts/RideEditor.cpp" line="2732"/>
-        <location filename="../../Charts/RideEditor.cpp" line="2823"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2594"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2738"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2829"/>
         <source>Ignore</source>
         <translation>Ignorar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2523"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2529"/>
         <source>Paste Special</source>
         <translation>Pegado especial</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2735"/>
-        <location filename="../../Charts/RideEditor.cpp" line="2740"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2741"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2746"/>
         <source>Time</source>
         <translation>Tiempo</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2736"/>
-        <location filename="../../Charts/RideEditor.cpp" line="2741"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2742"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2747"/>
         <source>Distance</source>
         <translation>Distancia</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2742"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2748"/>
         <source>Speed</source>
         <translation>Velocidad</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2743"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2749"/>
         <source>Cadence</source>
         <translation>Cadencia</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2744"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2750"/>
         <source>Power</source>
         <translation>Potencia</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2745"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2751"/>
         <source>Heartrate</source>
         <translation>Frecuencia cardíaca</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2746"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2752"/>
         <source>Torque</source>
         <translation>Par</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2747"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2753"/>
         <source>Latitude</source>
         <translation>Latitud</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2748"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2754"/>
         <source>Longitude</source>
         <translation>Longitud</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2749"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2755"/>
         <source>Altitude</source>
         <translation>Altitud</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2750"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2756"/>
         <source>Headwind</source>
         <translation>Viento en contra</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2751"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2757"/>
         <source>Slope</source>
         <translation>Pendiente</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2752"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2758"/>
         <source>Temperature</source>
         <translation>Temperatura</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2753"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2759"/>
         <source>SmO2</source>
         <translation>SmO2</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2754"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2760"/>
         <source>tHb</source>
         <translation>tHb</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2755"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2761"/>
         <source>Interval</source>
         <translation>Intervalo</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2789"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2795"/>
         <source>Paste error</source>
         <translation>Error al pegar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2790"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2796"/>
         <source>Please select target cell or cells to paste values into.</source>
         <translation>Seleccione la celda o celdas en las que pegar los valores.</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2871"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2877"/>
         <source>Copy/Paste Mismatch</source>
         <translation>Falta de coincidencia para copiar/pegar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="2872"/>
+        <location filename="../../Charts/RideEditor.cpp" line="2878"/>
         <source>The selected range and available data have different sizes, some data may be lost.
 
 Do you want to continue?</source>
@@ -29006,213 +29095,213 @@ Do you want to continue?</source>
 <context>
     <name>Perspective</name>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="90"/>
+        <location filename="../../Gui/Perspective.cpp" line="91"/>
         <source>Title</source>
         <translation>Título</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="263"/>
+        <location filename="../../Gui/Perspective.cpp" line="264"/>
         <source>Unable to process chart file</source>
         <translation>Error al procesar archivo de gráficos</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="264"/>
+        <location filename="../../Gui/Perspective.cpp" line="265"/>
         <source>Bad chart type (%1).</source>
         <translation>Tipo de gráfico incorrecto (%1).</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="853"/>
+        <location filename="../../Gui/Perspective.cpp" line="854"/>
         <source>Are you sure you want to remove the chart?</source>
         <translation>¿Está seguro de querer eliminar el gráfico?</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="854"/>
+        <location filename="../../Gui/Perspective.cpp" line="855"/>
         <source>Remove</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1461"/>
+        <location filename="../../Gui/Perspective.cpp" line="1462"/>
         <source>Ride Log</source>
         <translation>Registro de actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1462"/>
+        <location filename="../../Gui/Perspective.cpp" line="1463"/>
         <source>Aerobic Power</source>
         <translation>Potencia aeróbica</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1463"/>
+        <location filename="../../Gui/Perspective.cpp" line="1464"/>
         <source>Anaerobic Power</source>
         <translation>Potencia anaeróbica</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1464"/>
+        <location filename="../../Gui/Perspective.cpp" line="1465"/>
         <source>Cadence</source>
         <translation>Cadencia</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1465"/>
+        <location filename="../../Gui/Perspective.cpp" line="1466"/>
         <source>Calendar</source>
         <translation>Calendario</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1466"/>
+        <location filename="../../Gui/Perspective.cpp" line="1467"/>
         <source>CP</source>
         <translation>PC/CP</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1467"/>
+        <location filename="../../Gui/Perspective.cpp" line="1468"/>
         <source>Details</source>
         <translation>Detalles</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1468"/>
+        <location filename="../../Gui/Perspective.cpp" line="1469"/>
         <source>Distance</source>
         <translation>Distancia</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1469"/>
+        <location filename="../../Gui/Perspective.cpp" line="1470"/>
         <source>Edit</source>
         <translation>Editar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1470"/>
+        <location filename="../../Gui/Perspective.cpp" line="1471"/>
         <source>Elapsed Time</source>
         <translation>Tiempo transcurrido</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1471"/>
+        <location filename="../../Gui/Perspective.cpp" line="1472"/>
         <source>Heartrate</source>
         <translation>Frecuencia cardíaca</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1472"/>
+        <location filename="../../Gui/Perspective.cpp" line="1473"/>
         <source>Lap</source>
         <translation>Intervalo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1473"/>
+        <location filename="../../Gui/Perspective.cpp" line="1474"/>
         <source>Map</source>
         <translation>Mapa</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1474"/>
+        <location filename="../../Gui/Perspective.cpp" line="1475"/>
         <source>Performance</source>
         <translation>Rendimiento</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1475"/>
+        <location filename="../../Gui/Perspective.cpp" line="1476"/>
         <source>PMC</source>
         <translation>PMC</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1476"/>
+        <location filename="../../Gui/Perspective.cpp" line="1477"/>
         <source>Power</source>
         <translation>Potencia</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1477"/>
+        <location filename="../../Gui/Perspective.cpp" line="1478"/>
         <source>QA</source>
         <translation>Cuadrantes</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1478"/>
+        <location filename="../../Gui/Perspective.cpp" line="1479"/>
         <source>Ride</source>
         <translation>Actividad</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1479"/>
+        <location filename="../../Gui/Perspective.cpp" line="1480"/>
         <source>Speed</source>
         <translation>Velocidad</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1480"/>
+        <location filename="../../Gui/Perspective.cpp" line="1481"/>
         <source>Summary</source>
         <translation>Resumen</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1481"/>
+        <location filename="../../Gui/Perspective.cpp" line="1482"/>
         <source>Target Power</source>
         <translation>Potencia objetivo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1482"/>
+        <location filename="../../Gui/Perspective.cpp" line="1483"/>
         <source>Time and Distance</source>
         <translation>Tiempo y distancia</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1483"/>
+        <location filename="../../Gui/Perspective.cpp" line="1484"/>
         <source>Time In Zone</source>
         <translation>Tiempo en zona</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1484"/>
+        <location filename="../../Gui/Perspective.cpp" line="1485"/>
         <source>W&apos; In Zone</source>
         <translation>W&apos; en zona</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1485"/>
+        <location filename="../../Gui/Perspective.cpp" line="1486"/>
         <source>Sustained In Zone</source>
         <translation>Sostenido en zona</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1486"/>
+        <location filename="../../Gui/Perspective.cpp" line="1487"/>
         <source>Training Mix</source>
         <translation>Mezcla de entrenamiento</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1487"/>
+        <location filename="../../Gui/Perspective.cpp" line="1488"/>
         <source>Navigator</source>
         <translation>Registro de actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1488"/>
+        <location filename="../../Gui/Perspective.cpp" line="1489"/>
         <source>W/kg</source>
         <translation>W/kg</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1489"/>
+        <location filename="../../Gui/Perspective.cpp" line="1490"/>
         <source>Workout</source>
         <translation>Entrenamiento</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1490"/>
+        <location filename="../../Gui/Perspective.cpp" line="1491"/>
         <source>Stress</source>
         <translation>Estrés</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1491"/>
+        <location filename="../../Gui/Perspective.cpp" line="1492"/>
         <source>Scatter</source>
         <translation>Dispersión</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1492"/>
-        <location filename="../../Gui/Perspective.cpp" line="1494"/>
+        <location filename="../../Gui/Perspective.cpp" line="1493"/>
+        <location filename="../../Gui/Perspective.cpp" line="1495"/>
         <source>HrPw</source>
         <translation>FC/potencia</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1493"/>
+        <location filename="../../Gui/Perspective.cpp" line="1494"/>
         <source>Activity Log</source>
         <translation>Registro de actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1495"/>
+        <location filename="../../Gui/Perspective.cpp" line="1496"/>
         <source>Tracker</source>
         <translation>Seguimiento</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1496"/>
+        <location filename="../../Gui/Perspective.cpp" line="1497"/>
         <source>CP History</source>
         <translation>Histórico de PC/CP</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1497"/>
+        <location filename="../../Gui/Perspective.cpp" line="1498"/>
         <source>Library</source>
         <translation>Biblioteca</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1498"/>
+        <location filename="../../Gui/Perspective.cpp" line="1499"/>
         <source>CV</source>
         <translation>CV</translation>
     </message>
@@ -29220,72 +29309,72 @@ Do you want to continue?</source>
 <context>
     <name>PerspectiveDialog</name>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="35"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="54"/>
         <source>Manage Perspectives</source>
         <translation>Administrar perspectivas</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="44"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="63"/>
         <source>Perspectives</source>
         <translation>Perspectivas</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="53"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="72"/>
         <source>Activities filter</source>
         <translation>Filtro de actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="54"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="73"/>
         <source>Switch expression</source>
         <translation>Fórmula de selección</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="55"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="74"/>
         <source>Switch for</source>
         <translation>Cambiar a</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="60"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="80"/>
         <source> Name </source>
         <translation> nombre </translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="77"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="97"/>
         <source>Charts</source>
         <translation>Gráficos</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="160"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="180"/>
         <source>Don&apos;t switch</source>
         <translation>No cambiar</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="161"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="181"/>
         <source>Erg Workout</source>
         <translation>Ergómetro</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="162"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="182"/>
         <source>Slope Workout</source>
         <translation>Simulación</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="163"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="183"/>
         <source>Video Workout</source>
         <translation>Vídeo</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="164"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="184"/>
         <source>Map Workout</source>
         <translation>Mapa</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="335"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="359"/>
         <source>Perspective Import</source>
         <translation>Importar perspectiva</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="335"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="359"/>
         <source>No perspectives found that are appropriate for the current view.</source>
         <translation>No se han encontrado perspectivas adecuadas para la vista actual.</translation>
     </message>
@@ -29294,12 +29383,12 @@ Do you want to continue?</source>
         <translation type="vanished">Editar</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="94"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="114"/>
         <source>Import</source>
         <translation>Importar</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="93"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="113"/>
         <source>Export</source>
         <translation>Exportar</translation>
     </message>
@@ -29312,7 +29401,7 @@ Do you want to continue?</source>
         <translation type="vanished">Eliminar</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="98"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="118"/>
         <source>Drag charts to move to a perspective</source>
         <translation>Arrastrar gráficos para cambiarlos de perspectiva</translation>
     </message>
@@ -29321,14 +29410,14 @@ Do you want to continue?</source>
         <translation type="vanished">Exportar perspectiva</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="305"/>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="310"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="329"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="334"/>
         <source>Export Perspective</source>
         <translation>Exportar perspectiva</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="310"/>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="322"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="334"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="346"/>
         <source>No perspective file selected!</source>
         <translation>¡No hay archivo de perspectiva seleccionado!</translation>
     </message>
@@ -29337,17 +29426,17 @@ Do you want to continue?</source>
         <translation type="vanished">Elegir archivo de perspectiva para exportar</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="320"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="344"/>
         <source>GoldenCheetah Perspective Files (*.gchartset)</source>
         <translation>Archivos de perspectivas de GoldenCheetah (*.gchartset)</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="320"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="344"/>
         <source>Select Perspective file to import</source>
         <translation>Elegir archivo de perspectiva para importar</translation>
     </message>
     <message>
-        <location filename="../../Gui/PerspectiveDialog.cpp" line="322"/>
+        <location filename="../../Gui/PerspectiveDialog.cpp" line="346"/>
         <source>Import Perspective</source>
         <translation>Importar perspectiva</translation>
     </message>
@@ -30273,77 +30362,77 @@ y que muestra la palabra &quot;Host&quot;</translation>
 <context>
     <name>ProcessorPage</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3021"/>
-        <location filename="../../Gui/Pages.cpp" line="3186"/>
+        <location filename="../../Gui/Pages.cpp" line="2999"/>
+        <location filename="../../Gui/Pages.cpp" line="3164"/>
         <source>None</source>
         <translation>Ninguno</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3021"/>
-        <location filename="../../Gui/Pages.cpp" line="3186"/>
+        <location filename="../../Gui/Pages.cpp" line="2999"/>
+        <location filename="../../Gui/Pages.cpp" line="3164"/>
         <source>On Import</source>
         <translation>Al importar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3021"/>
-        <location filename="../../Gui/Pages.cpp" line="3186"/>
+        <location filename="../../Gui/Pages.cpp" line="2999"/>
+        <location filename="../../Gui/Pages.cpp" line="3164"/>
         <source>On Save</source>
         <translation>Al guardar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3024"/>
+        <location filename="../../Gui/Pages.cpp" line="3002"/>
         <source>Processor</source>
         <translation>Procesador</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3025"/>
-        <location filename="../../Gui/Pages.cpp" line="3178"/>
-        <location filename="../../Gui/Pages.cpp" line="3193"/>
+        <location filename="../../Gui/Pages.cpp" line="3003"/>
+        <location filename="../../Gui/Pages.cpp" line="3156"/>
+        <location filename="../../Gui/Pages.cpp" line="3171"/>
         <source>Automation</source>
         <translation>Automatización</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3047"/>
+        <location filename="../../Gui/Pages.cpp" line="3025"/>
         <source>Hide Core Processors</source>
         <translation>Ocultar los procesadores integrados en GC</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3062"/>
+        <location filename="../../Gui/Pages.cpp" line="3040"/>
         <source>&lt;center&gt;&lt;h1&gt;No Processor selected&lt;/h1&gt;&lt;/center&gt;</source>
         <translation>&lt;center&gt;&lt;h1&gt;No hay procesador seleccionado&lt;/h1&gt;&lt;/center&gt;</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3173"/>
+        <location filename="../../Gui/Pages.cpp" line="3151"/>
         <source>Core Processor</source>
         <translation>Procesador integrado en GC</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3173"/>
+        <location filename="../../Gui/Pages.cpp" line="3151"/>
         <source>Custom Python Processor</source>
         <translation>Procesador Python creado por el usuario</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3181"/>
+        <location filename="../../Gui/Pages.cpp" line="3159"/>
         <source>Automated execution only</source>
         <translation>Sólo ejecución automática</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3195"/>
+        <location filename="../../Gui/Pages.cpp" line="3173"/>
         <source>Use as Filter</source>
         <translation>Usar como filtro</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3200"/>
+        <location filename="../../Gui/Pages.cpp" line="3178"/>
         <source>Default Settings</source>
         <translation>Configuración por omisión</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3201"/>
+        <location filename="../../Gui/Pages.cpp" line="3179"/>
         <source>Description</source>
         <translation>Descripción</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="3304"/>
+        <location filename="../../Gui/Pages.cpp" line="3282"/>
         <source>Are you sure you want to delete %1?</source>
         <translation>¿Está seguro de querer eliminar %1?</translation>
     </message>
@@ -30443,7 +30532,7 @@ yyyy</source>
         <translation>Actividades</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="161"/>
+        <location filename="../../Core/Measures.cpp" line="150"/>
         <location filename="../../Core/NamedSearch.cpp" line="275"/>
         <location filename="../../Core/RouteParser.cpp" line="108"/>
         <location filename="../../Core/Seasons.cpp" line="321"/>
@@ -30453,27 +30542,27 @@ yyyy</source>
         <translation>Archivo: %1 no se puede abrir para escritura. Verifique los permisos del archivo.</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="160"/>
+        <location filename="../../Core/Measures.cpp" line="149"/>
         <source>Problem Saving Measures</source>
         <translation>Problemas guardando medidas</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="208"/>
+        <location filename="../../Core/Measures.cpp" line="200"/>
         <source>Problem Reading Measures</source>
         <translation>Problemas leyendo medidas</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="209"/>
+        <location filename="../../Core/Measures.cpp" line="201"/>
         <source>File: %1 cannot be opened for &apos;Reading&apos;. Please check file properties.</source>
         <translation>El archivo %1 no se puede abrir para lectura. Verifique las propiedades del archivo.</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="222"/>
+        <location filename="../../Core/Measures.cpp" line="214"/>
         <source>Problem Parsing Measures</source>
         <translation>Problremas interpretando medidas</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="223"/>
+        <location filename="../../Core/Measures.cpp" line="215"/>
         <source>File: %1 is not a proper JSON file. Parsing error: %2</source>
         <translation>El archivo %1 no es un archivo JSON correcto. Error de análisis: %2</translation>
     </message>
@@ -30730,6 +30819,7 @@ yyyy</source>
     </message>
     <message>
         <location filename="../../Charts/OverviewItems.cpp" line="4292"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="79"/>
         <source>Rest</source>
         <translation>Descanso</translation>
     </message>
@@ -31068,17 +31158,17 @@ Asegúrese de que Python 3.%1 está instalado y es accesible desde la variable d
 Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthPKCE.cpp" line="338"/>
+        <location filename="../../Cloud/OAuthPKCE.cpp" line="363"/>
         <source>Token refresh failed: %1</source>
         <translation>Fallo en la actualización del token: %1</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthPKCE.cpp" line="349"/>
+        <location filename="../../Cloud/OAuthPKCE.cpp" line="374"/>
         <source>Failed to parse refresh response: %1</source>
         <translation>Fallo en el análisis sintáctico de la respuesta de actualización: %1</translation>
     </message>
     <message>
-        <location filename="../../Cloud/OAuthPKCE.cpp" line="363"/>
+        <location filename="../../Cloud/OAuthPKCE.cpp" line="388"/>
         <source>No access token in refresh response.</source>
         <translation>No hay token de acceso en la respuesta de actualización.</translation>
     </message>
@@ -31089,19 +31179,29 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Cloud/CalDAVDiscovery.cpp" line="88"/>
+        <location filename="../../Cloud/CalDAVDiscovery.cpp" line="89"/>
         <source>.well-known/caldav did not redirect (status %1)</source>
         <translation>.well-known/caldav no se redirigió (estado %1)</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CalDAVDiscovery.cpp" line="110"/>
+        <location filename="../../Cloud/CalDAVDiscovery.cpp" line="111"/>
         <source>Server URL, username or password is missing</source>
         <translation>Falta la URL del servidor, el nombre de usuario o la contraseña</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CalDAVDiscovery.cpp" line="199"/>
+        <location filename="../../Cloud/CalDAVDiscovery.cpp" line="200"/>
         <source>No calendars found - check the URL points at or above your CalDAV calendar home</source>
         <translation>No se encontraron calendarios. Compruebe que la URL apunte a su página de inicio del calendario CalDAV o a una página superior</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CalDAVDiscovery.cpp" line="215"/>
+        <source>Choose Calendar</source>
+        <translation type="unfinished">Elegir calendario</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CalDAVDiscovery.cpp" line="215"/>
+        <source>Calendar:</source>
+        <translation type="unfinished">Calendario:</translation>
     </message>
     <message>
         <location filename="../../Cloud/GoogleCalendarDiscovery.cpp" line="45"/>
@@ -31208,6 +31308,303 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
         <location filename="../../Cloud/WahooClient.cpp" line="262"/>
         <source>Wahoo API did not return a file URL.</source>
         <translation>La API de Wahoo no ha devuelto una URL de fichero.</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="45"/>
+        <source>Sleep time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="46"/>
+        <source>Nap time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="47"/>
+        <source>Unmeasurable sleep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="48"/>
+        <source>Deep sleep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="49"/>
+        <source>Light sleep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="50"/>
+        <source>REM sleep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="51"/>
+        <source>Awake sleep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="52"/>
+        <source>Average respiration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="53"/>
+        <source>Lowest respiration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="54"/>
+        <source>Highest respiration</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="55"/>
+        <source>Awake count</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="56"/>
+        <source>Average sleep stress</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="57"/>
+        <source>Average HR</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="58"/>
+        <source>Rating</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="61"/>
+        <source>Minimum HR</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="62"/>
+        <source>Maximum HR</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="63"/>
+        <source>Resting HR</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="64"/>
+        <source>Resting calories</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="65"/>
+        <source>Active calories</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="66"/>
+        <source>Total calories</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="67"/>
+        <source>Minimum energy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="68"/>
+        <source>Maximum energy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="69"/>
+        <source>Energy recharged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="70"/>
+        <source>Energy drained</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="71"/>
+        <source>Energy at day end</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="72"/>
+        <source>Moderate intensity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="73"/>
+        <source>Vigorous intensity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="76"/>
+        <source>Average level</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="77"/>
+        <source>Maximum level</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="78"/>
+        <source>Total</source>
+        <translation type="unfinished">Total</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="80"/>
+        <source>Active</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="81"/>
+        <source>Low</source>
+        <translation type="unfinished">Mínimo</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="82"/>
+        <source>Medium</source>
+        <translation type="unfinished">Medio</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="83"/>
+        <source>High</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="86"/>
+        <source>Steps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="87"/>
+        <source>Steps (Goal)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="88"/>
+        <source>Steps distance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="89"/>
+        <source>Floors ascended</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="90"/>
+        <source>Ascent distance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="91"/>
+        <source>Floors descended</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="92"/>
+        <source>Descent distance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="95"/>
+        <source>Nutrition</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="96"/>
+        <source>Calories</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="98"/>
+        <source>CHO</source>
+        <extracomment>Carbohydrates in the nutrition table</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="100"/>
+        <source>PRO</source>
+        <extracomment>Protein in the nutrition table</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="102"/>
+        <source>FAT</source>
+        <extracomment>Fat in the nutrition table</extracomment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="161"/>
+        <source>Sleep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="164"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="165"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="200"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="201"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="235"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="236"/>
+        <source>min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="164"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="165"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="200"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="201"/>
+        <source>1/min</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="197"/>
+        <source>Energy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="200"/>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="201"/>
+        <source>kcal</source>
+        <translation type="unfinished">kcal</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="232"/>
+        <source>Stress</source>
+        <translation type="unfinished">Estrés</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="262"/>
+        <source>Movement</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="265"/>
+        <source>km</source>
+        <translation type="unfinished">km</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="265"/>
+        <source>m</source>
+        <translation type="unfinished">m</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="266"/>
+        <source>mi</source>
+        <translation type="unfinished">mi</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudMeasures.cpp" line="266"/>
+        <source>ft</source>
+        <translation type="unfinished">ft</translation>
     </message>
 </context>
 <context>
@@ -31854,17 +32251,17 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
 <context>
     <name>RemotePage</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="808"/>
+        <location filename="../../Gui/Pages.cpp" line="786"/>
         <source>Action</source>
         <translation>Acción</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="809"/>
+        <location filename="../../Gui/Pages.cpp" line="787"/>
         <source>ANT+ Command</source>
         <translation>Comando ANT+</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="816"/>
+        <location filename="../../Gui/Pages.cpp" line="794"/>
         <source>&lt;unset&gt;</source>
         <translation>&lt;unset&gt;</translation>
     </message>
@@ -32365,7 +32762,7 @@ Moverlas actualizará el enlace de referencia. Ha de guardar o descartar los cam
 </translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1990"/>
+        <location filename="../../Core/RideCache.cpp" line="2012"/>
         <source>Cannot link two activities of the same type. One must be planned, one actual.</source>
         <translation>No se pueden enlazar dos actividades del mismo tipo. Una debe ser programada y la otra realizada.</translation>
     </message>
@@ -32400,12 +32797,12 @@ Moverlas actualizará el enlace de referencia. Ha de guardar o descartar los cam
         <translation>Fallo al renombrar el fichero de actividad de %1 a %2</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1982"/>
+        <location filename="../../Core/RideCache.cpp" line="2004"/>
         <source>Invalid activities for linking</source>
         <translation>Actividades no válidas para enlazar</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1986"/>
+        <location filename="../../Core/RideCache.cpp" line="2008"/>
         <source>Can&apos;t link to self</source>
         <translation>No se puede enlazar a sí misma</translation>
     </message>
@@ -32414,17 +32811,17 @@ Moverlas actualizará el enlace de referencia. Ha de guardar o descartar los cam
         <translation type="vanished">No se pueden enlazar dos actividades del mismo tipo. Una ha de ser programada y la otra completada.</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="2008"/>
+        <location filename="../../Core/RideCache.cpp" line="2030"/>
         <source>Failed to copy file</source>
         <translation>Fallo al copiar fichero</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="2017"/>
+        <location filename="../../Core/RideCache.cpp" line="2039"/>
         <source>Failed to open copied file</source>
         <translation>Fallo al abrir fichero copiado</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="2034"/>
+        <location filename="../../Core/RideCache.cpp" line="2056"/>
         <source>Failed to write modified file</source>
         <translation>Fallo al escribir fichero modificado</translation>
     </message>
@@ -32480,13 +32877,13 @@ Moverlas actualizará el enlace de referencia. Ha de guardar o descartar los cam
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="152"/>
-        <location filename="../../Charts/RideEditor.cpp" line="745"/>
+        <location filename="../../Charts/RideEditor.cpp" line="751"/>
         <source>Undo</source>
         <translation>Deshacer</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="157"/>
-        <location filename="../../Charts/RideEditor.cpp" line="751"/>
+        <location filename="../../Charts/RideEditor.cpp" line="757"/>
         <source>Redo</source>
         <translation>Rehacer</translation>
     </message>
@@ -32502,221 +32899,221 @@ Moverlas actualizará el enlace de referencia. Ha de guardar o descartar los cam
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="317"/>
-        <location filename="../../Charts/RideEditor.cpp" line="979"/>
+        <location filename="../../Charts/RideEditor.cpp" line="985"/>
         <source>Time</source>
         <translation>Tiempo</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="318"/>
-        <location filename="../../Charts/RideEditor.cpp" line="980"/>
+        <location filename="../../Charts/RideEditor.cpp" line="986"/>
         <source>Distance</source>
         <translation>Distancia</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="319"/>
-        <location filename="../../Charts/RideEditor.cpp" line="981"/>
+        <location filename="../../Charts/RideEditor.cpp" line="987"/>
         <source>Power</source>
         <translation>Potencia</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="320"/>
-        <location filename="../../Charts/RideEditor.cpp" line="990"/>
+        <location filename="../../Charts/RideEditor.cpp" line="996"/>
         <source>Heartrate</source>
         <translation>Frec. cardíaca</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="321"/>
-        <location filename="../../Charts/RideEditor.cpp" line="982"/>
+        <location filename="../../Charts/RideEditor.cpp" line="988"/>
         <source>Cadence</source>
         <translation>Cadencia</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="322"/>
-        <location filename="../../Charts/RideEditor.cpp" line="983"/>
+        <location filename="../../Charts/RideEditor.cpp" line="989"/>
         <source>Speed</source>
         <translation>Velocidad</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="323"/>
-        <location filename="../../Charts/RideEditor.cpp" line="984"/>
+        <location filename="../../Charts/RideEditor.cpp" line="990"/>
         <source>Torque</source>
         <translation>Par</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="324"/>
-        <location filename="../../Charts/RideEditor.cpp" line="987"/>
+        <location filename="../../Charts/RideEditor.cpp" line="993"/>
         <source>Altitude</source>
         <translation>Altitud</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="325"/>
-        <location filename="../../Charts/RideEditor.cpp" line="985"/>
+        <location filename="../../Charts/RideEditor.cpp" line="991"/>
         <source>Latitude</source>
         <translation>Latitud</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="326"/>
-        <location filename="../../Charts/RideEditor.cpp" line="986"/>
+        <location filename="../../Charts/RideEditor.cpp" line="992"/>
         <source>Longitude</source>
         <translation>Longitud</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="327"/>
-        <location filename="../../Charts/RideEditor.cpp" line="988"/>
+        <location filename="../../Charts/RideEditor.cpp" line="994"/>
         <source>Headwind</source>
         <translation>Viento en contra</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="328"/>
-        <location filename="../../Charts/RideEditor.cpp" line="991"/>
+        <location filename="../../Charts/RideEditor.cpp" line="997"/>
         <source>Slope</source>
         <translation>Pendiente</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="329"/>
-        <location filename="../../Charts/RideEditor.cpp" line="992"/>
+        <location filename="../../Charts/RideEditor.cpp" line="998"/>
         <source>Temperature</source>
         <translation>Temperatura</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="330"/>
-        <location filename="../../Charts/RideEditor.cpp" line="993"/>
+        <location filename="../../Charts/RideEditor.cpp" line="999"/>
         <source>Left/Right Balance</source>
         <translation>Balance izq/der</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="331"/>
-        <location filename="../../Charts/RideEditor.cpp" line="994"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1000"/>
         <source>Left TE</source>
         <translation>Eficiencia de la pedalada izq</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="332"/>
-        <location filename="../../Charts/RideEditor.cpp" line="995"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1001"/>
         <source>Right TE</source>
         <translation>Efectividad de la pedalada der</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="333"/>
-        <location filename="../../Charts/RideEditor.cpp" line="996"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1002"/>
         <source>Left PS</source>
         <translation>Suavidad de la pedalada izq</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="334"/>
-        <location filename="../../Charts/RideEditor.cpp" line="997"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1003"/>
         <source>Right PS</source>
         <translation>Suavidad de la pedalada der</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="335"/>
-        <location filename="../../Charts/RideEditor.cpp" line="998"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1004"/>
         <source>Left Platform Center Offset</source>
         <translation>Desplazamiento del centro del pedal izq</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="336"/>
-        <location filename="../../Charts/RideEditor.cpp" line="999"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1005"/>
         <source>Right Platform Center Offset</source>
         <translation>Desplazamiento del centro del pedal der</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="337"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1000"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1006"/>
         <source>Left Power Phase Start</source>
         <translation>Ángulo de inicio de la pedalada izquierda</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="338"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1002"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1008"/>
         <source>Left Power Phase End</source>
         <translation>Ángulo de fin de la pedalada izquierda</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="339"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1001"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1007"/>
         <source>Right Power Phase Start</source>
         <translation>Ángulo de inicio de la pedalada derecha</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="340"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1003"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1009"/>
         <source>Right Power Phase End</source>
         <translation>Ángulo de fin de la pedalada derecha</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="341"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1004"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1010"/>
         <source>Left Peak Power Phase Start</source>
         <translation>Ángulo de inicio del pico de potencia de la pedalada izquierda</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="342"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1006"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1012"/>
         <source>Left Peak Power Phase End</source>
         <translation>Ángulo de fin del pico de potencia de la pedalada izquierda</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="343"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1005"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1011"/>
         <source>Right Peak Power Phase Start</source>
         <translation>Ángulo de inicio del pico de potencia de la pedalada derecha</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="344"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1007"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1013"/>
         <source>Right Peak Power Phase End</source>
         <translation>Ángulo de fin del pico de potencia de la pedalada derecha</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="345"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1008"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1014"/>
         <source>SmO2</source>
         <translation>SmO2</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="346"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1009"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1015"/>
         <source>tHb</source>
         <translation>tHb</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="347"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1010"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1016"/>
         <source>Vertical Oscillation</source>
         <translation>Oscilación vertical</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="348"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1011"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1017"/>
         <source>Run Cadence</source>
         <translation>Frecuencia de paso</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="349"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1012"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1018"/>
         <source>GCT</source>
         <translation>GCT</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="350"/>
-        <location filename="../../Charts/RideEditor.cpp" line="989"/>
+        <location filename="../../Charts/RideEditor.cpp" line="995"/>
         <source>Interval</source>
         <translation>Intervalo</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="351"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1013"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1019"/>
         <source>Core Temperature</source>
         <translation>Temperatura corporal</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="1564"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1570"/>
         <source>Delete XDATA Series</source>
         <translation>Eliminar serie XDATA</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="1565"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1571"/>
         <source>You are about to permanently remove the XDATA series &apos;%1&apos; from the activity
 
 Do you want to continue?</source>
@@ -32725,86 +33122,86 @@ Do you want to continue?</source>
 ¿Quiere continuar?</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="1586"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1610"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1592"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1616"/>
         <source>Basic Data</source>
         <translation>Datos básicos</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="759"/>
+        <location filename="../../Charts/RideEditor.cpp" line="765"/>
         <source>Cut</source>
         <translation>Cortar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="765"/>
+        <location filename="../../Charts/RideEditor.cpp" line="771"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="771"/>
+        <location filename="../../Charts/RideEditor.cpp" line="777"/>
         <source>Paste</source>
         <translation>Pegar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="777"/>
+        <location filename="../../Charts/RideEditor.cpp" line="783"/>
         <source>Paste Special...</source>
         <translation>Pegado especial...</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="782"/>
+        <location filename="../../Charts/RideEditor.cpp" line="788"/>
         <source>Clear Contents</source>
         <translation>Limpiar contenido</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="805"/>
+        <location filename="../../Charts/RideEditor.cpp" line="811"/>
         <source>Smooth Anomaly</source>
         <translation>Suavizar anomalía</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="850"/>
+        <location filename="../../Charts/RideEditor.cpp" line="856"/>
         <source>Delete Row</source>
         <translation>Eliminar fila</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="855"/>
+        <location filename="../../Charts/RideEditor.cpp" line="861"/>
         <source>Insert Row</source>
         <translation>Insertar fila</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="862"/>
+        <location filename="../../Charts/RideEditor.cpp" line="868"/>
         <source>Remove Column</source>
         <translation>Eliminar columna</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="867"/>
+        <location filename="../../Charts/RideEditor.cpp" line="873"/>
         <source>Add Column</source>
         <translation>Añadir columna</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="1038"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1053"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1062"/>
-        <location filename="../../Charts/RideEditor.cpp" line="1071"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1044"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1059"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1068"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1077"/>
         <source>Paste error</source>
         <translation>Error al pegar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="1039"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1045"/>
         <source>Please select target cell or cells to paste values into.</source>
         <translation>Seleccione la celda o celdas donde que pegar los valores.</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="1054"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1060"/>
         <source>Copy buffer and selected area are diffferent sizes.</source>
         <translation>Área de copia y área seleccionada de diferentes tamaños.</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="1063"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1069"/>
         <source>Copy buffer has more columns than available.</source>
         <translation>Área de copia con más columnas que las disponibles.</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="1072"/>
+        <location filename="../../Charts/RideEditor.cpp" line="1078"/>
         <source>Copy buffer has more rows than available.</source>
         <translation>Área de copia con más filas que las disponibles.</translation>
     </message>
@@ -32812,461 +33209,462 @@ Do you want to continue?</source>
 <context>
     <name>RideFile</name>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="242"/>
+        <location filename="../../FileIO/RideFile.cpp" line="241"/>
         <source>Run</source>
         <translation>Carrera</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="243"/>
+        <location filename="../../FileIO/RideFile.cpp" line="242"/>
         <source>Running</source>
         <translation>Carrera</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="245"/>
+        <location filename="../../FileIO/RideFile.cpp" line="244"/>
         <source>Swim</source>
         <translation>Natación</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="246"/>
+        <location filename="../../FileIO/RideFile.cpp" line="245"/>
         <source>Swimming</source>
         <translation>Natación</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="248"/>
+        <location filename="../../FileIO/RideFile.cpp" line="247"/>
         <source>Row</source>
         <translation>Remo</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="249"/>
+        <location filename="../../FileIO/RideFile.cpp" line="248"/>
         <source>Rowing</source>
         <translation>Remo</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="251"/>
+        <location filename="../../FileIO/RideFile.cpp" line="250"/>
         <source>Ski</source>
         <translation>Esquí</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="252"/>
+        <location filename="../../FileIO/RideFile.cpp" line="251"/>
         <source>XC Ski</source>
         <translation>Esquí de fondo</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="253"/>
+        <location filename="../../FileIO/RideFile.cpp" line="252"/>
         <source>Cross Countr Skiing</source>
         <translation>Esquí de travesía</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="255"/>
+        <location filename="../../FileIO/RideFile.cpp" line="254"/>
         <source>Gym</source>
         <translation>Gimnasio</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="256"/>
+        <location filename="../../FileIO/RideFile.cpp" line="255"/>
         <source>Strength</source>
         <translation>Fuerza</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="258"/>
+        <location filename="../../FileIO/RideFile.cpp" line="257"/>
         <source>Walk</source>
         <translation>Caminata</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="259"/>
+        <location filename="../../FileIO/RideFile.cpp" line="258"/>
         <source>Walking</source>
         <translation>Caminata</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="378"/>
+        <location filename="../../FileIO/RideFile.cpp" line="377"/>
         <source>Time</source>
         <translation>Tiempo</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="379"/>
+        <location filename="../../FileIO/RideFile.cpp" line="378"/>
         <source>Cadence</source>
         <translation>Cadencia</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="380"/>
+        <location filename="../../FileIO/RideFile.cpp" line="379"/>
         <source>Heartrate</source>
         <translation>Frecuencia cardíaca</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="381"/>
+        <location filename="../../FileIO/RideFile.cpp" line="380"/>
         <source>Distance</source>
         <translation>Distancia</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="382"/>
+        <location filename="../../FileIO/RideFile.cpp" line="381"/>
         <source>Speed</source>
         <translation>Velocidad</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="383"/>
+        <location filename="../../FileIO/RideFile.cpp" line="382"/>
         <source>Acceleration</source>
         <translation>Aceleración</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="384"/>
+        <location filename="../../FileIO/RideFile.cpp" line="383"/>
         <source>Power %1</source>
         <translation>Potencia %1</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="385"/>
+        <location filename="../../FileIO/RideFile.cpp" line="384"/>
         <source>Cadence %1</source>
         <translation>Cadencia %1</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="386"/>
+        <location filename="../../FileIO/RideFile.cpp" line="385"/>
         <source>Torque %1</source>
         <translation>Par %1</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="387"/>
+        <location filename="../../FileIO/RideFile.cpp" line="386"/>
         <source>Heartrate %1</source>
         <translation>Frecuencia cardíaca %1</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="388"/>
+        <location filename="../../FileIO/RideFile.cpp" line="387"/>
         <source>Torque</source>
         <translation>Par</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="389"/>
+        <location filename="../../FileIO/RideFile.cpp" line="388"/>
         <source>Power</source>
         <translation>Potencia</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="390"/>
+        <location filename="../../FileIO/RideFile.cpp" line="389"/>
         <source>xPower</source>
         <translation>xPower</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="391"/>
+        <location filename="../../FileIO/RideFile.cpp" line="390"/>
         <source>aPower</source>
         <translation>aPower</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="392"/>
+        <location filename="../../FileIO/RideFile.cpp" line="391"/>
         <source>aTISS</source>
         <translation>aTISS</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="393"/>
+        <location filename="../../FileIO/RideFile.cpp" line="392"/>
         <source>anTISS</source>
         <translation>anTISS</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="394"/>
+        <location filename="../../FileIO/RideFile.cpp" line="393"/>
         <source>Iso Power</source>
         <translation>Potencia normalizada</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="395"/>
+        <location filename="../../FileIO/RideFile.cpp" line="394"/>
         <source>Altitude</source>
         <translation>Altitud</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="396"/>
+        <location filename="../../FileIO/RideFile.cpp" line="395"/>
         <source>Longitude</source>
         <translation>Longitud</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="397"/>
+        <location filename="../../FileIO/RideFile.cpp" line="396"/>
         <source>Latitude</source>
         <translation>Latitud</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="398"/>
+        <location filename="../../FileIO/RideFile.cpp" line="397"/>
         <source>Headwind</source>
         <translation>Viento en contra</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="399"/>
+        <location filename="../../FileIO/RideFile.cpp" line="398"/>
         <source>Slope</source>
         <translation>Pendiente</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="400"/>
+        <location filename="../../FileIO/RideFile.cpp" line="399"/>
         <source>Temperature</source>
         <translation>Temperatura</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="401"/>
+        <location filename="../../FileIO/RideFile.cpp" line="400"/>
         <source>Left/Right Balance</source>
         <translation>Balance izq/der</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="402"/>
+        <location filename="../../FileIO/RideFile.cpp" line="401"/>
         <source>Left Torque Efficiency</source>
         <translation>Eficiencia de la pedalada izq</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="403"/>
+        <location filename="../../FileIO/RideFile.cpp" line="402"/>
         <source>Right Torque Efficiency</source>
         <translation>Eficiencia de la pedalada der</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="404"/>
+        <location filename="../../FileIO/RideFile.cpp" line="403"/>
         <source>Left Pedal Smoothness</source>
         <translation>Fluidez de la pedalada izq</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="406"/>
+        <location filename="../../FileIO/RideFile.cpp" line="405"/>
         <source>Left Platform Center Offset</source>
         <translation>Desplazamiento del centro del pedal izq</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="407"/>
+        <location filename="../../FileIO/RideFile.cpp" line="406"/>
         <source>Right Platform Center Offset</source>
         <translation>Desplazamiento del centro del pedal der</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="408"/>
+        <location filename="../../FileIO/RideFile.cpp" line="407"/>
         <source>Left Power Phase Start</source>
         <translation>Ángulo de inicio de la pedalada izquierda</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="409"/>
+        <location filename="../../FileIO/RideFile.cpp" line="408"/>
         <source>Right Power Phase Start</source>
         <translation>Ángulo de inicio de la pedalada derecha</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="410"/>
+        <location filename="../../FileIO/RideFile.cpp" line="409"/>
         <source>Left Power Phase End</source>
         <translation>Ángulo de fin de la pedalada izquierda</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="411"/>
+        <location filename="../../FileIO/RideFile.cpp" line="410"/>
         <source>Right Power Phase End</source>
         <translation>Ángulo de fin de la pedalada derecha</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="412"/>
+        <location filename="../../FileIO/RideFile.cpp" line="411"/>
         <source>Left Peak Power Phase Start</source>
         <translation>Ángulo de inicio del pico de potencia de la pedalada izquierda</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="413"/>
+        <location filename="../../FileIO/RideFile.cpp" line="412"/>
         <source>Right Peak Power Phase Start</source>
         <translation>Ángulo de fin del pico de potencia de la pedalada izquierda</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="414"/>
+        <location filename="../../FileIO/RideFile.cpp" line="413"/>
         <source>Left Peak Power Phase End</source>
         <translation>Ángulo de fin del pico de potencia de la pedalada izquierda</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="415"/>
+        <location filename="../../FileIO/RideFile.cpp" line="414"/>
         <source>Right Peak Power Phase End</source>
         <translation>Ángulo de fin del pico de potencia de la pedalada derecha</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="416"/>
-        <location filename="../../FileIO/RideFile.cpp" line="541"/>
+        <location filename="../../FileIO/RideFile.cpp" line="415"/>
+        <location filename="../../FileIO/RideFile.cpp" line="540"/>
         <source>Interval</source>
         <translation>Intervalo</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="417"/>
+        <location filename="../../FileIO/RideFile.cpp" line="416"/>
         <source>VAM</source>
         <translation>VAM</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="418"/>
+        <location filename="../../FileIO/RideFile.cpp" line="417"/>
         <source>Watts per Kilogram</source>
         <translation>W/kg</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="419"/>
+        <location filename="../../FileIO/RideFile.cpp" line="418"/>
         <source>W&apos; balance</source>
         <translation>Balance de W&apos;</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="420"/>
+        <location filename="../../FileIO/RideFile.cpp" line="419"/>
         <source>SmO2</source>
         <translation>SmO2</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="421"/>
+        <location filename="../../FileIO/RideFile.cpp" line="420"/>
         <source>THb</source>
         <translation>THb</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="422"/>
+        <location filename="../../FileIO/RideFile.cpp" line="421"/>
         <source>O2Hb</source>
         <translation>O2Hb</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="423"/>
+        <location filename="../../FileIO/RideFile.cpp" line="422"/>
         <source>HHb</source>
         <translation>HHb</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="424"/>
+        <location filename="../../FileIO/RideFile.cpp" line="423"/>
         <source>Vertical Oscillation</source>
         <translation>Oscilación vertical</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="425"/>
+        <location filename="../../FileIO/RideFile.cpp" line="424"/>
         <source>Run Cadence</source>
         <translation>Frecuencia de paso</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="426"/>
+        <location filename="../../FileIO/RideFile.cpp" line="425"/>
         <source>GCT</source>
         <translation>GCT</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="427"/>
+        <location filename="../../FileIO/RideFile.cpp" line="426"/>
         <source>Gear Ratio</source>
         <translation>Multiplicación/desarrollo</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="428"/>
+        <location filename="../../FileIO/RideFile.cpp" line="427"/>
         <source>W&apos; Consumed</source>
         <translation>W&apos; consumido</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="429"/>
+        <location filename="../../FileIO/RideFile.cpp" line="428"/>
         <source>Sample Index</source>
         <translation>Índice del registro</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="430"/>
+        <location filename="../../FileIO/RideFile.cpp" line="429"/>
         <source>Core Temperature</source>
         <translation>Temperatura corporal</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="431"/>
-        <location filename="../../FileIO/RideFile.cpp" line="554"/>
+        <location filename="../../FileIO/RideFile.cpp" line="430"/>
+        <location filename="../../FileIO/RideFile.cpp" line="553"/>
         <source>Unknown</source>
         <translation>Desconocido</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="503"/>
+        <location filename="../../FileIO/RideFile.cpp" line="502"/>
         <source>seconds</source>
         <translation>segundos</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="504"/>
+        <location filename="../../FileIO/RideFile.cpp" line="503"/>
         <source>rpm</source>
         <translation>rpm</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="505"/>
+        <location filename="../../FileIO/RideFile.cpp" line="504"/>
         <source>rpm/s</source>
         <translation>rpm/s</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="506"/>
+        <location filename="../../FileIO/RideFile.cpp" line="505"/>
         <source>bpm</source>
         <translation>ppm</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="507"/>
+        <location filename="../../FileIO/RideFile.cpp" line="506"/>
         <source>bpm/s</source>
         <translation>ppm/s</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="508"/>
+        <location filename="../../FileIO/RideFile.cpp" line="507"/>
         <source>km</source>
         <translation>km</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="508"/>
+        <location filename="../../FileIO/RideFile.cpp" line="507"/>
         <source>miles</source>
         <translation>mi</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="509"/>
-        <location filename="../../FileIO/RideFile.cpp" line="523"/>
+        <location filename="../../FileIO/RideFile.cpp" line="508"/>
+        <location filename="../../FileIO/RideFile.cpp" line="522"/>
         <source>kph</source>
         <translation>km/h</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="509"/>
+        <location filename="../../FileIO/RideFile.cpp" line="508"/>
         <source>mph</source>
         <translation>mi/h</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="510"/>
+        <location filename="../../FileIO/RideFile.cpp" line="509"/>
         <source>m/s/s</source>
         <translation>m/s^2</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="511"/>
+        <location filename="../../FileIO/RideFile.cpp" line="510"/>
         <source>N</source>
         <translation>N</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="512"/>
+        <location filename="../../FileIO/RideFile.cpp" line="511"/>
         <source>N/s</source>
         <translation>N/s</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="513"/>
+        <location filename="../../FileIO/RideFile.cpp" line="512"/>
+        <location filename="../../FileIO/RideFile.cpp" line="514"/>
         <location filename="../../FileIO/RideFile.cpp" line="515"/>
-        <location filename="../../FileIO/RideFile.cpp" line="516"/>
-        <location filename="../../FileIO/RideFile.cpp" line="519"/>
+        <location filename="../../FileIO/RideFile.cpp" line="518"/>
         <source>watts</source>
         <translation>W</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="514"/>
+        <location filename="../../FileIO/RideFile.cpp" line="513"/>
         <source>watts/s</source>
         <translation>W/s</translation>
     </message>
     <message>
+        <location filename="../../FileIO/RideFile.cpp" line="516"/>
         <location filename="../../FileIO/RideFile.cpp" line="517"/>
-        <location filename="../../FileIO/RideFile.cpp" line="518"/>
         <source>TISS</source>
         <translation>TISS</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="520"/>
+        <location filename="../../FileIO/RideFile.cpp" line="519"/>
         <source>metres</source>
         <translation>m</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="520"/>
+        <location filename="../../FileIO/RideFile.cpp" line="519"/>
         <source>feet</source>
         <translation>ft</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="521"/>
+        <location filename="../../FileIO/RideFile.cpp" line="520"/>
         <source>lon</source>
         <translation>lon</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="522"/>
+        <location filename="../../FileIO/RideFile.cpp" line="521"/>
         <source>lat</source>
         <translation>lat</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="524"/>
+        <location filename="../../FileIO/RideFile.cpp" line="523"/>
+        <location filename="../../FileIO/RideFile.cpp" line="525"/>
         <location filename="../../FileIO/RideFile.cpp" line="526"/>
         <location filename="../../FileIO/RideFile.cpp" line="527"/>
         <location filename="../../FileIO/RideFile.cpp" line="528"/>
         <location filename="../../FileIO/RideFile.cpp" line="529"/>
-        <location filename="../../FileIO/RideFile.cpp" line="530"/>
-        <location filename="../../FileIO/RideFile.cpp" line="545"/>
+        <location filename="../../FileIO/RideFile.cpp" line="544"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="525"/>
-        <location filename="../../FileIO/RideFile.cpp" line="553"/>
+        <location filename="../../FileIO/RideFile.cpp" line="524"/>
+        <location filename="../../FileIO/RideFile.cpp" line="552"/>
         <source>°C</source>
         <translation>ºC</translation>
     </message>
     <message>
+        <location filename="../../FileIO/RideFile.cpp" line="530"/>
         <location filename="../../FileIO/RideFile.cpp" line="531"/>
-        <location filename="../../FileIO/RideFile.cpp" line="532"/>
         <source>mm</source>
         <translation>mm</translation>
     </message>
     <message>
+        <location filename="../../FileIO/RideFile.cpp" line="532"/>
         <location filename="../../FileIO/RideFile.cpp" line="533"/>
         <location filename="../../FileIO/RideFile.cpp" line="534"/>
         <location filename="../../FileIO/RideFile.cpp" line="535"/>
@@ -33274,77 +33672,76 @@ Do you want to continue?</source>
         <location filename="../../FileIO/RideFile.cpp" line="537"/>
         <location filename="../../FileIO/RideFile.cpp" line="538"/>
         <location filename="../../FileIO/RideFile.cpp" line="539"/>
-        <location filename="../../FileIO/RideFile.cpp" line="540"/>
         <source>°</source>
         <translation>º</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="2568"/>
+        <location filename="../../FileIO/RideFile.cpp" line="2567"/>
         <source>Wheelsize</source>
         <translation>Tamaño de rueda</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="542"/>
+        <location filename="../../FileIO/RideFile.cpp" line="541"/>
         <source>meters per hour</source>
         <translation>m/h</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="237"/>
+        <location filename="../../FileIO/RideFile.cpp" line="236"/>
         <source>Bike</source>
         <translation>Bicicleta</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="238"/>
+        <location filename="../../FileIO/RideFile.cpp" line="237"/>
         <source>Biking</source>
         <translation>Ciclismo</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="239"/>
+        <location filename="../../FileIO/RideFile.cpp" line="238"/>
         <source>Cycle</source>
         <translation>Bicicleta</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="240"/>
+        <location filename="../../FileIO/RideFile.cpp" line="239"/>
         <source>Cycling</source>
         <translation>Ciclismo</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="405"/>
+        <location filename="../../FileIO/RideFile.cpp" line="404"/>
         <source>Right Pedal Smoothness</source>
         <translation>Fluidez de la pedalada der</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="543"/>
+        <location filename="../../FileIO/RideFile.cpp" line="542"/>
         <source>watts/kg</source>
         <translation>W/kg</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="544"/>
+        <location filename="../../FileIO/RideFile.cpp" line="543"/>
         <source>joules</source>
         <translation>J</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="546"/>
+        <location filename="../../FileIO/RideFile.cpp" line="545"/>
         <source>g/dL</source>
         <translation>g/dL</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="549"/>
+        <location filename="../../FileIO/RideFile.cpp" line="548"/>
         <source>spm</source>
         <translation>spm</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="550"/>
+        <location filename="../../FileIO/RideFile.cpp" line="549"/>
         <source>cm</source>
         <translation>cm</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="551"/>
+        <location filename="../../FileIO/RideFile.cpp" line="550"/>
         <source>ms</source>
         <translation>ms</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="552"/>
+        <location filename="../../FileIO/RideFile.cpp" line="551"/>
         <source>ratio</source>
         <translation>relación</translation>
     </message>
@@ -33352,107 +33749,107 @@ Do you want to continue?</source>
 <context>
     <name>RideFileInterval</name>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="627"/>
+        <location filename="../../FileIO/RideFile.cpp" line="626"/>
         <source>ALL</source>
         <translation>TODO</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="628"/>
+        <location filename="../../FileIO/RideFile.cpp" line="627"/>
         <source>DEVICE</source>
         <translation>DISPOSITIVO</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="629"/>
+        <location filename="../../FileIO/RideFile.cpp" line="628"/>
         <source>USER</source>
         <translation>USUARIO</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="630"/>
+        <location filename="../../FileIO/RideFile.cpp" line="629"/>
         <source>PEAK PACE</source>
         <translation>RITMO MÁXIMO</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="631"/>
+        <location filename="../../FileIO/RideFile.cpp" line="630"/>
         <source>PEAK POWER</source>
         <translation>POTENCIA MÁXIMA</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="632"/>
+        <location filename="../../FileIO/RideFile.cpp" line="631"/>
         <source>SEGMENTS</source>
         <translation>SEGMENTOS</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="633"/>
+        <location filename="../../FileIO/RideFile.cpp" line="632"/>
         <source>CLIMBING</source>
         <translation>ESCALADAS</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="634"/>
+        <location filename="../../FileIO/RideFile.cpp" line="633"/>
         <source>EFFORTS</source>
         <translation>ESFUERZOS</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="641"/>
+        <location filename="../../FileIO/RideFile.cpp" line="640"/>
         <source>The entire activity</source>
         <translation>Actividad completa</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="642"/>
+        <location filename="../../FileIO/RideFile.cpp" line="641"/>
         <source>Device specific intervals</source>
         <translation>Intervalos propios del dispositivo</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="643"/>
+        <location filename="../../FileIO/RideFile.cpp" line="642"/>
         <source>User defined laps or marked intervals</source>
         <translation>intervalos marcados por el usuario</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="644"/>
+        <location filename="../../FileIO/RideFile.cpp" line="643"/>
         <source>Peak pace for running and swimming</source>
         <translation>Ritmo máximo para carrera y natación</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="645"/>
+        <location filename="../../FileIO/RideFile.cpp" line="644"/>
         <source>Peak powers for cycling 1s thru 1hr</source>
         <translation>Potencia máxima para ciclismo de 1s a 1h</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="646"/>
+        <location filename="../../FileIO/RideFile.cpp" line="645"/>
         <source>Route segments using GPS data</source>
         <translation>Segmentos de ruta usando datos GNSS</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="647"/>
+        <location filename="../../FileIO/RideFile.cpp" line="646"/>
         <source>Ascents for hills and mountains</source>
         <translation>Escaladas (colinas y montañas)</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="648"/>
+        <location filename="../../FileIO/RideFile.cpp" line="647"/>
         <source>Sustained efforts and matches using power</source>
         <translation>Esfuerzos sostenidos y cartuchos usando potencia</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="3410"/>
+        <location filename="../../FileIO/RideFile.cpp" line="3409"/>
         <source>Peak</source>
         <translation>Máximo</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="3410"/>
+        <location filename="../../FileIO/RideFile.cpp" line="3409"/>
         <source>Find</source>
         <translation>Buscar</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="3417"/>
+        <location filename="../../FileIO/RideFile.cpp" line="3416"/>
         <source>Match</source>
         <translation>Cartucho</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="3423"/>
+        <location filename="../../FileIO/RideFile.cpp" line="3422"/>
         <source>Climb</source>
         <translation>Puerto</translation>
     </message>
     <message>
-        <location filename="../../FileIO/RideFile.cpp" line="3429"/>
+        <location filename="../../FileIO/RideFile.cpp" line="3428"/>
         <source>Best</source>
         <translation>Mejor</translation>
     </message>
@@ -33774,7 +34171,7 @@ Do you want to continue?</source>
         <location filename="../../Gui/RideImportWizard.cpp" line="744"/>
         <location filename="../../Gui/RideImportWizard.cpp" line="822"/>
         <location filename="../../Gui/RideImportWizard.cpp" line="1017"/>
-        <location filename="../../Gui/RideImportWizard.cpp" line="1160"/>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1152"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
@@ -33849,17 +34246,17 @@ Do you want to continue?</source>
         <translation>Procesando...</translation>
     </message>
     <message>
-        <location filename="../../Gui/RideImportWizard.cpp" line="1138"/>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1130"/>
         <source>Error - Moving %1 to activities folder</source>
         <translation>Error - Moviendo %1 a la carpeta de actividades</translation>
     </message>
     <message>
-        <location filename="../../Gui/RideImportWizard.cpp" line="1145"/>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1137"/>
         <source>Error - Import of activitiy file failed</source>
         <translation>Error - Falló la importación del archivo de actividad</translation>
     </message>
     <message>
-        <location filename="../../Gui/RideImportWizard.cpp" line="1142"/>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1134"/>
         <source>Error - .JSON creation failed</source>
         <translation>Error - Falló la creación del archivo .JSON</translation>
     </message>
@@ -33968,14 +34365,14 @@ La importación antomática a partir de los directorios definidos se ha completa
         <translation>Archivo guardado</translation>
     </message>
     <message>
-        <location filename="../../Gui/RideImportWizard.cpp" line="1165"/>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1157"/>
         <source>Import Complete. %1 of %2 successful.</source>
         <translation>Importación finalizada. %1 de %2 con éxito.</translation>
     </message>
     <message>
         <location filename="../../Gui/RideImportWizard.cpp" line="801"/>
         <location filename="../../Gui/RideImportWizard.cpp" line="981"/>
-        <location filename="../../Gui/RideImportWizard.cpp" line="1170"/>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1162"/>
         <source>Finish</source>
         <translation>Fin</translation>
     </message>
@@ -34235,12 +34632,12 @@ La importación antomática a partir de los directorios definidos se ha completa
         <translation>Ciclismo</translation>
     </message>
     <message>
-        <location filename="../../Metrics/RideMetadata.cpp" line="1677"/>
+        <location filename="../../Metrics/RideMetadata.cpp" line="1685"/>
         <source>Problem Saving Meta Data</source>
         <translation>Problemas guardando metadatos</translation>
     </message>
     <message>
-        <location filename="../../Metrics/RideMetadata.cpp" line="1678"/>
+        <location filename="../../Metrics/RideMetadata.cpp" line="1686"/>
         <source>File: %1 cannot be opened for &apos;Writing&apos;. Please check file properties.</source>
         <translation>Archivo: %1 no se puede abrir para escritura. Verifique los permisos del archivo.</translation>
     </message>
@@ -35080,22 +35477,22 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">-</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="987"/>
+        <location filename="../../Gui/AthletePages.cpp" line="988"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="993"/>
+        <location filename="../../Gui/AthletePages.cpp" line="994"/>
         <source>Short</source>
         <translation>Abreviatura</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="994"/>
+        <location filename="../../Gui/AthletePages.cpp" line="995"/>
         <source>Long</source>
         <translation>Descripción</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="995"/>
+        <location filename="../../Gui/AthletePages.cpp" line="996"/>
         <source>Percent of CP</source>
         <translation>Porcentaje de la potencia crítica</translation>
     </message>
@@ -35104,14 +35501,14 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Se alcanzó el máximo de 10 zonas.</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1032"/>
-        <location filename="../../Gui/AthletePages.cpp" line="1039"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1033"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1040"/>
         <source>New</source>
         <translation>Nueva</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="1034"/>
-        <location filename="../../Gui/AthletePages.cpp" line="1041"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1035"/>
+        <location filename="../../Gui/AthletePages.cpp" line="1042"/>
         <source>New (%1)</source>
         <translation>Nueva (%1)</translation>
     </message>
@@ -35119,45 +35516,45 @@ formato GoldenCheetah. ¿Quiere hacerlo?
 <context>
     <name>SearchBox</name>
     <message>
-        <location filename="../../Gui/SearchBox.cpp" line="210"/>
+        <location filename="../../Gui/SearchBox.cpp" line="211"/>
         <source>Search...</source>
         <translation>Buscar...</translation>
     </message>
     <message>
-        <location filename="../../Gui/SearchBox.cpp" line="199"/>
+        <location filename="../../Gui/SearchBox.cpp" line="200"/>
         <source>Filter...</source>
         <translation>Filtrar...</translation>
     </message>
     <message>
-        <location filename="../../Gui/SearchBox.cpp" line="257"/>
-        <location filename="../../Gui/SearchBox.cpp" line="274"/>
+        <location filename="../../Gui/SearchBox.cpp" line="258"/>
+        <location filename="../../Gui/SearchBox.cpp" line="275"/>
         <source>Add to Named Filters</source>
         <translation>Añadir a filtros nombrados</translation>
     </message>
     <message>
-        <location filename="../../Gui/SearchBox.cpp" line="264"/>
-        <location filename="../../Gui/SearchBox.cpp" line="275"/>
+        <location filename="../../Gui/SearchBox.cpp" line="265"/>
+        <location filename="../../Gui/SearchBox.cpp" line="276"/>
         <source>Manage Filters</source>
         <translation>Administrar filtros</translation>
     </message>
     <message>
-        <location filename="../../Gui/SearchBox.cpp" line="301"/>
+        <location filename="../../Gui/SearchBox.cpp" line="303"/>
         <source> and </source>
         <translation> y </translation>
     </message>
     <message>
-        <location filename="../../Gui/SearchBox.cpp" line="266"/>
-        <location filename="../../Gui/SearchBox.cpp" line="281"/>
+        <location filename="../../Gui/SearchBox.cpp" line="267"/>
+        <location filename="../../Gui/SearchBox.cpp" line="282"/>
         <source>Column Chooser</source>
         <translation>Elegir columna</translation>
     </message>
     <message>
-        <location filename="../../Gui/SearchBox.cpp" line="358"/>
+        <location filename="../../Gui/SearchBox.cpp" line="360"/>
         <source>Add new search</source>
         <translation>Añadir nueva búsqueda</translation>
     </message>
     <message>
-        <location filename="../../Gui/SearchBox.cpp" line="359"/>
+        <location filename="../../Gui/SearchBox.cpp" line="361"/>
         <source>Name:</source>
         <translation>Nombre:</translation>
     </message>
@@ -35284,65 +35681,65 @@ formato GoldenCheetah. ¿Quiere hacerlo?
 <context>
     <name>SeasonsPage</name>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3565"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3566"/>
         <source>Add</source>
         <translation>Añadir</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3566"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3567"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3567"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3568"/>
         <source>Up</source>
         <translation>Arriba</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3568"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3569"/>
         <source>Down</source>
         <translation>Abajo</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3614"/>
-        <location filename="../../Gui/AthletePages.cpp" line="3616"/>
-        <location filename="../../Gui/AthletePages.cpp" line="3701"/>
-        <location filename="../../Gui/AthletePages.cpp" line="3703"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3615"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3617"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3702"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3704"/>
         <source>ddd MMM d, yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
         <translation></translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3553"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3554"/>
         <source>+</source>
         <translation>+</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3554"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3555"/>
         <source>-</source>
         <translation>-</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3548"/>
-        <location filename="../../Gui/AthletePages.cpp" line="3579"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3549"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3580"/>
         <source>Name</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3549"/>
-        <location filename="../../Gui/AthletePages.cpp" line="3580"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3550"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3581"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3550"/>
-        <location filename="../../Gui/AthletePages.cpp" line="3581"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3551"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3582"/>
         <source>From</source>
         <translation>Desde</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="3551"/>
-        <location filename="../../Gui/AthletePages.cpp" line="3582"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3552"/>
+        <location filename="../../Gui/AthletePages.cpp" line="3583"/>
         <source>To</source>
         <translation>Hasta</translation>
     </message>
@@ -35419,7 +35816,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Masa de la bicicleta sin ruedas (g)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="879"/>
+        <location filename="../../Gui/Pages.cpp" line="857"/>
         <source>Mass of everything that isn&apos;t wheels, tires, skewers...</source>
         <translation>Masa de todo aquello que no sean ruedas ni sus componentes asociados...</translation>
     </message>
@@ -35428,12 +35825,12 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Masa de la rueda delantera sin neumático, cámara, disco ni cierre (g)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="880"/>
+        <location filename="../../Gui/Pages.cpp" line="858"/>
         <source>Mass of front wheel excluding tires and skewers...</source>
         <translation>Masa de la rueda delantera excluyendo neumático, cámara, (disco) y cierre</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="881"/>
+        <location filename="../../Gui/Pages.cpp" line="859"/>
         <source>Front Spoke Count</source>
         <translation>Número de radios de la rueda delantera</translation>
     </message>
@@ -35442,8 +35839,8 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Masa de cada radio (cabecilla incluida) de la rueda delantera (g)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="882"/>
-        <location filename="../../Gui/Pages.cpp" line="892"/>
+        <location filename="../../Gui/Pages.cpp" line="860"/>
+        <location filename="../../Gui/Pages.cpp" line="870"/>
         <source>Mass of a single spoke and nipple, washers, etc.</source>
         <translation>Masa de un radio y su cabecilla.</translation>
     </message>
@@ -35456,8 +35853,8 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Masa del disco, si hay, de la rueda delantera (g)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="884"/>
-        <location filename="../../Gui/Pages.cpp" line="894"/>
+        <location filename="../../Gui/Pages.cpp" line="862"/>
+        <location filename="../../Gui/Pages.cpp" line="872"/>
         <source>Mass of rotor including bolts</source>
         <translation>Masa del disco, incluidos tornillos y soporte</translation>
     </message>
@@ -35474,8 +35871,8 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Masa del líquido antipinchazos o cámara de la rueda delantera (g)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="887"/>
-        <location filename="../../Gui/Pages.cpp" line="897"/>
+        <location filename="../../Gui/Pages.cpp" line="865"/>
+        <location filename="../../Gui/Pages.cpp" line="875"/>
         <source>Mass of anything inside the tire: sealant, tube...</source>
         <translation>Masa de cualquier cosa que vaya dentro del neumático (líquido, cámara, fondo de llanta)</translation>
     </message>
@@ -35484,8 +35881,8 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Radio externo de la rueda delantera, neumático incluido (m)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="888"/>
-        <location filename="../../Gui/Pages.cpp" line="898"/>
+        <location filename="../../Gui/Pages.cpp" line="866"/>
+        <location filename="../../Gui/Pages.cpp" line="876"/>
         <source>Functional outer radius of wheel, used for computing wheel circumference</source>
         <translation>Radio externo de la rueda, neumático hinchado incluido (m)</translation>
     </message>
@@ -35494,8 +35891,8 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Radio interno de la llanta (aro) delantera (m)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="889"/>
-        <location filename="../../Gui/Pages.cpp" line="899"/>
+        <location filename="../../Gui/Pages.cpp" line="867"/>
+        <location filename="../../Gui/Pages.cpp" line="877"/>
         <source>Inner radius of rim, for computing wheel inertia</source>
         <translation>Radio interno de la llanta (aro), donde entran los radios</translation>
     </message>
@@ -35504,12 +35901,12 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Masa de la rueda trasera sin neumático, cámara, disco, cassette ni cierre (g)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="890"/>
+        <location filename="../../Gui/Pages.cpp" line="868"/>
         <source>Mass of rear wheel excluding tires and skewers...</source>
         <translation>Masa de la rueda trasera excluyendo neumático, cámara, (disco), cassette y cierre</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="891"/>
+        <location filename="../../Gui/Pages.cpp" line="869"/>
         <source>Rear Spoke Count</source>
         <translation>Número de radios de la rueda trasera</translation>
     </message>
@@ -35530,7 +35927,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Masa del cierre de la ruada trasera (g)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="895"/>
+        <location filename="../../Gui/Pages.cpp" line="873"/>
         <source>Mass of skewer/axle/funbolts, etc...</source>
         <translation>Masa del cierre de la rueda</translation>
     </message>
@@ -35539,7 +35936,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Masa del neumático trasero (g)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="896"/>
+        <location filename="../../Gui/Pages.cpp" line="874"/>
         <source>Mass of tire not including tube or sealant</source>
         <translation>Masa del neumático trasero</translation>
     </message>
@@ -35560,230 +35957,230 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Masa del cassette (g)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="879"/>
+        <location filename="../../Gui/Pages.cpp" line="857"/>
         <source>Bicycle Mass Without Wheels</source>
         <translation>Masa de la bicicleta sin ruedas</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="880"/>
+        <location filename="../../Gui/Pages.cpp" line="858"/>
         <source>Front Wheel Mass</source>
         <translation>Masa de la rueda delantera</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="882"/>
+        <location filename="../../Gui/Pages.cpp" line="860"/>
         <source>Front Spoke &amp; Nipple Mass - Each</source>
         <translation>Masa de los radios y sus cabecillas (de cada uno) para la rueda delantera</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="883"/>
+        <location filename="../../Gui/Pages.cpp" line="861"/>
         <source>Front Rim Mass</source>
         <translation>Masa del aro delantero</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="884"/>
+        <location filename="../../Gui/Pages.cpp" line="862"/>
         <source>Front Rotor Mass</source>
         <translation>Masa del buje delantero</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="885"/>
+        <location filename="../../Gui/Pages.cpp" line="863"/>
         <source>Front Skewer Mass</source>
         <translation>Masa del cierre de la rueda delantera</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="886"/>
+        <location filename="../../Gui/Pages.cpp" line="864"/>
         <source>Front Tire Mass</source>
         <translation>Masa del neumático delantero</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="887"/>
+        <location filename="../../Gui/Pages.cpp" line="865"/>
         <source>Front Tube or Sealant Mass</source>
         <translation>Masa de la cámara o líquido sellador de la rueda delantera</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="888"/>
+        <location filename="../../Gui/Pages.cpp" line="866"/>
         <source>Front Rim Outer Radius</source>
         <translation>Rario exterior del aro delantero</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="889"/>
+        <location filename="../../Gui/Pages.cpp" line="867"/>
         <source>Front Rim Inner Radius</source>
         <translation>Radio interior del aro delantero</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="890"/>
-        <location filename="../../Gui/Pages.cpp" line="1015"/>
+        <location filename="../../Gui/Pages.cpp" line="868"/>
+        <location filename="../../Gui/Pages.cpp" line="993"/>
         <source>Rear Wheel Mass</source>
         <translation>Masa de la rueda trasera</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="892"/>
+        <location filename="../../Gui/Pages.cpp" line="870"/>
         <source>Rear Spoke &amp; Nipple Mass - Each</source>
         <translation>Masa de los radios y sus cabecillas (de cada uno) para la rueda trasera</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="893"/>
+        <location filename="../../Gui/Pages.cpp" line="871"/>
         <source>Rear Rim Mass</source>
         <translation>Masa del aro trasero</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="894"/>
+        <location filename="../../Gui/Pages.cpp" line="872"/>
         <source>Rear Rotor Mass</source>
         <translation>Masa del buje trasero</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="895"/>
+        <location filename="../../Gui/Pages.cpp" line="873"/>
         <source>Rear Skewer Mass</source>
         <translation>Masa del cierre de la rueda trasera</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="896"/>
+        <location filename="../../Gui/Pages.cpp" line="874"/>
         <source>Rear Tire Mass</source>
         <translation>Masa del neumático trasero</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="897"/>
+        <location filename="../../Gui/Pages.cpp" line="875"/>
         <source>Rear Tube or Sealant Mass</source>
         <translation>Masa de la cámara o líquido sellador de la rueda trasera</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="898"/>
+        <location filename="../../Gui/Pages.cpp" line="876"/>
         <source>Rear Rim Outer Radius</source>
         <translation>Radio exterior del aro trasero</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="899"/>
+        <location filename="../../Gui/Pages.cpp" line="877"/>
         <source>Rear Rim Inner Radius</source>
         <translation>Radio interior del aro trasero</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="900"/>
+        <location filename="../../Gui/Pages.cpp" line="878"/>
         <source>Mass of rear cassette, including lockring</source>
         <translation>Masa del cassette, incluida la arandela de cierre</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="900"/>
+        <location filename="../../Gui/Pages.cpp" line="878"/>
         <source>Rear Cassette Mass</source>
         <translation>Masa del cassette</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="901"/>
+        <location filename="../../Gui/Pages.cpp" line="879"/>
         <source>Coefficient of rolling resistance</source>
         <translation>Coeficiente de resistencia a la rodadura (Crr)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="901"/>
+        <location filename="../../Gui/Pages.cpp" line="879"/>
         <source>Total coefficient of rolling resistance for bicycle</source>
         <translation>Coeficiente de resistenaia a la rodadura (Crr). Muchos datos en https://www.bicyclerollingresistance.com/</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="902"/>
+        <location filename="../../Gui/Pages.cpp" line="880"/>
         <source>Coefficient of power train loss</source>
         <translation>Coeficiente de pérdida de potencia</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="902"/>
+        <location filename="../../Gui/Pages.cpp" line="880"/>
         <source>Power train loss between reported watts and wheel. For direct drive trainer like kickr there is no relevant loss and value shold be 1.0.</source>
         <translation>Pérdida de potencia entre los vatios reales y los calculados. Para rodillos de transmisión directa como Kickr no hay pérdidas relevantes y este valor se puede conficurar como 1.0.</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="903"/>
+        <location filename="../../Gui/Pages.cpp" line="881"/>
         <source>Coefficient of drag</source>
         <translation>Coeficiente aerodinámico (Cd)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="903"/>
+        <location filename="../../Gui/Pages.cpp" line="881"/>
         <source>Coefficient of drag of rider and bicycle</source>
         <translation>Coeficiente aerodinámico (Cd) del conjunto ciclista+bicicleta</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="904"/>
+        <location filename="../../Gui/Pages.cpp" line="882"/>
         <source>Frontal Area</source>
         <translation>Área frontal</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="905"/>
+        <location filename="../../Gui/Pages.cpp" line="883"/>
         <source>Temperature</source>
         <translation>Temperatura</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="906"/>
+        <location filename="../../Gui/Pages.cpp" line="884"/>
         <source>ActualTrainerAltitude</source>
         <translation>Altitud</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1003"/>
+        <location filename="../../Gui/Pages.cpp" line="981"/>
         <source>Total KEMass</source>
         <translation>Masa total de la bicicleta, incluyendo la energía cinética de rotación de las ruedas como masa</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1004"/>
-        <location filename="../../Gui/Pages.cpp" line="1006"/>
-        <location filename="../../Gui/Pages.cpp" line="1008"/>
-        <location filename="../../Gui/Pages.cpp" line="1010"/>
-        <location filename="../../Gui/Pages.cpp" line="1014"/>
-        <location filename="../../Gui/Pages.cpp" line="1016"/>
-        <location filename="../../Gui/Pages.cpp" line="1018"/>
+        <location filename="../../Gui/Pages.cpp" line="982"/>
+        <location filename="../../Gui/Pages.cpp" line="984"/>
+        <location filename="../../Gui/Pages.cpp" line="986"/>
+        <location filename="../../Gui/Pages.cpp" line="988"/>
+        <location filename="../../Gui/Pages.cpp" line="992"/>
+        <location filename="../../Gui/Pages.cpp" line="994"/>
+        <location filename="../../Gui/Pages.cpp" line="996"/>
         <source>%1 g</source>
         <translation>%1 g</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1005"/>
+        <location filename="../../Gui/Pages.cpp" line="983"/>
         <source>FrontWheel KEMass</source>
         <translation>Masa de la rueda delantera más energía cinética de rotación como masa</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1007"/>
+        <location filename="../../Gui/Pages.cpp" line="985"/>
         <source>FrontWheel Mass</source>
         <translation>Masa de la rueda delantera</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1009"/>
+        <location filename="../../Gui/Pages.cpp" line="987"/>
         <source>FrontWheel EquivMass</source>
         <translation>Energía cinética de rotación de la rueda delantera expresada como masa</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1011"/>
+        <location filename="../../Gui/Pages.cpp" line="989"/>
         <source>FrontWheel I</source>
         <translation>Momento de inercia de la rueda delantera</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1012"/>
-        <location filename="../../Gui/Pages.cpp" line="1020"/>
+        <location filename="../../Gui/Pages.cpp" line="990"/>
+        <location filename="../../Gui/Pages.cpp" line="998"/>
         <source>%1</source>
         <translation>%1</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1013"/>
+        <location filename="../../Gui/Pages.cpp" line="991"/>
         <source>Rear Wheel KEMass</source>
         <translation>Masa de la rueda trasera más energía cinética de rotación como masa</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1017"/>
+        <location filename="../../Gui/Pages.cpp" line="995"/>
         <source>Rear Wheel EquivMass</source>
         <translation>Energía cinética de rotación de la rueda trasera expresada como masa</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1019"/>
+        <location filename="../../Gui/Pages.cpp" line="997"/>
         <source>Rear Wheel I</source>
         <translation>Momento de inercia de la rueda trasera</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1040"/>
+        <location filename="../../Gui/Pages.cpp" line="1018"/>
         <source>The values on this page inform the bicycle physics models for simulating speed in trainer mode. These values are used by smart trainers and also by the speed simulation enabled by the &lt;i&gt;Simulate Speed From Power&lt;/i&gt; option in the &lt;i&gt;Training&lt;/i&gt; &amp;gt; &lt;i&gt;Preferences&lt;/i&gt; tab.</source>
         <translation>En esta página se configuran los parámetris físicos de la bicicleta para simular la velocidad eb el modo de entrenamiento virtual. Estos valores se utilizan tanto por los rodillos inteligentes como por la simulación de velocidad que se habilita con la opción &lt;i&gt;Simularvelocidad a partir de potencia&lt;/i&gt; en la pestaña &lt;i&gt;Entrenar&lt;/i&gt; &amp;gt; &lt;i&gt;Preferencias&lt;/i&gt;.</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1049"/>
+        <location filename="../../Gui/Pages.cpp" line="1027"/>
         <source>Resistance and Drag</source>
         <translation>Resistencia y arrastre</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1060"/>
+        <location filename="../../Gui/Pages.cpp" line="1038"/>
         <source>Derived Statistics</source>
         <translation>Estadísticas</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1066"/>
+        <location filename="../../Gui/Pages.cpp" line="1044"/>
         <source>Bike &amp; Wheels</source>
         <translation>Bicicleta y ruedas</translation>
     </message>
@@ -35792,7 +36189,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Área frontal ciclista+bici (m^2)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="904"/>
+        <location filename="../../Gui/Pages.cpp" line="882"/>
         <source>Effective frontal area of rider and bicycle</source>
         <translation>Área frontal del conjunto ciclista+bicicleta (m^2)</translation>
     </message>
@@ -35801,7 +36198,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Temperatura (K)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="905"/>
+        <location filename="../../Gui/Pages.cpp" line="883"/>
         <source>Temperature in kelvin, used with altitude to compute air density</source>
         <translation>Temperatura, en Kelvin, que junto con la altitud sirve para calcular la densidad del aire</translation>
     </message>
@@ -35810,7 +36207,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <translation type="vanished">Altitud (m)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="906"/>
+        <location filename="../../Gui/Pages.cpp" line="884"/>
         <source>Actual altitude of indoor trainer, in meters</source>
         <translation>Altitud del lugar donde está el usuario (m)</translation>
     </message>
@@ -36788,6 +37185,11 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
 <context>
     <name>Strava</name>
     <message>
+        <location filename="../../Cloud/Strava.cpp" line="71"/>
+        <source>Activity Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../Cloud/Strava.cpp" line="95"/>
         <source>No authorisation token configured.</source>
         <translation>Sin token de autorización configurado.</translation>
@@ -37723,7 +38125,7 @@ Cancelar para salir.</translation>
 <context>
     <name>TrainOptionsPage</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="758"/>
+        <location filename="../../Gui/Pages.cpp" line="736"/>
         <source>Workout and VideoSync Library</source>
         <translation>Biblioteca de entrenamientos y VideoSync</translation>
     </message>
@@ -37732,12 +38134,12 @@ Cancelar para salir.</translation>
         <translation type="vanished">Buscar</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="715"/>
+        <location filename="../../Gui/Pages.cpp" line="693"/>
         <source>Simulate Speed From Power</source>
         <translation>Simular velocidad a partir de potencia</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="717"/>
+        <location filename="../../Gui/Pages.cpp" line="695"/>
         <source>Simulation physics uses current athlete parameters and settings
 from the virtual bicycle specifications tab. For Erg Mode workouts
 the slope is assumed to be zero.</source>
@@ -37747,12 +38149,12 @@ Para entrenamientos en modo ergómetro se asume
 pendiente cero.</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="721"/>
+        <location filename="../../Gui/Pages.cpp" line="699"/>
         <source>Simulate Relative Hypoxia</source>
         <translation>Simular hipoxia relativa</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="723"/>
+        <location filename="../../Gui/Pages.cpp" line="701"/>
         <source>Power used by simulation is adjusted for hypoxia relative to
 ActualTrainingAltitude value in virtual bicycle specifications
 tab.</source>
@@ -37760,62 +38162,62 @@ tab.</source>
 de acuerdo a la altitud y la configuración.</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="727"/>
+        <location filename="../../Gui/Pages.cpp" line="705"/>
         <source>Auto-connect devices in Train View</source>
         <translation>Autoconectar dispositivos en la vista de entrenamiento</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="730"/>
+        <location filename="../../Gui/Pages.cpp" line="708"/>
         <source>Allow multiple devices in Train View</source>
         <translation>Permitir múltiples dispositivos en la vista de entrenamiento</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="733"/>
+        <location filename="../../Gui/Pages.cpp" line="711"/>
         <source>Auto-hide bottom bar in Train View</source>
         <translation>Ocultar automáticamente la barra inferior en la vista de entrenamiento</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="736"/>
+        <location filename="../../Gui/Pages.cpp" line="714"/>
         <source>Play sound before new lap</source>
         <translation>Reproducir sonido antes del nuevo intervalo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="739"/>
+        <location filename="../../Gui/Pages.cpp" line="717"/>
         <source>Coalesce contiguous sections of same wattage</source>
         <translation>Fusionar secciones contiguas de la misma potencia</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="742"/>
+        <location filename="../../Gui/Pages.cpp" line="720"/>
         <source>Enable Tooltips</source>
         <translation>Activar consejos</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="768"/>
+        <location filename="../../Gui/Pages.cpp" line="746"/>
         <source>Telemetry font scaling</source>
         <translation>Tamaño de la fuente para la telemetría</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="746"/>
+        <location filename="../../Gui/Pages.cpp" line="724"/>
         <source>Fit to height only</source>
         <translation>Ajustar sólo al alto</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="747"/>
+        <location filename="../../Gui/Pages.cpp" line="725"/>
         <source>Fit to height and width</source>
         <translation>Ajustar al alto y al ancho</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="767"/>
+        <location filename="../../Gui/Pages.cpp" line="745"/>
         <source>Start Countdown</source>
         <translation>Cuenta atrás inicial</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="753"/>
+        <location filename="../../Gui/Pages.cpp" line="731"/>
         <source> secs</source>
         <translation> s</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="755"/>
+        <location filename="../../Gui/Pages.cpp" line="733"/>
         <source>Countdown for workout start</source>
         <translation>Cuenta atrás para el inicio del entrenamiento</translation>
     </message>
@@ -37869,99 +38271,99 @@ de acuerdo a la altitud y la configuración.</translation>
         <translation>VideoSync</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="474"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="475"/>
         <source>Import Workout from File</source>
         <translation>Importar de archivo</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="475"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="476"/>
         <source>Get Workouts from TrainerDay</source>
         <translation>Obtener entrenamiento de TrainerDay</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="477"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="478"/>
         <source>Create Workout via Wizard</source>
         <translation>Crear entrenamiento con el asistente</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="478"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="479"/>
         <source>Scan for Workouts</source>
         <translation>Buscar entrenamientos</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="502"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="503"/>
         <source>Delete selected Workout</source>
         <translation>Borrar entrenamiento seleccionado</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="505"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="506"/>
         <source>Delete %1 selected Workouts</source>
         <translation>Borrar %1 entrenamientos seleccionados</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="529"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="530"/>
         <source>Train mode active</source>
         <translation>Modo entrenar activo</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="529"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="530"/>
         <source>Please stop the train mode before closing the window or application.</source>
         <translation>Por favor, detenga el modo entrenamiento antes de cerrar la ventana o la aplicación.</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="603"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="604"/>
         <source>Remove reference to selected video</source>
         <translation>Eliminar la referencia al vídeo seleccionado</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="618"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="619"/>
         <source>Import VideoSync from File</source>
         <translation>Importar VideoSync desde archivo</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="619"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="620"/>
         <source>Scan for VideoSyncs</source>
         <translation>Buscar VideoSyncs</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="632"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="633"/>
         <source>Delete selected VideoSync</source>
         <translation>Eliminar las VideoSync seleccionadas</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1039"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1040"/>
         <source>Are you sure you want to remove the reference to this video?</source>
         <translation>¿Está seguro de eliminar la referencia a este vídeo?</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1041"/>
-        <location filename="../../Train/TrainSidebar.cpp" line="1103"/>
-        <location filename="../../Train/TrainSidebar.cpp" line="1179"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1042"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1104"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1180"/>
         <source>Remove</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1074"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1075"/>
         <source>Are you sure you want to delete this VideoSync?</source>
         <translation>¿Está seguro de eliminar esta VideoSync?</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1101"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1102"/>
         <source>The VideoSync file is either not valid or not existing and will be removed from the library.</source>
         <translation>La VideoSync no es válida o no existe y será eliminada de la biblioteca.</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1135"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1136"/>
         <source>Are you sure you want to delete this Workout?</source>
         <translation>¿Está seguro de eliminar este entrenamiento?</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1138"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1139"/>
         <source>Are you sure you want to delete this %1 workouts?</source>
         <translation>¿Está seguro de eliminar estos %1 entrenamientos?</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1177"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1178"/>
         <source>The Workout file is either not valid or not existing and will be removed from the library.</source>
         <translation>El archivo de entrenamiento no es válido o no existe y será eliminado de la biblioteca.</translation>
     </message>
@@ -37970,31 +38372,31 @@ de acuerdo a la altitud y la configuración.</translation>
         <translation type="vanished">ERROR: %1</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1314"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1315"/>
         <source>Starting in %1</source>
         <translation>Comenzando en %1</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2161"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2163"/>
         <source>Recalibrating steering..</source>
         <translation>Recalibrando la dirección..</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2454"/>
-        <location filename="../../Train/TrainSidebar.cpp" line="2458"/>
-        <location filename="../../Train/TrainSidebar.cpp" line="2527"/>
-        <location filename="../../Train/TrainSidebar.cpp" line="2578"/>
-        <location filename="../../Train/TrainSidebar.cpp" line="2582"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2455"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2459"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2528"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2579"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2583"/>
         <source>Requesting calibration..</source>
         <translation>Solicitando calibración..</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2465"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2466"/>
         <source>Calibrating...</source>
         <translation>Calibrando...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2469"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2470"/>
         <source>Calibrating...
 Current speed %1 kph
 Increase speed to %2 kph</source>
@@ -38003,14 +38405,14 @@ Velocidad actual %1 km/h
 Aumente la velocidad a %2 km/h</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2473"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2474"/>
         <source>Calibrating...
 Stop pedalling until speed drops to 0</source>
         <translation>Calibrando...
 Pare de pedalear hasta que la velocidad caiga a 0</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2478"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2479"/>
         <source>Calibration completed successfully!
 Spindown %1 ms
 Zero Offset %2</source>
@@ -38019,30 +38421,30 @@ Reducción velocidad de rotación %1 ms
 Compensación cero %2</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2486"/>
-        <location filename="../../Train/TrainSidebar.cpp" line="2553"/>
-        <location filename="../../Train/TrainSidebar.cpp" line="2605"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2487"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2554"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2606"/>
         <source>Calibration failed!</source>
         <translation>¡Falló la calibración!</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2494"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2495"/>
         <source>Calibration Failed: Loosen Roller</source>
         <translation>Falló la calibración. Afloje la tensión del rodillo</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2502"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2503"/>
         <source>Calibration Failed: Tighten Roller</source>
         <translation>Falló la calibración. Ajuste la tensión del rodillo</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2521"/>
-        <location filename="../../Train/TrainSidebar.cpp" line="2572"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2522"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2573"/>
         <source>Unclip or stop pedalling to begin calibration..</source>
         <translation>Deje de pedalear para comenzar la calibración..</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2540"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2541"/>
         <source>Calibrating...
 Unclip or stop pedalling until process is completed..
 Torque %1</source>
@@ -38051,7 +38453,7 @@ Deje de pedalear hasta que se complete el proceso..
 Par %1</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2545"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2546"/>
         <source>Calibration completed successfully!
 Zero Offset %1
 Torque %2</source>
@@ -38060,7 +38462,7 @@ Compensación cero %1
 Par %2</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2592"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2593"/>
         <source>Calibrating...
 Unclip or stop pedalling until process is completed..
 Zero Offset %1</source>
@@ -38069,7 +38471,7 @@ Deje de pedalear hasta que se complete el proceso..
 Compensación cero %1</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2597"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2598"/>
         <source>Calibration completed successfully!
 Zero Offset %1
 Slope %2</source>
@@ -38078,175 +38480,175 @@ Compensación cero %1
 Pendiente %2</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2626"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2627"/>
         <source>Give the pedal a kick to start calibration...
 The motor will run until calibration is complete.</source>
         <translation>Pisar un pedal para comenzar la calibración...
 El motor se activará hasta que se complete la calibración.</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2628"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2629"/>
         <source>Allow wheel speed to settle, DO NOT PEDAL...
 The motor will run until calibration is complete.</source>
         <translation>Espere SIN PEDALEAR a que la velocidad se estabilice...
 El motor continurará activo hasta que se complete la calibración.</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2633"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2634"/>
         <source>Calibrating... DO NOT PEDAL, remain seated...
 Gathering enough samples to calculate average: %1</source>
         <translation>Calibrando... NO PEDALEE, permanezca sentado...
 Obteniendo muestras para calcular el promedio: %1</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2640"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2641"/>
         <source>Calibrating... DO NOT PEDAL, remain seated...
 Waiting for value to stabilize (max %1s): %2 (%3W @ %4kph)</source>
         <translation>Calibrando... NO PEDALEE, permanezca sentado...
 Esperando a que los valores se estabilicen (máx %1s): %2 (%3 W @ %4 km/h)</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2655"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2656"/>
         <source>Calibration completed successfully!
 Final calibration value %1 (%2W @ %3kph)</source>
         <translation>Calibración completada satisfactoriamente
 Valor final de calibración %1 (%2 W @ %3 km/h)</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2667"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2668"/>
         <source>Calibration failed! Do not pedal while calibration is taking place.
 Allow wheel to run freely.</source>
         <translation>¡Falló la calibración! No hay que pedalear mietras se calibra.
 Permita que la rueda gire libremente.</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2713"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2714"/>
         <source>Fast forward..</source>
         <translation>Avance rápido...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2746"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2747"/>
         <source>Rewind..</source>
         <translation>Rebobinar...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2776"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2777"/>
         <source>Next Lap..</source>
         <translation>Intervalo siguiente...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2809"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2810"/>
         <source>Back Lap..</source>
         <translation>Intervalo anterior...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2835"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2836"/>
         <source>Increasing intensity..</source>
         <translation>Incrementando intensidad...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2861"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2862"/>
         <source>Decreasing intensity..</source>
         <translation>Disminuyendo intensidad...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="589"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="590"/>
         <source>Import Video from File</source>
         <translation>Importar vídeo desde archivo</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="476"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="477"/>
         <source>Get Workouts from Strava Routes</source>
         <translation>Obtener entrenamientos de rutas de Strava</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="590"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="591"/>
         <source>Scan for Videos</source>
         <translation>Buscar vídeos</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1076"/>
-        <location filename="../../Train/TrainSidebar.cpp" line="1148"/>
-        <location filename="../../Train/TrainSidebar.cpp" line="3116"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1077"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1149"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="3117"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1280"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1281"/>
         <source>Resuming..</source>
         <translation>Retomando...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1303"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1304"/>
         <source>Paused..</source>
         <translation>En pausa...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1427"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1429"/>
         <source>Starting..</source>
         <translation>Iniciando...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1617"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1619"/>
         <source>Stopped..</source>
         <translation>En parada...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1709"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1711"/>
         <source>Connected..</source>
         <translation>Conectado...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="1733"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="1735"/>
         <source>Disconnected..</source>
         <translation>Desconectado...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2138"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2140"/>
         <source>New lap..</source>
         <translation>Nuevo intervalo...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2168"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2170"/>
         <source>No Devices Configured</source>
         <translation>Sin dispositivo configurado</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2168"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2170"/>
         <source>Please configure a device in Preferences.</source>
         <translation>Por favor, configure un dispositivo en Preferencias/Opciones.</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2416"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2417"/>
         <source>Exiting calibration..</source>
         <translation>Saliendo de calibración...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2431"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2432"/>
         <source>Calibration not supported for this device.</source>
         <translation>Calibración no soportada para este dispositivo.</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="2438"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="2439"/>
         <source>Calibrating...
 Press F3 on Controller when done.</source>
         <translation>Calibrando...
 Presionar F3 en el controlador al finalizar.</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="3068"/>
-        <location filename="../../Train/TrainSidebar.cpp" line="3086"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="3069"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="3087"/>
         <source>Add Device</source>
         <translation>Añadir dispositivo</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="3073"/>
-        <location filename="../../Train/TrainSidebar.cpp" line="3091"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="3074"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="3092"/>
         <source>Delete Device</source>
         <translation>Eliminar dispositivo</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainSidebar.cpp" line="3114"/>
+        <location filename="../../Train/TrainSidebar.cpp" line="3115"/>
         <source>Are you sure you want to delete this device?</source>
         <translation>¿Está seguro de querer eliminar este dispositivo?</translation>
     </message>
@@ -38262,73 +38664,73 @@ Presionar F3 en el controlador al finalizar.</translation>
 <context>
     <name>TrainerDayAPIDialog</name>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="40"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="45"/>
         <source>Query TrainerDay...</source>
         <translation>Buscar en TrainerDay...</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="44"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="49"/>
         <source>Search</source>
         <translation>Buscar</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="55"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="60"/>
         <source>Select all</source>
         <translation>Seleccionar todo</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="59"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="64"/>
         <source>Allow overwriting of existing workouts</source>
         <translation>Permitir la asobrescritura de actividades existentes</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="61"/>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="448"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="66"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="453"/>
         <source>Import selected</source>
         <translation>Importación seleccionada</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="85"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="90"/>
         <source>Download workouts from &lt;a href=&apos;https://trainerday.com&apos;&gt;TrainerDay&lt;/a&gt;</source>
         <translation>Descargar actividades de &lt;a href=&apos;https://trainerday.com&apos;&gt;TrainerDay&lt;/a&gt;</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="120"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="125"/>
         <source>TrainerDay workout querying is disabled in this build.</source>
         <translation>La búsqueda de actividades en TrainerDay no está disponible en esta compilación.</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="156"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="161"/>
         <source>Page %1</source>
         <translation>Página %1</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="164"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="169"/>
         <source>Syntax error in query &apos;%1&apos;</source>
         <translation>Error de sintaxis en la consulta &apos;%1&apos;</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="446"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="451"/>
         <source>Import selected (%1/%2)</source>
         <translation>Importación seleccionada (%1/%2)</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="521"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="526"/>
         <source>successfully imported</source>
         <translation>importado correctamente</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="527"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="532"/>
         <source>already imported</source>
         <translation>ya importado</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="533"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="538"/>
         <source>import failed</source>
         <translation>fallo en la importación</translation>
     </message>
     <message>
-        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="539"/>
+        <location filename="../../Train/TrainerDayAPIDialog.cpp" line="544"/>
         <source>available in filesystem but not imported</source>
         <translation>disponible en disco, pero no importado</translation>
     </message>
@@ -38502,33 +38904,33 @@ Presionar F3 en el controlador al finalizar.</translation>
 <context>
     <name>Tredict</name>
     <message>
-        <location filename="../../Cloud/Tredict.cpp" line="95"/>
+        <location filename="../../Cloud/Tredict.cpp" line="96"/>
         <source>No authorization token configured.</source>
         <translation>No hay token de autorización configurado.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Tredict.cpp" line="135"/>
+        <location filename="../../Cloud/Tredict.cpp" line="136"/>
         <source>You must authorize with Tredict first.</source>
         <translation>Primero debe autorizarse con Tredict.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Tredict.cpp" line="174"/>
+        <location filename="../../Cloud/Tredict.cpp" line="175"/>
         <source>Network error reading Tredict data.</source>
         <translation>Error de red al leer los datos de Tredict.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Tredict.cpp" line="187"/>
+        <location filename="../../Cloud/Tredict.cpp" line="188"/>
         <source>JSON parser error: %1</source>
         <translation>Error del analizador JSON: %1</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Tredict.cpp" line="337"/>
+        <location filename="../../Cloud/Tredict.cpp" line="362"/>
         <source>Unknown error</source>
         <translation>Error desconocido</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Tredict.cpp" line="360"/>
-        <location filename="../../Cloud/Tredict.cpp" line="384"/>
+        <location filename="../../Cloud/Tredict.cpp" line="385"/>
+        <location filename="../../Cloud/Tredict.cpp" line="409"/>
         <source>Completed.</source>
         <translation>Finalizado.</translation>
     </message>
@@ -38546,18 +38948,18 @@ Presionar F3 en el controlador al finalizar.</translation>
 <context>
     <name>TredictMeasuresDownload</name>
     <message>
-        <location filename="../../Cloud/TredictMeasuresDownload.cpp" line="69"/>
+        <location filename="../../Cloud/TredictMeasuresDownload.cpp" line="91"/>
         <source>No Tredict authorization token configured. Please authorize in Preferences.</source>
         <translation>No hay token de autorización de Tredict configurado. Por favor, autorice en Preferencias.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/TredictMeasuresDownload.cpp" line="97"/>
+        <location filename="../../Cloud/TredictMeasuresDownload.cpp" line="119"/>
         <source>Not authorized with Tredict.</source>
         <translation>No autorizado con Tredict.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/TredictMeasuresDownload.cpp" line="145"/>
-        <location filename="../../Cloud/TredictMeasuresDownload.cpp" line="217"/>
+        <location filename="../../Cloud/TredictMeasuresDownload.cpp" line="167"/>
+        <location filename="../../Cloud/TredictMeasuresDownload.cpp" line="239"/>
         <source>JSON parser error: %1</source>
         <translation>Error del analizador JSON: %1</translation>
     </message>
@@ -38779,7 +39181,12 @@ Presionar F3 en el controlador al finalizar.</translation>
 <context>
     <name>UniqueLabelEditDelegate</name>
     <message>
-        <location filename="../../Gui/StyledItemDelegates.cpp" line="142"/>
+        <location filename="../../Gui/StyledItemDelegates.cpp" line="131"/>
+        <source>The item &quot;%1&quot; cannot be changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Gui/StyledItemDelegates.cpp" line="152"/>
         <source>The given value &quot;%1&quot; is not unique</source>
         <translation>El valor &quot;%1&quot; no es único</translation>
     </message>
@@ -39627,29 +40034,54 @@ Aguante la respiración durante 5 segundos.</translation>
 <context>
     <name>VideoHtmlWindow</name>
     <message>
-        <location filename="../../Train/VideoHtmlWindow.cpp" line="220"/>
+        <location filename="../../Train/VideoHtmlWindow.cpp" line="262"/>
         <source>Show Editor</source>
         <translation>Mostrar editor</translation>
     </message>
     <message>
-        <location filename="../../Train/VideoHtmlWindow.cpp" line="224"/>
+        <location filename="../../Train/VideoHtmlWindow.cpp" line="266"/>
+        <source>Show Config</source>
+        <translation type="unfinished">Mostrar configuración</translation>
+    </message>
+    <message>
+        <location filename="../../Train/VideoHtmlWindow.cpp" line="270"/>
         <source>Show Title</source>
         <translation>Mostrar título</translation>
     </message>
     <message>
-        <location filename="../../Train/VideoHtmlWindow.cpp" line="228"/>
+        <location filename="../../Train/VideoHtmlWindow.cpp" line="274"/>
         <source>Keep aspect ratio (no crop)</source>
         <translation>Mantener las proporciones (sin recortar)</translation>
     </message>
     <message>
-        <location filename="../../Train/VideoHtmlWindow.cpp" line="232"/>
+        <location filename="../../Train/VideoHtmlWindow.cpp" line="278"/>
         <source>Apply HTML</source>
         <translation>Aplicar HTML</translation>
     </message>
     <message>
-        <location filename="../../Train/VideoHtmlWindow.cpp" line="306"/>
+        <location filename="../../Train/VideoHtmlWindow.cpp" line="355"/>
         <source>HTML / CSS / JavaScript source…</source>
         <translation>Fuente HTML/CSS/JavaScrit...</translation>
+    </message>
+    <message>
+        <location filename="../../Train/VideoHtmlWindow.cpp" line="369"/>
+        <source>Add</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Train/VideoHtmlWindow.cpp" line="370"/>
+        <source>Remove</source>
+        <translation type="unfinished">Eliminar</translation>
+    </message>
+    <message>
+        <location filename="../../Train/VideoHtmlWindow.cpp" line="377"/>
+        <source>Key</source>
+        <translation type="unfinished">Clave</translation>
+    </message>
+    <message>
+        <location filename="../../Train/VideoHtmlWindow.cpp" line="377"/>
+        <source>Value</source>
+        <translation type="unfinished">Valor</translation>
     </message>
 </context>
 <context>
@@ -40178,27 +40610,27 @@ Aguante la respiración durante 5 segundos.</translation>
 <context>
     <name>WheelSizeCalculator</name>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="187"/>
+        <location filename="../../Gui/AthletePages.cpp" line="188"/>
         <source>Wheel Size Calculator</source>
         <translation>Calculadora de tamaño de rueda</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="206"/>
+        <location filename="../../Gui/AthletePages.cpp" line="207"/>
         <source>Rim Size</source>
         <translation>Tamaño de la llanta (aro)</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="207"/>
+        <location filename="../../Gui/AthletePages.cpp" line="208"/>
         <source>Tire Size</source>
         <translation>Tamaño del neumático</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="208"/>
+        <location filename="../../Gui/AthletePages.cpp" line="209"/>
         <source>Wheel Size</source>
         <translation>Tamaño de rueda</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="227"/>
+        <location filename="../../Gui/AthletePages.cpp" line="228"/>
         <source>mm</source>
         <translation>mm</translation>
     </message>
@@ -40219,38 +40651,38 @@ Aguante la respiración durante 5 segundos.</translation>
 <context>
     <name>WithingsDownload</name>
     <message>
-        <location filename="../../Cloud/WithingsDownload.cpp" line="71"/>
+        <location filename="../../Cloud/WithingsDownload.cpp" line="88"/>
         <source>Golden Cheetah-&gt;Preferences</source>
         <translation>Golden Cheetah-&gt;Preferencias</translation>
     </message>
     <message>
-        <location filename="../../Cloud/WithingsDownload.cpp" line="73"/>
+        <location filename="../../Cloud/WithingsDownload.cpp" line="90"/>
         <source>Tools-&gt;Options</source>
         <translation>Herramientas-&gt;Opciones</translation>
     </message>
     <message>
-        <location filename="../../Cloud/WithingsDownload.cpp" line="75"/>
+        <location filename="../../Cloud/WithingsDownload.cpp" line="92"/>
         <source>Error fetching OAuth credentials.  Please make sure to complete the Withings authorization procedure found under %1.</source>
         <translation>Error al buscar las credenciales OAuth. Por favor, asegúrese de completar el procedimiento de autorización de Withings en %1.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/WithingsDownload.cpp" line="76"/>
+        <location filename="../../Cloud/WithingsDownload.cpp" line="93"/>
         <source>OAuth Error</source>
         <translation>Error en OAuth</translation>
     </message>
     <message>
-        <location filename="../../Cloud/WithingsDownload.cpp" line="170"/>
+        <location filename="../../Cloud/WithingsDownload.cpp" line="187"/>
         <source>Error parsing Withings API response. Please check the error description.</source>
         <translation>Error analizando la respuesta de la API de Withings. Por favor, verifique la descripción del error.</translation>
     </message>
     <message>
-        <location filename="../../Cloud/WithingsDownload.cpp" line="160"/>
-        <location filename="../../Cloud/WithingsDownload.cpp" line="169"/>
+        <location filename="../../Cloud/WithingsDownload.cpp" line="177"/>
+        <location filename="../../Cloud/WithingsDownload.cpp" line="186"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../../Cloud/WithingsDownload.cpp" line="161"/>
+        <location filename="../../Cloud/WithingsDownload.cpp" line="178"/>
         <source>There was an error during fetching. Please check the error description.</source>
         <translation>Hubo un error durante la recuperación. Por favor, verifique la descripción del error.</translation>
     </message>
@@ -40545,12 +40977,12 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
 <context>
     <name>WorkoutTagManagerPage</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1123"/>
+        <location filename="../../Gui/Pages.cpp" line="1101"/>
         <source>Tag</source>
         <translation>Etiqueta</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="1124"/>
+        <location filename="../../Gui/Pages.cpp" line="1102"/>
         <source>Assigned to # workouts</source>
         <translation>Asignado a # actividades</translation>
     </message>
@@ -40834,70 +41266,70 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
 <context>
     <name>XDataEditor</name>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="3217"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3223"/>
         <source>Cut</source>
         <translation>Cortar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="3223"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3229"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="3229"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3235"/>
         <source>Paste</source>
         <translation>Pegar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="3239"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3245"/>
         <source>Delete Row</source>
         <translation>Eliminar fila</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="3249"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3255"/>
         <source>Append Row</source>
         <translation>Añadir fila</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="3255"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3261"/>
         <source>Insert Row</source>
         <translation>Insertar fila</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="3264"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3270"/>
         <source>Remove Column</source>
         <translation>Eliminar columna</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="3271"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3277"/>
         <source>Add Column</source>
         <translation>Añadir columna</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="3418"/>
-        <location filename="../../Charts/RideEditor.cpp" line="3433"/>
-        <location filename="../../Charts/RideEditor.cpp" line="3442"/>
-        <location filename="../../Charts/RideEditor.cpp" line="3451"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3424"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3439"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3448"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3457"/>
         <source>Paste error</source>
         <translation>Error al pegar</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="3419"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3425"/>
         <source>Please select target cell or cells to paste values into.</source>
         <translation>Seleccione la celda o celdas en las que pegar los valores.</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="3434"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3440"/>
         <source>Copy buffer and selected area are diffferent sizes.</source>
         <translation>Área de copia y área seleccionada de diferentes tamaños.</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="3443"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3449"/>
         <source>Copy buffer has more columns than available.</source>
         <translation>Área de copia con más columnas que las disponibles.</translation>
     </message>
     <message>
-        <location filename="../../Charts/RideEditor.cpp" line="3452"/>
+        <location filename="../../Charts/RideEditor.cpp" line="3458"/>
         <source>Copy buffer has more rows than available.</source>
         <translation>Área de copia con más filas que las disponibles.</translation>
     </message>
@@ -41300,17 +41732,17 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
 <context>
     <name>ZonePage</name>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="891"/>
+        <location filename="../../Gui/AthletePages.cpp" line="892"/>
         <source>Sport</source>
         <translation>Deporte</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="938"/>
+        <location filename="../../Gui/AthletePages.cpp" line="939"/>
         <source>Critical Power</source>
         <translation>Potencia crítica</translation>
     </message>
     <message>
-        <location filename="../../Gui/AthletePages.cpp" line="939"/>
+        <location filename="../../Gui/AthletePages.cpp" line="940"/>
         <source>Default</source>
         <translation>Por omisión</translation>
     </message>
@@ -41914,27 +42346,27 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
 <context>
     <name>deviceModel</name>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="590"/>
+        <location filename="../../Gui/Pages.cpp" line="568"/>
         <source>Device Name</source>
         <translation>Nombre del dispositivo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="592"/>
+        <location filename="../../Gui/Pages.cpp" line="570"/>
         <source>Device Type</source>
         <translation>Tipo del dispositivo</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="594"/>
+        <location filename="../../Gui/Pages.cpp" line="572"/>
         <source>Port Spec</source>
         <translation>Puerto</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="596"/>
+        <location filename="../../Gui/Pages.cpp" line="574"/>
         <source>Profile</source>
         <translation>Perfil</translation>
     </message>
     <message>
-        <location filename="../../Gui/Pages.cpp" line="598"/>
+        <location filename="../../Gui/Pages.cpp" line="576"/>
         <source>Virtual</source>
         <translation>Virtual</translation>
     </message>
