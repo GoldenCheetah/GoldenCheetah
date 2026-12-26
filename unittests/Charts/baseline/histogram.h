@@ -2,10 +2,8 @@
 #ifndef GC_baseline_histogram_h
 #define GC_baseline_histogram_h
 
-// Histogram, as a kind of User Chart: every bin is what the old chart has, for as long as there is one, and what
-// it did not do right is worked out from the ride itself. Included by baseline.cpp, after hrpw.h.
-
-#include "PowerHist.h"
+// Histogram, as a kind of User Chart: every bin is what the old chart had (see was.h), and what it did not do right is
+// worked out from the ride itself. Included by baseline.cpp, after hrpw.h.
 
 namespace {
 
@@ -58,12 +56,6 @@ void testHistogram(Context *context, RideItem *ride, Results &results)
     };
     const auto series = [&](int i) { return (chart->*get(UserChartSeries())).value(i); };
 
-    // the old one, with the bins it has. Those are at their end, and ours at their start
-    struct Plot : public PowerHist {
-        Plot(Context *context) : PowerHist(context, false) {}
-        // of the ride, below those of intervals
-        QwtPlotCurve *all() { for (QwtPlotItem *i : itemList(QwtPlotItem::Rtti_PlotCurve)) if (i->z() == 20) return static_cast<QwtPlotCurve*>(i); return NULL; }
-    };
     typedef QMap<int, double> Bins;
     const auto apart = [](const Bins &a, const Bins &b) {
         double most = a.isEmpty() ? 1e99 : 0;
@@ -77,33 +69,16 @@ void testHistogram(Context *context, RideItem *ride, Results &results)
         for (int j=0; j<s.xseries.count(); j++) if (s.yseries.value(j) > 1e-6) bins.insert(qRound(s.xseries[j]/width), s.yseries.value(j));
         return bins;
     };
-    const auto was = [&](const Old &o, RideFile::SeriesType type, double delta) {
-        Plot plot(context);
-        plot.setDelta(delta);
-        plot.setSeries(type);
-        plot.setBinWidth(o.bin);
-        plot.setWithZeros(o.zeros);
-        plot.setSumY(!o.percent);
-        plot.setZoned(o.zoned);
-        plot.setData(ride, true);
-        plot.recalc(true);
-        Bins bins;
-        const QwtPlotCurve *curve = plot.all();
-        for (size_t i=1; i<curve->dataSize(); i++) {
-            const QPointF p = curve->sample(int(i));
-            if (p.y() < 1e-6) continue;
-            if (o.zoned) bins.insert(int(i)/4, p.y());
-            else bins.insert(qRound(p.x()/o.bin)-1, p.y());
-        }
-        return bins;
+    const auto kept = [](const Old &o) {
+        return wasBins(QString("histogram %1 %2 %3 %4 %5%6").arg(o.series).arg(o.bin).arg(o.percent).arg(o.zeros).arg(o.zoned).arg(GlobalContext::context()->useMetricUnits ? "" : " imperial"));
     };
-    const struct { const char *what; Old chart; RideFile::SeriesType type; double delta; } both[] = {
-        { "power by 3", { 0, 3 }, RideFile::watts, 1 }, { "power by 1, with zeros", { 0, 1, false, true }, RideFile::watts, 1 },
-        { "watts per kg by 0.05, in percent", { 1, 0.05, true }, RideFile::wattsKg, 0.01 }, { "heart rate by 1", { 2, 1 }, RideFile::hr, 1 },
-        { "speed by 0.1", { 3, 0.1 }, RideFile::kph, 0.1 }, { "speed by 0.5, with zeros and in percent", { 3, 0.5, true, true }, RideFile::kph, 0.1 },
-        { "cadence by 1", { 4, 1 }, RideFile::cad, 1 }, { "gear ratio by 0.05", { 7, 0.05 }, RideFile::gear, 0.01 }, { "W'bal by 1", { 9, 1, false, true }, RideFile::wbal, 1 } };
+    const struct { const char *what; Old chart; RideFile::SeriesType type; } both[] = {
+        { "power by 3", { 0, 3 }, RideFile::watts }, { "power by 1, with zeros", { 0, 1, false, true }, RideFile::watts },
+        { "watts per kg by 0.05, in percent", { 1, 0.05, true }, RideFile::wattsKg }, { "heart rate by 1", { 2, 1 }, RideFile::hr },
+        { "speed by 0.1", { 3, 0.1 }, RideFile::kph }, { "speed by 0.5, with zeros and in percent", { 3, 0.5, true, true }, RideFile::kph },
+        { "cadence by 1", { 4, 1 }, RideFile::cad }, { "gear ratio by 0.05", { 7, 0.05 }, RideFile::gear }, { "W'bal by 1", { 9, 1, false, true }, RideFile::wbal } };
     for (const auto &one : both) {
-        const Bins before = was(one.chart, one.type, one.delta);
+        const Bins before = kept(one.chart);
         draw(one.chart);
         const Bins now = binsOf(0, one.chart.bin);
         results.check(qPrintable(QString("old and new, %1").arg(one.what)), before.count() > 3 && apart(before, now) < 1e-4, QString("%1 and %2 bins, off by %3").arg(before.count()).arg(now.count()).arg(apart(before, now)));
@@ -168,7 +143,7 @@ void testHistogram(Context *context, RideItem *ride, Results &results)
 
     // in miles, each sample is converted before it is counted
     GlobalContext::context()->useMetricUnits = false;
-    const Bins miles = was({ 3, 1 }, RideFile::kph, 0.1);
+    const Bins miles = kept({ 3, 1 });
     draw({ 3, 1 });
     results.check("speed in miles per hour", apart(miles, binsOf(0, 1)) < 1e-4 && series(0).xname == "Speed (mph)", QString("off by %1, %2").arg(apart(miles, binsOf(0, 1))).arg(series(0).xname));
     GlobalContext::context()->useMetricUnits = true;
@@ -179,7 +154,7 @@ void testHistogram(Context *context, RideItem *ride, Results &results)
         { "power", { 0, 1, false, true, true }, RideFile::watts }, { "power, without zeros", { 0, 1, false, false, true }, RideFile::watts }, { "power, in percent", { 0, 1, true, true, true }, RideFile::watts },
         { "heart rate", { 2, 1, false, true, true }, RideFile::hr }, { "W'bal", { 9, 1, false, true, true }, RideFile::wbal } };
     for (const auto &one : zoned) {
-        const Bins before = was(one.chart, one.type, 1);
+        const Bins before = kept(one.chart);
         draw(one.chart);
         Bins now;
         QStringList show;

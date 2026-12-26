@@ -247,14 +247,6 @@ OverviewWindow::getConfiguration() const
             }
             break;
 
-        case OverviewItemType::DONUT:
-            {
-                DonutOverviewItem *donut = reinterpret_cast<DonutOverviewItem*>(item);
-                config += "\"symbol\":\"" + QString("%1").arg(donut->symbol) + "\",";
-                config += "\"meta\":\"" + QString("%1").arg(donut->meta) + "\",";
-            }
-            break;
-
         case OverviewItemType::TOPN:
             {
                 TopNOverviewItem *topn = reinterpret_cast<TopNOverviewItem*>(item);
@@ -291,13 +283,6 @@ OverviewWindow::getConfiguration() const
                 config += "\"xsymbol\":\"" + QString("%1").arg(interval->xsymbol) + "\",";
                 config += "\"ysymbol\":\"" + QString("%1").arg(interval->ysymbol) + "\",";
                 config += "\"zsymbol\":\"" + QString("%1").arg(interval->zsymbol) + "\"" + ",";
-            }
-            break;
-        case OverviewItemType::ZONE:
-            {
-                ZoneOverviewItem *zone = reinterpret_cast<ZoneOverviewItem*>(item);
-                config += "\"series\":" + QString("%1").arg(static_cast<int>(zone->series)) + ",";
-                config += "\"polarized\":" + QString("%1").arg(zone->polarized) + ",";
             }
             break;
         case OverviewItemType::DATATABLE:

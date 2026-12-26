@@ -2,10 +2,8 @@
 #ifndef GC_baseline_distribution_h
 #define GC_baseline_distribution_h
 
-// Distribution in Trends, as a User Chart of data or of a metric, against the old chart for as long as there is one.
+// Distribution in Trends, as a User Chart of data or of a metric, with what the old chart gave (see was.h).
 // Included by baseline.cpp, after histogram.h.
-
-#include "RideFileCache.h"
 
 namespace {
 
@@ -91,39 +89,11 @@ void testDistribution(Context *context, RideItem *ride, Results &results)
         return most;
     };
 
-    struct Plot : public PowerHist {
-        Plot(Context *context) : PowerHist(context, true) {}
-        using PowerHist::standard;
-        using PowerHist::validatePrecision;
-        QwtPlotCurve *all() { for (QwtPlotItem *i : itemList(QwtPlotItem::Rtti_PlotCurve)) if (i->z() == 20) return static_cast<QwtPlotCurve*>(i); return NULL; }
-        Bins bins(double width, bool zoned) {
-            recalc(true);
-            Bins bins;
-            const QwtPlotCurve *curve = all();
-            for (size_t i=1; i<curve->dataSize(); i++) {
-                const QPointF p = curve->sample(int(i));
-                if (p.y() < 1e-6) continue;
-                if (zoned) bins.insert(int(i)/4, p.y());
-                else bins.insert(qRound(p.x()/width)-1, p.y());
-            }
-            return bins;
-        }
-    };
-
     // of data
     const QHash<int, QPair<RideFile::SeriesType, double>> types { { 0, { RideFile::watts, 1 } }, { 1, { RideFile::wattsKg, 0.01 } }, { 2, { RideFile::hr, 1 } }, { 3, { RideFile::kph, 0.1 } }, { 4, { RideFile::cad, 1 } },
                                                                   { 5, { RideFile::nm, 0.1 } }, { 6, { RideFile::aPower, 1 } }, { 7, { RideFile::gear, 0.01 } }, { 9, { RideFile::wbal, 1 } } };
-    const auto wasData = [&](int which, double bin, bool percent, bool zeros, bool zoned, DateRange dates, bool filtered = false, QStringList files = QStringList()) {
-        RideFileCache cache(context, dates.from, dates.to, filtered, files, true);
-        Plot plot(context);
-        plot.setDelta(types[which].second);
-        plot.setSeries(types[which].first);
-        plot.setBinWidth(bin);
-        plot.setWithZeros(zeros);
-        plot.setSumY(!percent);
-        plot.setZoned(zoned);
-        plot.setData(&cache);
-        return plot.bins(bin, zoned);
+    const auto wasData = [&](int which, double bin, bool percent, bool zeros, bool zoned, DateRange dates, bool filtered = false) {
+        return wasBins(QString("distribution %1 %2 %3 %4 %5 %6%7").arg(which).arg(bin).arg(percent).arg(zeros).arg(zoned).arg(dates.name == "All" ? "All" : dates.from.toString(Qt::ISODate) + " " + dates.to.toString(Qt::ISODate), filtered ? " filtered" : ""));
     };
     const struct { const char *what; int which; double bin; bool percent, zeros; } both[] = {
         { "power by 5", 0, 5, false, false }, { "power by 1, with zeros", 0, 1, false, true }, { "watts per kg by 0.05, in percent", 1, 0.05, true, false }, { "heart rate by 1", 2, 1, false, false },
@@ -136,7 +106,7 @@ void testDistribution(Context *context, RideItem *ride, Results &results)
         // each is cut to a second there, and it may not have the last
         Bins shown = now;
         if (now.count() > 1 && now.lastKey() > (before.isEmpty() ? 0 : before.lastKey())) shown.remove(now.lastKey());
-        const double steps = one.bin / types[one.which].second;
+        const double steps = one.bin / types[one.which].second; // the old one counted in these
         results.check(qPrintable(QString("old and new, %1").arg(one.what)), before.count() > 3 ? apart(before, shown) < (one.percent ? 0.02 : steps/60 + 1e-3) : now.count() == before.count(),
                       QString("%1 and %2 bins, off by %3 of %4").arg(before.count()).arg(now.count()).arg(apart(before, shown)).arg(total(now)));
         chart->grab().save(out.filePath(QString("distribution-%1.png").arg(RideFile::symbolForSeries(types[one.which].first))));
@@ -178,16 +148,8 @@ void testDistribution(Context *context, RideItem *ride, Results &results)
     }
 
     // of a metric
-    const auto wasMetric = [&](QString x, QString y, double bin, DateRange dates, FilterSet fs = FilterSet()) {
-        const RideMetric *m = RideMetricFactory::instance().rideMetric(x);
-        const int digits = Plot::validatePrecision(m->precision());
-        Plot plot(context);
-        plot.setSeries(RideFile::none);
-        plot.setDelta(1.0 / pow(10, digits));
-        plot.setDigits(digits);
-        plot.setBinWidth(bin);
-        plot.setData(Specification(dates, fs), y, x, &plot.standard);
-        return plot.bins(bin, false);
+    const auto wasMetric = [&](QString x, QString y, double bin, bool filtered = false) {
+        return wasBins(QString("distribution %1 %2 %3%4%5").arg(x, y).arg(bin).arg(GlobalContext::context()->useMetricUnits ? "" : " imperial", filtered ? " filtered" : ""));
     };
     const int rides = context->athlete->rideCache->rides().count();
     const struct { const char *what, *x, *y; double bin; } metrics[] = {
@@ -197,7 +159,7 @@ void testDistribution(Context *context, RideItem *ride, Results &results)
         GlobalContext::context()->useMetricUnits = metricUnits;
         for (const auto &one : metrics) {
             if (!metricUnits && QString(one.x) == "average_temp") continue; // it had those without one at -427
-            const Bins before = wasMetric(one.x, one.y, one.bin, all);
+            const Bins before = wasMetric(one.x, one.y, one.bin);
             draw(metric(one.x, one.y, one.bin), all);
             const Bins now = binsOf(one.bin);
             Bins shown = now;
@@ -230,14 +192,14 @@ void testDistribution(Context *context, RideItem *ride, Results &results)
     const QDate from = context->athlete->rideCache->rides()[rides/4]->dateTime.date(), to = context->athlete->rideCache->rides()[rides*3/4]->dateTime.date();
     const DateRange some(from, to);
     limited << QStringList { "fromDate", "QDate", from.toString() } << QStringList { "toDate", "QDate", to.toString() } << QStringList { "useSelected", "int", "2" };
-    const Bins before = wasData(0, 5, false, false, false, some, true, files), open_ = wasData(0, 5, false, false, false, all);
+    const Bins before = wasData(0, 5, false, false, false, some, true), open_ = wasData(0, 5, false, false, false, all);
     draw(limited, all);
     Bins now = binsOf(5);
     if (now.count() > 1 && !before.isEmpty() && now.lastKey() > before.lastKey()) now.remove(now.lastKey());
     results.check("with dates and a filter of its own, as it was", before.count() > 3 && total(before) < total(open_) && apart(before, now) < 0.09, QString("%1 of %2 minutes, off by %3").arg(total(before)).arg(total(open_)).arg(apart(before, now)));
     Saved both_ = metric("average_power", "ride_count", 10);
     both_ << QStringList { "filter", "QString", filter };
-    const double count = total(wasMetric("average_power", "ride_count", 10, all, FilterSet(true, files)));
+    const double count = total(wasMetric("average_power", "ride_count", 10, true));
     draw(both_, all);
     results.check("and of a metric", count > 0 && std::abs(total(binsOf(10)) - files.count()) <= 1 && files.count() < rides, QString("%1, %2 of %3").arg(total(binsOf(10))).arg(files.count()).arg(rides));
 

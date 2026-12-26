@@ -21,6 +21,7 @@
 
 #include "Athlete.h"
 #include "Zones.h"
+#include "PaceZones.h"
 #include "Colors.h"
 #include "CPPlot.h"
 #include "PowerProfile.h"

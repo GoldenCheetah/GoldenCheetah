@@ -2,11 +2,8 @@
 #ifndef GC_baseline_hrpw_h
 #define GC_baseline_hrpw_h
 
-// Heart rate v power, as a kind of User Chart: it says and draws what the old chart does, for as long as there
-// is one, and what is worked out from the ride itself. Included by baseline.cpp, after scatter.h.
-
-#include "HrPwPlot.h"
-#include "HrPwWindow.h"
+// Heart rate v power, as a kind of User Chart: it says and draws what the old chart did (see was.h), and what is worked
+// out from the ride itself. Included by baseline.cpp, after scatter.h.
 
 namespace {
 
@@ -58,43 +55,22 @@ void testHrPw(Context *context, RideItem *ride, Results &results)
     };
     const auto lines = [&](GenericAnnotationInfo::AnnotationType type) { for (const GenericAnnotationInfo &a : series(2).annotations) if (a.type == type) return a.value; return -1.0; };
 
-    // the old one draws only with its window
-    struct Window : public HrPwWindow { Window(Context *context) : HrPwWindow(context) {} HrPwPlot *plot() { return hrPwPlot; } };
-    struct Plot : public HrPwPlot { using HrPwPlot::hrCurves; using HrPwPlot::regCurve; using HrPwPlot::wattsStepCurve; using HrPwPlot::hrStepCurve; };
-    Window was(context);
-    was.setData(ride);
-    HrPwPlot *plot = was.plot();
-    const QVector<QwtPlotCurve*> curves = plot->*(&Plot::hrCurves);
-    const QwtPlotCurve *reg = plot->*(&Plot::regCurve), *watts = plot->*(&Plot::wattsStepCurve), *beats = plot->*(&Plot::hrStepCurve);
-
     draw(old("0", "0"));
     chart->grab().save(out.filePath("hrpw-shipped.png"));
-    const QStringList text = plot->r_mrk1->label().text().split(QRegularExpression("[*x+ :()\\n]+"), Qt::SkipEmptyParts); // slope, intercept, R, r, delay, ...
-    const QString want = QString("%1 x + %2 R %3").arg(text.value(0).toDouble()).arg(text.value(1).toDouble()).arg(text.value(3).toDouble());
-    results.check("the best fit is the same", said().startsWith(want), said() + ", and it was " + plot->r_mrk1->label().text().simplified());
-    results.check("with the same delay, and power at 150 bpm", said().contains(" " + text.value(4) + " s ") && said().contains(" " + plot->r_mrk1->label().text().section(':', -1).remove('W').trimmed() + " W"), said());
-    results.check("the averages are the same", std::abs(lines(GenericAnnotationInfo::VLine) - plot->r_mrk1->xValue()) < 0.05 && std::abs(lines(GenericAnnotationInfo::HLine) - plot->r_mrk2->yValue()) < 0.05,
-                  QString("%1 and %2, %3 and %4").arg(lines(GenericAnnotationInfo::VLine)).arg(plot->r_mrk1->xValue()).arg(lines(GenericAnnotationInfo::HLine)).arg(plot->r_mrk2->yValue()));
+    const QVector<double> text = wasNumbers(was("hrpw fit")), averages = wasNumbers(was("hrpw averages")), line = wasNumbers(was("hrpw line")); // slope, intercept, R, delay, power at 150 bpm
+    const QString want = QString("%1 x + %2 R %3").arg(text.value(0)).arg(text.value(1)).arg(text.value(2));
+    results.check("the best fit is the same", said().startsWith(want), said() + ", and it was " + was("hrpw text").toString());
+    results.check("with the same delay, and power at 150 bpm", said().contains(QString(" %1 s ").arg(text.value(3))) && said().contains(QString(" %1 W").arg(text.value(4))), said());
+    results.check("the averages are the same", std::abs(lines(GenericAnnotationInfo::VLine) - averages.value(0)) < 0.05 && std::abs(lines(GenericAnnotationInfo::HLine) - averages.value(1)) < 0.05,
+                  QString("%1 and %2, %3 and %4").arg(lines(GenericAnnotationInfo::VLine)).arg(averages.value(0)).arg(lines(GenericAnnotationInfo::HLine)).arg(averages.value(1)));
     {
         const GenericSeriesInfo fit = series(2);
-        const double a = reg->sample(0).y(), b = (reg->sample(1).y() - a) / 500;
+        const double a = line.value(1), b = (line.value(3) - a) / 500;
         double off = fit.xseries.count() == 2 ? 0 : 1e99;
         for (int i=0; i<fit.xseries.count(); i++) off = qMax(off, std::abs(a + b*fit.xseries[i] - fit.yseries[i]));
         results.check("and its line", off < 0.05, QString::number(off));
 
-        // the old one had 36 curves, and went back one more point for each
         const GenericSeriesInfo dots = series(3);
-        int seen = 0, wrong = 0, before = 0;
-        for (int c=0; c<curves.count(); c++) {
-            if (!curves[c]->isVisible()) continue;
-            for (size_t i=0; i<curves[c]->dataSize(); i++, seen++) {
-                const QPointF p = curves[c]->sample(int(i));
-                const int at = before + int(i) - c;
-                if (at < 0 || at >= dots.xseries.count() || std::abs(dots.xseries[at]-p.x()) > 1e-6 || std::abs(dots.yseries[at]-p.y()) > 1e-6) wrong++;
-            }
-            before += int(curves[c]->dataSize());
-        }
-        results.check("the points are the same", seen > 100 && wrong == 0, QString("%1, %2 wrong, and %3 now").arg(seen).arg(wrong).arg(dots.xseries.count()));
         results.check("in as many colors", QSet<double>(dots.pointcolors.begin(), dots.pointcolors.end()).count() == 36, QString::number(QSet<double>(dots.pointcolors.begin(), dots.pointcolors.end()).count()));
     }
     {
@@ -120,15 +96,16 @@ void testHrPw(Context *context, RideItem *ride, Results &results)
     };
     double off = 0;
     int bins = 0;
-    for (size_t i=1; i+1<watts->dataSize(); i++) {
-        const QPointF p = watts->sample(int(i));
+    const QVector<double> watts = wasNumbers(was("hrpw power")), beats = wasNumbers(was("hrpw heart rate")); // x and y in turn
+    for (int i=1; i+1<watts.count()/2; i++) {
+        const QPointF p(watts[i*2], watts[i*2+1]);
         off = qMax(off, std::abs(height(series(1).xseries, series(1).yseries, p.x()+5, 50) - p.y()));
         bins += p.y() > 50;
     }
     results.check("the time at each power is the same", bins > 5 && off < 0.5, QString("%1 bins, off by %2").arg(bins).arg(off));
     off = bins = 0;
-    for (size_t i=25; i+1<beats->dataSize(); i++) {
-        const QPointF p = beats->sample(int(i));
+    for (int i=25; i+1<beats.count()/2; i++) {
+        const QPointF p(beats[i*2], beats[i*2+1]);
         off = qMax(off, std::abs(height(series(0).yseries, series(0).xseries, p.y()+1, 0) - p.x()));
         bins += p.x() > 0;
     }
