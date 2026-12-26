@@ -94,7 +94,7 @@ class RetiredScatter : public UserChartWindow
         enum { Force = 6, Velocity = 7 };
         static UserChart::Instead pedal(const QString &axis, bool force)
         {
-            const QString velocity = "samples(CADENCE)*(config(cranklength)*2*acos(0-1)/60);", p = "p" + axis,
+            const QString velocity = "samples(CADENCE)*(config(cranklength)*2*const(pi)/60);", p = "p" + axis,
                           name = force ? tr("Pedal Force") : tr("Pedal Velocity");
             return { "$" + axis, QString("p%1 <- samples($%1)*conversion($%1);").arg(axis),
                      force ? QString("w <- %1 %2 <- samples(POWER)*bool(w<>0)/(w+bool(w=0)); %2 <- bool(%2<=2500)*(%2+255)-255;").arg(velocity, p) : p + " <- " + velocity,

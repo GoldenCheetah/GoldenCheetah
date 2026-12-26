@@ -1792,7 +1792,7 @@ It does not when comparing.
 
 **As built in the application:**
 
-- **Placing:** `Gui/TileGrid`, which the prototype now uses too. The bottom edge, right edge and corner of a tile set its size, and the gap between two columns their widths. Esc puts a drag back, and
+- **Placing:** `Gui/TileGrid`. The bottom edge, right edge and corner of a tile set its size, and the gap between two columns their widths. Esc puts a drag back, and
   Undo Move and Tidy Tiles are in the chart's menu. A new tile goes to the top left.
 - **Tiles that touch are a stack** (Mark, 24 December 2026, after trying it). Those that rest on a tile follow its bottom edge down and up, and the same when its width changes. They close up when it is
   removed. One with a gap above it stays, until the edge gets to it. A wide tile goes up only as far as those above it in its other columns allow. A tile that is moved away does leave a gap. It is meant to: a tile stays where it is put, and the rest stays too. If in use Mark nearly always tidies after a move, look at it again. A gap that
@@ -1828,7 +1828,7 @@ those of M5. Overview pages differ, as they should, and *Tracker* is one. In win
 
 **Tried by Mark** on the real screen, with real rides. **Not checked:** the page with QPainter in place of the GPU, other than as it is exported. The athlete view with more than one card.
 
-**The prototype**, 24 December 2026, is `unittests/Charts/layout/`, a program of its own on the chart engine. `main.cpp` says how to run it. It opens the two shipped Overviews, or any
+**The prototype**, 24 December 2026, was `unittests/Charts/layout/`, a program of its own on the chart engine. It is deleted, as the choice was made, and is still in `32798a55c`. It opened the two shipped Overviews, or any
 exported `.gchart` of one, with made up contents. Nothing in `src/` is changed. These can be switched at any time:
 
 - **Tiles:** *as now*, copied from `ChartSpace`. *Stay where they are put*, on a grid that may have gaps, where what is in the way goes down. *Close up*, the same, but tiles then go up to fill gaps.

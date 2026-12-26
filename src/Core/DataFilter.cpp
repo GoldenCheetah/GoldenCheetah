@@ -5462,7 +5462,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
         if (leaf->function == "conversion") {
             if (leaf->seriesType == RideFile::none) {
                 const RideMetric *metric = RideMetricFactory::instance().rideMetric(df->lookupMap.value(*(leaf->fparms[0]->lvalue.n), ""));
-                return Result(metric && (metric->units(true) == "seconds" || metric->units(true) == RideMetric::tr("seconds")) ? 1/60.0 : 1);
+                return Result(metric && metric->isTime() ? 1/60.0 : 1);
             }
             if (GlobalContext::context()->useMetricUnits) return Result(1);
             switch (leaf->seriesType) {

@@ -48,7 +48,7 @@ ChartNames::isTime(FormulaParameter::Kind kind, const QString &value)
 {
     if (kind == FormulaParameter::Series) return value == "SECS";
     const RideMetric *metric = DataFilter::metricNamed(value);
-    return metric && (metric->units(true) == "seconds" || metric->units(true) == RideMetric::tr("seconds"));
+    return metric && metric->isTime();
 }
 
 bool

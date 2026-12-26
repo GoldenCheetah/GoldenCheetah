@@ -1218,6 +1218,30 @@ DataOverviewItem::setDateRange(DateRange dr)
     postProcess();
 }
 
+// What a sparkline has for the days before an activity, of those of the same sport that have a value. Returns their average
+static double
+recent(RideItem *item, QList<QPointF> &points, double &min, double &max, std::function<double(RideItem *)> value)
+{
+    const QVector<RideItem*> &rides = item->context->athlete->rideCache->rides();
+    double sum = 0;
+    int count = 0;
+    for (int i = rides.indexOf(item) - 1; i >= 0; i--) {
+        RideItem *prior = rides[i];
+        const qint64 old = prior->dateTime.daysTo(item->dateTime);
+        if (old > SPARKDAYS) break;
+        if (prior->sport != item->sport) continue;
+
+        const double v = value(prior);
+        if (!v || !std::isfinite(v)) continue;
+        sum += v;
+        count++;
+        points << QPointF(SPARKDAYS-old, v);
+        min = std::min(min, v);
+        max = std::max(max, v);
+    }
+    return count ? sum / count : 0;
+}
+
 void
 RPEOverviewItem::setData(RideItem *item)
 {
@@ -1233,44 +1257,9 @@ RPEOverviewItem::setData(RideItem *item)
     if (std::isinf(v) || std::isnan(v)) v=0;
     points << QPointF(SPARKDAYS, value.toDouble());
 
-    // set the chart values with the last 10 rides
-    int index = parent->context->athlete->rideCache->rides().indexOf(item);
-
-    int offset = 1;
-    double min = v;
-    double max = v;
-    double sum=0, count=0, avg = 0;
-    while(index-offset >=0) { // ultimately go no further back than first ever ride
-
-        // get value from items before me
-        RideItem *prior = parent->context->athlete->rideCache->rides().at(index-offset);
-
-        // are we still in range ?
-        const qint64 old = prior->dateTime.daysTo(item->dateTime);
-        if (old > SPARKDAYS) break;
-
-        // only activities with matching sport
-        if (prior->sport == item->sport) {
-
-           double v = prior->getText("RPE", "0").toDouble();
-           if (std::isinf(v) || std::isnan(v)) v=0;
-
-           // new no zero value
-            if (v) {
-                sum += v;
-                count++;
-
-                points<<QPointF(SPARKDAYS-old, v);
-                if (v < min) min = v;
-                if (v > max) max = v;
-            }
-        }
-
-        offset++;
-    }
-
-    if (count) avg = sum / count;
-    else avg = 0;
+    // and those of the days before it
+    double min = v, max = v;
+    const double avg = recent(item, points, min, max, [&](RideItem *prior) -> double { return prior->getText("RPE", "0").toDouble(); });
 
     // which way up should the arrow be?
     up = v > avg ? true : false;
@@ -1325,44 +1314,9 @@ MetricOverviewItem::setData(RideItem *item)
 
     points << QPointF(SPARKDAYS, v);
 
-    // set the chart values with the last 10 rides
-    int index = parent->context->athlete->rideCache->rides().indexOf(item);
-
-    int offset = 1;
-    double min = v;
-    double max = v;
-    double sum=0, count=0, avg = 0;
-    while(index-offset >=0) { // ultimately go no further back than first ever ride
-
-        // get value from items before me
-        RideItem *prior = parent->context->athlete->rideCache->rides().at(index-offset);
-
-        // are we still in range ?
-        const qint64 old = prior->dateTime.daysTo(item->dateTime);
-        if (old > SPARKDAYS) break;
-
-        // only activities with matching sport
-        if (prior->sport == item->sport) {
-
-            double v = prior->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
-            if (std::isinf(v) || std::isnan(v)) v=0;
-
-            // new no zero value
-            if (v) {
-                sum += v;
-                count++;
-
-                points<<QPointF(SPARKDAYS-old, v);
-                if (v < min) min = v;
-                if (v > max) max = v;
-            }
-        }
-
-        offset++;
-    }
-
-    if (count) avg = sum / count;
-    else avg = 0;
+    // and those of the days before it
+    double min = v, max = v;
+    const double avg = recent(item, points, min, max, [&](RideItem *prior) -> double { return prior->getForSymbol(symbol, GlobalContext::context()->useMetricUnits); });
 
     // which way up should the arrow be?
     up = v > avg ? true : false;
@@ -1382,7 +1336,7 @@ MetricOverviewItem::setData(RideItem *item)
     int alltime=0; // all time
     int career=0; // Career
     bool first=true;
-    index = parent->context->athlete->rideCache->rides().count()-1;
+    int index = parent->context->athlete->rideCache->rides().count()-1;
     v = item->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
     while(index >=0) { // ultimately go no further back than first ever ride
 
@@ -1664,47 +1618,9 @@ MetaOverviewItem::setData(RideItem *item)
         if (std::isinf(v) || std::isnan(v)) v=0;
         points << QPointF(SPARKDAYS, v);
 
-        // set the chart values with the last 10 rides
-        int index = parent->context->athlete->rideCache->rides().indexOf(item);
-
-        int offset = 1;
-        double min = v;
-        double max = v;
-        double sum=0, count=0, avg = 0;
-        while(index-offset >=0) { // ultimately go no further back than first ever ride
-
-            // get value from items before me
-            RideItem *prior = parent->context->athlete->rideCache->rides().at(index-offset);
-
-            // are we still in range ?
-            const qint64 old = prior->dateTime.daysTo(item->dateTime);
-            if (old > SPARKDAYS) break;
-
-            // only activities with matching sport
-            if (prior->sport == item->sport) {
-
-                double v;
-
-                if (fieldtype == GcFieldType::FIELD_DOUBLE)  v = prior->getText(symbol, "").toDouble();
-                else v = prior->getText(symbol, "").toInt();
-
-                if (std::isinf(v) || std::isnan(v)) v=0;
-
-                // new no zero value
-                if (v) {
-                    sum += v;
-                    count++;
-
-                    points<<QPointF(SPARKDAYS-old, v);
-                    if (v < min) min = v;
-                    if (v > max) max = v;
-                }
-            }
-            offset++;
-        }
-
-        if (count) avg = sum / count;
-        else avg = 0;
+        // and those of the days before it
+        double min = v, max = v;
+        const double avg = recent(item, points, min, max, [&](RideItem *prior) -> double { return fieldtype == GcFieldType::FIELD_DOUBLE ? prior->getText(symbol, "").toDouble() : prior->getText(symbol, "").toInt(); });
 
         // which way up should the arrow be?
         up = v > avg ? true : false;

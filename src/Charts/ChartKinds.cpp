@@ -614,7 +614,7 @@ ChartKind::make(bool rangemode) const
         // The other series use the points of the first, which is quicker than working them out again, unless they are not all there
         const QString all = "        # pedal velocity and force wherever there are both, up to 2500 newtons\n"
                             "        p <- samples(POWER);\n"
-                            "        k <- config(cranklength)*2*acos(0-1)/60;\n"
+                            "        k <- config(cranklength)*2*const(pi)/60;\n"
                             "        v <- samples(CADENCE)*k;\n"
                             "        ok <- nonzero(bool(p*v<>0)*bool(p<=2500*v));\n";
         const QString some = "$others = 0 and sum(intervals(selected)) > 0";
@@ -641,7 +641,7 @@ ChartKind::make(bool rangemode) const
                                           "}\n", QColor(1, 1, CPLOTMARKER).name(), 3);
         const QString every = "        # pedal velocity and force of every sample, where there are both, up to 2500 newtons\n"
                               "        p <- samples(POWER);\n"
-                              "        px <- samples(CADENCE)*(config(cranklength)*2*acos(0-1)/60);\n"
+                              "        px <- samples(CADENCE)*(config(cranklength)*2*const(pi)/60);\n"
                               "        py <- p*bool(px<>0)/(px+bool(px=0));\n"
                               "        keep <- bool(py<>0)*bool(py<=2500);\n";
         const GenericSeriesInfo selected = selectedIntervals(every, "red"), marks = intervalAverages(every, "red");
@@ -656,7 +656,7 @@ ChartKind::make(bool rangemode) const
                             "        } else {\n"
                             "            x1 <- curve(1, x);\n"
                             "            y1 <- curve(1, y);\n"
-                            "            k <- config(cranklength)*2*acos(0-1)/60;\n"
+                            "            k <- config(cranklength)*2*const(pi)/60;\n"
                             "        }\n";
         GenericSeriesInfo cp = series("{\n    finalise {\n" + got + top +
                                       "        n <- length(x1);\n"

@@ -46,6 +46,14 @@ void inWindow(const std::function<void()> &control, const std::function<void(Edi
 void testSettings(Context *context, Results &results)
 {
     const auto json = [](QString s) { return s.replace("\"", ":qu:"); };
+    {
+        QStringList differ;
+        for (const QString &symbol : RideMetricFactory::instance().allMetrics()) {
+            const RideMetric *metric = RideMetricFactory::instance().rideMetric(symbol);
+            if (ChartNames::isTime(FormulaParameter::Metric, metric->internalName().replace(" ", "_")) != metric->isTime()) differ << symbol;
+        }
+        results.check("a chart takes the metrics that are times as times", differ.isEmpty(), differ.join(", "));
+    }
     UserChart chart(NULL, context, true);
     chart.resize(500, 400);
     chart.show();
