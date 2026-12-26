@@ -1476,61 +1476,6 @@ MetricOverviewItem::setData(RideItem *item)
     }
 }
 
-// the value of a metric for all the activities that a specification passes
-static double
-metricFor(const RideMetric *metric, const Context *context, const Specification &spec)
-{
-    // aggregate sum and count etc
-    double v=0; // value
-    double c=0; // count
-    bool first=true;
-    foreach(RideItem *item, context->athlete->rideCache->rides()) {
-
-        if (!spec.pass(item)) continue;
-
-        // get value and count
-        double value = item->getForSymbol(metric->symbol(), GlobalContext::context()->useMetricUnits);
-        double count = item->getCountForSymbol(metric->symbol());
-        if (count <= 0) count = 1;
-
-        // ignore zeroes when aggregating?
-        if (metric->aggregateZero() == false && value == 0) continue;
-
-        // what we gonna do with this?
-        switch(metric->type()) {
-        case RideMetric::StdDev:
-        case RideMetric::MeanSquareRoot:
-        case RideMetric::Average:
-            v += value*count;
-            c += count;
-            break;
-        case RideMetric::Total:
-        case RideMetric::RunningTotal:
-            v += value;
-            break;
-        case RideMetric::Peak:
-            if (first || value > v) v = value;
-            break;
-        case RideMetric::Low:
-            if (first || value < v) v = value;
-            break;
-            break;
-        }
-        first = false;
-    }
-
-    // now apply averaging etc
-    switch(metric->type()) {
-    case RideMetric::StdDev:
-    case RideMetric::MeanSquareRoot:
-    case RideMetric::Average:
-        if (c) v  = v / c;
-        else v = 0;
-        break;
-    default: break;
-    }
-    return std::isinf(v) || std::isnan(v) ? 0 : v;
-}
 
 void
 MetricOverviewItem::setDateRange(DateRange dr)
@@ -1544,7 +1489,7 @@ MetricOverviewItem::setDateRange(DateRange dr)
     spec.setDateRange(dr);
     setFilter(this, spec);
 
-    double v = metricFor(metric, parent->context, spec);
+    double v = parent->context->athlete->rideCache->aggregate(metric, spec, GlobalContext::context()->useMetricUnits);
 
     // get the metric value
     const RideMetricFactory &factory = RideMetricFactory::instance();
@@ -1610,7 +1555,7 @@ MetricOverviewItem::setCompared(const QVector<TileSubject> &subjects)
         else if (metric) {
             // for metrics lets truncate to today
             if (s.range.to > QDate::currentDate()) s.range.to = QDate::currentDate();
-            values << metric->toString(metricFor(metric, s.context, s.specification()));
+            values << metric->toString(s.context->athlete->rideCache->aggregate(metric, s.specification(), metricunits));
         } else values << "";
         if (values.last() == "nan") values.last() = "";
     }

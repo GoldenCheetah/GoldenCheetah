@@ -3,6 +3,7 @@
 #include "Trend.h"
 
 #include "RideFile.h"
+#include "RideItem.h"
 #include "Settings.h"
 
 #include <cmath>
@@ -127,4 +128,16 @@ Trend::add(int period, double value, double n, double mean)
         break;
     }
     before = all;
+}
+
+void
+Trend::add(int period, const RideItem *ride, const RideMetric *metric, bool useMetricUnits)
+{
+    RideItem *item = const_cast<RideItem*>(ride);
+
+    // before it is converted, or it can't be recognised
+    if (static_cast<int>(item->getForSymbol(metric->symbol(), true)) == RideFile::NA) return;
+
+    const double count = item->getCountForSymbol(metric->symbol());
+    add(period, item->getForSymbol(metric->symbol(), useMetricUnits), count > 0 ? count : 1, item->getStdMeanForSymbol(metric->symbol()));
 }

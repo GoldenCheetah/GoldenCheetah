@@ -41,8 +41,10 @@ class Periods {
         int count_;
 };
 
-// One value for each period, combined by the rule of a metric. An average is weighted by the time each value
+// One value for each period, combined by the rule of a metric. This is the only place that has those rules: whatever needs
+// one value of a metric for many activities uses it, or RideCache::aggregate(), which does. An average is weighted by the time each value
 // stands for. As in LTM, a zero counts towards it only if the metric says so, and a period without values is 0
+class RideItem;
 class Trend {
 
     public:
@@ -51,6 +53,8 @@ class Trend {
 
         // the mean is only used to combine standard deviations
         void add(int period, double value, double seconds = 1, double mean = 0);
+        void add(int period, const RideItem *ride, const RideMetric *metric, bool useMetricUnits); // what is known of it for an activity
+        bool has(int period) const { return any.value(period); }
         const QVector<double> &values() const { return y; }
 
         static QStringList rules();                 // the names for them, as RideMetric::MetricType

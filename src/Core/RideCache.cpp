@@ -16,6 +16,7 @@
  * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
  */
 #include "RideCache.h"
+#include "Trend.h"
 
 #include "Context.h"
 #include "Athlete.h"
@@ -766,6 +767,14 @@ RideCache::refresh()
     }
 }
 
+double
+RideCache::aggregate(const RideMetric *metric, const Specification &spec, bool useMetricUnits)
+{
+    Trend all(1, metric->type(), metric->aggregateZero());
+    foreach (RideItem *item, rides()) if (spec.pass(item)) all.add(0, item, metric, useMetricUnits);
+    return all.values()[0];
+}
+
 QString
 RideCache::getAggregate(QString name, Specification spec, bool useMetricUnits, bool nofmt)
 {
@@ -776,72 +785,8 @@ RideCache::getAggregate(QString name, Specification spec, bool useMetricUnits, b
         return QString("%1 unknown").arg(name);
     }
 
-    // what we will return
-    double rvalue = 0;
-    double rcount = 0; // using double to avoid rounding issues with int when dividing
-
-    // loop through and aggregate
-    foreach (RideItem *item, rides()) {
-
-        // skip filtered rides
-        if (!spec.pass(item)) continue;
-
-        // get this value
-        double value = item->getForSymbol(name);
-        double count = item->getCountForSymbol(name); // for averaging
-
-        // check values are bounded, just in case
-        if (std::isnan(value) || std::isinf(value)) value = 0;
-
-        // do we aggregate zero values ?
-        bool aggZero = metric->aggregateZero();
-
-        // set aggZero to false and value to zero if is temperature and -255
-        if (metric->symbol() == "average_temp" && static_cast<int>(value) == RideFile::NA) {
-            value = 0;
-            aggZero = false;
-        }
-
-        switch (metric->type()) {
-        case RideMetric::RunningTotal:
-        case RideMetric::Total:
-            rvalue += value;
-            break;
-        default:
-        case RideMetric::Average:
-            {
-            // average should be calculated taking into account
-            // the duration of the ride, otherwise high value but
-            // short rides will skew the overall average
-            if (value || aggZero) {
-                rvalue += value*count;
-                rcount += count;
-            }
-            break;
-            }
-        case RideMetric::Low:
-            {
-            if (value < rvalue) rvalue = value;
-            break;
-            }
-        case RideMetric::Peak:
-            {
-            if (value > rvalue) rvalue = value;
-            break;
-            }
-        case RideMetric::MeanSquareRoot:
-            {
-                rvalue = sqrt((pow(rvalue, 2)*rcount + pow(value,2)*count)/(rcount + count));
-                rcount += count;
-                break;
-            }
-        }
-    }
-
-    // now compute the average
-    if (metric->type() == RideMetric::Average) {
-        if (rcount) rvalue = rvalue / rcount;
-    }
+    // what we will return, which is converted below
+    const double rvalue = aggregate(metric, spec, true);
 
     const_cast<RideMetric*>(metric)->setValue(rvalue);
     // Format appropriately
