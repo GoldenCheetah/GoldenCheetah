@@ -195,9 +195,8 @@ public:
     // The activities it may use, instead of those that pass the search box and sidebar now.
     // Set when it is run for something other than what is selected, see 9.4 of doc/agents/CHARTING.md
     std::optional<FilterSet> only;
-    bool ofPage = false; // those of its page are in there already
     FilterSet activityFilter(const Context *context) const;
-    FilterSet chartFilter(Context *context, DateRange range) const; // and those of the page of the chart
+    FilterSet chosen; // by activities(), while what is in it is worked out
 
 
     // Lookup tables

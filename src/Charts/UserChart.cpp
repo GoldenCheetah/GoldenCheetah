@@ -298,7 +298,8 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject)
     UserChartData *ucd = static_cast<UserChartData*>(series.user1);
     // NOTE: specification is blank so doesn't honor perspective or filters, use activity {} in program for that (!!)
     if (subject.only) ucd->rt->only = *subject.only;
-    ucd->rt->ofPage = rangemode && chartinfo.pagefilter && perspective_ && perspective_->isFiltered();
+    if (rangemode && !chartinfo.pagefilter && ucd->factivity && perspective_ && perspective_->isFiltered())
+        ucd->page = FilterSet(true, perspective_->filterlist(subject.range, false, QStringList(), subject.context));
     ucd->compute(subject.ride, Specification(), subject.range);
     series.xseries = ucd->x.asNumeric();
     series.yseries = ucd->y.asNumeric();

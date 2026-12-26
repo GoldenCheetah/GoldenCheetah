@@ -9,6 +9,8 @@
 #include "Trend.h"
 #include "UserChartData.h"
 
+#include <numeric>
+
 typedef void (LTMPlot::*LTMData)(Context *, LTMSettings *, MetricDetail, QVector<double>&, QVector<double>&, int&, bool);
 READER(LTMPlotData, LTMData, &LTMPlot::createMetricData)
 READER(LTMPlotSettings, LTMSettings *LTMPlot::*, &LTMPlot::settings)
@@ -249,6 +251,7 @@ void testFilter(Context *context, Results &results)
 
     chart.applySettings(settings.arg(""));
     chart.setDateRange(all);
+    const double all_km = std::accumulate(far.constBegin(), far.constEnd(), 0.0);
     const double power = one(3);
     results.check("without a filter it has them all", y(0).count() == far.count() && one(2) == far.count() && power > 0, shown());
     results.check("and saves none", !chart.settings().contains("filter\""));
@@ -280,6 +283,7 @@ void testFilter(Context *context, Results &results)
     results.check("which is saved", chart.settings().contains("pagefilter"));
     chart.applySettings(settings.arg(""));
     results.check("but not for a chart saved without it", y(0).count() == far.count(), shown());
+    results.check("where only activity {} does, as it always did", one(2) == longOnes && std::abs(one(1) - all_km) < 0.01, shown() + QString(", %1 wanted").arg(longOnes));
     UserChart made(NULL, context, true);
     made.become("trend", {});
     results.check("a new one has it", made.settings().contains("pagefilter"));
@@ -312,6 +316,22 @@ void testFilter(Context *context, Results &results)
         for (int i=0; i<20; i++) { chart.setStale(); chart.refresh(); }
         results.check("and takes little time", with < 5 + 2 * timer.nsecsElapsed() / 2e7, QString("%1 ms, and %2 without, of %3 activities").arg(with).arg(timer.nsecsElapsed() / 2e7).arg(far.count()));
     }
+    // The PMC of an expression outlives the program that asked for it, and brackets make it another one
+    {
+        const auto form = [&](const QString &of) {
+            chart.applySettings(QString("{\"title\":\"T\",\"type\":1,\"SERIES\":[{\"name\":\"A\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"{ x { pmc(%1,date); } y { pmc(%1,stress); } }\"}]}").arg(of));
+            chart.setDateRange(all); // which adding an activity changes to those selected
+            const QVector<double> v = y(0);
+            return std::accumulate(v.constBegin(), v.constEnd(), 0.0);
+        };
+        const double apart = form("Distance+Distance*2"), together = form("(Distance+Distance)*2");
+        results.check("a PMC of an expression is of that one", apart > 0 && std::abs(together / apart - 4.0/3) < 0.001, QString("%1 and %2").arg(apart).arg(together));
+        form("Distance"); // the programs of those are gone
+        emit context->rideAdded(context->athlete->rideCache->rides()[0]);
+        const double again = form("Distance+Distance*2");
+        results.check("and is worked out again when its program is gone", std::abs(again - apart) < 0.001 * apart, QString("%1 and %2").arg(apart, 0, 'f', 6).arg(again, 0, 'f', 6));
+    }
+
     UserChart ride(NULL, context, false);
     results.check("a chart of an activity has none", ride.settingsTool()->findChild<SearchFilterBox*>() == NULL);
 }

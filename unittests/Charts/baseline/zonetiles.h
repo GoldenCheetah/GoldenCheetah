@@ -175,6 +175,57 @@ void testZoneTiles(MainWindow *window, Context *context, RideItem *ride, Results
         results.check("a new one is a User Chart too", item && item->type == OverviewItemType::USERCHART && !item->name.isEmpty(), item ? item->name : "none");
         delete item;
     }
+
+    // The filter of a tile is for all that its formula asks for, but the form of the athlete is of all training
+    {
+        std::unique_ptr<KPIOverviewItem> kpi(static_cast<KPIOverviewItem*>(KPIOverviewItem::create(space)));
+        const auto value = [&](const QString &program, const QString &filter) {
+            kpi->program = program;
+            kpi->datafilter = filter;
+            kpi->setDateRange(all);
+            return kpi->value.toDouble();
+        };
+        int some = 0, total = 0;
+        for (RideItem *item : context->athlete->rideCache->rides()) { total++; some += item->getForSymbol("total_distance", GlobalContext::context()->useMetricUnits) > 40; }
+        const QString filter = "filter:Distance > 40";
+        for (const QString &program : { QString("{ length(metrics(Distance)); }"), QString("{ sum(trend(Activities, all)); }") })
+            results.check(qPrintable("the filter of a tile is for " + program), some > 0 && some < total && value(program, "") == total && value(program, filter) == some, QString("%1 and %2, not %3 and %4").arg(value(program, "")).arg(value(program, filter)).arg(total).arg(some));
+        const QString form = "{ sum(pmc(BikeStress, lts)); }", chosen = "{ sum(activities(\"Distance > 40\", pmc(BikeStress, lts))); }";
+        results.check("but not for form, unless the formula asks", value(form, "") > 0 && value(form, filter) == value(form, "") && value(chosen, "") < value(form, ""), QString("%1, %2 and %3").arg(value(form, "")).arg(value(form, filter)).arg(value(chosen, "")));
+    }
+
+    // W' may be set for an activity
+    {
+        const auto first = [&]() {
+            ride->ride()->wprimeData()->setRide(ride->ride());
+            DataFilter program(NULL, context, "{ dist(WBAL, values); }");
+            return program.evaluate(ride, NULL).asNumeric().value(0, -1);
+        };
+        const double was = first();
+        ride->ride()->setTag("W'", "9000");
+        const double is = first();
+        ride->ride()->removeTag("W'");
+        results.check("none of W' is used at the start, when it is set for the activity too", was >= 0 && was < 2 && is >= 0 && is < 2, QString("%1% and %2%").arg(was).arg(is));
+        first();
+    }
+
+    // Fewer zones at the end of a range than there were before. What was in those still counts
+    {
+        const auto zones = [&](const QString &field) { DataFilter program(NULL, context, "{ zones(power, " + field + "); }"); return program.evaluate(Specification(all, FilterSet()), all); };
+        const QVector<double> was = zones("seconds").asNumeric();
+        Zones *power = const_cast<Zones*>(context->athlete->zones("Bike"));
+        const ZoneScheme scheme = power->getScheme();
+        ZoneScheme three = scheme;
+        three.nzones_default = 3;
+        power->setScheme(three);
+        const int range = power->addZoneRange(QDate(2026,12,30), 250, 200, 250, 20000, 1000);
+        power->setZonesFromCP(range);
+        power->setScheme(scheme);
+        const QVector<double> is = zones("seconds").asNumeric();
+        results.check("no time is lost when there are fewer zones at the end", power->numZones(range) == 3 && was.count() > 3 && is == was, text(was) + ", now " + text(is));
+        for (const QString &field : { QString("name"), QString("label"), QString("time"), QString("percent"), QString("low"), QString("high"), QString("color") })
+            results.check(qPrintable("and there is a " + field + " for each"), zones(field).asString().count() == is.count(), QString::number(zones(field).asString().count()));
+    }
     page.reset();
 }
 

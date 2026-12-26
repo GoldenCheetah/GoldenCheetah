@@ -65,7 +65,6 @@ QMutex pythonMutex;
 #include "PaceZones.h"
 #include "HrZones.h"
 #include "UserChart.h"
-#include "Perspective.h"
 #include "Trend.h"
 
 #include "DataFilter_yacc.h"
@@ -1555,9 +1554,9 @@ Leaf::toString()
                     }
         }
         break;
+
     case Leaf::Index :
     case Leaf::Select : return lvalue.l->toString() + "[" + fparms[0]->toString() + "]"; break;
-
 
     case Leaf::Compound : //qDebug()<<"comp:"<<op;
         {
@@ -1795,6 +1794,7 @@ bool Leaf::isNumber(DataFilterRuntime *df, Leaf *leaf)
 
     }
 }
+
 Leaf *Leaf::copy() const
 {
     const auto of = [](const Leaf *leaf) { return leaf ? leaf->copy() : NULL; };
@@ -1832,7 +1832,6 @@ Leaf *Leaf::copy() const
     }
     return returning;
 }
-
 
 void Leaf::clear(Leaf *leaf)
 {
@@ -4208,7 +4207,11 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             spec.addMatches(filters);
 
             // now evaluate- but using an updated specification
-            return  eval(df, leaf->fparms[1],x, it, m, p, c, spec, d);
+            const FilterSet was = df->chosen;
+            df->chosen.addFilter(true, filters);
+            const Result returning = eval(df, leaf->fparms[1],x, it, m, p, c, spec, d);
+            df->chosen = was;
+            return returning;
         }
 
         if (leaf->function == "daterange") {
@@ -4493,9 +4496,6 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             }
 
-            if (field == "units") {
-
-                // Units are fixed, except for pace where they depend on sport
             // the time in each, of the activity or of those in the range
             const auto times = [&](int count, bool polarized) {
                 QVector<const RideMetric*> metrics;
@@ -4519,6 +4519,9 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 nzones = seconds.count();
             }
 
+            if (field == "units") {
+
+                // Units are fixed, except for pace where they depend on sport
                 if (series == "power") return Result(RideFile::unitName(RideFile::watts, nullptr));
                 else if (series == "hr") return Result(RideFile::unitName(RideFile::hr, nullptr));
                 else if (series == "pace") return Result(pacezones->paceUnits(metricpace));
@@ -5541,8 +5544,9 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             const RideMetric *metric = RideMetricFactory::instance().rideMetric(symbol);
             if (metric == NULL) return names ? Result(order) : Result(values); // it is no more, like a metric of the user's that was removed
 
-            FilterSet fs = df->chartFilter(m->context, d);
-            Specification spec;
+            Specification spec = s;
+            FilterSet fs = spec.filterSet();
+            fs.addFilters(df->activityFilter(m->context));
             spec.setFilterSet(fs);
             spec.setDateRange(d);
 
@@ -5604,9 +5608,9 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 return result(trend.values());
             }
 
-            // what the chart is of, which may be on a perspective that leaves some out
-            FilterSet fs = df->chartFilter(m->context, d);
-            Specification spec;
+            Specification spec = s;
+            FilterSet fs = spec.filterSet();
+            fs.addFilters(df->activityFilter(m->context));
             spec.setFilterSet(fs);
             spec.setDateRange(d);
 
@@ -6414,11 +6418,11 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
                     // there is one for each second
                     const QVector<double> balance = m->ride()->wprimeData()->ydata();
+                    const double wprime = m->ride()->wprimeData()->WPRIME > 0 ? m->ride()->wprimeData()->WPRIME : 22000; // it may be set for the activity
                     const double from = s.secsStart(), to = s.secsEnd(); // -1 when it is all of it
                     for (int t=0; t<balance.count(); t++) {
                         if ((from >= 0 && t < from) || (to >= 0 && t > to)) continue;
                         add(secs ? t : wprime > 0 ? qBound(0.0, 100 - 100*balance[t]/wprime, 100.0) : 0);
-                    const double wprime = m->ride()->wprimeData()->WPRIME > 0 ? m->ride()->wprimeData()->WPRIME : 22000; // it may be set for the activity
                     }
                     return returning;
                 }
@@ -7249,9 +7253,9 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             // Only of the activities that pass activities(), and of those of the chart if it says which. If it doesn't, it is one
             // that was saved when this took no notice of the sidebar, and its numbers stay as they were.
             // The dates are the same whichever activities those are
-            Specification spec = s;
-            FilterSet fs = spec.filterSet();
-            if (df->only) fs.addFilters(*df->only);
+            // and a tile has the form of the athlete, whatever is left out there
+            FilterSet fs = df->chosen;
+            if (df->only && df->chart) fs.addFilters(*df->only);
             std::shared_ptr<PMCData> filtered;
             if (fs.count() && series != "date") filtered = m->context->athlete->getPMCFor(leaf->fparms[0], df, fs);
             PMCData *pmcData = filtered ? filtered.get() : m->context->athlete->getPMCFor(leaf->fparms[0], df); // use default days

@@ -22,6 +22,7 @@
 #include "Athlete.h"
 #include "RideCache.h"
 #include "DataFilter.h"
+#include "Perspective.h"
 #include "SearchFilterBox.h"
 #include "Colors.h"
 
@@ -121,12 +122,27 @@ ChartSpace::subjects(const ChartSpaceItem *item) const
         if (dates) {
             subject.range = DateRange(s.from, s.to, s.label);
             subject.ride = DataFilter::activityFor(s.athlete, subject.range);
-            subject.only = Specification(s.specification).filterSet();
-            subject.only.addFilter(item->datafilter != "", SearchFilterBox::matches(s.athlete, item->datafilter));
+            subject.only = filters(item, s.athlete, Specification(s.specification).filterSet());
         }
         if (subject.ride || dates) list << subject;
     }
     return list;
+}
+
+// which activities a tile is limited to: those that pass already, and then the filters of the page and its own.
+// They are of all dates, as a formula may ask for others
+FilterSet
+ChartSpace::filters(const ChartSpaceItem *item, Context *athlete, FilterSet fs) const
+{
+    // it is set after the page is made, so may not be there yet
+    Perspective *page = window->myPerspective;
+    if (page && page->isFiltered()) {
+        if (!telling) pageFilters.clear();
+        if (!pageFilters.contains(athlete)) pageFilters.insert(athlete, page->filterlist(DateRange(), false, QStringList(), athlete));
+        fs.addFilter(true, pageFilters.value(athlete));
+    }
+    fs.addFilter(item->datafilter != "", SearchFilterBox::matches(athlete, item->datafilter));
+    return fs;
 }
 
 void
@@ -142,7 +158,10 @@ ChartSpace::tellAll()
 {
     const bool was = showsCompared;
     showsCompared = comparing();
+    pageFilters.clear();
+    telling = true; // the page leaves out the same for all of them
     foreach (ChartSpaceItem *item, items) tellOne(item);
+    telling = false;
     if (was || showsCompared) updateGeometry(); // they may be taller, or no longer
 }
 

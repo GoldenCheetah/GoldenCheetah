@@ -75,22 +75,8 @@ using namespace ChartEngine;
 
 static void setFilter(ChartSpaceItem *item, Specification &spec)
 {
-    // trends view filter
-    if (item->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) {
-
-        // general filters
-        FilterSet fs = DataFilter::filtersOf(item->parent->context);
-
-        // property gets set after chartspace is initialised, so when we start up its not
-        // available, but comes later...
-        if (item->parent->window->myPerspective != NULL)
-            fs.addFilter(item->parent->window->myPerspective->isFiltered(), item->parent->window->myPerspective->filterlist(item->parent->myDateRange));
-
-        // local filter
-        fs.addFilter(item->datafilter != "", SearchFilterBox::matches(item->parent->context, item->datafilter));
-        spec.setFilterSet(fs);
-    }
-    return;
+    if (item->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN))
+        spec.setFilterSet(item->parent->filters(item, item->parent->context, DataFilter::filtersOf(item->parent->context)));
 }
 
 RPEOverviewItem::RPEOverviewItem(ChartSpace *parent, QString name) : ChartSpaceItem(parent, name)
@@ -851,7 +837,8 @@ KPIOverviewItem::setDateRange(DateRange dr)
     Specification spec;
     spec.setDateRange(dr);
     setFilter(this, spec);
-    setValue(evaluate(parent->context, NULL, spec, dr));
+    const FilterSet only = spec.filterSet();
+    setValue(evaluate(parent->context, NULL, spec, dr, &only));
 }
 
 void
@@ -1226,7 +1213,8 @@ DataOverviewItem::setDateRange(DateRange dr)
     Specification spec;
     spec.setDateRange(dr);
     setFilter(this, spec);
-    setTable(evaluate(parent->context, ride, spec, dr));
+    const FilterSet only = spec.filterSet();
+    setTable(evaluate(parent->context, ride, spec, dr, &only));
     postProcess();
 }
 

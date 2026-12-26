@@ -55,6 +55,10 @@ public:
     // our runtime
     DataFilterRuntime *rt;
 
+    // What the page leaves out of activity {}. Only for charts from before they had a filter,
+    // where that is all that followed the page
+    FilterSet page;
+
     // our owner
     UserChart *parent;
 

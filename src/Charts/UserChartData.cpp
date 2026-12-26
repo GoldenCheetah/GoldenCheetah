@@ -78,7 +78,8 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
     if (rangemode) {
         if (factivity) {
 
-            const FilterSet fs = rt->chartFilter(context, dr);
+            FilterSet fs = rt->activityFilter(context);
+            fs.addFilters(page);
             spec.setFilterSet(fs);
 
             // loop through rides for daterange

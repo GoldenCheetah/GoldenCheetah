@@ -207,6 +207,7 @@ class ChartSpace : public ChartPage
         const ChartHost *host() const;
         bool comparing() const;
         QVector<TileSubject> subjects(const ChartSpaceItem *item) const;
+        FilterSet filters(const ChartSpaceItem *item, Context *athlete, FilterSet fs) const;
 
         // Columns are as wide as what is saved with a layout, times this, so that they fill the page
         double columnStretch() const { return stretch; }
@@ -301,6 +302,8 @@ class ChartSpace : public ChartPage
 
         void tellOne(ChartSpaceItem *item);
         void tellAll();
+        bool telling = false;
+        mutable QHash<Context*, QStringList> pageFilters; // of each athlete, while telling
 
         // Where tiles are, as it is saved and as it is shown. They are in the order of items
         TileGrid grid() const;
