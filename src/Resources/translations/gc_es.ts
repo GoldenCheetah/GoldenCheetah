@@ -582,7 +582,7 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="432"/>
         <source>%1 failed</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 falló</translation>
     </message>
     <message>
         <source>Discover Calendars</source>
@@ -811,13 +811,13 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="884"/>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="887"/>
         <source>Yes</source>
-        <translation type="unfinished">Sí</translation>
+        <translation>Sí</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="884"/>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="887"/>
         <source>No</source>
-        <translation type="unfinished">No</translation>
+        <translation>No</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="887"/>
@@ -827,12 +827,12 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="889"/>
         <source>no autosync</source>
-        <translation type="unfinished"></translation>
+        <translation>no autosincronizar</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="890"/>
         <source>Supported measures</source>
-        <translation type="unfinished"></translation>
+        <translation>Mediciones soportadas</translation>
     </message>
 </context>
 <context>
@@ -1407,7 +1407,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="670"/>
         <source>None</source>
-        <translation type="unfinished">Ninguno</translation>
+        <translation>Ninguno</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="678"/>
@@ -1437,7 +1437,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="752"/>
         <source>Autosync measures</source>
-        <translation type="unfinished"></translation>
+        <translation>Autosincronizar mediciones</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="800"/>
@@ -6622,12 +6622,12 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Cloud/CalDAVCloud.cpp" line="49"/>
         <source>Discover Calendars</source>
-        <translation type="unfinished">Descubrir calendarios</translation>
+        <translation>Descubrir calendarios</translation>
     </message>
     <message>
         <location filename="../../Cloud/CalDAVCloud.cpp" line="61"/>
         <source>No calendars found</source>
-        <translation type="unfinished"></translation>
+        <translation>No se encontraron calendarios</translation>
     </message>
 </context>
 <context>
@@ -8590,7 +8590,7 @@ Are you sure?</source>
         <location filename="../../Cloud/CloudService.cpp" line="776"/>
         <location filename="../../Cloud/CloudService.cpp" line="845"/>
         <source>File Name</source>
-        <translation type="unfinished">Nombre de fichero</translation>
+        <translation>Nombre de fichero</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudService.cpp" line="798"/>
@@ -15371,22 +15371,22 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Cloud/Garmin.cpp" line="49"/>
         <source>Activity Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Nombre de la actividad</translation>
     </message>
     <message>
         <location filename="../../Cloud/Garmin.cpp" line="59"/>
         <source>Create a Garmin Personal API Key</source>
-        <translation type="unfinished"></translation>
+        <translation>Crear una clave de API personal de Garmin</translation>
     </message>
     <message>
         <location filename="../../Cloud/Garmin.cpp" line="72"/>
         <source>Failed to open Browser</source>
-        <translation type="unfinished"></translation>
+        <translation>Fallo al abrir el navegador</translation>
     </message>
     <message>
         <location filename="../../Cloud/Garmin.cpp" line="73"/>
         <source>Visit %1, create a Personal API Key and copy it to the field above</source>
-        <translation type="unfinished"></translation>
+        <translation>Vaya a %1, cree una clave de API personal y cópiela en el campo correspondiente</translation>
     </message>
     <message>
         <location filename="../../Cloud/Garmin.cpp" line="86"/>
@@ -15709,7 +15709,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/GcCrashDialog.cpp" line="238"/>
         <source>&lt;table&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Qt&lt;/td&gt;&lt;td&gt;%1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Qt WebEngine&lt;/td&gt;&lt;td&gt;%2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QWT&lt;/td&gt;&lt;td&gt;%3&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;%4&lt;/td&gt;&lt;td&gt;%5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SRMIO&lt;/td&gt;&lt;td&gt;%6&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;D2XX&lt;/td&gt;&lt;td&gt;%7&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;ICAL&lt;/td&gt;&lt;td&gt;%8&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;USBXPRESS&lt;/td&gt;&lt;td&gt;%9&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LIBUSB&lt;/td&gt;&lt;td&gt;%10&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VIDEO&lt;/td&gt;&lt;td&gt;%11&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SAMPLERATE&lt;/td&gt;&lt;td&gt;%12&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SSL&lt;/td&gt;&lt;td&gt;%13&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;R&lt;/td&gt;&lt;td&gt;%14&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Python&lt;/td&gt;&lt;td&gt;%15&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LMFIT&lt;/td&gt;&lt;td&gt;7.0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;GSL&lt;/td&gt;&lt;td&gt;%16&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;table&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Qt&lt;/td&gt;&lt;td&gt;%1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Qt WebEngine&lt;/td&gt;&lt;td&gt;%2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QWT&lt;/td&gt;&lt;td&gt;%3&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;%4&lt;/td&gt;&lt;td&gt;%5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SRMIO&lt;/td&gt;&lt;td&gt;%6&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;D2XX&lt;/td&gt;&lt;td&gt;%7&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;ICAL&lt;/td&gt;&lt;td&gt;%8&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;USBXPRESS&lt;/td&gt;&lt;td&gt;%9&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LIBUSB&lt;/td&gt;&lt;td&gt;%10&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VIDEO&lt;/td&gt;&lt;td&gt;%11&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SAMPLERATE&lt;/td&gt;&lt;td&gt;%12&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SSL&lt;/td&gt;&lt;td&gt;%13&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;R&lt;/td&gt;&lt;td&gt;%14&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Python&lt;/td&gt;&lt;td&gt;%15&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LMFIT&lt;/td&gt;&lt;td&gt;7.0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;GSL&lt;/td&gt;&lt;td&gt;%16&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</translation>
     </message>
     <message>
         <source>&lt;table&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QT&lt;/td&gt;&lt;td&gt;%1&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;QWT&lt;/td&gt;&lt;td&gt;%2&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;%3&lt;/td&gt;&lt;td&gt;%4&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SRMIO&lt;/td&gt;&lt;td&gt;%5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;D2XX&lt;/td&gt;&lt;td&gt;%6&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;ICAL&lt;/td&gt;&lt;td&gt;%9&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;USBXPRESS&lt;/td&gt;&lt;td&gt;%10&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LIBUSB&lt;/td&gt;&lt;td&gt;%11&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;VIDEO&lt;/td&gt;&lt;td&gt;%13&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SAMPLERATE&lt;/td&gt;&lt;td&gt;%14&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;SSL&lt;/td&gt;&lt;td&gt;%15&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;R&lt;/td&gt;&lt;td&gt;%16&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;Python&lt;/td&gt;&lt;td&gt;%18&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;LMFIT&lt;/td&gt;&lt;td&gt;7.0&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td colspan=&quot;2&quot;&gt;GSL&lt;/td&gt;&lt;td&gt;%19&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;</source>
@@ -16691,12 +16691,12 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Cloud/GoogleCalDAVCloud.cpp" line="103"/>
         <source>Discover Calendars</source>
-        <translation type="unfinished">Descubrir calendarios</translation>
+        <translation>Descubrir calendarios</translation>
     </message>
     <message>
         <location filename="../../Cloud/GoogleCalDAVCloud.cpp" line="115"/>
         <source>No calendars found</source>
-        <translation type="unfinished"></translation>
+        <translation>No se encontraron calendarios</translation>
     </message>
 </context>
 <context>
@@ -22693,7 +22693,7 @@ encendido y muestra &quot;PC-Link&quot;</translation>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="155"/>
         <source>Auto-Importing Measures: %1...</source>
-        <translation type="unfinished"></translation>
+        <translation>Autoimportar mediciones: %1...</translation>
     </message>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="225"/>
@@ -22788,7 +22788,7 @@ encendido y muestra &quot;PC-Link&quot;</translation>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="574"/>
         <source>Cloud Accounts...</source>
-        <translation type="unfinished"></translation>
+        <translation>Cuentas de cloud...</translation>
     </message>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="583"/>
@@ -24567,7 +24567,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Core/Measures.cpp" line="51"/>
         <source>Garmin</source>
-        <translation type="unfinished">Garmin</translation>
+        <translation>Garmin</translation>
     </message>
     <message>
         <location filename="../../Core/Measures.cpp" line="53"/>
@@ -24955,7 +24955,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="283"/>
         <source>Downloading of measures failed with unknown error</source>
-        <translation type="unfinished"></translation>
+        <translation>Falló la descarga de mediciones por error desconocido</translation>
     </message>
 </context>
 <context>
@@ -26371,7 +26371,7 @@ No se han encontrado actividades para importar.
     <message>
         <location filename="../../Cloud/OAuthDialog.cpp" line="285"/>
         <source>The authorization response could not be verified. Please try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>La respuesta de autorización no se pudo verificar. Inténtelo de nuevo.</translation>
     </message>
     <message>
         <location filename="../../Cloud/OAuthDialog.cpp" line="488"/>
@@ -31196,12 +31196,12 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Cloud/CalDAVDiscovery.cpp" line="215"/>
         <source>Choose Calendar</source>
-        <translation type="unfinished">Elegir calendario</translation>
+        <translation>Elegir calendario</translation>
     </message>
     <message>
         <location filename="../../Cloud/CalDAVDiscovery.cpp" line="215"/>
         <source>Calendar:</source>
-        <translation type="unfinished">Calendario:</translation>
+        <translation>Calendario:</translation>
     </message>
     <message>
         <location filename="../../Cloud/GoogleCalendarDiscovery.cpp" line="45"/>
@@ -31312,240 +31312,240 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="45"/>
         <source>Sleep time</source>
-        <translation type="unfinished"></translation>
+        <translation>Tiempo de sueño</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="46"/>
         <source>Nap time</source>
-        <translation type="unfinished"></translation>
+        <translation>Tiempo de siesta</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="47"/>
         <source>Unmeasurable sleep</source>
-        <translation type="unfinished"></translation>
+        <translation>Sueño imposible de medir</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="48"/>
         <source>Deep sleep</source>
-        <translation type="unfinished"></translation>
+        <translation>Sueño profundo</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="49"/>
         <source>Light sleep</source>
-        <translation type="unfinished"></translation>
+        <translation>Sueño ligero</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="50"/>
         <source>REM sleep</source>
-        <translation type="unfinished"></translation>
+        <translation>Sueño REM</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="51"/>
         <source>Awake sleep</source>
-        <translation type="unfinished"></translation>
+        <translation>Tiempo despierto</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="52"/>
         <source>Average respiration</source>
-        <translation type="unfinished"></translation>
+        <translation>Respiración media</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="53"/>
         <source>Lowest respiration</source>
-        <translation type="unfinished"></translation>
+        <translation>Frecuencia respiratoria mínima</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="54"/>
         <source>Highest respiration</source>
-        <translation type="unfinished"></translation>
+        <translation>Frecuencia respiratoria máxima</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="55"/>
         <source>Awake count</source>
-        <translation type="unfinished"></translation>
+        <translation>Despertares</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="56"/>
         <source>Average sleep stress</source>
-        <translation type="unfinished"></translation>
+        <translation>Estrés medio durante el sueño</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="57"/>
         <source>Average HR</source>
-        <translation type="unfinished"></translation>
+        <translation>Frecuencia cardíaca media</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="58"/>
         <source>Rating</source>
-        <translation type="unfinished"></translation>
+        <translation>Valoración</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="61"/>
         <source>Minimum HR</source>
-        <translation type="unfinished"></translation>
+        <translation>Frecuencia cardíaca mínima</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="62"/>
         <source>Maximum HR</source>
-        <translation type="unfinished"></translation>
+        <translation>Frecuencia cardíaca máxima</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="63"/>
         <source>Resting HR</source>
-        <translation type="unfinished"></translation>
+        <translation>Frecuencia cardíaca en reposo</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="64"/>
         <source>Resting calories</source>
-        <translation type="unfinished"></translation>
+        <translation>Calorías en reposo</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="65"/>
         <source>Active calories</source>
-        <translation type="unfinished"></translation>
+        <translation>Calorías en activo</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="66"/>
         <source>Total calories</source>
-        <translation type="unfinished"></translation>
+        <translation>Calorías totales</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="67"/>
         <source>Minimum energy</source>
-        <translation type="unfinished"></translation>
+        <translation>Energía mínima</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="68"/>
         <source>Maximum energy</source>
-        <translation type="unfinished"></translation>
+        <translation>Energía máxima</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="69"/>
         <source>Energy recharged</source>
-        <translation type="unfinished"></translation>
+        <translation>Energía recuperada</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="70"/>
         <source>Energy drained</source>
-        <translation type="unfinished"></translation>
+        <translation>Energía consumida</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="71"/>
         <source>Energy at day end</source>
-        <translation type="unfinished"></translation>
+        <translation>Energía al final del día</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="72"/>
         <source>Moderate intensity</source>
-        <translation type="unfinished"></translation>
+        <translation>Intensidad moderada</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="73"/>
         <source>Vigorous intensity</source>
-        <translation type="unfinished"></translation>
+        <translation>Intensidad alta</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="76"/>
         <source>Average level</source>
-        <translation type="unfinished"></translation>
+        <translation>Nivel medio</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="77"/>
         <source>Maximum level</source>
-        <translation type="unfinished"></translation>
+        <translation>Nivel máximo</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="78"/>
         <source>Total</source>
-        <translation type="unfinished">Total</translation>
+        <translation>Total</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="80"/>
         <source>Active</source>
-        <translation type="unfinished"></translation>
+        <translation>Activo</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="81"/>
         <source>Low</source>
-        <translation type="unfinished">Mínimo</translation>
+        <translation>Bajo</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="82"/>
         <source>Medium</source>
-        <translation type="unfinished">Medio</translation>
+        <translation>Medio</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="83"/>
         <source>High</source>
-        <translation type="unfinished"></translation>
+        <translation>Alto</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="86"/>
         <source>Steps</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasos</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="87"/>
         <source>Steps (Goal)</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasos (objetivo)</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="88"/>
         <source>Steps distance</source>
-        <translation type="unfinished"></translation>
+        <translation>Pasos (distancia)</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="89"/>
         <source>Floors ascended</source>
-        <translation type="unfinished"></translation>
+        <translation>Pisos subidos</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="90"/>
         <source>Ascent distance</source>
-        <translation type="unfinished"></translation>
+        <translation>Distancia ascendida</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="91"/>
         <source>Floors descended</source>
-        <translation type="unfinished"></translation>
+        <translation>Pisos bajados</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="92"/>
         <source>Descent distance</source>
-        <translation type="unfinished"></translation>
+        <translation>Distancia descendida</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="95"/>
         <source>Nutrition</source>
-        <translation type="unfinished"></translation>
+        <translation>Nutrición</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="96"/>
         <source>Calories</source>
-        <translation type="unfinished"></translation>
+        <translation>Calorías</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="98"/>
         <source>CHO</source>
         <extracomment>Carbohydrates in the nutrition table</extracomment>
-        <translation type="unfinished"></translation>
+        <translation>CHO</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="100"/>
         <source>PRO</source>
         <extracomment>Protein in the nutrition table</extracomment>
-        <translation type="unfinished"></translation>
+        <translation>PRO</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="102"/>
         <source>FAT</source>
         <extracomment>Fat in the nutrition table</extracomment>
-        <translation type="unfinished"></translation>
+        <translation>FAT</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="161"/>
         <source>Sleep</source>
-        <translation type="unfinished"></translation>
+        <translation>Sueño</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="164"/>
@@ -31555,7 +31555,7 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
         <location filename="../../Cloud/CloudMeasures.cpp" line="235"/>
         <location filename="../../Cloud/CloudMeasures.cpp" line="236"/>
         <source>min</source>
-        <translation type="unfinished"></translation>
+        <translation>min</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="164"/>
@@ -31563,48 +31563,48 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
         <location filename="../../Cloud/CloudMeasures.cpp" line="200"/>
         <location filename="../../Cloud/CloudMeasures.cpp" line="201"/>
         <source>1/min</source>
-        <translation type="unfinished"></translation>
+        <translation>1/min</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="197"/>
         <source>Energy</source>
-        <translation type="unfinished"></translation>
+        <translation>Energía</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="200"/>
         <location filename="../../Cloud/CloudMeasures.cpp" line="201"/>
         <source>kcal</source>
-        <translation type="unfinished">kcal</translation>
+        <translation>kcal</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="232"/>
         <source>Stress</source>
-        <translation type="unfinished">Estrés</translation>
+        <translation>Estrés</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="262"/>
         <source>Movement</source>
-        <translation type="unfinished"></translation>
+        <translation>Movimiento</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="265"/>
         <source>km</source>
-        <translation type="unfinished">km</translation>
+        <translation>km</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="265"/>
         <source>m</source>
-        <translation type="unfinished">m</translation>
+        <translation>m</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="266"/>
         <source>mi</source>
-        <translation type="unfinished">mi</translation>
+        <translation>mi</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudMeasures.cpp" line="266"/>
         <source>ft</source>
-        <translation type="unfinished">ft</translation>
+        <translation>ft</translation>
     </message>
 </context>
 <context>
@@ -37187,7 +37187,7 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
     <message>
         <location filename="../../Cloud/Strava.cpp" line="71"/>
         <source>Activity Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Nombre de la actividad</translation>
     </message>
     <message>
         <location filename="../../Cloud/Strava.cpp" line="95"/>
@@ -39183,7 +39183,7 @@ Presionar F3 en el controlador al finalizar.</translation>
     <message>
         <location filename="../../Gui/StyledItemDelegates.cpp" line="131"/>
         <source>The item &quot;%1&quot; cannot be changed</source>
-        <translation type="unfinished"></translation>
+        <translation>El elemento &quot;%1&quot; no se puede cambiar</translation>
     </message>
     <message>
         <location filename="../../Gui/StyledItemDelegates.cpp" line="152"/>
@@ -40041,7 +40041,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VideoHtmlWindow.cpp" line="266"/>
         <source>Show Config</source>
-        <translation type="unfinished">Mostrar configuración</translation>
+        <translation>Mostrar configuración</translation>
     </message>
     <message>
         <location filename="../../Train/VideoHtmlWindow.cpp" line="270"/>
@@ -40066,22 +40066,22 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VideoHtmlWindow.cpp" line="369"/>
         <source>Add</source>
-        <translation type="unfinished"></translation>
+        <translation>Añadir</translation>
     </message>
     <message>
         <location filename="../../Train/VideoHtmlWindow.cpp" line="370"/>
         <source>Remove</source>
-        <translation type="unfinished">Eliminar</translation>
+        <translation>Eliminar</translation>
     </message>
     <message>
         <location filename="../../Train/VideoHtmlWindow.cpp" line="377"/>
         <source>Key</source>
-        <translation type="unfinished">Clave</translation>
+        <translation>Clave</translation>
     </message>
     <message>
         <location filename="../../Train/VideoHtmlWindow.cpp" line="377"/>
         <source>Value</source>
-        <translation type="unfinished">Valor</translation>
+        <translation>Valor</translation>
     </message>
 </context>
 <context>
