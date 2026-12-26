@@ -578,10 +578,24 @@ void RhiRenderer::render(QRhiCommandBuffer *cb, QRhiRenderTarget *target, double
             side_ *= 2;
             atlas_->setPixelSize(QSize(side_, side_));
             atlas_->create();
-        } else if (again) { qWarning("chart engine: too much text"); break; }
+        } else if (again) { // what was not finished can't be drawn
+            qWarning("chart engine: too much text");
+            for (Layer *l : { &base_, &overlay_ }) { l->steps.clear(); l->covers.clear(); }
+            break;
+        }
         emptyAtlas();
         changed = true;
         fits = compile(base_, base, updates) && compile(overlay_, overlay, updates);
+    }
+    // each is as large as the view, so those that nothing uses now are let go. One or two may be needed again soon
+    if (changed) {
+        size_t needed = 1;
+        for (const Layer *l : { &base_, &overlay_ }) for (const Cover &c : l->covers) needed = std::max(needed, size_t(c.texture) + 1);
+        if (coverage_.size() > needed + 2) {
+            for (Layer *l : { &base_, &overlay_ }) if (l->paint.size() > needed) l->paint.resize(needed);
+            coverage_.resize(needed);
+        }
+        counters_.textures = int(coverage_.size());
     }
     if (changed) upload(base_, updates);
     upload(overlay_, updates);

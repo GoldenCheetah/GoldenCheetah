@@ -415,6 +415,36 @@ inline void testPictures()
     QImage after;
     gpu.draw(under, {}, gl_ground, false, &after);
     check(gpu.renderer->counters().pictures == 1 && after.pixelColor(10, 10) == QColor(Qt::red), QString("those that followed the mouse are let go: %1 held").arg(gpu.renderer->counters().pictures));
+
+    // many lines over each other need more room than a few do
+    const auto lines = [&](int many) {
+        ChartSpec c;
+        c.theme = darkTheme();
+        c.legend = ChartSpec::Nowhere;
+        c.axes << AxisSpec { "x", "x", AxisSpec::Linear, false, false, QColor("#a0a0a0") } << AxisSpec { "y", "y", AxisSpec::Linear, true, false, QColor("#a0a0a0") };
+        for (int i = 0; i < many; i++) {
+            SeriesSpec s;
+            s.id = s.name = QString::number(i);
+            s.xaxis = "x";
+            s.yaxis = "y";
+            s.x = 0;
+            s.y = 1;
+            s.color = QColor::fromHsv(i * 5, 255, 255);
+            s.data = numbers({ { 0, 1, 2 }, { double(i), 40.0 - i, double(i) } });
+            c.series << s;
+        }
+        ChartScene s;
+        s.setRect(QRectF(0, 0, 300, 90));
+        s.setSpec(c, false);
+        return drawn(s);
+    };
+    gpu.draw(lines(40), {}, gl_ground, true);
+    const int most = gpu.renderer->counters().textures;
+    QImage few;
+    const DrawList two = lines(2);
+    gpu.draw(two, {}, gl_ground, true, &few);
+    const Difference same = difference(gpu.reference(two, gl_ground), few, gl_ground);
+    check(most >= 10 && gpu.renderer->counters().textures == 1 && same.visible < 6, QString("%1 textures for 40 lines, and then %2 for 2, %3% differ").arg(most).arg(gpu.renderer->counters().textures).arg(same.visible, 0, 'f', 2));
 }
 
 inline void testMouse(const Rides &rides)
@@ -578,6 +608,25 @@ inline void testKinds()
     check(near(top(stack, "b1", 1), 42, 1e-6), "stacked bars: they close up when one is hidden");
     looks(side, "bars");
     looks(percent, "percent bars");
+
+    // however many there are, each can be seen and some have their names
+    for (int many : { 400, 3000 }) {
+        ChartSpec lots = barsSpec(ChartSpec::Grouped);
+        lots.series.resize(1);
+        lots.legend = ChartSpec::Nowhere;
+        lots.series[0].data = numbers({ std::vector<double>(size_t(many), 10.0) });
+        lots.axes[0].categories.clear();
+        for (int i = 0; i < many; i++) lots.axes[0].categories << QString::number(i);
+        ChartScene thin;
+        show(thin, lots);
+        int seen = 0, bad = 0;
+        double last = -1;
+        for (const auto &item : drawn(thin)) {
+            if (const Shape *s = std::get_if<Shape>(&item)) if (s->kind == Shape::Rect && s->color == lots.series[0].color) { seen++; bad += s->b.x() - s->a.x() < 0.999; }
+            if (const Text *t = std::get_if<Text>(&item)) { bool number; const int n = t->text.toInt(&number); if (number && t->align & Qt::AlignTop) last = std::max(last, double(n)); }
+        }
+        check(seen == many && !bad && last > 0.9 * many, QString("%1 bars: %2 are drawn, %3 are too narrow, and the last name is %4").arg(many).arg(seen).arg(bad).arg(last));
+    }
 
     // dates have a line where a week starts, on the day that it is told
     for (const int weekstart : { 0, 6 }) {

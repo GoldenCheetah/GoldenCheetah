@@ -82,6 +82,21 @@ bool same(const Dataset::Handle &a, const Dataset::Handle &b)
     return true;
 }
 
+// The same samples, with the columns that have not changed those that there were, which have been sent already
+Dataset::Handle keeping(const Dataset::Handle &now, const Dataset::Handle &was)
+{
+    if (same(now, was)) return was;
+    if (!now || !was) return now;
+    std::vector<Column::Handle> columns;
+    for (int i = 0; i < now->columns(); i++) {
+        columns.push_back(now->column(i));
+        if (i >= was->columns()) continue;
+        const auto x = now->column(i)->values(), y = was->column(i)->values();
+        if (x.size() == y.size() && !x.empty() && !memcmp(x.data(), y.data(), x.size_bytes())) columns[size_t(i)] = was->column(i);
+    }
+    return Dataset::make(std::move(columns), now->keys(), now->origins());
+}
+
 QString trendText(const ChartScene::Stats &k) { return QString("y = %1 x + %2   r² = %3").arg(k.slope, 0, 'f', 3).arg(k.intercept, 0, 'f', 3).arg(k.r2, 0, 'f', 3); }
 
 QColor faded(QColor c, double by) { c.setAlphaF(c.alphaF() * by); return c; }
@@ -219,7 +234,7 @@ void ChartScene::setSpec(const ChartSpec &spec, bool animate)
 
     spec_ = spec;
     // a chart that is told the same thing again does not send it to the GPU again, or fade
-    for (SeriesSpec &s : spec_.series) if (const SeriesSpec *was = old.find(s.id)) if (s.data && same(s.data, was->data)) s.data = was->data;
+    for (SeriesSpec &s : spec_.series) if (const SeriesSpec *was = old.find(s.id)) s.data = keeping(s.data, was->data);
     isolated_.clear();
     selection_.reset();
     cleared_.reset();
@@ -877,7 +892,7 @@ ChartScene::Redraw ChartScene::move(QPointF p)
             if (a.vertical && !scatter()) continue;
             const Range was = panStart_[a.id], full = axes_[a.id].full;
             const double d = std::clamp(a.vertical ? was.span() * (p.y() - pressed_.y()) / std::max(plot_.height(), 1.0) : was.span() * by,
-                                        full.from - was.from, full.to - was.to);
+                                        std::min(full.from - was.from, 0.0), std::max(full.to - was.to, 0.0)); // it may be beyond them while it moves
             axes_[a.id].from.jump(was.from + d);
             axes_[a.id].to.jump(was.to + d);
         }
@@ -1136,7 +1151,8 @@ QVector<double> ChartScene::ticks(const AxisSpec &a, Range r) const
     QVector<double> out;
     if (a.kind == AxisSpec::Category) {
         const int n = categories(a);
-        for (int i = std::max(0, int(std::ceil(r.from))); i <= r.to && i < n && out.size() < 1000; i++) out << i;
+        const int by = std::max(1, int(std::ceil(4 * r.span() / std::max(1.0, a.vertical ? plot_.height() : plot_.width())))); // no closer than this many pixels
+        for (int i = (std::max(0, int(std::ceil(r.from))) + by - 1) / by * by; i <= r.to && i < n; i += by) out << i;
         return out;
     }
     const int room = std::clamp(int(a.vertical ? plot_.height() / 40 : plot_.width() / 90), 1, 20);
@@ -1244,7 +1260,9 @@ void ChartScene::drawBars(DrawList &list, const SeriesSpec &s, double opacity) c
         from = std::isfinite(from) ? sy.map(from) : plot_.bottom();
         to = sy.map(to);
         const double top = std::min(from, to) + apart, bottom = std::max(from, to) - apart;
-        if (bottom > top) list.push_back(Shape { Shape::Rect, QPointF(x + 1, top), QPointF(x + w - 1, bottom), faded(s.color, beside ? opacity : std::min(1.0, opacity * 4)), QColor(), 1, {} });
+        // with a gap between them, unless there is hardly room for the bars
+        const double wide = std::max(1.0, w - 2 * std::min(1.0, w / 4)), left = x + (w - wide) / 2;
+        if (bottom > top) list.push_back(Shape { Shape::Rect, QPointF(left, top), QPointF(left + wide, bottom), faded(s.color, beside ? opacity : std::min(1.0, opacity * 4)), QColor(), 1, {} });
     }
     if (!s.values || !beside) return;
 
@@ -1321,11 +1339,15 @@ void ChartScene::drawValues(DrawList &list, const SeriesSpec &s, double opacity)
     const QFontMetricsF fm(spec_.theme.legend);
     const double up = (s.symbol == Symbol::None ? 0 : s.size / 2) + 3;
     auto [first, end] = visibleSamples(xs, x.from, x.to);
+    const Scale sx = scale(s.xaxis), sy = scale(s.yaxis);
+    const Column &placed = *column(s, s.y, s.yaxis);
     QRectF last;
     int written = 0;
     for (int i = first; i < std::min(end, ys.count()) && written < gl_written; i++) {
-        const QPointF p = position(s.id, i);
+        const QPointF p(sx.map(xs[i]), sy.map(placed[i]));
         if (!std::isfinite(p.x()) || !std::isfinite(p.y()) || !plot_.adjusted(-1, -1, 1, 1).contains(p)) continue;
+        const double high = p.y() - up - fm.height() < plot_.top() ? p.y() + up : p.y() - up - fm.height();
+        if (last.contains(QRectF(p.x(), high, 0.1, 1)) || last.contains(QRectF(p.x(), high + fm.height() - 1, 0.1, 1))) continue; // however short it is
         const QString text = value(*y, ys[i]);
         const double w = fm.horizontalAdvance(text);
         // above it, or below when that is beyond the plot, as it is for the highest
