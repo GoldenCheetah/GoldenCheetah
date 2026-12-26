@@ -878,14 +878,7 @@ RideFileCache::refreshCache()
 
         // invalidate any incore cache of aggregate
         // that contains this ride in its date range
-        QDate date = ride->startTime().date();
-        for (int i=0; i<context->athlete->cpxCache.count();) {
-            if (date >= context->athlete->cpxCache.at(i)->start &&
-                date <= context->athlete->cpxCache.at(i)->end) {
-                delete context->athlete->cpxCache.at(i);
-                context->athlete->cpxCache.removeAt(i);
-            } else i++;
-        }
+        context->athlete->forgetBests(ride->startTime().date(), QFileInfo(rideFileName).fileName());
 
 
     } else if (writeerror == false) {
@@ -1725,7 +1718,7 @@ static void distAggregate(QVector<double> &into, QVector<double> &other)
 
 }
 
-RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filter, QStringList files, bool onhome, RideItem *rideItem)
+RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filter, QStringList files, bool onhome, RideItem *rideItem, const FilterSet *only)
                : start(start), end(end), incomplete(false), context(context), rideFileName(""), ride(0)
 {
 
@@ -1734,16 +1727,23 @@ RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filt
     this->files = files;
     this->onhome = onhome;
 
-    // Oh lets get from the cache if we can -- but not if filtered
-    if (!filter && !context->isfiltered && !rideItem) {
+    // which activities it is of
+    if (only) active = *only;
+    else {
+        active.addFilter(context->isfiltered, context->filters);
+        if (onhome) active.addFilter(context->ishomefiltered, context->homeFilters);
+    }
+    active.addFilter(filter, files);
 
-        // oh and not if we're onhome and homefiltered
-        if ((onhome && !context->ishomefiltered) || !onhome) {
-            foreach(RideFileCache *p, context->athlete->cpxCache) {
-                if (p->start == start && p->end == end) {
-                    *this = *p;
-                    return;
-                }
+    // Oh lets get from the cache if we can. Those of one sport are not kept
+    int changes = 0;
+    if (!rideItem) {
+        QMutexLocker locker(&context->athlete->bestsLock);
+        changes = context->athlete->bestsChanges;
+        foreach(RideFileCache *p, context->athlete->cpxCache) {
+            if (p->start == start && p->end == end && p->active == active) {
+                *this = *p;
+                return;
             }
         }
     }
@@ -1799,14 +1799,13 @@ RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filt
 
         QDate rideDate = item->dateTime.date();
 
-        if (((filter == true && files.contains(item->fileName)) || filter == false) &&
-            rideDate >= start && rideDate <= end) {
+        if (rideDate >= start && rideDate <= end && active.pass(item->fileName)) {
 
-            // skip globally filtered values
-            if (context->isfiltered && !context->filters.contains(item->fileName)) continue;
-            if (onhome && context->ishomefiltered && !context->homeFilters.contains(item->fileName)) continue;
             // skip other sports if rideItem is given
             if (rideItem && (rideItem->sport != item->sport)) continue;
+
+            // and those that are planned, which have none
+            if (item->planned) continue;
 
             // get its cached values (will NOT! refresh if needed...)
             // the true means it will check only
@@ -1866,14 +1865,30 @@ RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filt
     // set the cursor back to normal
     context->mainWindow->setCursor(Qt::ArrowCursor);
 
-    // lets add to the cache for others to re-use -- but not if filtered or incomplete
-    if (incomplete == false && !context->isfiltered && (!context->ishomefiltered || !onhome) && !filter) {
+    // Lets add to the cache for others to re-use. When one of them is refreshed it is thrown away, so it may
+    // be incomplete, but not if that was while it was worked out
+    if (!rideItem) {
 
+        QMutexLocker locker(&context->athlete->bestsLock);
+        if (changes != context->athlete->bestsChanges) return;
         if (context->athlete->cpxCache.count() > maxcache) {
             delete(context->athlete->cpxCache.at(0));
             context->athlete->cpxCache.removeAt(0);
         }
         context->athlete->cpxCache.append(new RideFileCache(this));
+    }
+}
+
+double
+RideFileCache::zoneSeconds(RideFile::SeriesType series, int zone)
+{
+    if (zone < 1 || zone > 10) return 0;
+    switch (series) {
+    case RideFile::watts: return wattsTimeInZone.value(zone-1);
+    case RideFile::hr: return hrTimeInZone.value(zone-1);
+    case RideFile::kph: return paceTimeInZone.value(zone-1);
+    case RideFile::wbal: return wbalTimeInZone.value(zone-1);
+    default: return 0;
     }
 }
 
@@ -1894,12 +1909,7 @@ QVector<float> &RideFileCache::heatMeanMaxArray()
 
         QDate rideDate = item->dateTime.date();
 
-        if (((filter == true && files.contains(item->fileName)) || filter == false) &&
-            rideDate >= start && rideDate <= end) {
-
-            // skip globally filtered values
-            if (context->isfiltered && !context->filters.contains(item->fileName)) continue;
-            if (onhome && context->ishomefiltered && !context->homeFilters.contains(item->fileName)) continue;
+        if (rideDate >= start && rideDate <= end && active.pass(item->fileName)) {
 
             // get its cached values (will refresh if needed...)
             RideFileCache rideCache(context, context->athlete->home->activities().canonicalPath() + "/" + item->fileName, item->getWeight());
@@ -2346,57 +2356,66 @@ RideFileCache::getAllBestsFor(Context *context, RideFile::SeriesType series, int
     QDate earliest(1900,01,01);
     QVector<double> results;
 
+    // The file of an activity is only read for what nobody asked for before. That there is a file is
+    // all that the dates need, which is kept as a series of its own
+    Athlete *athlete = context->athlete;
+    const QPair<int,int> want(series, series == RideFile::none ? 0 : duration), exists(RideFile::none, 0);
+
+    // the same for all of them, and slow to ask for
+    const QString cache = athlete->home->cache().canonicalPath();
+
     // get a list of rides & iterate over them
-    foreach(RideItem *ride, context->athlete->rideCache->rides()) {
+    foreach(RideItem *ride, athlete->rideCache->rides()) {
 
         if (!specification.pass(ride)) continue;
 
-        // get the ride cache name
-
-        // CPX ?
-        QFileInfo rideFileInfo(context->athlete->home->activities().canonicalPath() + "/" + ride->fileName);
-        QString cacheFileName(context->athlete->home->cache().canonicalPath() + "/" + rideFileInfo.baseName() + ".cpx");
-        RideFileCacheHeader head;
-        QFile cacheFile(cacheFileName);
-
-        // open ok ?
-        if (cacheFile.open(QIODevice::ReadOnly | QIODevice::Unbuffered) == false) continue;
-
-        // get header
-        QDataStream inFile(&cacheFile);
-        inFile.readRawData((char *) &head, sizeof(head));
-
-        // out of date - just skip
-        if (head.version != RideFileCacheVersion) {
-            cacheFile.close();
-            continue;
-        }
-
-        if (series == RideFile::none) {
-
-            double date= earliest.daysTo(ride->dateTime.date());
-            results << date;
-
-        } else {
-
-            float value = 0.0;
-            if (duration <= countForMeanMax(head, series)) {
-
-                // get the values and place into the summarymetric map
-                long offset = offsetForMeanMax(head, series) + sizeof(head) + (sizeof(float) * duration);
-
-                cacheFile.seek(qint64(offset));
-                inFile.readRawData((char*)&value, sizeof(float));
-                double divisor = pow(10, decimalsFor(series));
-                value = value / divisor;
-
+        double value = 0;
+        bool known = false;
+        int changes;
+        {
+            QMutexLocker locker(&athlete->bestsLock);
+            changes = athlete->bestsChanges;
+            const auto all = athlete->bests.constFind(want);
+            if (all != athlete->bests.constEnd()) {
+                const auto one = all->constFind(ride->fileName);
+                known = one != all->constEnd();
+                if (known) value = *one;
             }
-            results << double(value);
-
         }
 
-        // close CPX file
-        cacheFile.close();
+        if (!known) {
+
+            // CPX, open ok ?
+            QFile cacheFile(cache + "/" + QFileInfo(ride->fileName).baseName() + ".cpx");
+            if (cacheFile.open(QIODevice::ReadOnly | QIODevice::Unbuffered) == false) continue;
+
+            // get header
+            RideFileCacheHeader head;
+            QDataStream inFile(&cacheFile);
+            if (inFile.readRawData((char *) &head, sizeof(head)) != sizeof(head)) continue;
+
+            // out of date - just skip
+            if (head.version != RideFileCacheVersion) continue;
+
+            if (series != RideFile::none && duration <= countForMeanMax(head, series)) {
+
+                // get the value
+                float read = 0;
+                cacheFile.seek(qint64(offsetForMeanMax(head, series) + sizeof(head) + (sizeof(float) * duration)));
+                inFile.readRawData((char*)&read, sizeof(float));
+                value = float(read / pow(10, decimalsFor(series)));
+            }
+
+            // unless it was replaced while it was read
+            QMutexLocker locker(&athlete->bestsLock);
+            if (changes == athlete->bestsChanges) {
+                if (athlete->bests.count() > 100 && !athlete->bests.contains(want)) athlete->bests.clear(); // a program may go through them all
+                athlete->bests[want].insert(ride->fileName, value);
+                athlete->bests[exists].insert(ride->fileName, 0);
+            }
+        }
+
+        results << (series == RideFile::none ? double(earliest.daysTo(ride->dateTime.date())) : value);
     }
 
     // all done, return results

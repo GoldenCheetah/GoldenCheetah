@@ -19,6 +19,7 @@
 #ifndef _GC_RideFileCache_h
 #define _GC_RideFileCache_h 1
 #include "RideFile.h"
+#include "Specification.h"
 #include <QString>
 #include <QDataStream>
 #include <QVector>
@@ -161,7 +162,8 @@ class RideFileCache
 
         // Construct a ridefile cache that represents the data
         // across a date range. This is used to provide aggregated data.
-        RideFileCache(Context *context, QDate start, QDate end, bool filter = false, QStringList files = QStringList(), bool onhome = true, RideItem *rideItem = NULL);
+        RideFileCache(Context *context, QDate start, QDate end, bool filter = false, QStringList files = QStringList(), bool onhome = true, RideItem *rideItem = NULL,
+                      const FilterSet *only = NULL); // which activities, instead of those that pass the current filters
 
         // once a cache is loaded we can refresh from in-memory if needed
         void refresh(RideFile*ride = NULL);
@@ -215,6 +217,8 @@ class RideFileCache
         QVector<float> &paceZoneArray() { return paceTimeInZone; }
         QVector<float> &paceCPZoneArray() { return paceCPTimeInZone; } // Polarized Zones
         QVector<float> &wbalZoneArray() { return wbalTimeInZone; } // Polarized Zones
+
+        double zoneSeconds(RideFile::SeriesType series, int zone); // as tiz() has for a file, zones start at 1
 
         QVector<float> &heatMeanMaxArray();  // will compute if neccessary
 
@@ -281,6 +285,7 @@ class RideFileCache
 
         bool filter, onhome; // saving parameters re-used when aggregating heat
         QStringList files;
+        FilterSet active; // all of those that apply, which it is kept by. See Athlete::cpxCache
 
 
         QVector<double> wattsMeanMaxDouble; // RideFile::watts

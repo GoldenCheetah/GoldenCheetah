@@ -66,25 +66,6 @@ class MetricSelect : public QLineEdit
         QMap<QString, QString> metaMap;
 };
 
-class SeriesSelect : public QComboBox
-{
-    Q_OBJECT
-
-    public:
-
-        // all possible ride series, or just those with ridecache MMP or
-        // just those that have zone settings available
-        enum { All, MMP, Zones };
-
-        SeriesSelect(QWidget *parent, int scope = All);
-
-        void setSeries(RideFile::SeriesType);
-        RideFile::SeriesType series();
-
-    private:
-        int scope;
-};
-
 class MultiMetricSelector : public QWidget
 {
     Q_OBJECT

@@ -26,6 +26,7 @@
 
 #include "RealtimeController.h" // for power trainer definitions
 #include "MultiRegressionizer.h"
+#include "ChartView.h"
 
 #ifdef Q_CC_MSVC
 // 'strcpy': This function or variable may be unsafe.
@@ -1300,12 +1301,8 @@ AddVirtualPower::drawConfig() {
     virtualPowerTableWidget->resizeRowsToContents();
     virtualPowerTableWidget->verticalHeader()->hide();
 
-    QScatterSeries* series0 = new QScatterSeries();
-    series0->setMarkerShape(QScatterSeries::MarkerShapeCircle);
-    series0->setMarkerSize(15.0);
-    series0->setColor(QColor("blue"));
-
-    double minX = 0., minY = 0., maxX = 1, maxY = 1.;
+    std::vector<double> xs, ys, fitxs, fitys;
+    double minY = 0., maxX = 1, maxY = 1.;
 
     T_MultiRegressionizer<XYVector<double>> fit(fitEpsilonSpinBox->value(), fitOrderSpinBox->value());
 
@@ -1314,9 +1311,9 @@ AddVirtualPower::drawConfig() {
         double y = virtualPowerTableWidget->item(i, 1)->text().toDouble();
 
         if (x > 0) {
-            series0->append(x, y);
+            xs.push_back(x);
+            ys.push_back(y);
             fit.Push({ x, y });
-            minX = std::min<double>(minX, x);
             minY = std::min<double>(minY, y);
             maxX = std::max<double>(maxX, x);
             maxY = std::max<double>(maxY, y);
@@ -1324,29 +1321,51 @@ AddVirtualPower::drawConfig() {
     }
 
     // Add display point for fit's zero intercept.
-    series0->append(0., fit.Fit(0.));
-    
-    QScatterSeries* series1 = new QScatterSeries();
-    series1->setMarkerShape(QScatterSeries::MarkerShapeRectangle);
-    series1->setMarkerSize(15.0);
-    series1->setColor(QColor("red"));
+    xs.push_back(0.);
+    ys.push_back(fit.Fit(0.));
 
     double delta = maxX / 200;
     for (double v = 0; v < maxX; v += delta) {
         double fitV = fit.Fit(v);
         minY = std::min<double>(minY, fitV);
         maxY = std::max<double>(maxY, fitV);
-        series1->append(v, fit.Fit(v));
+        fitxs.push_back(v);
+        fitys.push_back(fitV);
     }
     minY = std::max<double>(minY, -10.);
 
-    virtualPowerScatterChart->removeAllSeries();
-    virtualPowerScatterChart->addSeries(series1);
-    virtualPowerScatterChart->addSeries(series0); // draw second so points overlay interpolation
-    virtualPowerScatterChart->createDefaultAxes();
-    virtualPowerScatterChart->axes(Qt::Horizontal, series0).first()->setRange(0., maxX * 1.10);
-    virtualPowerScatterChart->axes(Qt::Vertical,   series0).first()->setRange(minY, maxY * 1.10);
-    
+    using namespace ChartEngine;
+    ChartSpec spec;
+    spec.theme = GCColor::chartTheme(palette().color(QPalette::Window), 1);
+    spec.legend = ChartSpec::Nowhere;
+    AxisSpec x, y;
+    x.id = "x"; x.vertical = false;
+    y.id = "y"; y.vertical = true;
+    x.color = y.color = palette().color(QPalette::WindowText);
+    x.from = 0.; x.to = maxX * 1.10;
+    y.from = minY; y.to = maxY * 1.10;
+    spec.axes << x << y;
+
+    SeriesSpec curve, points;
+    curve.id = "fit";
+    curve.xaxis = "x"; curve.yaxis = "y";
+    curve.color = QColor("red");
+    curve.width = 4;
+    curve.data = Dataset::make({ Column::make(std::move(fitxs)), Column::make(std::move(fitys)) });
+    points.id = "points";
+    points.type = SeriesSpec::Scatter;
+    points.xaxis = "x"; points.yaxis = "y";
+    points.color = QColor("blue");
+    points.line = Qt::NoPen;
+    points.symbol = Symbol::Circle;
+    points.size = 12;
+    points.data = Dataset::make({ Column::make(std::move(xs)), Column::make(std::move(ys)) });
+    spec.series << curve << points; // points overlay the curve
+
+    virtualPowerChartView->setBackground(spec.theme.background);
+    virtualPowerChartView->scene()->setSpec(spec, virtualPowerChartView->isVisible());
+    virtualPowerChartView->redraw(ChartScene::Everything);
+
     fitStdDevLabel->setText(QString(tr("Fit StdDev: %1")).arg(fit.StdDev()));
     fitOrderLabel->setText(QString(tr("Max Order: %1")).arg(fit.Order()));
 }
@@ -1442,16 +1461,11 @@ AddVirtualPower::AddVirtualPower(AddDeviceWizard* parent) : QWizardPage(parent),
         this, SLOT(myCellChanged(int, int)));
 
     // Virtual Power Graph
-    virtualPowerScatterChart = new QChart();
-    virtualPowerScatterChart->setAnimationOptions(QChart::AllAnimations);
-    virtualPowerScatterChart->createDefaultAxes();
-    virtualPowerScatterChart->layout()->setContentsMargins(0, 0, 0, 0);
-    virtualPowerScatterChart->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Maximum);
-    virtualPowerScatterChart->legend()->hide();
-
-    virtualPowerScatterChartView = new QChartView(virtualPowerScatterChart);
-
-    virtualPowerLayout->addWidget(virtualPowerScatterChartView);
+    virtualPowerChartView = new ChartEngine::ChartView(this);
+    virtualPowerChartView->add();
+    virtualPowerChartView->setMinimumSize(200*dpiXFactor, 150*dpiYFactor);
+    virtualPowerChartView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    virtualPowerLayout->addWidget(virtualPowerChartView, 1);
 
     virtualPowerGroupLayout->addLayout(virtualPowerLayout);
 

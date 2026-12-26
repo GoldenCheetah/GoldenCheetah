@@ -1,0 +1,17 @@
+<RCC>
+    <qresource prefix="/ChartEngine">
+        <file alias="area.vert.qsb">shaders/area.vert.qsb</file>
+        <file alias="curve.vert.qsb">shaders/curve.vert.qsb</file>
+        <file alias="paint.vert.qsb">shaders/paint.vert.qsb</file>
+        <file alias="points.vert.qsb">shaders/points.vert.qsb</file>
+        <file alias="shape.vert.qsb">shaders/shape.vert.qsb</file>
+        <file alias="text.vert.qsb">shaders/text.vert.qsb</file>
+        <file alias="area.frag.qsb">shaders/area.frag.qsb</file>
+        <file alias="curve.frag.qsb">shaders/curve.frag.qsb</file>
+        <file alias="paint.frag.qsb">shaders/paint.frag.qsb</file>
+        <file alias="picture.frag.qsb">shaders/picture.frag.qsb</file>
+        <file alias="points.frag.qsb">shaders/points.frag.qsb</file>
+        <file alias="shape.frag.qsb">shaders/shape.frag.qsb</file>
+        <file alias="text.frag.qsb">shaders/text.frag.qsb</file>
+    </qresource>
+</RCC>

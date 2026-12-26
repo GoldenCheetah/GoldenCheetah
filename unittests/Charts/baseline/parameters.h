@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#ifndef GC_baseline_parameters_h
+#define GC_baseline_parameters_h
+
+// The checks of the parameters of a program, see 4.5 of CHARTING.md: what may be declared, that a
+// value gives what writing it in the program would, and the controls for them. Included by baseline.cpp.
+
+#include "FormulaParameters.h"
+#include "UserChart.h"
+#include "UserChartData.h"
+
+READER(UserChartSeries, QList<GenericSeriesInfo> UserChart::*, &UserChart::seriesinfo)
+
+namespace {
+
+typedef QHash<QString, QVariant> Values;
+
+void testParameters(Context *context, RideItem *ride, Results &results)
+{
+    // what a program gives, or why it gives nothing
+    const auto run = [&](const QString &program, const Values &values = Values(), const FormulaParameters &shared = FormulaParameters()) {
+        UserChartData data(context, NULL, program, false, shared, values);
+        if (!data.root || data.program->getErrors().count()) return "not run: " + data.program->getErrors().join("; ");
+        data.compute(ride, Specification());
+        QStringList says;
+        for (double v : data.y.asNumeric()) says << QString::number(v, 'g', 17);
+        return says.isEmpty() ? QString::number(data.y.number(), 'g', 17) : says.join(" ");
+    };
+    const auto same = [&](const char *what, const QString &a, const QString &b) {
+        results.check(what, a == b && !a.startsWith("not run") && a != "0", a.left(150) + " and " + b.left(150));
+    };
+    const auto fails = [&](const char *what, const QString &program, const QString &why) {
+        const QString got = run(program);
+        results.check(what, got.startsWith("not run") && got.contains(why), got.left(200));
+    };
+    const auto with = [](const QString &declared, const QString &y) { return "{ parameters { " + declared + " } y { " + y + " } }"; };
+
+    const QString s = "$s <- series(\"Data\", POWER);", m = "$m <- metric(\"Metric\", Average_Power);", n = "$n <- number(\"Bin\", 0.05, 0.01, 100);";
+
+    same("a series is used by name", run(with(s, "samples($s);")), run("{ y { samples(POWER); } }"));
+    same("and another in its place", run(with(s, "samples($s);"), Values { { "$s", "CADENCE" } }), run("{ y { samples(CADENCE); } }"));
+    same("best() takes a series and a number", run(with(s + "$d <- number(\"Secs\", 60, 1, 3600);", "best($s, $d);")), run("{ y { best(POWER, 60); } }"));
+    same("tiz() and config() take a name", run(with(s, "tiz($s, 2);")), run("{ y { tiz(POWER, 2); } }"));
+    same("a metric is used by name", run(with(m, "$m;")), run("{ y { Average_Power; } }"));
+    same("metrics() takes a metric", run(with(m, "metrics($m);"), Values { { "$m", "Distance" } }), run("{ y { metrics(Distance); } }"));
+    same("a metric with a sign in its name", run(with(m, "metrics($m);"), Values { { "$m", "BikeScore" } }), run("{ y { metrics(BikeScore); } }"));
+
+    same("a number is what was written, not a float", run(with(n, "$n;")), QString::number(0.05, 'g', 17));
+    same("a number that was saved", run(with(n, "$n * 2;"), Values { { "$n", 0.1 } }), QString::number(0.2, 'g', 17));
+    same("a number beyond the limits", run(with(n, "$n;"), Values { { "$n", 1000 } }), "100");
+    same("a number less than nothing", run(with("$z <- number(\"Offset\", -5, -10, 10);", "$z;")), "-5");
+    same("a tick", run(with("$t <- tick(\"On\", 0);", "$t + 1;"), Values { { "$t", 1 } }), "2");
+    same("a choice", run(with("$c <- choice(\"Show\", 1, \"Time\", \"Percent\");", "$c = 1 ? 10 : 20;")), "10");
+    same("a choice there is no longer", run(with("$c <- choice(\"Show\", 1, \"Time\", \"Percent\");", "$c + 1;"), Values { { "$c", 7 } }), "2");
+    same("a parameter is not the variable of that name", run("{ parameters { " + n + " } init { n <- 3; } y { c($n, n); } }"), QString::number(0.05, 'g', 17) + " 3");
+
+    FormulaParameters shared;
+    shared.declared = FormulaParameters::in("{ parameters { " + s + n + " } }");
+    shared.values = { { "$s", "HEARTRATE" } };
+    results.check("a chart declares what its series share", shared.declared.count() == 2 && shared.declared[0].name == "$s" && shared.declared[0].label == "Data");
+    same("a series uses it", run("{ y { samples($s); } }", Values(), shared), run("{ y { samples(HEARTRATE); } }"));
+    same("its own comes first", run(with("$s <- series(\"Mine\", SPEED);", "samples($s) * $n;"), Values(), shared), run(with(n, "samples(SPEED) * $n;")));
+
+    fails("one that is not declared", "{ y { $nothing; } parameters { " + n + " } }", "$nothing is not declared");
+    fails("one that is assigned to", "{ parameters { " + n + " } init { $n <- 2; } y { $n; } }", "assigned");
+    fails("one declared twice", with(n + n, "$n;"), "twice");
+    fails("a default beyond the limits", with("$n <- number(\"Bin\", 5, 10, 20);", "$n;"), "$n is not declared as it should be");
+    fails("something else among them", with("x <- 5;", "x;"), "parameters { }");
+    fails("a metric that does not exist", with("$m <- metric(\"Metric\", No_Such_Metric);", "$m;"), "No_Such_Metric");
+    {
+        // one that does nothing without another
+        const QString of = "$of <- choice(\"Of\", 0, \"One\", \"Two\"); $on <- tick(\"On\", 1); $more <- tick(\"More\", 0); ";
+        FormulaParameters p { FormulaParameters::in("{ parameters { " + of + "needs($on, $of, 0); needs($more, $on, 0); } }"), {} };
+        const auto are = [&](const Values &values) { p.values = values; return QString::number(p.isOn(p.declared.value(1))) + QString::number(p.isOn(p.declared.value(2))); };
+        results.check("one may need another", p.declared.count() == 3 && are({}) == "10" && are({ { "$on", 0 } }) == "11", are({}) + are({ { "$on", 0 } }));
+        results.check("one that is off is not in the way", are({ { "$of", 1 } }) == "01", are({ { "$of", 1 } }));
+        same("the program is the same", run(with(of + "needs($on, $of, 1);", "$on + 1;")), "2");
+        fails("one that needs what is not there", with(of + "needs($on, $nothing, 1);", "$on;"), "needs(");
+        fails("one that needs one after it", with(of + "needs($of, $on, 1);", "$on;"), "needs(");
+        fails("one that needs a value of another sort", with(of + "needs($on, $of, POWER);", "$on;"), "needs(");
+        FormulaParameters s { FormulaParameters::in("{ parameters { $s <- series(\"Data\", POWER); $z <- tick(\"Shade\", 1); needs($z, $s, POWER, HEARTRATE); } }"), { { "$s", "CADENCE" } } };
+        results.check("or a data series", s.declared.count() == 2 && !s.isOn(s.declared[1]));
+    }
+    results.check("a program that does not parse declares nothing", FormulaParameters::in("{ parameters { " + n + " } y { ((; } }").isEmpty());
+
+    // a color for each point is a number
+    same("colors are numbers", run("{ y { color(\"red\", \"#123456\"); } }"), "16711680 1193046");
+    same("as is each of several", run("{ y { color(c(\"red\", \"#123456\"), \"blue\"); } }"), "16711680 1193046 255");
+    results.check("one that is not a color is missing", run("{ y { color(\"red\", \"nonsense\"); } }") == "16711680 nan", run("{ y { color(\"red\", \"nonsense\"); } }"));
+    same("one of the theme is what it is there", run("{ y { color(\"" + StandardColor(CPOWER).name() + "\"); } }"), QString::number(GColor(CPOWER).rgb() & 0xffffff));
+    same("every interval has one", run("{ y { length(color(intervalstrings(color))); } }"), QString::number(ride->intervals().count()));
+    fails("no colors at all", "{ y { color(); } }", "at least one color");
+
+    // the points of another series are the same as having worked them out again
+    {
+        UserChart both(NULL, context, false);
+        both.applySettings("{\"title\":\"T\",\"type\":1,\"SERIES\":[{\"name\":\"A\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"{ x { samples(SECS); } y { samples(POWER); } }\"},"
+                           "{\"name\":\"B\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"{ x { c(1,2); } y { c(mean(curve(A,y)), sum(curve(A,x))); } }\"}]}");
+        both.show();
+        both.setRide(ride);
+        QStringList got;
+        for (double v : (both.*get(UserChartSeries())).value(1).yseries) got << QString::number(v, 'g', 17);
+        same("mean() and sum() of curve()", got.join(" "), run("{ y { c(mean(samples(POWER)), sum(samples(SECS))); } }"));
+    }
+
+    // programs share the names of the metrics, until there are others
+    RideMetricFactory &factory = RideMetricFactory::instance();
+    bool none = true;
+    foreach (const QString &symbol, factory.allMetrics()) none &= !factory.rideMetric(symbol)->isUser();
+    results.check("there is no metric of the user's yet", none);
+    if (none) {
+        fails("a metric that is yet to be made", "{ y { Made_For_This; } }", "Made_For_This");
+        UserMetricSettings settings;
+        settings.symbol = "made_for_this";
+        settings.name = "Made For This";
+        settings.type = 0;
+        settings.precision = 0;
+        settings.conversion = 1;
+        settings.conversionSum = 0;
+        settings.aggzero = settings.istime = false;
+        settings.program = "{ value { 1; } }";
+        factory.addMetric(UserMetric(context, settings));
+        results.check("can be used once it is", !run("{ y { Made_For_This; } }").startsWith("not run"), run("{ y { Made_For_This; } }"));
+        factory.removeUserMetrics();
+        fails("and not once it has gone", "{ y { Made_For_This; } }", "Made_For_This");
+    }
+
+    // the editor of what is shared has nothing else in it
+    DataFilter df(NULL, context);
+    results.check("declarations alone are not an error", df.check("{ parameters { " + s + n + " } }").isEmpty(), df.getErrors().join("; "));
+
+    // what is saved
+    UserChart chart(NULL, context, false);
+    const auto json = [](QString s) { return s.replace("\"", ":qu:"); };
+    chart.applySettings(QString("{\"title\":\"T\",\"type\":1,\"parameters\":\"%1\",\"values\":{\"$n\":0.5},\"SERIES\":[{\"name\":\"A\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"%2\",\"values\":{\"$s\":\"CADENCE\"}},{\"name\":\"B\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"%2\"}]}")
+                        .arg(json("{ parameters { " + n + "$t <- tick(\"On\", 0); } }"), json(with(s + m, "samples($s);"))));
+    // the options of the chart are on the page, those of a series in its own window
+    ChartOptions *options = chart.settingsTool()->findChild<ChartOptions*>();
+    auto *number = options->findChild<QDoubleSpinBox*>();
+    auto *tick = options->findChild<QCheckBox*>();
+    results.check("there is a control for each", number && tick && !options->isHidden());
+    if (number && tick) {
+        results.check("they show what was saved, or the default", number->value() == 0.5 && !tick->isChecked());
+        results.check("a number has the decimals it needs", number->decimals() == 2);
+        int told = 0;
+        QObject::connect(&chart, &UserChart::userChartConfigChanged, &chart, [&]() { told++; });
+        const auto saved = [&]() { return QJsonDocument::fromJson(chart.settings().toUtf8()).object()["values"].toObject(); };
+        tick->setChecked(true);
+        results.check("the chart is told of a change", told == 1, QString::number(told));
+        results.check("and it is saved", saved()["$t"].toDouble() == 1 && saved()["$n"].toDouble() == 0.5);
+        tick->setChecked(false);
+        results.check("one put back to the default is not", !saved().contains("$t"));
+        const QString before = chart.settings();
+        chart.applySettings(before);
+        results.check("settings are the same once read back", chart.settings() == before);
+    }
+    chart.applySettings("{\"title\":\"T\",\"type\":1}");
+    results.check("a chart without any shows none", options->isHidden());
+}
+
+}
+#endif

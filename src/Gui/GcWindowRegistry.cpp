@@ -24,15 +24,11 @@
 #include "AerolabWindow.h"
 #include "AllPlotWindow.h"
 #include "CriticalPowerWindow.h"
-#include "HistogramWindow.h"
 #include "LTMWindow.h"
 #include "VideoWindow.h"
-#include "PfPvWindow.h"
-#include "HrPwWindow.h"
 #include "RideEditor.h"
 #include "RideNavigator.h"
 #include "RideMapWindow.h"
-#include "ScatterWindow.h"
 #include "MetadataWindow.h"
 #include "TreeMapWindow.h"
 #include "DialWindow.h"
@@ -57,6 +53,7 @@
 #include "Overview.h"
 #endif
 #include "UserChartWindow.h"
+#include "RetiredCharts.h"
 #include "HtmlChart.h"
 #include "VideoHtmlWindow.h"
 
@@ -68,12 +65,14 @@ GcWindowRegistry::initialize()
 {
   static GcWindowRegistry GcWindowsInit[] = {
     // name                     GcWinID
+    // the menu to add a chart is in this order, and finds the chart by name, so each has to differ
+    { VIEW_TRENDS, tr("Chart..."),GcWindowTypes::UserTrends },
+    { VIEW_ANALYSIS, tr("Chart... "),GcWindowTypes::UserAnalysis },
+    { VIEW_PLAN, tr("Chart...  "),GcWindowTypes::UserPlan },
     { VIEW_TRENDS, tr("Season Overview"),GcWindowTypes::OverviewTrends },
     { VIEW_TRENDS, tr("Blank Overview "),GcWindowTypes::OverviewTrendsBlank },
     { VIEW_PLAN, tr("Plan Overview"),GcWindowTypes::OverviewPlan },
     { VIEW_PLAN, tr("Blank Overview "),GcWindowTypes::OverviewPlanBlank },
-    { VIEW_TRENDS, tr("User Chart"),GcWindowTypes::UserTrends },
-    { VIEW_PLAN, tr("User Chart"),GcWindowTypes::UserPlan },
     { VIEW_TRENDS|VIEW_PLAN, tr("Trends"),GcWindowTypes::LTM },
     { VIEW_TRENDS|VIEW_PLAN, tr("TreeMap"),GcWindowTypes::TreeMap },
     //{ VIEW_TRENDS, tr("Weekly Summary"),GcWindowTypes::WeeklySummary },// DEPRECATED
@@ -82,7 +81,6 @@ GcWindowRegistry::initialize()
     //{ VIEW_TRENDS|VIEW_DIARY,  tr("Performance Manager"),GcWindowTypes::PerformanceManager },
     { VIEW_ANALYSIS, tr("Activity Overview"),GcWindowTypes::Overview },
     { VIEW_ANALYSIS, tr("Blank Overview"),GcWindowTypes::OverviewAnalysisBlank },
-    { VIEW_ANALYSIS, tr("User Chart "),GcWindowTypes::UserAnalysis },
     //{ VIEW_ANALYSIS, tr("Summary"),GcWindowTypes::RideSummary }, // DEPRECATED IN V3.6
     { VIEW_ANALYSIS, tr("Data"),GcWindowTypes::MetadataWindow },
     //{ VIEW_ANALYSIS, tr("Summary and Details"),GcWindowTypes::Summary },
@@ -178,7 +176,7 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
     case GcWindowTypes::AllPlot: returning = new AllPlotWindow(context); break;
     case GcWindowTypes::CriticalPower: returning = new CriticalPowerWindow(context, false); break;
     case GcWindowTypes::CriticalPowerSummary: returning = new CriticalPowerWindow(context, true); break;
-    case GcWindowTypes::Histogram: returning = new HistogramWindow(context); break;
+    case GcWindowTypes::Histogram: returning = new RetiredHistogram(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
 #ifdef GC_WANT_R
     case GcWindowTypes::RConsole: returning = new RChart(context, true); break;
     case GcWindowTypes::RConsoleSeason: returning = new RChart(context, false); break;
@@ -193,7 +191,7 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
     case GcWindowTypes::PythonSeason:
     case GcWindowTypes::Python: returning = new GcChartWindow(context); break;
 #endif
-    case GcWindowTypes::Distribution: returning = new HistogramWindow(context, true); break;
+    case GcWindowTypes::Distribution: returning = new RetiredDistribution(context); id=GcWindowTypes::UserTrends; break; // now a User Chart, in Plan too - note id gets reset
     case GcWindowTypes::PerformanceManager: 
             {
                 // the old PMC is deprecated so we return an LTM with PMC curves and default settings
@@ -213,10 +211,10 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
             break;
     case GcWindowTypes::LTM: returning = new LTMWindow(context); break;
     case GcWindowTypes::Model: returning = new GcChartWindow(context); break;
-    case GcWindowTypes::PfPv: returning = new PfPvWindow(context); break;
-    case GcWindowTypes::HrPw: returning = new HrPwWindow(context); break;
+    case GcWindowTypes::PfPv: returning = new RetiredPfPv(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
+    case GcWindowTypes::HrPw: returning = new RetiredHrPw(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
     case GcWindowTypes::RideEditor: returning = NULL; break;
-    case GcWindowTypes::Scatter: returning = new ScatterWindow(context); break;
+    case GcWindowTypes::Scatter: returning = new RetiredScatter(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
     case GcWindowTypes::TreeMap: returning = new TreeMapWindow(context); break;
     case GcWindowTypes::WeeklySummary: returning = NULL; break; // deprecated
     case GcWindowTypes::VideoPlayer: returning = new VideoWindow(context); break;

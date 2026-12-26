@@ -28,10 +28,13 @@
 #include <QStringList>
 #include <QTextDocument>
 #include "RideCache.h"
+#include "FormulaParameters.h"
 #include "RideFile.h" //for SeriesType
 #include "Utils.h" //for SeriesType
+#include "Specification.h"
 
 #include <gsl/gsl_randist.h>
+#include <optional>
 
 class Context;
 class RideItem;
@@ -136,6 +139,7 @@ class Leaf {
         bool isNumber(DataFilterRuntime *df, Leaf *leaf);
         void findSymbols(QStringList &symbols); // when working with formulas
         void clear(Leaf*);
+        Leaf *copy() const; // and all that is in it, for whoever needs it for longer than its program is there
         QString toString(); // return as string
         QString signature() { return toString(); }
 
@@ -167,6 +171,8 @@ class Leaf {
 };
 
 class UserChart;
+class RideFileCache;
+class PMCData;
 class GenericAnnotationInfo;
 class DataFilterRuntime {
 
@@ -185,6 +191,13 @@ public:
     // the user chart if were used for that
     // enables use of cache() command
     UserChart *chart;
+
+    // The activities it may use, instead of those that pass the search box and sidebar now.
+    // Set when it is run for something other than what is selected, see 9.4 of doc/agents/CHARTING.md
+    std::optional<FilterSet> only;
+    FilterSet activityFilter(const Context *context) const;
+    FilterSet chosen; // by activities(), while what is in it is worked out
+
 
     // Lookup tables
     QMap<QString,QString> lookupMap;
@@ -218,7 +231,8 @@ class DataFilter : public QObject
 
     public:
         DataFilter(QObject *parent, Context *context);
-        DataFilter(QObject *parent, Context *context, QString formula);
+        DataFilter(QObject *parent, Context *context, QString formula, const FormulaParameters &shared = FormulaParameters(),
+                   const QHash<QString, QVariant> &values = QHash<QString, QVariant>());
         ~DataFilter();
 
         // runtime passed by datafilter
@@ -244,6 +258,13 @@ class DataFilter : public QObject
         Result evaluate(RideItem *rideItem, RideFilePoint *p);
         Result evaluate(DateRange dr, QString filter="");
         Result evaluate(Specification spec, DateRange dr);
+
+        // A program always needs an activity, even when run for a range of dates: the one that is selected,
+        // or the last in the range if none is, or the last there is. NULL when the athlete has none.
+        static RideItem *activityFor(const Context *context, DateRange dr);
+        static FilterSet filtersOf(const Context *context); // what is filtered now, by the search box and the sidebar
+        static const RideMetric *metricNamed(const QString &name); // by its name in formulas, or NULL
+        static void formulaNames(QMap<QString,QString> &names, QMap<QString,bool> &numeric);
         QStringList getErrors() { return errors; };
         void colorSyntax(QTextDocument *content, int pos, bool dark = false);
 
@@ -254,7 +275,7 @@ class DataFilter : public QObject
 
     public slots:
         QStringList parseFilter(Context *context, QString query, QStringList *list=0);
-        QStringList check(QString query);
+        QStringList check(QString query, const FormulaParameters &shared = FormulaParameters());
         void clearFilter();
         void configChanged(qint32);
         void dynamicParse();

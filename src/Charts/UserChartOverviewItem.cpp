@@ -18,8 +18,10 @@
 
 #include "UserChartOverviewItem.h"
 #include "UserChart.h"
+#include "Perspective.h"
+#include "TileCompare.h"
 
-UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, QString settings) : ChartSpaceItem(parent, name), space_(parent)
+UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, QString settings) : ChartSpaceItem(parent, name)
 {
 
     this->type = OverviewItemType::USERCHART;
@@ -28,13 +30,12 @@ UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, Q
     span = 2;
     deep = 30;
 
-    // create the chart and place on scene
+    // create the chart, which draws on this
+    charts = new ChartEngine::ChartGroup(this);
     chart = new UserChart(NULL, parent->context, parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN), StandardColor(CCARDBACKGROUND).name());
     chart->hide();
-    proxy = parent->getScene()->addWidget(chart);
-    proxy->setParent(this);
-    proxy->setZValue(20); // tile is 10, dragging is 100
-    chart->setGraphicsItem(proxy);// only watch the smallest space
+    chart->setHost(parent->host());
+    chart->setTile(charts, [this]() { return onscene && this->parent->isVisible() && this->parent->inView(this); });
 
     // name editor
     QFormLayout *form = new QFormLayout();
@@ -47,9 +48,59 @@ UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, Q
     setConfig(settings);
 
     connect(nameEdit, SIGNAL(textEdited(QString)), this, SLOT(nameChanged()));
+
+    // it is called what it is, until it is given a name
+    connect(chart, &UserChart::kindChanged, this, [this](const QString &from, const QString &to) {
+        const QString is = nameEdit->text().trimmed();
+        if (is != "" && is != "User Chart" && is != tr("User Chart") && is != from) return;
+        nameEdit->setText(to);
+        nameChanged();
+    });
 }
 
-UserChartOverviewItem::~UserChartOverviewItem() { }
+UserChartOverviewItem::~UserChartOverviewItem() { delete chart; }
+
+// any other series is of power, as it was
+UserChartOverviewItem *
+UserChartOverviewItem::zones(ChartSpace *parent, QString name, int series, bool polarized)
+{
+    static const QHash<int, QPair<int, int>> known { { RideFile::hr, { 1, CHEARTRATE } }, { RideFile::kph, { 2, CSPEED } }, { RideFile::wbal, { 3, CWBAL } } };
+    const auto [of, color] = known.value(series, { 0, CPOWER });
+
+    UserChartOverviewItem *item = new UserChartOverviewItem(parent, name, blank());
+    item->chart->chartinfo.scale = 3.1; // the names are as large as on other tiles
+    item->chart->become("zones", { { "$of", of }, { "$three", polarized ? 1 : 0 }, { "$limits", 0 } }, {}, { GC_CHART_BAR, false, QColor(1, 1, color).name(), true });
+    item->rename(name);
+    return item;
+}
+
+UserChartOverviewItem *
+UserChartOverviewItem::donut(ChartSpace *parent, QString name, QString symbol, QString field)
+{
+    const RideMetric *metric = RideMetricFactory::instance().rideMetric(symbol);
+
+    UserChartOverviewItem *item = new UserChartOverviewItem(parent, name, blank());
+    item->chart->chartinfo.scale = 3.1;
+    item->chart->become("breakdown", { { "$metric", metric ? metric->internalName().replace(" ", "_") : symbol }, { "$field", field } }, {}, { 0, false, QString(), true });
+    item->rename(name);
+    return item;
+}
+
+void
+UserChartOverviewItem::keep(const QString &filter, const QString &color)
+{
+    chart->limit(DateSetting(), filter.trimmed());
+    if (color.isEmpty()) return;
+    chart->chartinfo.bgcolor = color;
+    chart->configChanged(0);
+}
+
+void
+UserChartOverviewItem::rename(const QString &name)
+{
+    nameEdit->setText(name);
+    nameChanged();
+}
 
 QColor
 UserChartOverviewItem::color()
@@ -72,42 +123,52 @@ UserChartOverviewItem::nameChanged()
 void
 UserChartOverviewItem::setData(RideItem *item)
 {
-    if (item == NULL || item->ride() == NULL) return;
+    if (chart->compared()) chart->setStale(); // the ride may be the one it had before
+    else if (item == NULL || item->ride() == NULL) return;
     chart->setRide(item);
 }
+
+// it asks who they are itself, as in a window
+void
+UserChartOverviewItem::setCompared(const QVector<TileSubject> &subjects)
+{
+    compareNames = subjects;
+    chart->setStale();
+    if (parent->scope & OverviewScope::ANALYSIS) chart->setRide(parent->currentRideItem);
+    else chart->setDateRange(parent->currentDateRange);
+}
+
 void
 UserChartOverviewItem::setDateRange(DateRange dr)
 {
+    // what the page leaves out, if the chart follows that
+    chart->setPerspective(chart->followsPage() && parent->window ? parent->window->myPerspective : NULL);
     chart->setDateRange(dr);
 }
 
+// its charts are all there is, unless they have no legend to say whose is whose. Those with a plot for each say it there
 void
-UserChartOverviewItem::dragging(bool /*isdragging*/)
+UserChartOverviewItem::itemPaint(QPainter *painter)
 {
-    // we previously hid user charts due to rendering speed
-    // and how it affects the user experience when dragging charts
-    // around, but this was an artefact of a legend bug
-    // see github issue:
-    //
-    // https://github.com/GoldenCheetah/GoldenCheetah/issues/3989
-    //
-    // so we don't worry about hiding during drag operations
-    // any more, but left here in case it becomes an issue
-    // in the future
-    //if (isdragging) chart->hide();
-    //else chart->show();
+    const int type = chart->chartinfo.type;
+    const bool apart = type == GC_CHART_PIE || type == GC_CHART_STACK || type == GC_CHART_PERCENT;
+    if (comparing && chart->chartinfo.legendpos == ChartEngine::ChartSpec::Nowhere && !apart)
+        paintSubjects(painter, compareNames, subjectsArea(), parent->smallfont, textColor());
+}
+
+// it does nothing while it can't be seen
+void
+UserChartOverviewItem::seen()
+{
+    if (!chart->catchUp()) return;
+    parent->tell(this);
 }
 
 void
-UserChartOverviewItem::itemGeometryChanged() {
-
-    QRectF geom = geometry();
-    proxy->setGeometry(QRectF(geom.x()+20,geom.y()+(ROWHEIGHT*2),geom.width()-40, geom.height()-((ROWHEIGHT*2)+20)));
-
-    if (drag) chart->hide();
-    else /*if (parent->state != ChartSpace::DRAG)*/ chart->show();
+UserChartOverviewItem::itemGeometryChanged()
+{
+    // below the names of what is compared, when there is no legend to say them
+    const double top = ROWHEIGHT*2 + (chart->chartinfo.legendpos == ChartEngine::ChartSpec::Nowhere ? 20 : 0);
+    chartsAt = QRectF(20, top, geometry().width()-40, geometry().height()-(top+20));
+    chart->setTileSize(chartsAt.size());
 }
-
-// proxy and chart does the work for us
-void
-UserChartOverviewItem::itemPaint(QPainter *, const QStyleOptionGraphicsItem *, QWidget *) { }

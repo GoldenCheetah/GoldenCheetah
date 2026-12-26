@@ -23,10 +23,11 @@
 #include "DataFilter.h"
 #include "Athlete.h"
 
-UserChartData::UserChartData(Context *context, UserChart *parent, QString script, bool rangemode) : context(context), script(script), rangemode(rangemode)
+UserChartData::UserChartData(Context *context, UserChart *parent, QString script, bool rangemode, const FormulaParameters &shared,
+                             const QHash<QString, QVariant> &values) : context(context), script(script), rangemode(rangemode)
 {
     // compile the program - built in a context that can close.
-    program = new DataFilter(NULL, context, script);
+    program = new DataFilter(NULL, context, script, shared, values);
     root = program->root();
     rt = &program->rt;
     rt->chart = parent;
@@ -62,7 +63,7 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
     rt->indexes.clear();
 
     // clear previous data
-    relevant=x=y=z=d=t=Result(0);
+    relevant=x=y=z=d=t=f=Result(0);
 
     // always init first
     if (finit) root->eval(rt, finit, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
@@ -77,10 +78,8 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
     if (rangemode) {
         if (factivity) {
 
-            FilterSet fs;
-            fs.addFilter(context->isfiltered, context->filters);
-            fs.addFilter(context->ishomefiltered, context->homeFilters);
-            if (rt->chart->myPerspective) fs.addFilter(rt->chart->myPerspective->isFiltered(), rt->chart->myPerspective->filterlist(dr));
+            FilterSet fs = rt->activityFilter(context);
+            fs.addFilters(page);
             spec.setFilterSet(fs);
 
             // loop through rides for daterange

@@ -44,6 +44,9 @@ class RideItem : public QObject
     Q_OBJECT
     G_OBJECT
 
+    public:
+
+        bool isPart() const { return part_; } // of an activity, for an interval in the compare pane
 
     protected:
 
@@ -57,6 +60,7 @@ class RideItem : public QObject
         // ridefile
         RideFile *ride_;
         RideFileCache *fileCache_;
+        bool part_ = false; // stands for an interval in the compare pane, and ride_ has only its samples
 
         // precomputed metrics & user overrides
         QVector<double> metrics_;

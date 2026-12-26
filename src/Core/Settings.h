@@ -147,6 +147,7 @@
 #define GC_HIST_BIN_WIDTH               "<global-general>histogamWindow/binWidth"
 #define GC_WORKOUTDIR                   "<global-general>workoutDir"                         // used for Workouts and Videosyn files
 #define GC_LINEWIDTH                    "<global-general>linewidth"
+#define GC_ANIMATE                      "<global-general>animate"
 #define GC_ANTIALIAS                    "<global-general>antialias"
 #define GC_MAC_FORMS                    "<global-general>macForms"
 #define GC_RIDESCROLL                   "<global-general>rideScroll"
@@ -158,6 +159,7 @@
 #define GC_SWIMPACE                     "<global-general>swimpace"
 #define GC_ELEVATION_HYSTERESIS         "<global-general>elevationHysteresis"
 #define GC_UNIT                         "<global-general>unit"
+#define GC_FIRSTDAYOFWEEK               "<global-general>firstDayOfWeek"                     // 1 is Monday, for weeks on charts
 #define GC_ALLOW_TELEMETRY              "<global-general>telemetryAllowed"
 #define GC_ALLOW_TELEMETRY_DATE         "<global-general>telemetryDecisionDate"
 #define GC_TELEMETRY_ID                 "<global-general>telemetryId"

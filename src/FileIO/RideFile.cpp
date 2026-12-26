@@ -3479,6 +3479,11 @@ static struct {
     { "RIGHTPPPE", RideFile::rpppe },
     { "WBAL", RideFile::wbal },
     { "TCORE", RideFile::tcore },
+    { "GEARRATIO", RideFile::gear },
+    { "WATTSKG", RideFile::wattsKg },
+    { "APOWER", RideFile::aPower },
+    { "O2HB", RideFile::o2hb },
+    { "HHB", RideFile::hhb },
 	{ "", RideFile::none  },
 };
 

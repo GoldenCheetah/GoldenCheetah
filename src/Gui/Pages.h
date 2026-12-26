@@ -72,6 +72,7 @@ class GeneralPage : public QWidget
         QString athleteWAS; // remember what we started with !
         QComboBox *unitCombo;
         QCheckBox *metricRunPace, *metricSwimPace;
+        QComboBox *firstDayCombo;
 
     public slots:
         void browseAthleteDir();
@@ -114,7 +115,7 @@ class GeneralPage : public QWidget
 #endif
 
         struct {
-            int unit;
+            int unit, firstDay;
             bool metricRunPace, metricSwimPace;
             float hyst;
             int wbal;
@@ -454,6 +455,7 @@ class ColorsPage : public QWidget
 
         // General stuff
         QCheckBox *antiAliased;
+        QCheckBox *animated;
 #ifndef Q_OS_MACOS // they do scrollbars nicely
         QCheckBox *macForms;
         QCheckBox *rideScroll;
@@ -478,6 +480,7 @@ class ColorsPage : public QWidget
 
         struct {
             bool alias;
+            bool animate;
 #ifndef Q_OS_MACOS
             bool macForms, scroll, head;
 #endif

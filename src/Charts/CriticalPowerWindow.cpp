@@ -44,6 +44,7 @@
 #include "Seasons.h"
 #include "Colors.h"
 #include "Zones.h"
+#include "PaceZones.h"
 #include <QXmlInputSource>
 #include <QXmlSimpleReader>
 #include <QFileDialog>

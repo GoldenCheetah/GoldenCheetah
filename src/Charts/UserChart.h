@@ -26,10 +26,8 @@
 #include "Colors.h"
 #include "RCanvas.h"
 
-#include "GenericSelectTool.h"
-#include "GenericLegend.h"
 #include "GenericChart.h"
-#include "GenericPlot.h"
+#include "ChartOptions.h"
 #include "ColorButton.h"
 #include "DataFilter.h"
 
@@ -38,7 +36,9 @@ class ChartSpace;
 class UserChartSettings;
 class UserChartOverviewItem;
 class UserChartWindow;
+class ChartHost;
 class DataFilterEdit;
+class SearchFilterBox;
 class UserChart : public QWidget {
 
     Q_OBJECT
@@ -51,6 +51,20 @@ class UserChart : public QWidget {
 
     public:
 
+        // A formula can take the place of the data that a parameter chooses, for what is not a data series
+        struct Instead {
+            QString parameter, get, set, name, axis;    // set is the statements, in place of get
+            bool operator==(const Instead &) const = default;
+        };
+
+        // What is a setting of the chart or its axes, and not of its data
+        struct Look {
+            int type;                                   // GC_CHART_BAR etc., or 0 for that of its kind
+            bool log;                                   // the y axis
+            QString color;                              // of the first series, or that of its data
+            bool plain;                                 // without a y axis or a legend, as a small tile is
+        };
+
         UserChart(QWidget *parent, Context *context, bool rangemode, QString bg="");
 
         // config widget, for user to configure the chart
@@ -62,10 +76,24 @@ class UserChart : public QWidget {
 
         Perspective *getPerspective() const { return perspective_; }
         void setPerspective(Perspective *x) { perspective_ = x; }
+        bool followsPage() const { return chartinfo.pagefilter; } // it leaves out what the page it is on does
 
         // set background for all charts, legends etc
         void setBackgroundColor(QColor bgcolor);
-        void setGraphicsItem(QGraphicsItem *);
+
+        // It is for a tile, which draws the charts itself and says whether it can be seen. This widget is
+        // then never shown. What it misses meanwhile it is told of again when catchUp() says so
+        void setTile(ChartEngine::ChartGroup *group, std::function<bool()> seen);
+        void setTileSize(QSizeF size) { chart->setTileSize(size); }
+        bool catchUp() { const bool was = missed; missed = false; stale |= was; return was; }
+
+        // of the window it is in, which says what is being compared
+        void setHost(const ChartHost *x) { host = x; }
+        bool comparing() const;                 // is this chart to show what is being compared?
+        bool compared() const { return compared_; } // and does it now?
+
+        // draw again next time a ride is set, even if it is the same one
+        void setStale() { stale = true; }
 
         // groupBy day, week, month etc where x is dates and y is values
         void groupBy(int groupby, int aggregateby, QVector<double> &xseries, QVector<double> &yseries, bool fillzero);
@@ -74,6 +102,7 @@ class UserChart : public QWidget {
 
     signals:
         void userChartConfigChanged();
+        void kindChanged(QString from, QString to); // their names. From is empty if it was a new chart
 
     public slots:
 
@@ -95,12 +124,21 @@ class UserChart : public QWidget {
         // chart config changed?
         void chartConfigChanged();
 
+        // another kind of chart, see ChartKinds.h
+        void setKind(const QString &id);
+        void undoKind();
+
+        // the same, for one that was never a User Chart, so there is nothing to undo
+        void become(const QString &id, const QHash<QString, QVariant> &values, const QList<Instead> &instead = {}, const Look &look = { 0, false, QString(), false });
+        void limit(const DateSetting &dates, const QString &filter); // to those of its own
+
         // catch annotations from program
         void annotate(GenericAnnotationInfo&);
 
     protected:
 
         // the actual config
+        QList<Instead> instead_;    // see become()
         GenericChartInfo chartinfo;
         QList<GenericSeriesInfo> seriesinfo; // also contain annotations.
         QList<GenericAxisInfo> axisinfo;
@@ -110,6 +148,25 @@ class UserChart : public QWidget {
 
     private:
 
+        // what programs are run for
+        struct Subject {
+            Context *context;
+            RideItem *ride;
+            DateRange range;
+            const FilterSet *only;              // the filters it has, or NULL for those of the window
+            QString id, name;
+            QColor color;
+        };
+        void compute(GenericSeriesInfo &series, const Subject &subject);
+        QStringList categories(const GenericSeriesInfo &series, const GenericAxisInfo &axis) const;
+        static bool barred(int type) { return type == GC_CHART_BAR || type == GC_CHART_STACK || type == GC_CHART_PERCENT; }
+        int drawnAs(const GenericSeriesInfo &series) const;
+        int kind() const;
+        static void skipZeros(GenericSeriesInfo &series);
+        QHash<QString, QStringList> lineUp(QList<GenericSeriesInfo> &all) const;
+        void draw(const Subject &subject);
+        void draw(const QVector<Subject> &subjects);
+
         Perspective *perspective_;
         Context *context;
         bool rangemode;
@@ -117,14 +174,46 @@ class UserChart : public QWidget {
 
         const RideItem *last; // the last ride we plotted
         const RideItem *ride;
-        DateRange dr;
+        DateRange dr, selected; // what it is of, and what is selected
         int intervals; // remember how many intervals were selected when we last refreshed
 
+        const ChartHost *host;
+        bool compared_;                         // it shows what is in the compare pane, even if that is one thing or none
+
+        QString undo; // settings before the last change of kind
         GenericChart *chart;
-        QGraphicsItem *item;
+        std::function<bool()> seen;
+        bool missed = false;
+        FormulaParameters shared;               // that the programs have in common
+        bool shown() const { return seen ? seen() : isVisible(); }
         UserChartSettings *settingsTool_;
 };
 
+// The series of a chart, for the user to change. Their formulas are only shown if asked for
+class UserChartSeriesList : public QWidget
+{
+    Q_OBJECT
+
+    public:
+        UserChartSeriesList(bool formulas, QWidget *parent);
+
+        void refresh(const QList<GenericSeriesInfo> &series, int type);
+        int current() const; // or -1
+        void select(int index);
+
+    signals:
+        void added();
+        void edited(int index);
+        void removed(int index);
+        void moved(int from, int to);
+        void duplicated(int index);
+
+    private:
+        bool formulas;
+        QTableWidget *table;
+};
+
+class ChartKindPicker;
 class UserChartSettings : public QWidget {
 
     Q_OBJECT
@@ -134,6 +223,14 @@ class UserChartSettings : public QWidget {
 
         // we want some additional config?
         void insertLayout(QLayout *);
+
+        void setSaid(const QString &text);
+        void showFormulas();
+        bool isBlank() const; // no kind is chosen yet
+        void valuesChanged(); // by something else. The pages wait until they are seen
+
+    protected:
+        void showEvent(QShowEvent *) override;
 
     private:
         Context *context;
@@ -151,11 +248,27 @@ class UserChartSettings : public QWidget {
         QTabWidget *tabs;
         QWidget *chartpage;
 
-        // series tab
-        QTableWidget *seriesTable;
+        // the kind of chart
+        QWidget *pages, *chooser; // one or the other is shown
+        QWidget *saidRow;
+        QLabel *said, *warning;
+        ChartKindPicker *kinds;
 
-        // axes tab
+        // data tab, made from what the programs declare
+        UserChartSeriesList *curves;
+        ChartOptions *options;
+        QLabel *nothing;
+
+        // formula tab
+        UserChartSeriesList *all;
+
+        // axes, on the layout tab
         QTableWidget *axisTable;
+
+        FormulaParameters shared() const;
+        void nameSeries();
+        void nameApart(GenericSeriesInfo &series, int index) const;
+        bool edit(GenericSeriesInfo &series, int index);
 
     public slots:
 
@@ -165,13 +278,17 @@ class UserChartSettings : public QWidget {
 
         // configuration - data series
         void refreshSeriesTab(); // update gui with current config
-        void duplicateSeries();
-        void editSeries();
-        void seriesClicked(int,int);
         void addSeries();
-        void deleteSeries();
-        void moveSeriesUp();
-        void moveSeriesDown();
+        void addCurve();
+        void editSeries(int index);
+        void duplicateSeries(int index);
+        void deleteSeries(int index);
+        void moveSeries(int from, int to);
+
+        // configuration - parameters
+        void refreshOptionsTab(); // update gui with what the programs declare
+        void optionsChanged();
+        void editShared();
 
         // configuration - axes
         void refreshAxesTab(); // update gui with current config
@@ -183,10 +300,14 @@ class UserChartSettings : public QWidget {
     signals:
 
         void chartConfigChanged();
+        void kindChosen(QString id);
+        void choosingKind(bool); // from pictures, and nothing else is shown
+        void undoWanted();
 
     private:
 
         bool updating;
+        bool behind = false; // the pages are not as the values are
 
         // chart page
         QLineEdit *title;
@@ -199,6 +320,8 @@ class UserChartSettings : public QWidget {
         QSlider *scale;
         ColorButton *bgcolor;
         QCheckBox *intervalrefresh;
+        DateSettingsEdit *dates; // in trends
+        SearchFilterBox *filter; // as above
 
         bool blocked;
 };
@@ -208,7 +331,8 @@ class EditUserSeriesDialog : public QDialog
     Q_OBJECT
 
     public:
-        EditUserSeriesDialog(Context *, bool rangemode, GenericSeriesInfo &);
+        // the colors taken are those of the others. Grouped is when its axis does that
+        EditUserSeriesDialog(Context *, bool rangemode, GenericSeriesInfo &, const FormulaParameters &shared, const QStringList &taken = QStringList(), bool grouped = false);
 
     public slots:
         void okClicked();
@@ -218,23 +342,48 @@ class EditUserSeriesDialog : public QDialog
 
     private:
         Context *context;
+        bool rangemode;
         GenericSeriesInfo &original;
+        GenericSeriesInfo series; // as it is so far
+        FormulaParameters shared;
+        QStringList taken;
+        QList<FormulaParameter> declares;
+        QString shown; // what it was of, the last time that was asked
 
-        // series page
+        void declared(bool first);
+        void follow();
+        void look();
+        void show(QWidget *what, QPushButton *button, bool on);
+
+        ChartOptions *options;
+        QWidget *formula, *more;
         QLineEdit *name, *xname, *yname, *groupname;
         DataFilterEdit *program;
         QLabel *errors;
 
-        QComboBox *aggregate;
+        QComboBox *draw, *aggregate;
         QComboBox *line, *symbol;
         QDoubleSpinBox *size;
         ColorButton *color;
         QSpinBox *opacity;
-        QCheckBox *fill, *opengl, *legend, *datalabels;
-        QLineEdit *labels, *colors;
+        QCheckBox *fill, *legend, *datalabels, *skipzeros;
 
-        QPushButton *okButton, *cancelButton;
+        QPushButton *okButton, *cancelButton, *moreButton, *formulaButton, *ownButton;
 
+};
+
+// what all the programs of a chart may use
+class EditSharedParametersDialog : public QDialog
+{
+    Q_OBJECT
+
+    public:
+        EditSharedParametersDialog(Context *, QString &);
+
+    private:
+        QString &original;
+        DataFilterEdit *program;
+        QLabel *errors;
 };
 
 class EditUserAxisDialog : public QDialog
@@ -258,7 +407,7 @@ class EditUserAxisDialog : public QDialog
         // axes page
         QLineEdit *axisname;
         QComboBox *axistype;
-        QCheckBox *log;
+        QCheckBox *log, *visible;
         QCheckBox *fixed;
         QDoubleSpinBox *min, *max;
         ColorButton *axiscolor;
@@ -266,6 +415,7 @@ class EditUserAxisDialog : public QDialog
         QComboBox *groupby;
         QSlider *smooth;
         QLabel *smoothlabel, *groupbylabel;
+        bool hadGroups = false;
 
         QPushButton *okButton, *cancelButton;
 };

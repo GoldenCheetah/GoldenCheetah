@@ -38,17 +38,30 @@ class RCanvas : public QGraphicsView {
     public:
         RCanvas(Context *, QWidget *parent);
 
+        // the page was drawn to fill a canvas of a different size
+        bool pageIsStale() const;
+        bool hasPage() const { return !scene->sceneRect().isEmpty(); }
+
+    signals:
+        void resized(); // or shown, it may have been resized while hidden
+
     public slots:
         void configChanged(qint32);
 
         // graphic events
-        void newPage();
+        void newPage(double width, double height, QBrush background);
+        void clip(double x0, double x1, double y0, double y1);
         void circle(double x, double y, double r, QPen, QBrush);
         void line(double x1, double y1, double x2, double y2, QPen);
         void polyline(int n, double *x, double *y, QPen);
         void polygon(int n, double *x, double *y, QPen, QBrush);
         void rectangle(double x0, double y0, double x1, double y1,QPen,QBrush);
+        void path(int npoly, int *nper, double *x, double *y, bool winding, QPen p, QBrush b);
+        void raster(unsigned int *pixels, int w, int h, double x, double y, double width, double height, double rot, bool smooth);
         void text(double x, double y, QString s, double rot, double hadj, QPen p, QFont f);
+
+        // show the whole page, at its real size if it was drawn to fit
+        void fitPage();
 
     protected:
         virtual void dragMoveEvent(QDragMoveEvent *) {} // do nothing, to override QGraphicsView version
@@ -56,8 +69,14 @@ class RCanvas : public QGraphicsView {
         virtual void dropEvent(QDropEvent *) {}
         QGraphicsScene *scene;
         void wheelEvent(QWheelEvent *event);
+        void resizeEvent(QResizeEvent *event);
+        void showEvent(QShowEvent *event);
 
     private:
+        // items are added inside the current clip rectangle, so it applies to them
+        void add(QGraphicsItem *);
+        QGraphicsRectItem *clipItem;
+
         QWidget *parent;
         Context *context;
 };

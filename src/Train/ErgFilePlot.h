@@ -40,7 +40,7 @@
 
 #include "Settings.h"
 #include "Colors.h"
-#include "PowerHist.h" // for penTooltip
+#include "PenTooltip.h"
 
 #include "RealtimeData.h"
 #include <qwt_series_data.h>

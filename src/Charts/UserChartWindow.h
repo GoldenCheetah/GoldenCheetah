@@ -40,31 +40,31 @@ class UserChartWindow : public GcChartWindow {
         // for read and write of settings via chart properties
         QString settings() const { return chart->settings(); }
         void applySettings(QString x) { chart->applySettings(x); }
+        bool isCompare() const override { return chart->comparing(); }
         QString readColor() const { return chart->chartinfo.bgcolor.name(); }
 
     public slots:
 
-        // runtime - ride item changed
-        void setRide(RideItem*);
-
-        // runtime - date range was selected
-        void setDateRange(DateRange);
-
         // watch color changes
         void configChanged();
 
-        // redraw
-        void refresh();
+        // redraw, see ChartHost::Change
+        void refresh(int what);
+
+    signals:
+
+        void kindChanged(QString from, QString to);
+
+    protected:
+
+        // what a chart that was something else becomes, see RetiredCharts.h
+        void become(const QString &id, const QHash<QString, QVariant> &values, const QList<UserChart::Instead> &instead = {}, const UserChart::Look &look = { 0, false, QString() }) { chart->become(id, values, instead, look); }
+        void limit(const DateSetting &dates, const QString &filter) { chart->limit(dates, filter); }
 
     private:
 
         Context *context;
         bool rangemode;
-        bool stale;
-        RideItem *last; // the last ride we plotted
-
-        RideItem *ride;
-        DateRange dr;
 
         UserChart *chart;
         UserChartSettings *settingsTool_;

@@ -278,13 +278,19 @@ Athlete::removeCurrentRide()
 void
 Athlete::checkCPX(RideItem*ride)
 {
-    QList<RideFileCache*> newList;
+    forgetBests(ride->dateTime.date(), ride->fileName);
+}
 
-    foreach(RideFileCache *p, cpxCache) {
-        if (ride->dateTime.date() < p->start || ride->dateTime.date() > p->end)
-            newList.append(p);
+void
+Athlete::forgetBests(QDate date, const QString &fileName)
+{
+    QMutexLocker locker(&bestsLock);
+    bestsChanges++;
+    for (int i=0; i<cpxCache.count();) {
+        if (date >= cpxCache[i]->start && date <= cpxCache[i]->end) delete cpxCache.takeAt(i);
+        else i++;
     }
-    cpxCache = newList;
+    for (auto i = bests.begin(); i != bests.end(); ++i) i->remove(fileName);
 }
 
 void
@@ -346,6 +352,7 @@ Athlete::configChanged(qint32 state)
             pmcs.next();
             pmcs.value()->invalidate();
         }
+        for (const FilteredPMC &pmc : filteredPMCs) pmc.data->invalidate();
     }
 }
 
@@ -556,6 +563,10 @@ Athlete::getPMCFor(QString metricName, int stsdays, int ltsdays)
 PMCData *
 Athlete::getPMCFor(Leaf *expr, DataFilterRuntime *df, int stsdays, int ltsdays)
 {
+    // a metric has only one, however it is asked for
+    const QString symbol = df->lookupMap.value(expr->toString());
+    if (RideMetricFactory::instance().haveMetric(symbol)) return getPMCFor(symbol, stsdays, ltsdays);
+
     PMCData *returning = NULL;
 
     // if we don't already have one, create it
@@ -570,6 +581,23 @@ Athlete::getPMCFor(Leaf *expr, DataFilterRuntime *df, int stsdays, int ltsdays)
     }
 
     return returning;
+}
+
+std::shared_ptr<PMCData>
+Athlete::getPMCFor(Leaf *expr, DataFilterRuntime *df, const FilterSet &filter)
+{
+    const QString name = expr->signature();
+    for (int i=0; i<filteredPMCs.count(); i++) {
+        if (filteredPMCs[i].name == name && filteredPMCs[i].filter == filter) {
+            filteredPMCs.move(i, 0);
+            return filteredPMCs[0].data;
+        }
+    }
+
+    // it takes note of what changes, as the others do
+    filteredPMCs.prepend(FilteredPMC { name, filter, std::make_shared<PMCData>(context, Specification(DateRange(), filter), expr, df) });
+    while (filteredPMCs.count() > 20) filteredPMCs.removeLast();
+    return filteredPMCs[0].data;
 }
 
 PDEstimate

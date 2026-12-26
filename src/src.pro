@@ -43,7 +43,7 @@ CONFIG += c++20
 ###=======================================================================
 ### Directory Structure - Split into subdirs to be more manageable
 ###=======================================================================
-INCLUDEPATH += ./ANT ./Train ./FileIO ./Cloud ./Charts ./Metrics ./Gui ./Core ./Planning
+INCLUDEPATH += ./ANT ./Train ./FileIO ./Cloud ./Charts ./ChartEngine ./Metrics ./Gui ./Core ./Planning
 QMAKE_CFLAGS_ISYSTEM =
 
 
@@ -519,22 +519,30 @@ SOURCES += Train/VMProConfigurator.cpp Train/VMProWidget.cpp
 SOURCES += Train/Ftms.cpp
 HEADERS += Train/Ftms.h
 
-QT += charts opengl
+QT += opengl
 
-# Dashboard uses qt charts, so needs at least Qt 5.7
+# Overview
 DEFINES += GC_HAVE_OVERVIEW
-HEADERS += Gui/ChartSpace.h Charts/OverviewItems.h Charts/Overview.h
-SOURCES += Gui/ChartSpace.cpp Charts/OverviewItems.cpp Charts/Overview.cpp
+HEADERS += Gui/ChartPage.h Gui/ChartSpace.h Gui/TileGrid.h Charts/OverviewItems.h Charts/TileCompare.h Charts/Overview.h
+SOURCES += Gui/ChartPage.cpp Gui/ChartSpace.cpp Gui/TileGrid.cpp Charts/OverviewItems.cpp Charts/TileCompare.cpp Charts/Overview.cpp
 
 # generic chart
 DEFINES += GC_HAVE_GENERIC
-HEADERS += Charts/UserChartWindow.h Charts/UserChartOverviewItem.h Charts/UserChart.h Charts/UserChartData.h \
-           Charts/GenericChart.h Charts/GenericPlot.h Charts/GenericSelectTool.h Charts/GenericLegend.h \
-	   Charts/GenericAnnotations.h Charts/SeriesIterator.h
+HEADERS += Charts/UserChartWindow.h Charts/RetiredCharts.h Charts/UserChartOverviewItem.h Charts/UserChart.h Charts/ChartOptions.h Charts/ChartKinds.h Charts/UserChartData.h \
+           Charts/GenericChart.h \
+	   Charts/ChartHost.h Charts/ChartProperties.h Charts/ChartWidget.h
 
-SOURCES += Charts/UserChartWindow.cpp Charts/UserChartOverviewItem.cpp Charts/UserChart.cpp Charts/UserChartData.cpp \
-           Charts/GenericChart.cpp Charts/GenericPlot.cpp Charts/GenericSelectTool.cpp Charts/GenericLegend.cpp \
-	   Charts/GenericAnnotations.cpp
+SOURCES += Charts/UserChartWindow.cpp Charts/UserChartOverviewItem.cpp Charts/UserChart.cpp Charts/ChartOptions.cpp Charts/ChartKinds.cpp Charts/UserChartData.cpp \
+           Charts/GenericChart.cpp \
+	   Charts/ChartHost.cpp Charts/ChartProperties.cpp Charts/ChartWidget.cpp
+
+# chart engine. The private headers are for drawing on the GPU, and are used only in ChartEngine/rhi
+QT += gui-private widgets-private
+HEADERS += ChartEngine/ChartSpec.h ChartEngine/Dataset.h ChartEngine/DrawList.h ChartEngine/ChartScene.h ChartEngine/ChartGroup.h ChartEngine/ChartView.h ChartEngine/Surface.h \
+           ChartEngine/PainterRenderer.h ChartEngine/rhi/RhiCanvas.h ChartEngine/rhi/RhiRenderer.h
+SOURCES += ChartEngine/Dataset.cpp ChartEngine/DrawList.cpp ChartEngine/ChartScene.cpp ChartEngine/ChartGroup.cpp ChartEngine/ChartView.cpp \
+           ChartEngine/PainterRenderer.cpp ChartEngine/rhi/RhiCanvas.cpp ChartEngine/rhi/RhiRenderer.cpp
+RESOURCES += ChartEngine/rhi/shaders.qrc
 
 ###=====================
 ### LEX AND YACC SOURCES
@@ -567,13 +575,13 @@ HEADERS  += ANT/ANTChannel.h ANT/ANT.h ANT/ANTlocalController.h ANT/ANTLogger.h 
 HEADERS += Charts/Aerolab.h Charts/AerolabWindow.h Charts/AllPlot.h Charts/AllPlotInterval.h Charts/AllPlotSlopeCurve.h \
            Charts/AllPlotWindow.h Charts/BlankState.h Charts/ChartBar.h Charts/ChartSettings.h \
            Charts/CpPlotCurve.h Charts/CPPlot.h Charts/CriticalPowerWindow.h Charts/DaysScaleDraw.h Charts/ExhaustionDialog.h Charts/GcOverlayWidget.h \
-           Charts/GcPane.h Charts/GoldenCheetah.h Charts/HistogramWindow.h \
-           Charts/HrPwPlot.h Charts/HrPwWindow.h Charts/IndendPlotMarker.h Charts/IntervalSummaryWindow.h Charts/LogTimeScaleDraw.h \
+           Charts/GcPane.h Charts/GoldenCheetah.h \
+           Charts/IndendPlotMarker.h Charts/IntervalSummaryWindow.h Charts/LogTimeScaleDraw.h \
            Charts/LTMCanvasPicker.h Charts/LTMChartParser.h Charts/LTMOutliers.h Charts/LTMPlot.h Charts/LTMPopup.h \
            Charts/LTMSettings.h Charts/LTMTool.h Charts/LTMTrend2.h Charts/LTMTrend.h Charts/LTMWindow.h \
-           Charts/MetadataWindow.h Charts/MUPlot.h Charts/MUPool.h Charts/MUWidget.h Charts/PfPvPlot.h Charts/PfPvWindow.h \
-           Charts/PowerHist.h Charts/ReferenceLineDialog.h Charts/RideEditor.h Charts/RideMapWindow.h \
-           Charts/ScatterPlot.h Charts/ScatterWindow.h Charts/SmallPlot.h Charts/TreeMapPlot.h \
+           Charts/MetadataWindow.h Charts/MUPlot.h Charts/MUPool.h Charts/MUWidget.h \
+           Charts/PenTooltip.h Charts/ReferenceLineDialog.h Charts/RideEditor.h Charts/RideMapWindow.h \
+           Charts/SmallPlot.h Charts/TreeMapPlot.h \
            Charts/TreeMapWindow.h Charts/ZoneScaleDraw.h Charts/CalendarWindow.h Charts/AgendaWindow.h Charts/PlanAdherenceWindow.h
 
 # cloud services
@@ -586,11 +594,11 @@ HEADERS += Cloud/CloudService.h \
            Cloud/Azum.h Cloud/Garmin.h Cloud/GarminPersonalAPI.h Cloud/GarminMeasuresDownload.h
 
 # core data
-HEADERS += Core/Athlete.h Core/Context.h Core/DataFilter.h Core/FreeSearch.h Core/GcCalendarModel.h Core/GcUpgrade.h \
+HEADERS += Core/Athlete.h Core/Context.h Core/DataFilter.h Core/FormulaParameters.h Core/Trend.h Core/FreeSearch.h Core/GcCalendarModel.h Core/GcUpgrade.h \
            Core/IdleTimer.h Core/IntervalItem.h Core/NamedSearch.h Core/RideCache.h Core/RideCacheModel.h Core/RideDB.h \
            Core/RideItem.h Core/Route.h Core/RouteParser.h Core/Season.h Core/SeasonDialogs.h Core/Seasons.h Core/Secrets.h Core/Settings.h \
            Core/Specification.h Core/TimeUtils.h Core/Units.h Core/UserData.h Core/Utils.h \
-           Core/Measures.h Core/Quadtree.h Core/SplineLookup.h Core/CalendarSync.h
+           Core/Measures.h Core/SplineLookup.h Core/CalendarSync.h
 
 # device and file IO or edit
 HEADERS += FileIO/ArchiveFile.h FileIO/AthleteBackup.h  FileIO/Bin2RideFile.h FileIO/BinRideFile.h \
@@ -680,13 +688,13 @@ SOURCES += ANT/ANTChannel.cpp ANT/ANT.cpp ANT/ANTlocalController.cpp ANT/ANTLogg
 SOURCES += Charts/Aerolab.cpp Charts/AerolabWindow.cpp Charts/AllPlot.cpp Charts/AllPlotInterval.cpp Charts/AllPlotSlopeCurve.cpp \
            Charts/AllPlotWindow.cpp Charts/BlankState.cpp Charts/ChartBar.cpp Charts/ChartSettings.cpp \
            Charts/CPPlot.cpp Charts/CpPlotCurve.cpp Charts/CriticalPowerWindow.cpp Charts/ExhaustionDialog.cpp Charts/GcOverlayWidget.cpp Charts/GcPane.cpp \
-           Charts/GoldenCheetah.cpp Charts/HistogramWindow.cpp Charts/HrPwPlot.cpp \
-           Charts/HrPwWindow.cpp Charts/IndendPlotMarker.cpp Charts/IntervalSummaryWindow.cpp Charts/LogTimeScaleDraw.cpp \
+           Charts/GoldenCheetah.cpp \
+           Charts/IndendPlotMarker.cpp Charts/IntervalSummaryWindow.cpp Charts/LogTimeScaleDraw.cpp \
            Charts/LTMCanvasPicker.cpp Charts/LTMChartParser.cpp Charts/LTMOutliers.cpp Charts/LTMPlot.cpp Charts/LTMPopup.cpp \
            Charts/LTMSettings.cpp Charts/LTMTool.cpp Charts/LTMTrend.cpp Charts/LTMWindow.cpp \
-           Charts/MetadataWindow.cpp Charts/MUPlot.cpp Charts/MUWidget.cpp Charts/PfPvPlot.cpp Charts/PfPvWindow.cpp \
-           Charts/PowerHist.cpp Charts/ReferenceLineDialog.cpp Charts/RideEditor.cpp Charts/RideMapWindow.cpp \
-           Charts/ScatterPlot.cpp Charts/ScatterWindow.cpp Charts/SmallPlot.cpp Charts/TreeMapPlot.cpp \
+           Charts/MetadataWindow.cpp Charts/MUPlot.cpp Charts/MUWidget.cpp \
+           Charts/ReferenceLineDialog.cpp Charts/RideEditor.cpp Charts/RideMapWindow.cpp \
+           Charts/SmallPlot.cpp Charts/TreeMapPlot.cpp \
            Charts/TreeMapWindow.cpp Charts/CalendarWindow.cpp Charts/AgendaWindow.cpp Charts/PlanAdherenceWindow.cpp
 
 ## Cloud Services / Web resources
@@ -699,11 +707,11 @@ SOURCES += Cloud/CloudService.cpp \
            Cloud/Azum.cpp Cloud/Garmin.cpp Cloud/GarminPersonalAPI.cpp Cloud/GarminMeasuresDownload.cpp
 
 ## Core Data Structures
-SOURCES += Core/Athlete.cpp Core/Context.cpp Core/DataFilter.cpp Core/FreeSearch.cpp Core/GcUpgrade.cpp Core/IdleTimer.cpp \
+SOURCES += Core/Athlete.cpp Core/Context.cpp Core/DataFilter.cpp Core/FormulaParameters.cpp Core/Trend.cpp Core/FreeSearch.cpp Core/GcUpgrade.cpp Core/IdleTimer.cpp \
            Core/IntervalItem.cpp Core/main.cpp Core/NamedSearch.cpp Core/RideCache.cpp Core/RideCacheModel.cpp Core/RideItem.cpp \
            Core/Route.cpp Core/RouteParser.cpp Core/Season.cpp Core/SeasonDialogs.cpp Core/Seasons.cpp Core/Settings.cpp Core/Specification.cpp \
            Core/TimeUtils.cpp Core/Units.cpp Core/UserData.cpp Core/Utils.cpp \
-           Core/Measures.cpp Core/Quadtree.cpp Core/SplineLookup.cpp Core/CalendarSync.cpp
+           Core/Measures.cpp Core/SplineLookup.cpp Core/CalendarSync.cpp
 
 ## File and Device IO and Editing
 SOURCES += FileIO/ArchiveFile.cpp FileIO/AthleteBackup.cpp FileIO/Bin2RideFile.cpp FileIO/BinRideFile.cpp \

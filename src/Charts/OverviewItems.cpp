@@ -41,7 +41,6 @@
 #include "UserChartOverviewItem.h"
 
 #include <cmath>
-#include <QGraphicsSceneMouseEvent>
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -61,37 +60,23 @@ OverviewItemConfig::registerItems()
     registry.addItem(OverviewItemType::DATATABLE,  QObject::tr("Table"),      QObject::tr("Table of data"),                      OverviewScope::ANALYSIS|OverviewScope::TRENDS|OverviewScope::PLAN, DataOverviewItem::create);
     registry.addItem(OverviewItemType::TOPN,       QObject::tr("Bests"),      QObject::tr("Ranked list of bests"),               OverviewScope::TRENDS|OverviewScope::PLAN,                         TopNOverviewItem::create);
     registry.addItem(OverviewItemType::META,       QObject::tr("Metadata"),   QObject::tr("Metadata and Sparkline"),             OverviewScope::ANALYSIS,                                           MetaOverviewItem::create);
-    registry.addItem(OverviewItemType::ZONE,       QObject::tr("Zones"),      QObject::tr("Zone Histogram"),                     OverviewScope::ANALYSIS|OverviewScope::TRENDS|OverviewScope::PLAN, ZoneOverviewItem::create);
+    registry.addItem(OverviewItemType::ZONE,       QObject::tr("Zones"),      QObject::tr("Zone Histogram"),                     OverviewScope::ANALYSIS|OverviewScope::TRENDS|OverviewScope::PLAN, [](ChartSpace *parent) -> ChartSpaceItem* { return UserChartOverviewItem::zones(parent, QCoreApplication::translate("ZoneOverviewItem", "Power Zones"), RideFile::watts, false); });
     registry.addItem(OverviewItemType::RPE,        QObject::tr("RPE"),        QObject::tr("RPE Widget"),                         OverviewScope::ANALYSIS,                                           RPEOverviewItem::create);
     registry.addItem(OverviewItemType::INTERVAL,   QObject::tr("Intervals"),  QObject::tr("Interval Bubble Chart"),              OverviewScope::ANALYSIS,                                           IntervalOverviewItem::createInterval);
     registry.addItem(OverviewItemType::ACTIVITIES, QObject::tr("Activities"), QObject::tr("Activities Bubble Chart"),            OverviewScope::TRENDS|OverviewScope::PLAN,                         IntervalOverviewItem::createActivities);
     registry.addItem(OverviewItemType::PMC,        QObject::tr("PMC"),        QObject::tr("PMC Status Summary"),                 OverviewScope::ANALYSIS,                                           PMCOverviewItem::create);
     registry.addItem(OverviewItemType::ROUTE,      QObject::tr("Route"),      QObject::tr("Route Summary"),                      OverviewScope::ANALYSIS,                                           RouteOverviewItem::create);
-    registry.addItem(OverviewItemType::DONUT,      QObject::tr("Donut"),      QObject::tr("Metric breakdown by category"),       OverviewScope::TRENDS|OverviewScope::PLAN,                         DonutOverviewItem::create);
+    registry.addItem(OverviewItemType::DONUT,      QObject::tr("Donut"),      QObject::tr("Metric breakdown by category"),       OverviewScope::TRENDS|OverviewScope::PLAN,                         [](ChartSpace *parent) -> ChartSpaceItem* { return UserChartOverviewItem::donut(parent, QCoreApplication::translate("DonutOverviewItem", "Sport"), "ride_count", "Sport"); });
 
     return true;
 }
 
+using namespace ChartEngine;
+
 static void setFilter(ChartSpaceItem *item, Specification &spec)
 {
-    // trends view filter
-    if (item->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) {
-
-        // general filters
-        FilterSet fs;
-        fs.addFilter(item->parent->context->isfiltered, item->parent->context->filters);
-        fs.addFilter(item->parent->context->ishomefiltered, item->parent->context->homeFilters);
-
-        // property gets set after chartspace is initialised, so when we start up its not
-        // available, but comes later...
-        if (item->parent->window->myPerspective != NULL)
-            fs.addFilter(item->parent->window->myPerspective->isFiltered(), item->parent->window->myPerspective->filterlist(item->parent->myDateRange));
-
-        // local filter
-        fs.addFilter(item->datafilter != "", SearchFilterBox::matches(item->parent->context, item->datafilter));
-        spec.setFilterSet(fs);
-    }
-    return;
+    if (item->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN))
+        spec.setFilterSet(item->parent->filters(item, item->parent->context, DataFilter::filtersOf(item->parent->context)));
 }
 
 RPEOverviewItem::RPEOverviewItem(ChartSpace *parent, QString name) : ChartSpaceItem(parent, name)
@@ -140,10 +125,8 @@ DataOverviewItem::DataOverviewItem(ChartSpace *parent, QString name, QString pro
     this->type = OverviewItemType::DATATABLE;
     this->program = program;
 
-    click = false;
-    lastsort = sortcolumn = -1;
+    lastsort = -1;
     lastorder = Qt::AscendingOrder;
-    clickthru = NULL;
 
     configwidget = new OverviewItemConfig(this);
     configwidget->hide();
@@ -571,13 +554,6 @@ DataOverviewItem::create(ChartSpace *parent) {
     else return new DataOverviewItem(parent, "Activities", getLegacyProgram(DATA_TABLE_TRENDS, df.rt, true));
 }
 
-void
-DataOverviewItem::dragChanged(bool x)
-{
-    if (x) scrollbar->hide();
-    else scrollbar->show();
-}
-
 RouteOverviewItem::RouteOverviewItem(ChartSpace *parent, QString name) : ChartSpaceItem(parent, name)
 {
     this->type = OverviewItemType::ROUTE;
@@ -590,247 +566,6 @@ RouteOverviewItem::RouteOverviewItem(ChartSpace *parent, QString name) : ChartSp
 RouteOverviewItem::~RouteOverviewItem()
 {
     delete routeline;
-}
-
-static const QStringList timeInZones = QStringList()
-        << "time_in_zone_L1"
-        << "time_in_zone_L2"
-        << "time_in_zone_L3"
-        << "time_in_zone_L4"
-        << "time_in_zone_L5"
-        << "time_in_zone_L6"
-        << "time_in_zone_L7"
-        << "time_in_zone_L8"
-        << "time_in_zone_L9"
-        << "time_in_zone_L10";
-
-static const QStringList timeInZonesPolarized = QStringList()
-        << "time_in_zone_LI"
-        << "time_in_zone_LII"
-        << "time_in_zone_LIII";
-
-static const QStringList paceTimeInZones = QStringList()
-        << "time_in_zone_P1"
-        << "time_in_zone_P2"
-        << "time_in_zone_P3"
-        << "time_in_zone_P4"
-        << "time_in_zone_P5"
-        << "time_in_zone_P6"
-        << "time_in_zone_P7"
-        << "time_in_zone_P8"
-        << "time_in_zone_P9"
-        << "time_in_zone_P10";
-
-static const QStringList paceTimeInZonesPolarized = QStringList()
-        << "time_in_zone_PI"
-        << "time_in_zone_PII"
-        << "time_in_zone_PIII";
-
-static const QStringList timeInZonesHR = QStringList()
-        << "time_in_zone_H1"
-        << "time_in_zone_H2"
-        << "time_in_zone_H3"
-        << "time_in_zone_H4"
-        << "time_in_zone_H5"
-        << "time_in_zone_H6"
-        << "time_in_zone_H7"
-        << "time_in_zone_H8"
-        << "time_in_zone_H9"
-        << "time_in_zone_H10";
-
-static const QStringList timeInZonesHRPolarized = QStringList()
-        << "time_in_zone_HI"
-        << "time_in_zone_HII"
-        << "time_in_zone_HIII";
-
-static const QStringList timeInZonesWBAL = QStringList()
-        << "wtime_in_zone_L1"
-        << "wtime_in_zone_L2"
-        << "wtime_in_zone_L3"
-        << "wtime_in_zone_L4";
-
-ZoneOverviewItem::ZoneOverviewItem(ChartSpace *parent, QString name, RideFile::seriestype series, bool polarized) : ChartSpaceItem(parent, name)
-{
-    this->type = OverviewItemType::ZONE;
-    this->series = series;
-    this->polarized = polarized;
-
-    // basic chart setup
-    chart = new QChart(this);
-    chart->setBackgroundVisible(false); // draw on canvas
-    chart->legend()->setVisible(false); // no legends
-    chart->setTitle(""); // none wanted
-    chart->setAnimationOptions(QChart::NoAnimation);
-
-    // we have a mid sized font for chart labels etc
-    chart->setFont(parent->midfont);
-
-    configwidget = new OverviewItemConfig(this);
-    configwidget->hide();
-
-    barset = NULL;
-    barseries = NULL;
-    barcategoryaxis = NULL;
-
-    // setup
-    configChanged(0);
-}
-
-void
-ZoneOverviewItem::configChanged(qint32)
-{
-    if (barcategoryaxis) delete barcategoryaxis;
-    if (barset) delete barset;
-    if (barseries) delete barseries;
-
-    // needs a set of bars
-    barset = new QBarSet(tr("Time In Zone"), this);
-    barset->setLabelFont(parent->midfont);
-
-    // config changed...
-    if (series == RideFile::hr) {
-        barset->setLabelColor(GColor(CHEARTRATE));
-        barset->setBorderColor(GColor(CHEARTRATE));
-        barset->setBrush(GColor(CHEARTRATE));
-    } else if (series == RideFile::watts) {
-        barset->setLabelColor(GColor(CPOWER));
-        barset->setBorderColor(GColor(CPOWER));
-        barset->setBrush(GColor(CPOWER));
-    } else if (series == RideFile::wbal) {
-        barset->setLabelColor(GColor(CWBAL));
-        barset->setBorderColor(GColor(CWBAL));
-        barset->setBrush(GColor(CWBAL));
-    } else if (series == RideFile::kph) {
-        barset->setLabelColor(GColor(CSPEED));
-        barset->setBorderColor(GColor(CSPEED));
-        barset->setBrush(GColor(CSPEED));
-    }
-
-    categories.clear();
-
-    //
-    // HEARTRATE
-    //
-    if (!polarized && series == RideFile::hr && parent->context->athlete->hrZones("Bike")) {
-        // set the zero values
-        for(int i=0; i<parent->context->athlete->hrZones("Bike")->getScheme().nzones_default; i++) {
-            *barset << 0;
-            categories << parent->context->athlete->hrZones("Bike")->getScheme().zone_default_name[i];
-        }
-    }
-
-    //
-    // POWER
-    //
-    if (!polarized && series == RideFile::watts && parent->context->athlete->zones("Bike")) {
-        // set the zero values
-        for(int i=0; i<parent->context->athlete->zones("Bike")->getScheme().nzones_default; i++) {
-            *barset << 0;
-            categories << parent->context->athlete->zones("Bike")->getScheme().zone_default_name[i];
-        }
-    }
-
-    //
-    // PACE
-    //
-    if (!polarized && series == RideFile::kph && parent->context->athlete->paceZones(false)) {
-        // set the zero values
-        for(int i=0; i<parent->context->athlete->paceZones(false)->getScheme().nzones_default; i++) {
-            *barset << 0;
-            categories << parent->context->athlete->paceZones(false)->getScheme().zone_default_name[i];
-        }
-    }
-
-    //
-    // W'BAL and Polarized
-    //
-    if (series == RideFile::wbal) {
-        categories << "Low" << "Med" << "High" << "Sev";
-        *barset << 0 << 0 << 0 << 0;
-    } else if (polarized) {
-        categories << "I" << "II" << "III";
-        *barset << 0 << 0 << 0;
-    }
-
-    // bar series and categories setup, same for all
-    barseries = new QBarSeries(this);
-    barseries->setLabelsPosition(QAbstractBarSeries::LabelsOutsideEnd);
-    barseries->setLabelsVisible(true);
-    barseries->setLabelsFormat("@value %");
-    barseries->append(barset);
-    chart->addSeries(barseries);
-
-    // x-axis labels etc
-    barcategoryaxis = new QBarCategoryAxis(this);
-    barcategoryaxis->setLabelsFont(parent->midfont);
-    barcategoryaxis->setLabelsColor(QColor(100,100,100));
-    barcategoryaxis->setGridLineVisible(false);
-    barcategoryaxis->setCategories(categories);
-
-    // config axes
-    QPen axisPen(GColor(CCARDBACKGROUND));
-    axisPen.setWidth(1); // almost invisible
-    chart->createDefaultAxes();
-
-    // add x axis to chart and attach to the series
-    // previously removing default one to simulte setAxisX
-    QList<QAbstractAxis*> horizontalAxes = chart->axes(Qt::Horizontal, barseries);
-    if (horizontalAxes.size() == 1) {
-        chart->removeAxis(horizontalAxes.first());
-    } else {
-        qDebug() << "Expecting one horizontal axis: " << horizontalAxes.size();
-    }
-    chart->addAxis(barcategoryaxis, Qt::AlignBottom);
-    barseries->attachAxis(barcategoryaxis);
-    barcategoryaxis->setLinePen(axisPen);
-    barcategoryaxis->setLineVisible(false);
-
-    // setup y axis
-    QList<QAbstractAxis*> verticalAxes = chart->axes(Qt::Vertical, barseries);
-    if (verticalAxes.size() == 1) {
-        verticalAxes.first()->setLinePen(axisPen);
-        verticalAxes.first()->setLineVisible(false);
-        verticalAxes.first()->setLabelsVisible(false);
-        verticalAxes.first()->setRange(0,100);
-        verticalAxes.first()->setGridLineVisible(false);
-    } else {
-        qDebug() << "Expecting one vertical axis: " << verticalAxes.size();
-    }
-}
-
-ZoneOverviewItem::~ZoneOverviewItem()
-{
-    delete chart;
-}
-
-DonutOverviewItem::DonutOverviewItem(ChartSpace *parent, QString name, QString symbol, QString meta) : ChartSpaceItem(parent, name)
-{
-    this->type = OverviewItemType::DONUT;
-    this->symbol = symbol;
-    this->meta = meta;
-
-    RideMetricFactory &factory = RideMetricFactory::instance();
-    this->metric = const_cast<RideMetric*>(factory.rideMetric(symbol));
-
-    chart = new QChart(this);
-
-    // basic chart setup
-    chart->setBackgroundVisible(false); // draw on canvas
-    chart->legend()->setVisible(false); // no legends
-    chart->setTitle(""); // none wanted
-    chart->setAnimationOptions(QChart::AllAnimations);
-
-    // we have a mid sized font for chart labels etc
-    chart->setFont(parent->midfont);
-
-    configwidget = new OverviewItemConfig(this);
-    configwidget->hide();
-
-}
-
-DonutOverviewItem::~DonutOverviewItem()
-{
-    delete chart;
 }
 
 MetricOverviewItem::MetricOverviewItem(ChartSpace *parent, QString name, QString symbol) : ChartSpaceItem(parent, name)
@@ -1065,27 +800,35 @@ IntervalOverviewItem::~IntervalOverviewItem()
     delete bubble;
 }
 
+// what the program returns, for an activity or a range of dates
+QString
+KPIOverviewItem::evaluate(Context *context, RideItem *item, const Specification &spec, DateRange dr, const FilterSet *only)
+{
+    DataFilter parser(this, context, program);
+    if (only) parser.rt.only = *only;
+    Result res = item ? parser.evaluate(item, NULL) : parser.evaluate(spec, dr);
+
+    // set to zero for daft values
+    const QString result = res.string();
+    return result == "nan" ? "" : result;
+}
+
+void
+KPIOverviewItem::setValue(QString result)
+{
+    // set the progressbar, then convert value to hh:mm:ss when istime
+    progressbar->setValue(start, stop, result.toDouble());
+    value = istime ? time_to_string(result.toDouble(), true) : result;
+
+    // show/hide widgets on the basis of geometry
+    itemGeometryChanged();
+}
+
 void
 KPIOverviewItem::setData(RideItem *item)
 {
     if (item == NULL || item->ride() == NULL) return;
-
-    // calculate the value...
-    DataFilter parser(this, item->context, program);
-    Result res = parser.evaluate(item, NULL);
-
-    // set to zero for daft values
-    value = res.string();
-    if (value == "nan") value ="";
-
-    // now set the progressbar
-    progressbar->setValue(start, stop, value.toDouble());
-
-    // convert value to hh:mm:ss when istime
-    if (istime) value = time_to_string(value.toDouble(), true);
-
-    // show/hide widgets on the basis of geometry
-    itemGeometryChanged();
+    setValue(evaluate(item->context, item, Specification(), DateRange()));
 }
 
 void
@@ -1094,68 +837,128 @@ KPIOverviewItem::setDateRange(DateRange dr)
     Specification spec;
     spec.setDateRange(dr);
     setFilter(this, spec);
+    const FilterSet only = spec.filterSet();
+    setValue(evaluate(parent->context, NULL, spec, dr, &only));
+}
 
-    // calculate the value...
-    DataFilter parser(this, parent->context, program);
-    Result res = parser.evaluate(spec, dr);
+void
+KPIOverviewItem::setCompared(const QVector<TileSubject> &subjects)
+{
+    const bool dates = !(parent->scope & OverviewScope::ANALYSIS);
+    QStringList values;
+    foreach (const TileSubject &s, subjects) {
+        const QString result = evaluate(s.context, dates ? NULL : s.ride, s.specification(), s.range, dates ? &s.only : NULL);
+        values << (istime && result != "" ? time_to_string(result.toDouble(), true) : result);
+    }
+    compared = ComparedValues::of(subjects, values, units);
+}
 
-    // set to zero for daft values
-    value = res.string();
-    if (value == "nan") value ="";
+// run the program for an activity or a range of dates. Blank if it doesn't work
+DataOverviewItem::Table
+DataOverviewItem::evaluate(Context *context, RideItem *ride, const Specification &spec, DateRange dr, const FilterSet *only)
+{
+    Table table;
+    DataFilter parser(this, context, program);
+    if (!parser.root() || !parser.errorList().isEmpty()) return table;
+    if (only) parser.rt.only = *only;
 
-    // now set the progressbar
-    progressbar->setValue(start, stop, value.toDouble());
+    // users may forget or get it wrong ...
+    auto call = [&](const char *name) {
+        Leaf *function = parser.rt.functions.value(name, NULL);
+        return function ? parser.root()->eval(&parser.rt, function, Result(0), 0, ride, NULL, NULL, spec, dr) : Result();
+    };
+    auto strings = [&](const char *name) { return parser.rt.functions.contains(name) ? call(name).asString() : QVector<QString>(); };
+    table.names = strings("names");
+    table.units = strings("units");
+    table.values = strings("values");
+    table.files = strings("f");
+    if (parent->scope & OverviewScope::ANALYSIS) table.intervals = strings("i");
+    if (parser.rt.functions.contains("heat")) table.heat = call("heat").asNumeric();
+    return table;
+}
 
-    // convert value to hh:mm:ss when istime
-    if (istime) value = time_to_string(value.toDouble(), true);
+void
+DataOverviewItem::setTable(const Table &table)
+{
+    // reset interval hovering
+    hovered = hoversignal = "";
 
-    // show/hide widgets on the basis of geometry
-    itemGeometryChanged();
+    names = table.names;
+    units = table.units;
+    values = table.values;
+    files = table.files;
+    intervals = table.intervals;
+    heat = table.heat;
+    owners.clear();
 }
 
 void
 DataOverviewItem::setData(RideItem *item)
 {
-    // reset interval hovering
-    hovered = hoverinterval = hoversignal = "";
+    setTable(Table());
+    if (item == NULL || item->ride() == NULL || !parent->context->currentRideItem()) return;
 
-    // remove old values
-    names.clear();
-    units.clear();
-    values.clear();
-    files.clear();
-    intervals.clear();
-    heat.clear();
+    setTable(evaluate(item->context, item, Specification(), DateRange()));
+    postProcess();
+}
 
-    if (item == NULL || item->ride() == NULL) return;
-
-    // calculate the value...
-    DataFilter parser(this, item->context, program);
-
-    // so long as it evaluated correctly we can call the functions
-    if (parser.root() && parser.errorList().isEmpty() && parent->context->currentRideItem()) {
-
-        Specification spec;
-        DateRange dr;
-
-        // find them, users may forget or get it wrong ...
-        fnames = parser.rt.functions.contains("names") ? parser.rt.functions.value("names") : NULL;
-        funits = parser.rt.functions.contains("units") ? parser.rt.functions.value("units") : NULL;
-        fvalues = parser.rt.functions.contains("values") ? parser.rt.functions.value("values") : NULL;
-        ffiles = parser.rt.functions.contains("f") ? parser.rt.functions.value("f") : NULL;
-        fintervals = parser.rt.functions.contains("i") ? parser.rt.functions.value("i") : NULL;
-        fheat = parser.rt.functions.contains("heat") ? parser.rt.functions.value("heat") : NULL;
-
-        // fetch the data
-        if (fnames) names = parser.root()->eval(&parser.rt, fnames, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr).asString();
-        if (funits) units = parser.root()->eval(&parser.rt, funits, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr).asString();
-        if (fvalues) values = parser.root()->eval(&parser.rt, fvalues, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr).asString();
-        if (ffiles) files = parser.root()->eval(&parser.rt, ffiles, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr).asString();
-        if (fintervals) intervals = parser.root()->eval(&parser.rt, fintervals, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr).asString();
-        if (fheat) heat = parser.root()->eval(&parser.rt, fheat, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr).asNumeric();
-
-        postProcess();
+// Rows of one table for each of them, if it has several rows, or else a column for each
+void
+DataOverviewItem::setCompared(const QVector<TileSubject> &subjects)
+{
+    const bool dates = !(parent->scope & OverviewScope::ANALYSIS);
+    QVector<Table> tables;
+    bool rows = false;
+    foreach (const TileSubject &s, subjects) {
+        tables << (s.ride ? evaluate(s.context, s.ride, s.specification(), s.range, dates ? &s.only : NULL) : Table());
+        if (tables.last().names.count() && tables.last().values.count() > tables.last().names.count()) rows = true;
     }
+
+    Table all;
+    QVector<QColor> whose;
+    compared = ComparedValues();
+    foreach (const Table &t, tables) if (t.names.count() > all.names.count()) { all.names = t.names; all.units = t.units; }
+    const int columns = all.names.count();
+
+    if (rows) {
+        // one column after another, each with the rows of every subject
+        QVector<int> counts;
+        for (int i=0; i<tables.count(); i++) {
+            const Table &t = tables[i];
+            counts << (t.names.count() == columns ? t.values.count() / columns : 0);
+            for (int row=0; row<counts[i]; row++) {
+                whose << subjects[i].color;
+                // only what is in this athlete's list can be gone to
+                all.files << (subjects[i].context == parent->context ? t.files.value(row) : "");
+            }
+        }
+        for (int column=0; column<columns; column++)
+            for (int i=0; i<tables.count(); i++)
+                for (int row=0; row<counts[i]; row++) {
+                    all.values << tables[i].values.value(column * counts[i] + row);
+                    all.heat << tables[i].heat.value(column * counts[i] + row);
+                }
+    } else {
+        for (int row=0; row<columns; row++) {
+            ComparedValues::Row add;
+            const QString unit = all.units.value(row) == tr("seconds") ? "" : all.units.value(row);
+            add.name = all.names[row] + (unit != "" ? " (" + unit + ")" : "");
+            foreach (const Table &t, tables) {
+                add.values << t.values.value(row);
+                add.changes << (add.values.count() > 1 ? valueChange(add.values.last(), add.values.first()) : "");
+            }
+            compared.rows << add;
+        }
+        foreach (const TileSubject &s, subjects) {
+            compared.headings << s.name;
+            compared.colors << s.color;
+        }
+        all = Table();
+    }
+    setTable(all);
+    owners = whose;
+    compareNames = subjects;
+    postProcess();
 }
 
 void
@@ -1169,7 +972,7 @@ void
 IntervalOverviewItem::intervalSelectRefresh()
 {
     // reset but don't animate
-    if (item) setData(item, false);
+    if (item && !comparing) setData(item, false);
 }
 
 void
@@ -1366,6 +1169,14 @@ DataOverviewItem::sort(int column, Qt::SortOrder order)
         files = newfiles;
     }
 
+    // or whose each row is
+    if (owners.count()) {
+        QVector<QColor> newowners = owners;
+        for(int k=0; k<argsortindex.count() && k < newowners.count(); k++)
+            newowners[k] = owners[argsortindex[k]];
+        owners = newowners;
+    }
+
     // don't forget the intervals used in hover
     if (intervals.count()) {
         QVector<QString> newintervals = intervals;
@@ -1393,39 +1204,42 @@ DataOverviewItem::intervalHover(IntervalItem *item)
 void
 DataOverviewItem::setDateRange(DateRange dr)
 {
-    // remove old values
-    names.clear();
-    units.clear();
-    values.clear();
-    files.clear();
-    heat.clear();
+    setTable(Table());
 
-    // calculate the value...
-    DataFilter parser(this, parent->context, program);
+    // so long as there is one to run it with
+    RideItem *ride = DataFilter::activityFor(parent->context, dr);
+    if (!ride) return;
 
-    // so long as it evaluated correctly we can call the functions
-    if (parser.root() && parser.errorList().isEmpty() && parent->context->currentRideItem()) {
+    Specification spec;
+    spec.setDateRange(dr);
+    setFilter(this, spec);
+    const FilterSet only = spec.filterSet();
+    setTable(evaluate(parent->context, ride, spec, dr, &only));
+    postProcess();
+}
 
-        Specification spec;
-        spec.setDateRange(dr);
-        setFilter(this, spec);
+// What a sparkline has for the days before an activity, of those of the same sport that have a value. Returns their average
+static double
+recent(RideItem *item, QList<QPointF> &points, double &min, double &max, std::function<double(RideItem *)> value)
+{
+    const QVector<RideItem*> &rides = item->context->athlete->rideCache->rides();
+    double sum = 0;
+    int count = 0;
+    for (int i = rides.indexOf(item) - 1; i >= 0; i--) {
+        RideItem *prior = rides[i];
+        const qint64 old = prior->dateTime.daysTo(item->dateTime);
+        if (old > SPARKDAYS) break;
+        if (prior->sport != item->sport) continue;
 
-        // find them, users may forget or get it wrong ...
-        fnames = parser.rt.functions.contains("names") ? parser.rt.functions.value("names") : NULL;
-        funits = parser.rt.functions.contains("units") ? parser.rt.functions.value("units") : NULL;
-        fvalues = parser.rt.functions.contains("values") ? parser.rt.functions.value("values") : NULL;
-        ffiles = parser.rt.functions.contains("f") ? parser.rt.functions.value("f") : NULL;
-        fheat = parser.rt.functions.contains("heat") ? parser.rt.functions.value("heat") : NULL;
-
-        // fetch the data
-        if (fnames) names = parser.root()->eval(&parser.rt, fnames, Result(0), 0, const_cast<RideItem*>(parent->context->currentRideItem()), NULL, NULL, spec, dr).asString();
-        if (funits) units = parser.root()->eval(&parser.rt, funits, Result(0), 0, const_cast<RideItem*>(parent->context->currentRideItem()), NULL, NULL, spec, dr).asString();
-        if (fvalues) values = parser.root()->eval(&parser.rt, fvalues, Result(0), 0, const_cast<RideItem*>(parent->context->currentRideItem()), NULL, NULL, spec, dr).asString();
-        if (ffiles) files = parser.root()->eval(&parser.rt, ffiles, Result(0), 0, const_cast<RideItem*>(parent->context->currentRideItem()), NULL, NULL, spec, dr).asString();
-        if (fheat) heat = parser.root()->eval(&parser.rt, fheat, Result(0), 0, const_cast<RideItem*>(parent->context->currentRideItem()), NULL, NULL, spec, dr).asNumeric();
-
-        postProcess();
+        const double v = value(prior);
+        if (!v || !std::isfinite(v)) continue;
+        sum += v;
+        count++;
+        points << QPointF(SPARKDAYS-old, v);
+        min = std::min(min, v);
+        max = std::max(max, v);
     }
+    return count ? sum / count : 0;
 }
 
 void
@@ -1443,44 +1257,9 @@ RPEOverviewItem::setData(RideItem *item)
     if (std::isinf(v) || std::isnan(v)) v=0;
     points << QPointF(SPARKDAYS, value.toDouble());
 
-    // set the chart values with the last 10 rides
-    int index = parent->context->athlete->rideCache->rides().indexOf(item);
-
-    int offset = 1;
-    double min = v;
-    double max = v;
-    double sum=0, count=0, avg = 0;
-    while(index-offset >=0) { // ultimately go no further back than first ever ride
-
-        // get value from items before me
-        RideItem *prior = parent->context->athlete->rideCache->rides().at(index-offset);
-
-        // are we still in range ?
-        const qint64 old = prior->dateTime.daysTo(item->dateTime);
-        if (old > SPARKDAYS) break;
-
-        // only activities with matching sport
-        if (prior->sport == item->sport) {
-
-           double v = prior->getText("RPE", "0").toDouble();
-           if (std::isinf(v) || std::isnan(v)) v=0;
-
-           // new no zero value
-            if (v) {
-                sum += v;
-                count++;
-
-                points<<QPointF(SPARKDAYS-old, v);
-                if (v < min) min = v;
-                if (v > max) max = v;
-            }
-        }
-
-        offset++;
-    }
-
-    if (count) avg = sum / count;
-    else avg = 0;
+    // and those of the days before it
+    double min = v, max = v;
+    const double avg = recent(item, points, min, max, [&](RideItem *prior) -> double { return prior->getText("RPE", "0").toDouble(); });
 
     // which way up should the arrow be?
     up = v > avg ? true : false;
@@ -1500,6 +1279,14 @@ RPEOverviewItem::setData(RideItem *item)
     upper = QString("%1").arg(max);
     lower = QString("%1").arg(min);
     mean = QString("%1").arg(avg, 0, 'f', 0);
+}
+
+void
+RPEOverviewItem::setCompared(const QVector<TileSubject> &subjects)
+{
+    QStringList values;
+    foreach (const TileSubject &s, subjects) values << s.ride->getText("RPE", "");
+    compared = ComparedValues::of(subjects, values, "");
 }
 
 void
@@ -1527,44 +1314,9 @@ MetricOverviewItem::setData(RideItem *item)
 
     points << QPointF(SPARKDAYS, v);
 
-    // set the chart values with the last 10 rides
-    int index = parent->context->athlete->rideCache->rides().indexOf(item);
-
-    int offset = 1;
-    double min = v;
-    double max = v;
-    double sum=0, count=0, avg = 0;
-    while(index-offset >=0) { // ultimately go no further back than first ever ride
-
-        // get value from items before me
-        RideItem *prior = parent->context->athlete->rideCache->rides().at(index-offset);
-
-        // are we still in range ?
-        const qint64 old = prior->dateTime.daysTo(item->dateTime);
-        if (old > SPARKDAYS) break;
-
-        // only activities with matching sport
-        if (prior->sport == item->sport) {
-
-            double v = prior->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
-            if (std::isinf(v) || std::isnan(v)) v=0;
-
-            // new no zero value
-            if (v) {
-                sum += v;
-                count++;
-
-                points<<QPointF(SPARKDAYS-old, v);
-                if (v < min) min = v;
-                if (v > max) max = v;
-            }
-        }
-
-        offset++;
-    }
-
-    if (count) avg = sum / count;
-    else avg = 0;
+    // and those of the days before it
+    double min = v, max = v;
+    const double avg = recent(item, points, min, max, [&](RideItem *prior) -> double { return prior->getForSymbol(symbol, GlobalContext::context()->useMetricUnits); });
 
     // which way up should the arrow be?
     up = v > avg ? true : false;
@@ -1584,7 +1336,7 @@ MetricOverviewItem::setData(RideItem *item)
     int alltime=0; // all time
     int career=0; // Career
     bool first=true;
-    index = parent->context->athlete->rideCache->rides().count()-1;
+    int index = parent->context->athlete->rideCache->rides().count()-1;
     v = item->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
     while(index >=0) { // ultimately go no further back than first ever ride
 
@@ -1664,6 +1416,7 @@ MetricOverviewItem::setData(RideItem *item)
     }
 }
 
+
 void
 MetricOverviewItem::setDateRange(DateRange dr)
 {
@@ -1676,55 +1429,7 @@ MetricOverviewItem::setDateRange(DateRange dr)
     spec.setDateRange(dr);
     setFilter(this, spec);
 
-    // aggregate sum and count etc
-    double v=0; // value
-    double c=0; // count
-    bool first=true;
-    foreach(RideItem *item, parent->context->athlete->rideCache->rides()) {
-
-        if (!spec.pass(item)) continue;
-
-        // get value and count
-        double value = item->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
-        double count = item->getCountForSymbol(symbol);
-        if (count <= 0) count = 1;
-
-        // ignore zeroes when aggregating?
-        if (metric->aggregateZero() == false && value == 0) continue;
-
-        // what we gonna do with this?
-        switch(metric->type()) {
-        case RideMetric::StdDev:
-        case RideMetric::MeanSquareRoot:
-        case RideMetric::Average:
-            v += value*count;
-            c += count;
-            break;
-        case RideMetric::Total:
-        case RideMetric::RunningTotal:
-            v += value;
-            break;
-        case RideMetric::Peak:
-            if (first || value > v) v = value;
-            break;
-        case RideMetric::Low:
-            if (first || value < v) v = value;
-            break;
-            break;
-        }
-        first = false;
-    }
-
-    // now apply averaging etc
-    switch(metric->type()) {
-    case RideMetric::StdDev:
-    case RideMetric::MeanSquareRoot:
-    case RideMetric::Average:
-        if (c) v  = v / c;
-        else v = 0;
-        break;
-    default: break;
-    }
+    double v = parent->context->athlete->rideCache->aggregate(metric, spec, GlobalContext::context()->useMetricUnits);
 
     // get the metric value
     const RideMetricFactory &factory = RideMetricFactory::instance();
@@ -1746,7 +1451,7 @@ MetricOverviewItem::setDateRange(DateRange dr)
 
     double min=0, max=0;
     double sum=0;
-    first=true;
+    bool first=true;
     foreach(RideItem *item, parent->context->athlete->rideCache->rides()) {
 
         if (!spec.pass(item)) continue;
@@ -1780,41 +1485,42 @@ MetricOverviewItem::setDateRange(DateRange dr)
 
 }
 
+void
+MetricOverviewItem::setCompared(const QVector<TileSubject> &subjects)
+{
+    const bool metricunits = GlobalContext::context()->useMetricUnits;
+    QStringList values;
+    foreach (TileSubject s, subjects) {
+        if (parent->scope & OverviewScope::ANALYSIS) values << s.ride->getStringForSymbol(symbol, metricunits);
+        else if (metric) {
+            // for metrics lets truncate to today
+            if (s.range.to > QDate::currentDate()) s.range.to = QDate::currentDate();
+            values << metric->toString(s.context->athlete->rideCache->aggregate(metric, s.specification(), metricunits));
+        } else values << "";
+        if (values.last() == "nan") values.last() = "";
+    }
+    compared = ComparedValues::of(subjects, values, units == tr("seconds") ? "" : units, metric && !metric->isDate());
+}
+
 static bool entrylessthan(struct topnentry &a, const topnentry &b) { return a.v < b.v; }
 static bool entrymorethan(struct topnentry &a, const topnentry &b) { return a.v > b.v; }
 
+// those of one athlete that a specification passes
 void
-TopNOverviewItem::setDateRange(DateRange dr)
+TopNOverviewItem::add(Context *context, const Specification &constspec, const TileSubject *subject)
 {
-    if (!metric) return; // avoid crashes when metric is not available
-
-    // clear out the old values
-    ranked.clear();
-
-    // filtering
-    Specification spec;
-    spec.setDateRange(dr);
-    setFilter(this, spec);
-
-    // pmc data
-    PMCData stressdata(parent->context, spec, "coggan_tss");
-    maxvalue="";
-    maxv=0; // must never have -ve max
-    minv=0; // always zero minimum
-    foreach(RideItem *item, parent->context->athlete->rideCache->rides()) {
+    Specification spec = constspec;
+    foreach(RideItem *item, context->athlete->rideCache->rides()) {
 
         if (!spec.pass(item)) continue;
 
         // get value and count
         double v = item->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
         QString value = item->getStringForSymbol(symbol, GlobalContext::context()->useMetricUnits);
-        int index = stressdata.indexOf(item->dateTime.date());
-        double tsb = 0;
-        if (index >= 0 && index < stressdata.sb().count()) tsb = stressdata.sb()[index];
 
         // add to the list
-        QColor color = (item->color.red() == 1 && item->color.green() == 1 && item->color.blue() == 1) ? GColor(CPLOTMARKER) : item->color;
-        ranked << topnentry(item->dateTime.date(), v, value, color, tsb, item);
+        QColor color = subject ? subject->color : (item->color.red() == 1 && item->color.green() == 1 && item->color.blue() == 1) ? GColor(CPLOTMARKER) : item->color;
+        ranked << topnentry(item->dateTime.date(), v, value, color, context == parent->context ? item : NULL); // others can't be gone to
 
         // biggest value?
         if (v > maxv) {
@@ -1825,7 +1531,46 @@ TopNOverviewItem::setDateRange(DateRange dr)
         // minv should be 0 unless it goes negative
         if (v < minv) minv=v;
     }
+}
 
+void
+TopNOverviewItem::clear()
+{
+    ranked.clear();
+    maxvalue="";
+    maxv=0; // must never have -ve max
+    minv=0; // always zero minimum
+}
+
+void
+TopNOverviewItem::setDateRange(DateRange dr)
+{
+    if (!metric) return; // avoid crashes when metric is not available
+
+    // filtering
+    Specification spec;
+    spec.setDateRange(dr);
+    setFilter(this, spec);
+
+    clear();
+    add(parent->context, spec, NULL);
+    rank();
+}
+
+// all of them in one list, in the color of whose they are
+void
+TopNOverviewItem::setCompared(const QVector<TileSubject> &subjects)
+{
+    if (!metric) return;
+    clear();
+    foreach (const TileSubject &s, subjects) add(s.context, s.specification(), &s);
+    compareNames = subjects;
+    rank();
+}
+
+void
+TopNOverviewItem::rank()
+{
     // sort the list
     if (metric->type() == RideMetric::Low || metric->isLowerBetter()) std::sort(ranked.begin(), ranked.end(), entrylessthan);
     else std::sort(ranked.begin(), ranked.end(), entrymorethan);
@@ -1873,47 +1618,9 @@ MetaOverviewItem::setData(RideItem *item)
         if (std::isinf(v) || std::isnan(v)) v=0;
         points << QPointF(SPARKDAYS, v);
 
-        // set the chart values with the last 10 rides
-        int index = parent->context->athlete->rideCache->rides().indexOf(item);
-
-        int offset = 1;
-        double min = v;
-        double max = v;
-        double sum=0, count=0, avg = 0;
-        while(index-offset >=0) { // ultimately go no further back than first ever ride
-
-            // get value from items before me
-            RideItem *prior = parent->context->athlete->rideCache->rides().at(index-offset);
-
-            // are we still in range ?
-            const qint64 old = prior->dateTime.daysTo(item->dateTime);
-            if (old > SPARKDAYS) break;
-
-            // only activities with matching sport
-            if (prior->sport == item->sport) {
-
-                double v;
-
-                if (fieldtype == GcFieldType::FIELD_DOUBLE)  v = prior->getText(symbol, "").toDouble();
-                else v = prior->getText(symbol, "").toInt();
-
-                if (std::isinf(v) || std::isnan(v)) v=0;
-
-                // new no zero value
-                if (v) {
-                    sum += v;
-                    count++;
-
-                    points<<QPointF(SPARKDAYS-old, v);
-                    if (v < min) min = v;
-                    if (v > max) max = v;
-                }
-            }
-            offset++;
-        }
-
-        if (count) avg = sum / count;
-        else avg = 0;
+        // and those of the days before it
+        double min = v, max = v;
+        const double avg = recent(item, points, min, max, [&](RideItem *prior) -> double { return fieldtype == GcFieldType::FIELD_DOUBLE ? prior->getText(symbol, "").toDouble() : prior->getText(symbol, "").toInt(); });
 
         // which way up should the arrow be?
         up = v > avg ? true : false;
@@ -1940,6 +1647,14 @@ MetaOverviewItem::setData(RideItem *item)
 }
 
 void
+MetaOverviewItem::setCompared(const QVector<TileSubject> &subjects)
+{
+    QStringList values;
+    foreach (const TileSubject &s, subjects) values << s.ride->getText(symbol, "").simplified();
+    compared = ComparedValues::of(subjects, values, "", sparkline != NULL);
+}
+
+void
 PMCOverviewItem::setData(RideItem *item)
 {
     if (item == NULL || item->ride() == NULL) return;
@@ -1956,527 +1671,56 @@ PMCOverviewItem::setData(RideItem *item)
 
 }
 
-static bool lessthan(const aggmeta &a, const aggmeta &b)
-{
-    return a.value > b.value;
-}
-
+// on the day of each of them
 void
-DonutOverviewItem::setDateRange(DateRange dr)
+PMCOverviewItem::setCompared(const QVector<TileSubject> &subjects)
 {
-    if (!metric) return; // avoid crashes when metric is not available
-
-    // stop any animation before starting, just in case- stops a crash
-    // when we update a chart in the middle of its animation
-    if (chart) chart->setAnimationOptions(QChart::NoAnimation);;
-
-    // enable animation when setting values (disabled at all other times)
-    if (chart) chart->setAnimationOptions(QChart::SeriesAnimations);
-
-    struct aggregator {
-        aggregator(double v, double c) : value(v), count(c) {}
-        double value, count;
-    };
-
-    Specification spec;
-    spec.setDateRange(dr);
-    setFilter(this, spec);
-
-    // aggregate sum and count etc
-    QMap<QString, aggregator> data;
-    foreach(RideItem *item, parent->context->athlete->rideCache->rides()) {
-
-        if (!spec.pass(item)) continue;
-
-        // get meta value
-        QString category = item->getText(meta, "");
-        aggregator d = data.value(category, aggregator(-1,-1));
-
-        // is this first time we've seen this meta value?
-        bool first = false;
-        if (d.value == -1 && d.count == -1) {
-            first = true;
-            d.value=0;
-            d.count=0;
+    compared = ComparedValues();
+    compared.headings << tr("Form") << tr("Fitness") << tr("Fatigue") << tr("Risk");
+    foreach (const TileSubject &s, subjects) {
+        PMCData *pmc = s.context->athlete->getPMCFor(symbol);
+        const QDate date = s.ride->dateTime.date();
+        ComparedValues::Row row { s.name, s.color, {}, {} };
+        for (double v : { double(pmc->sb(date)), double(pmc->lts(date)), double(pmc->sts(date)), double(pmc->rr(date)) }) {
+            const int i = row.values.count();
+            row.values << QString("%1").arg(round(v));
+            row.changes << (compared.rows.isEmpty() ? "" : valueChange(row.values[i], compared.rows[0].values[i]));
         }
-
-        // get metric value and count
-        double value = item->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
-        double count = item->getCountForSymbol(symbol);
-        if (count <= 0) count = 1;
-
-        // ignore zeroes when aggregating?
-        if (metric->aggregateZero() == false && value == 0) continue;
-
-        // what we gonna do with this?
-        switch(metric->type()) {
-        case RideMetric::StdDev:
-        case RideMetric::MeanSquareRoot:
-        case RideMetric::Average:
-            d.value = (d.value*d.count) + (value * count); // convert to sum
-            d.count += count;
-            d.value = d.value / d.count; // turn back to average
-            break;
-        case RideMetric::Total:
-        case RideMetric::RunningTotal:
-            d.value += value;
-            break;
-        case RideMetric::Peak:
-            if (first || value > d.value) d.value = value;
-            break;
-        case RideMetric::Low:
-            if (first || value < d.value) d.value = value;
-            break;
-            break;
-        }
-
-        // update map
-        data.insert(category, d);
+        compared.rows << row;
     }
-
-    // now create a sorted list of values
-    values.clear();
-
-    double sum=0;
-    QMapIterator<QString, aggregator>it(data);
-    while (it.hasNext()) {
-        it.next();
-        values << aggmeta(it.key(), it.value().value, 0, it.value().count);
-        sum += it.value().value;
-    }
-
-    // calculate as percentages
-    for(int i=0; i<values.count(); i++) values[i].percentage = (values[i].value / sum) * 100;
-
-    // sort with highest values first
-    std::sort(values.begin(), values.end(), lessthan);
-
-    // wipe any existing series
-    chart->removeAllSeries();
-
-    // now set the pie chart
-    QPieSeries *add = new QPieSeries();
-    connect(add, SIGNAL(hovered(QPieSlice*,bool)), this, SLOT(hoverSlice(QPieSlice*,bool)));
-
-    add->setPieSize(0.7);
-    add->setHoleSize(0.5);
-
-    // setup the slices
-    int maxslices=8; // more than this and we aggregate into a category 'other'
-    int minslices=5; // more than this and we get a small font for labels
-    for (int i=0; i<values.count() && i<maxslices; i++) {
-        // get label?
-        add->append(values[i].category.trimmed() == "" ? "blank" : values[i].category, values[i].percentage);
-    }
-
-    // add "other"
-    if (values.count() >= maxslices) {
-        // other....
-        double sum=0;
-        for(int i=maxslices; i<values.count(); i++) {
-            sum += values[i].percentage;
-        }
-        add->append("other", sum);
-    }
-
-    // now do the colors
-    double i=1;
-    QColor min=GColor(CPLOTMARKER);
-    QColor max=GCColor::invertColor(GColor(CCARDBACKGROUND));
-    bool exploded=false;
-    foreach(QPieSlice *slice, add->slices()) {
-
-        //slice->setExploded();
-        slice->setLabelVisible();
-        slice->setPen(Qt::NoPen);
-
-        // gradient color
-        QColor color = QColor(min.red() + (double(max.red()-min.red()) * (i/double(add->slices().count()))),
-                              min.green() + (double(max.green()-min.green()) * (i/double(add->slices().count()))),
-                              min.blue() + (double(max.blue()-min.blue()) * (i/double(add->slices().count()))));
-
-        slice->setColor(color);
-        slice->setLabelColor(QColor(150,150,150));
-        if (values.count() <= minslices) slice->setLabelFont(parent->midfont);
-        else slice->setLabelFont(parent->tinyfont);
-
-        // set the largest value that isn't duff to exploded and red, so it stands out from the rest
-        if (exploded == false && slice->label() != "blank" && slice->label() != "other") {
-            slice->setExploded(true);
-            slice->setColor(QColor(Qt::darkRed));
-            exploded=true;
-            i--; // save a hue
-        }
-
-        //if (i <colors.size()) slice->setBrush(QColor(colors.at(i)));
-        //else slice->setBrush(Qt::red);
-        i++;
-    }
-
-    // shadows on pie
-    chart->setDropShadowEnabled(false);
-
-    // set the pie chart
-    chart->addSeries(add);
-}
-
-void
-DonutOverviewItem::hoverSlice(QPieSlice *slice, bool state)
-{
-    if (state == true) {
-        value = QString("%1%").arg(round(slice->percentage()*100));
-        valuename=slice->label();
-    } else {
-        value = ""; // unhover
-        valuename = "";
-    }
-    update();
-}
-
-void
-ZoneOverviewItem::setDateRange(DateRange dr)
-{
-    QVector<double> vals(10); // max 10 seems ok
-    vals.fill(0);
-
-    // stop any animation before starting, just in case- stops a crash
-    // when we update a chart in the middle of its animation
-    if (chart) chart->setAnimationOptions(QChart::NoAnimation);;
-
-    // enable animation when setting values (disabled at all other times)
-    if (chart) chart->setAnimationOptions(QChart::SeriesAnimations);
-
-    Specification spec;
-    spec.setDateRange(dr);
-    setFilter(this, spec);
-
-    // aggregate sum and count etc
-    foreach(RideItem *item, parent->context->athlete->rideCache->rides()) {
-
-        if (!spec.pass(item)) continue;
-
-        switch(series) {
-
-            //
-            // HEARTRATE
-            //
-            case RideFile::hr:
-            {
-                if (polarized) {
-                    for(int i=0; i<3; i++) {
-                        vals[i] += item->getForSymbol(timeInZonesHRPolarized[i]);
-                    }
-                } else if (parent->context->athlete->hrZones(item->sport)) {
-
-                    int numhrzones;
-                    int hrrange = parent->context->athlete->hrZones(item->sport)->whichRange(item->dateTime.date());
-
-                    if (hrrange > -1) {
-
-                        numhrzones = parent->context->athlete->hrZones(item->sport)->numZones(hrrange);
-                        for(int i=0; i<categories.count() && i < numhrzones;i++) {
-                            vals[i] += item->getForSymbol(timeInZonesHR[i]);
-                        }
-                    }
-                }
-            }
-            break;
-
-            //
-            // POWER
-            //
-            default:
-            case RideFile::watts:
-            {
-                if (polarized) {
-                    for(int i=0; i<3; i++) {
-                        vals[i] += item->getForSymbol(timeInZonesPolarized[i]);
-                    }
-                } else if (parent->context->athlete->zones(item->sport)) {
-
-                    int numzones;
-                    int range = parent->context->athlete->zones(item->sport)->whichRange(item->dateTime.date());
-
-                    if (range > -1) {
-
-                        numzones = parent->context->athlete->zones(item->sport)->numZones(range);
-                        for(int i=0; i<categories.count() && i < numzones;i++) {
-                            vals[i] += item->getForSymbol(timeInZones[i]);
-                        }
-                    }
-                }
-            }
-            break;
-
-            //
-            // PACE
-            //
-            case RideFile::kph:
-            {
-                if (polarized) {
-                    for(int i=0; i<3; i++) {
-                        vals[i] += item->getForSymbol(paceTimeInZonesPolarized[i]);
-                    }
-                } else if ((item->isRun || item->isSwim) && parent->context->athlete->paceZones(item->isSwim)) {
-
-                    int numzones;
-                    int range = parent->context->athlete->paceZones(item->isSwim)->whichRange(item->dateTime.date());
-
-                    if (range > -1) {
-
-                        numzones = parent->context->athlete->paceZones(item->isSwim)->numZones(range);
-                        for(int i=0; i<categories.count() && i < numzones;i++) {
-                            vals[i] += item->getForSymbol(paceTimeInZones[i]);
-                        }
-                    }
-                }
-            }
-            break;
-
-            case RideFile::wbal:
-            {
-                for(int i=0; i<4; i++) {
-                    vals[i] += item->getForSymbol(timeInZonesWBAL[i]);
-                }
-            }
-            break;
-        }
-    }
-
-    // now update the barset converting to percentages
-    double sum=0;
-    for(int i=0; i<categories.count();i++) sum += vals[i];
-    for(int i=0; i<categories.count();i++) {
-        if (sum) barset->replace(i, round(vals[i]/sum * 100));
-        else barset->replace(i, round(vals[i]/sum * 100));
-    }
-}
-
-void
-ZoneOverviewItem::setData(RideItem *item)
-{
-    if (item == NULL || item->ride() == NULL) return;
-
-    // stop any animation before starting, just in case- stops a crash
-    // when we update a chart in the middle of its animation
-    if (chart) chart->setAnimationOptions(QChart::NoAnimation);;
-
-
-    // enable animation when setting values (disabled at all other times)
-    if (chart) chart->setAnimationOptions(QChart::SeriesAnimations);
-
-    switch(series) {
-
-    //
-    // HEARTRATE
-    //
-    case RideFile::hr:
-    {
-        if (polarized) {
-            // get total time in zones
-            double sum=0;
-            for(int i=0; i<3; i++) sum += round(item->getForSymbol(timeInZonesHRPolarized[i]));
-
-            // update as percent of total
-            for(int i=0; i<3; i++) {
-                double time =round(item->getForSymbol(timeInZonesHRPolarized[i]));
-                if (time > 0 && sum > 0) barset->replace(i, round((time/sum) * 100));
-                else barset->replace(i, 0);
-            }
-        } else if (parent->context->athlete->hrZones(item->sport)) {
-
-            int numhrzones;
-            int hrrange = parent->context->athlete->hrZones(item->sport)->whichRange(item->dateTime.date());
-
-            if (hrrange > -1) {
-
-                double sum=0;
-                numhrzones = parent->context->athlete->hrZones(item->sport)->numZones(hrrange);
-                for(int i=0; i<categories.count() && i < numhrzones;i++) {
-                    sum += item->getForSymbol(timeInZonesHR[i]);
-                }
-
-                // update as percent of total
-                for(int i=0; i<categories.count(); i++) {
-                    double time =round(item->getForSymbol(timeInZonesHR[i]));
-                    if (time > 0 && sum > 0) barset->replace(i, round((time/sum) * 100));
-                    else barset->replace(i, 0);
-                }
-
-            } else {
-
-                for(int i=0; i<categories.count(); i++) barset->replace(i, 0);
-            }
-
-        } else {
-
-            for(int i=0; i<categories.count(); i++) barset->replace(i, 0);
-        }
-    }
-    break;
-
-    //
-    // POWER
-    //
-    default:
-    case RideFile::watts:
-    {
-        if (polarized) {
-            // get total time in zones
-            double sum=0;
-            for(int i=0; i<3; i++) sum += round(item->getForSymbol(timeInZonesPolarized[i]));
-
-            // update as percent of total
-            for(int i=0; i<3; i++) {
-                double time =round(item->getForSymbol(timeInZonesPolarized[i]));
-                if (time > 0 && sum > 0) barset->replace(i, round((time/sum) * 100));
-                else barset->replace(i, 0);
-            }
-        } else if (parent->context->athlete->zones(item->sport)) {
-
-            int numzones;
-            int range = parent->context->athlete->zones(item->sport)->whichRange(item->dateTime.date());
-
-            if (range > -1) {
-
-                double sum=0;
-                numzones = parent->context->athlete->zones(item->sport)->numZones(range);
-                for(int i=0; i<categories.count() && i < numzones;i++) {
-                    sum += item->getForSymbol(timeInZones[i]);
-                }
-
-                // update as percent of total
-                for(int i=0; i<categories.count(); i++) {
-                    double time =round(item->getForSymbol(timeInZones[i]));
-                    if (time > 0 && sum > 0) barset->replace(i, round((time/sum) * 100));
-                    else barset->replace(i, 0);
-                }
-
-            } else {
-
-                for(int i=0; i<categories.count(); i++) barset->replace(i, 0);
-            }
-
-        } else {
-
-            for(int i=0; i<categories.count(); i++) barset->replace(i, 0);
-        }
-    }
-    break;
-
-    //
-    // PACE
-    //
-    case RideFile::kph:
-    {
-        if (polarized) {
-            // get total time in zones
-            double sum=0;
-            for(int i=0; i<3; i++) sum += round(item->getForSymbol(paceTimeInZonesPolarized[i]));
-
-            // update as percent of total
-            for(int i=0; i<3; i++) {
-                double time =round(item->getForSymbol(paceTimeInZonesPolarized[i]));
-                if (time > 0 && sum > 0) barset->replace(i, round((time/sum) * 100));
-                else barset->replace(i, 0);
-            }
-        } else if ((item->isRun || item->isSwim) && parent->context->athlete->paceZones(item->isSwim)) {
-
-            int numzones;
-            int range = parent->context->athlete->paceZones(item->isSwim)->whichRange(item->dateTime.date());
-
-            if (range > -1) {
-
-                double sum=0;
-                numzones = parent->context->athlete->paceZones(item->isSwim)->numZones(range);
-                for(int i=0; i<categories.count() && i < numzones;i++) {
-                    sum += item->getForSymbol(paceTimeInZones[i]);
-                }
-
-                // update as percent of total
-                for(int i=0; i<categories.count(); i++) {
-                    double time =round(item->getForSymbol(paceTimeInZones[i]));
-                    if (time > 0 && sum > 0) barset->replace(i, round((time/sum) * 100));
-                    else barset->replace(i, 0);
-                }
-
-            } else {
-
-                for(int i=0; i<categories.count(); i++) barset->replace(i, 0);
-            }
-
-        } else {
-
-            for(int i=0; i<categories.count(); i++) barset->replace(i, 0);
-        }
-    }
-    break;
-
-    case RideFile::wbal:
-    {
-        // get total time in zones
-        double sum=0;
-        for(int i=0; i<4; i++) sum += round(item->getForSymbol(timeInZonesWBAL[i]));
-
-        // update as percent of total
-        for(int i=0; i<4; i++) {
-            double time =round(item->getForSymbol(timeInZonesWBAL[i]));
-            if (time > 0 && sum > 0) barset->replace(i, round((time/sum) * 100));
-            else barset->replace(i, 0);
-        }
-    }
-    break;
-
-    } // switch
 }
 
 void
 RouteOverviewItem::setData(RideItem *item)
 {
     if (item == NULL || item->ride() == NULL) return;
-
-    if (scene() != NULL) {
-
-        // only if we're place on the scene
-        if (item->ride() && item->ride()->areDataPresent()->lat) {
-            if (!routeline->isVisible()) routeline->show();
-            routeline->setData(item);
-        } else routeline->hide();
-    }
+    routeline->setTracks({ Routeline::track(item->ride(), QColor(150,150,150)) });
 }
 
 void
-IntervalOverviewItem::setDateRange(DateRange dr)
+RouteOverviewItem::setCompared(const QVector<TileSubject> &subjects)
 {
-    // for metrics lets truncate to today
-    if (dr.to > QDate::currentDate()) dr.to = QDate::currentDate();
+    QVector<Routeline::Track> tracks;
+    foreach (const TileSubject &s, subjects) tracks << Routeline::track(s.ride->ride(), s.color);
+    compareNames = subjects;
+    routeline->setTracks(tracks);
+}
 
+// Each activity that a specification passes. When comparing they are one color, and dates count from the start of the range
+void
+IntervalOverviewItem::add(QList<BPointF> &points, const Context *context, const Specification &constspec, const TileSubject *subject) const
+{
+    Specification spec = constspec;
     RideMetricFactory &factory = RideMetricFactory::instance();
     const RideMetric *xm = factory.rideMetric(xsymbol);
     const RideMetric *ym = factory.rideMetric(ysymbol);
-    if (!xm || !ym) return; // avoid crashes when metrics are not available
-
-    xdp = xm->precision();
-    ydp = ym->precision();
-    bubble->setAxisNames(xm ? xm->name() : "NA", ym ? ym->name() : "NA");
-
-    Specification spec;
-    spec.setDateRange(dr);
-    setFilter(this, spec);
-
-    double minx = 0;
-    double maxx = 0;
-    double miny = 0;
-    double maxy = 0;
     double xoff = 0;
     double yoff = 0;
     bool first=true;
 
-    QList<BPointF> points;
-    foreach(RideItem *item, parent->context->athlete->rideCache->rides()) {
+    foreach(RideItem *item, context->athlete->rideCache->rides()) {
 
         if (!spec.pass(item)) continue;
-
 
         // get the x and y VALUE
         double x = item->getForSymbol(xsymbol, GlobalContext::context()->useMetricUnits);
@@ -2484,40 +1728,140 @@ IntervalOverviewItem::setDateRange(DateRange dr)
         double z = item->getForSymbol(zsymbol, GlobalContext::context()->useMetricUnits);
 
         // truncate dates and use offsets
-        if (first && xm->isDate())  xoff = x;
-        if (first && ym->isDate())  yoff = y;
-        x -= xoff;
-        y -= yoff;
+        const double start = subject ? QDate(1900,01,01).daysTo(subject->range.from) : 0;
+        if (first && xm->isDate())  xoff = subject ? start : x;
+        if (first && ym->isDate())  yoff = subject ? start : y;
+        first = false;
 
         BPointF add;
-        add.x = x;
+        add.x = x - xoff;
         add.xoff = xoff;
-        add.y = y;
+        add.y = y - yoff;
         add.yoff = yoff;
         add.z = z;
         add.fill = item->color;
-        add.item = item; // for click thru
+        if (context == parent->context) add.item = item; // for click thru
         if (add.fill.red() == 1 && add.fill.green() == 1 && add.fill.blue() == 1) add.fill = GColor(CPLOTMARKER);
         add.label = item->getText("Workout Code","blank");
+        if (subject) {
+            add.fill = subject->color;
+            add.label = subject->name + ": " + add.label;
+        }
         points << add;
-
-        if (first || x<minx) minx=x;
-        if (first || y<miny) miny=y;
-        if (first || x>maxx) maxx=x;
-        if (first || y>maxy) maxy=y;
-        first = false;
     }
+}
 
-    // set scale
-    double ydiff = (maxy-miny) / 10.0f;
+bool
+IntervalOverviewItem::setMetrics()
+{
+    RideMetricFactory &factory = RideMetricFactory::instance();
+    const RideMetric *xm = factory.rideMetric(xsymbol);
+    const RideMetric *ym = factory.rideMetric(ysymbol);
+    if (!xm || !ym) return false; // avoid crashes when metrics are not available
+
+    xdp = xm->precision();
+    ydp = ym->precision();
+    bubble->setAxisNames(xm->name(), ym->name());
+    return true;
+}
+
+// the lowest there is, or a tenth of the way to the highest so that those with next to nothing are left out
+static void
+lowest(const QList<BPointF> &points, double &minx, double &miny)
+{
+    double maxx = 0, maxy = 0;
+    minx = miny = 0;
+    for (int i=0; i<points.count(); i++) {
+        const BPointF &p = points[i];
+        if (!i || p.x<minx) minx=p.x;
+        if (!i || p.y<miny) miny=p.y;
+        if (!i || p.x>maxx) maxx=p.x;
+        if (!i || p.y>maxy) maxy=p.y;
+    }
+    const double xdiff = (maxx-minx) / 10.0f, ydiff = (maxy-miny) / 10.0f;
     if (miny >= 0 && ydiff > miny) miny = ydiff;
-    double xdiff = (maxx-minx) / 10.0f;
     if (minx >= 0 && xdiff > minx) minx = xdiff;
-    maxx=ceil(maxx); minx=floor(minx);
-    maxy=ceil(maxy); miny=floor(miny);
+    minx = floor(minx);
+    miny = floor(miny);
+}
+
+// all at one scale, with each leaving out what it does when it is not compared
+void
+IntervalOverviewItem::setActivities(const QList<QList<BPointF>> &all)
+{
+    QList<BPointF> points;
+    double minx = 0, maxx = 0, miny = 0, maxy = 0;
+    bool first = true;
+    const RideMetric *xm = RideMetricFactory::instance().rideMetric(xsymbol);
+    const bool xdate = xm && xm->isDate();
+    foreach (const QList<BPointF> &some, all) {
+        double lowx, lowy;
+        lowest(some, lowx, lowy);
+        if (comparing && xdate) lowx = 0; // the first days are as good as any
+        foreach (const BPointF &p, some) {
+            if (p.x < lowx || p.y < lowy) continue;
+            points << p;
+            if (first || lowx<minx) minx=lowx;
+            if (first || lowy<miny) miny=lowy;
+            if (first || p.x>maxx) maxx=p.x;
+            if (first || p.y>maxy) maxy=p.y;
+            first = false;
+        }
+    }
+    maxx=ceil(maxx);
+    maxy=ceil(maxy);
+
+    // one of them, or all the same, such as when each is a whole ride and x is when they start
+    if (comparing && maxx <= minx) maxx = minx + 1;
+    if (comparing && maxy <= miny) maxy = miny + 1;
 
     // set range before points to filter
     bubble->setPoints(points, minx,maxx,miny,maxy, true);
+}
+
+void
+IntervalOverviewItem::setDateRange(DateRange dr)
+{
+    if (!setMetrics()) return;
+
+    // for metrics lets truncate to today
+    if (dr.to > QDate::currentDate()) dr.to = QDate::currentDate();
+
+    Specification spec;
+    spec.setDateRange(dr);
+    setFilter(this, spec);
+
+    QList<BPointF> points;
+    add(points, parent->context, spec, NULL);
+    setActivities({ points });
+}
+
+void
+IntervalOverviewItem::setCompared(const QVector<TileSubject> &subjects)
+{
+    compareNames = subjects;
+    if (!setMetrics()) return;
+
+    const bool metricunits = GlobalContext::context()->useMetricUnits;
+    QList<QList<BPointF>> all;
+    foreach (TileSubject s, subjects) {
+        QList<BPointF> points;
+        if (parent->scope & OverviewScope::ANALYSIS) {
+            // what is compared is an interval already, so there is one for each
+            BPointF one;
+            one.x = s.ride->getForSymbol(xsymbol, metricunits);
+            one.y = s.ride->getForSymbol(ysymbol, metricunits);
+            one.z = s.ride->getForSymbol(zsymbol, metricunits);
+            one.fill = s.color;
+            one.label = s.name;
+            points << one;
+        } else {
+            if (s.range.to > QDate::currentDate()) s.range.to = QDate::currentDate();
+            add(points, s.context, s.specification(), &s);
+        }
+        all << points;
+    }
+    setActivities(all);
 }
 
 void
@@ -2537,16 +1881,8 @@ IntervalOverviewItem::setData(RideItem *item, bool animate)
         return;
     }
 
-    if (block) return;
+    if (block || !setMetrics()) return;
     block = true;
-
-    RideMetricFactory &factory = RideMetricFactory::instance();
-    const RideMetric *xm = factory.rideMetric(xsymbol);
-    const RideMetric *ym = factory.rideMetric(ysymbol);
-    if (!xm || !ym) return; // avoid crashes when metrics are not available
-    xdp = xm->precision();
-    ydp = ym->precision();
-    bubble->setAxisNames(xm ? xm->name() : "NA", ym ? ym->name() : "NA");
 
     double minx = 999999999;
     double maxx =-999999999;
@@ -2599,7 +1935,7 @@ RPEOverviewItem::itemGeometryChanged() {
 
         // make space for the rpe rating widget if needed
         int minh=6;
-        if (!drag && geom.height() > (ROWHEIGHT*5)+20) {
+        if (!comparing && geom.height() > (ROWHEIGHT*5)+20) {
             rperating->show();
             rperating->setGeometry(20+(ROWHEIGHT*2), ROWHEIGHT*3, geom.width()-40-(ROWHEIGHT*4), ROWHEIGHT*2);
         } else { // not set for meta or metric
@@ -2608,7 +1944,7 @@ RPEOverviewItem::itemGeometryChanged() {
         minh=7;
 
         // space enough?
-        if (!drag && geom.height() > (ROWHEIGHT*minh)) {
+        if (!comparing && geom.height() > (ROWHEIGHT*minh)) {
             sparkline->show();
             sparkline->setGeometry(20, ROWHEIGHT*(minh-2), geom.width()-40, geom.height()-20-(ROWHEIGHT*(minh-2)));
         } else {
@@ -2628,7 +1964,7 @@ KPIOverviewItem::itemGeometryChanged() {
         int minh=6;
 
         // space enough?
-        if (!drag && geom.height() > (ROWHEIGHT*minh) && (start != 0 || stop != 0)) {
+        if (!comparing && geom.height() > (ROWHEIGHT*minh) && (start != 0 || stop != 0)) {
             progressbar->setGeometry(20, ROWHEIGHT*(minh-2), geom.width()-40, geom.height()-20-(ROWHEIGHT*(minh-2)));
             progressbar->show();
         } else {
@@ -2682,7 +2018,7 @@ MetricOverviewItem::itemGeometryChanged() {
         int minh=6;
 
         // space enough?
-        if (!drag && geom.height() > (ROWHEIGHT*minh)) {
+        if (!comparing && geom.height() > (ROWHEIGHT*minh)) {
             sparkline->show();
             sparkline->setGeometry(20, ROWHEIGHT*(minh-2), geom.width()-40, geom.height()-20-(ROWHEIGHT*(minh-2)));
         } else {
@@ -2705,7 +2041,7 @@ MetaOverviewItem::itemGeometryChanged() {
         int minh=6;
 
         // space enough?
-        if (!drag && geom.height() > (ROWHEIGHT*minh)) {
+        if (!comparing && geom.height() > (ROWHEIGHT*minh)) {
             sparkline->show();
             sparkline->setGeometry(20, ROWHEIGHT*(minh-2), geom.width()-40, geom.height()-20-(ROWHEIGHT*(minh-2)));
         } else {
@@ -2723,11 +2059,9 @@ RouteOverviewItem::itemGeometryChanged() {
     QRectF geom = geometry();
 
     // route map needs adding to scene etc
-    if (!drag) {
-        if (myRideItem && myRideItem->ride() && myRideItem->ride()->areDataPresent()->lat) routeline->show();
-        routeline->setGeometry(20,ROWHEIGHT+40, geom.width()-40, geom.height()-(60+ROWHEIGHT));
-
-    } else routeline->hide();
+    const double names = comparing ? 80 : 0;
+    routeline->show();
+    routeline->setGeometry(20,ROWHEIGHT+40+names, geom.width()-40, geom.height()-(60+ROWHEIGHT+names));
 }
 
 void
@@ -2735,7 +2069,7 @@ IntervalOverviewItem::itemGeometryChanged() {
 
     QRectF geom = geometry();
 
-    if (!drag) bubble->show();
+    bubble->show();
 
     // disable animation when changing geometry
     bubble->setGeometry(20,20+(ROWHEIGHT*2), geom.width()-40, geom.height()-(40+(ROWHEIGHT*2)));
@@ -2743,50 +2077,9 @@ IntervalOverviewItem::itemGeometryChanged() {
 
 
 void
-ZoneOverviewItem::dragChanged(bool drag)
-{
-    if (chart) {
-        if (drag) chart->hide();
-        else chart->show();
-    }
-}
-void
-ZoneOverviewItem::itemGeometryChanged() {
+KPIOverviewItem::itemPaint(QPainter *painter) {
 
-    QRectF geom = geometry();
-
-    // if we contain charts etc lets update their geom
-    if (!drag) chart->show();
-
-    // disable animation when changing geometry
-    chart->setAnimationOptions(QChart::NoAnimation);
-    chart->setGeometry(20,20+(ROWHEIGHT*2), geom.width()-40, geom.height()-(40+(ROWHEIGHT*2)));
-}
-
-void
-DonutOverviewItem::dragChanged(bool drag)
-{
-    if (chart) {
-        if (drag) chart->hide();
-        else chart->show();
-    }
-}
-
-void
-DonutOverviewItem::itemGeometryChanged() {
-
-    QRectF geom = geometry();
-
-    // if we contain charts etc lets update their geom
-    if (!drag) chart->show();
-
-    // disable animation when changing geometry
-    chart->setAnimationOptions(QChart::NoAnimation);
-    chart->setGeometry(20,20+(ROWHEIGHT*2), geom.width()-40, geom.height()-(40+(ROWHEIGHT*2)));
-}
-
-void
-KPIOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) {
+    if (paintCompared(painter)) return;
 
     double addy = 0;
     if (units != "") addy = QFontMetrics(parent->smallfont).height();
@@ -2855,89 +2148,124 @@ KPIOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, 
     }
 }
 
-void
-DataOverviewItem::wheelEvent(QGraphicsSceneWheelEvent *w)
+DataOverviewItem::Layout
+DataOverviewItem::layoutTable() const
 {
-    if (globalpos != QCursor::pos() && scrollbar->canscroll) {
-        scrollbar->movePos(w->delta());
-        w->accept();
-    }
+    Layout layout;
+    QFontMetrics fm(multirow ? parent->smallfont : parent->midfont, parent->device());
+    layout.lineheight = fm.boundingRect("XXX").height() * 1.2f;
 
-    return;
+    // our bounding rectangle
+    layout.area = QRectF(20,ROWHEIGHT*2, geometry().width()-40, geometry().height()-20-(ROWHEIGHT*2));
+
+    // rows of data with column headings- will make paged and interactive in v3.7
+    //
+    // layout like this:  |hvvvsvvvsvvvsvvvsvvvh|
+    // where:
+    //     h is hmargin
+    //     vvv is metric value
+    //     s is hspace
+    //
+    double hmargin = ROWHEIGHT, content = 0;
+    foreach(double width, columnWidths) content += width;
+    layout.hspace = geometry().width() - (content + hmargin + hmargin);
+    layout.hspace = (layout.hspace > 0) ? layout.hspace / (columnWidths.count()-1) : hmargin; // minimum space
+
+    layout.heading = layout.data = layout.area;
+    layout.heading.setHeight(layout.lineheight*2);
+    layout.data.setY(layout.data.y() + (layout.lineheight*2) + (layout.lineheight*0.25f)); // 0.2 is the line spacing
+
+    // scroll position, only really relevant for multirow
+    const double scrolled = scrollbar->pos();
+    layout.startrow = scrolled ? scrolled/layout.lineheight + 1 : 0;
+    return layout;
+}
+
+DataOverviewItem::Hit
+DataOverviewItem::hitTest(const Layout &layout, QPointF pos) const
+{
+    Hit hit;
+    if (!multirow || names.count() == 0 || values.count() < names.count() || !QRectF(QPointF(), geometry().size()).contains(pos)) return hit;
+
+    if (layout.heading.contains(pos)) {
+
+        double x = layout.heading.x();
+        for (int i=0; i<columnWidths.count(); i++) {
+            const QRectF area(x, layout.heading.y(), columnWidths[i]+layout.hspace, layout.lineheight*2.25f);
+            if (area.contains(pos)) { hit.column = i; hit.area = area; }
+            x += columnWidths[i] + layout.hspace;
+        }
+
+    } else if (!scrollbar->isDragging()) {
+
+        const int row = (pos.y()-layout.data.top())/layout.lineheight;
+        const QRectF area(layout.data.left(), layout.data.top()+(row*layout.lineheight), layout.data.width(), layout.lineheight);
+        if (area.contains(pos)) { hit.row = row + layout.startrow; hit.area = area; }
+    }
+    return hit;
 }
 
 bool
-DataOverviewItem::sceneEvent(QEvent *event)
+DataOverviewItem::mouse(const PageMouse &event)
 {
-    click = false;
+    ChartSpaceItem::mouse(event);
+    const Layout layout = layoutTable();
+    const QPointF pos = parent->pointer() - geometry().topLeft();
 
-    // do we need to signal hover?
-    if (parent->context->currentRideItem() && hoverinterval != "" && hoverinterval != hoversignal) {
-        hoversignal = hoverinterval;
+    switch (event.type) {
+    case PageMouse::Enter: enteredat = parent->viewPointer(); break;
+    case PageMouse::Wheel:
+
+        // not when it is only here because the page was scrolled
+        if (enteredat == parent->viewPointer() || !scrollbar->canscroll()) return false;
+        scrollbar->movePos(event.delta);
+        return true;
+
+    case PageMouse::Press:
+
+        if (layout.area.contains(pos)) pressed = hitTest(layout, pos);
+        break;
+
+    case PageMouse::Release:
+    {
+        const Hit was = pressed;
+        pressed = Hit();
+
+        if (was.column != -1) {
+
+            // sort !!
+            if (lastsort == was.column) sort(was.column, lastorder == Qt::DescendingOrder ? Qt::AscendingOrder : Qt::DescendingOrder);
+            else sort(was.column, Qt::DescendingOrder);
+            update();
+
+        } else if (hasFile(was.row)) {
+
+            // do we need to select?
+            RideItem *ride = parent->context->athlete->rideCache->getRide(files[was.row]);
+            if (ride) parent->context->notifyRideSelected(ride);
+        }
+        return false; // that may have led to anything, so do nothing after it
+    }
+    default: break;
+    }
+
+    // what it is over looks different
+    const Hit hit = hitTest(layout, pos);
+    if (hit.row != over.row || hit.column != over.column) {
+        over = hit;
+        update();
+    }
+
+    // if its an interval we should signal hovering
+    if (event.type == PageMouse::Move && hit.row >= 0 && hit.row < intervals.count() && !hasFile(hit.row) && parent->context->currentRideItem() &&
+        intervals[hit.row] != "" && intervals[hit.row] != hoversignal) {
+        hoversignal = intervals[hit.row];
         foreach(IntervalItem *it, const_cast<RideItem*>(parent->context->currentRideItem())->intervals()) {
-            if (it->name == hoverinterval) {
+            if (it->name == hoversignal) {
                 parent->context->notifyIntervalHover(it);
                 break;
             }
         }
-    }
-
-    if (event->type() == QEvent::GraphicsSceneHoverMove) {
-
-        // mouse moved so hover paint anyway
-        update();
-
-
-    }  else if (event->type() == QEvent::GraphicsSceneHoverLeave) {
-
-        update();
-
-    } else if (event->type() == QEvent::GraphicsSceneMousePress) {
-
-        QRectF paintarea = QRectF(20,ROWHEIGHT*2, geometry().width()-40, geometry().height()-20-(ROWHEIGHT*2));
-
-        QPoint vpos = parent->view->mapFromGlobal(QCursor::pos());
-        QPointF pos = parent->view->mapToScene(vpos);
-        QPointF cpos = pos - geometry().topLeft();
-
-        // grab this before its interpreted as initiate drag
-        if (paintarea.contains(cpos)) {
-            event->accept();
-
-            // pain will work out if we have something to select
-            click = true;
-            sortcolumn = -1;
-            clickthru = NULL;
-            update();
-
-            return true;
-        }
-
-    } else if (event->type() == QEvent::GraphicsSceneMouseRelease) {
-
-        if (clickthru) {
-            // do we need to select?
-            parent->context->notifyRideSelected(clickthru);
-            clickthru = NULL;
-        }
-
-        if (sortcolumn != -1) {
-            // sort !!
-            click=false;
-            if (lastsort == sortcolumn) sort(sortcolumn, lastorder == Qt::DescendingOrder ? Qt::AscendingOrder : Qt::DescendingOrder);
-            else sort(sortcolumn, Qt::DescendingOrder);
-            update();
-        }
-
-        event->accept();
-        return true;
-
-    } else if (event->type() == QEvent::GraphicsSceneHoverEnter) {
-
-        // lets remember to cursor global position
-        globalpos = QCursor::pos();
-        update();
-
     }
     return false;
 }
@@ -3006,7 +2334,10 @@ DataOverviewItem::exportData()
 }
 
 void
-DataOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) {
+DataOverviewItem::itemPaint(QPainter *painter) {
+
+    if (comparing && (names.isEmpty() || values.isEmpty())) { paintCompared(painter); return; }
+    if (comparing) paintSubjects(painter, compareNames, subjectsArea(), parent->smallfont, textColor());
 
     // paint nothing if no values - or a mismatch
     if (names.count() == 0 || values.count() == 0 || values.count() < names.count()) return;
@@ -3019,26 +2350,13 @@ DataOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *,
 
     // we use the mid font, so lets get some font metrics
     QFontMetrics fm(multirow ? parent->smallfont : parent->midfont, parent->device());
-    double lineheight = fm.boundingRect("XXX").height() * 1.2f;
+    const Layout layout = layoutTable();
+    const double lineheight = layout.lineheight, hspace = layout.hspace;
+    const QRectF paintarea = layout.area;
+    const int startrow = layout.startrow;
 
     // default horizontal spacing, no flex here, is what it is
     double hmargin=ROWHEIGHT;
-
-    // our bounding rectangle
-    QRectF paintarea = QRectF(20,ROWHEIGHT*2, geometry().width()-40, geometry().height()-20-(ROWHEIGHT*2));
-
-    // rows of data with column headings- will make paged and interactive in v3.7
-    //
-    // layout like this:  |hvvvsvvvsvvvsvvvsvvvh|
-    // where:
-    //     h is hmargin
-    //     vvv is metric value
-    //     s is hspace
-    //
-    double content = 0;
-    foreach(double width, columnWidths) content += width;
-    double hspace = geometry().width() - (content + hmargin + hmargin);
-    hspace = (hspace > 0) ? hspace / (columnWidths.count()-1) : hmargin; // minimum space
 
     // fonts and colors for data
     QFont normal = multirow ? parent->smallfont : parent->midfont;
@@ -3053,88 +2371,14 @@ DataOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *,
 
     int hoverrow = -1; // remember if the mouse is over a particular row.
 
-    // scroll position, only really relevant for multirow
-    double scrollareapos = scrollbar->pos();
-    int startrow = 0;
-    if (scrollareapos) startrow = scrollareapos/lineheight + 1;
-
-    // paint the hover background, only matters when have multiple rows
-    if (multirow && underMouse()) {
-
-        QRectF dataarea = paintarea;
-        dataarea.setY(dataarea.y() + (lineheight*2) + (lineheight*0.25f)); // 0.2 is the line spacing
-
-        QRectF headingarea = paintarea;
-        headingarea.setHeight(lineheight*2);
-
-        // single row just highlight the first data point
-        if (!multirow) dataarea.setY(dataarea.y() - (lineheight*2));
-
-        // set value based upon the location of the mouse
-        QPoint vpos = parent->view->mapFromGlobal(QCursor::pos());
-        QPointF pos = parent->view->mapToScene(vpos);
-        QPointF cpos = pos - geometry().topLeft();
-
-        // what row would we be on?
-        int row = (cpos.y()-dataarea.topLeft().y())/lineheight;
-        QRectF itemarea(dataarea.left(), dataarea.top()+(row*lineheight), dataarea.width(), lineheight);
-
-        // in header or data area?
-        if (headingarea.contains(cpos)) {
-
-            // column number and rectangle
-            int column = -1, cn=0;
-            double xoffset = 0;
-            QRectF crect;
-            foreach(double width, columnWidths) {
-
-                // bound for column cn heading
-                QRectF prect = QRectF(headingarea.x()+xoffset, headingarea.y(), width+hspace, lineheight*2.25f);
-                if (prect.contains(cpos)) {
-                    column = cn;
-                    crect=prect;
-                }
-
-                // and on to the next column
-                cn++;
-                xoffset += width + hspace;
-            }
-
-            // lets paint the hover background for the column
-            if (column != -1) {
-                painter->setPen(Qt::NoPen);
-                QColor darkgray(120,120,120,120);
-                painter->setBrush(darkgray);
-                painter->drawRect(crect);
-
-                if (click) sortcolumn = column;
-            }
-
-        } else if (!scrollbar->isDragging() && itemarea.contains(cpos)) {
-
-            if (files.count() && row+startrow < files.count() && files[row+startrow] != "") {
-                painter->setPen(Qt::NoPen);
-                QColor darkgray(120,120,120,120);
-                painter->setBrush(darkgray);
-                painter->drawRect(itemarea);
-
-                if (click) {
-                    clickthru = parent->context->athlete->rideCache->getRide(files[row+startrow]);
-                    click = false;
-                }
-            } else {
-                // clicktru is not available bit lets at least make the
-                if (multirow) hoverrow = row+startrow;
-            }
-
-            // if its an interval we should signal hovering
-            if (intervals.count() && hoverrow >=0 && hoverrow < intervals.count()) {
-                // signal hover!
-                hoverinterval = intervals[hoverrow];
-            }
-        }
-    }
-
+    // a heading, or a row that can be clicked, has a background. Any other row is highlighted
+    const Hit hit = hitTest(layout, parent->pointer() - geometry().topLeft());
+    if (hit.column != -1 || hasFile(hit.row)) {
+        painter->setPen(Qt::NoPen);
+        QColor darkgray(120,120,120,120);
+        painter->setBrush(darkgray);
+        painter->drawRect(hit.area);
+    } else hoverrow = hit.row;
 
     // step 3: paint the table from here ....
     painter->setFont(normal);
@@ -3221,6 +2465,9 @@ DataOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *,
                 }
 
                 painter->drawText(xoffset, yoffset, value);
+
+                // whose it is, when comparing
+                if (!i && j < owners.count()) painter->fillRect(QRectF(xoffset-(hmargin/2), yoffset-(lineheight*0.7), 12, lineheight*0.8), owners[j]);
                 yoffset += lineheight;
             }
 
@@ -3267,7 +2514,9 @@ DataOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *,
 }
 
 void
-RPEOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) {
+RPEOverviewItem::itemPaint(QPainter *painter) {
+
+    if (paintCompared(painter)) return;
 
     // we need the metric units
     double addy = 0;
@@ -3329,7 +2578,9 @@ RPEOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, 
 }
 
 void
-MetricOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) {
+MetricOverviewItem::itemPaint(QPainter *painter) {
+
+    if (paintCompared(painter)) return;
 
     // put the medal up so all else paints over it
     if (parent->scope == OverviewScope::ANALYSIS && metric && metric->isDate() == false && rank < 4) {
@@ -3436,53 +2687,50 @@ TopNOverviewItem::hotspot()
     return QRectF(20,ROWHEIGHT*2, geometry().width()-40, geometry().height()-20-(ROWHEIGHT*2));
 }
 
-bool
-TopNOverviewItem::sceneEvent(QEvent *event)
+// where each of them is painted, and how many there is room for
+static const double gl_bestsmargin = 30;
+
+QRectF
+TopNOverviewItem::itemArea(int i) const
 {
+    const double rowheight = QFontMetrics(parent->smallfont).ascent() + gl_bestsmargin;
+    return QRectF(20, (ROWHEIGHT*2)+gl_bestsmargin+(i*rowheight), geometry().width()-40, rowheight);
+}
 
-    if (event->type() == QEvent::GraphicsSceneHoverMove) {
+int
+TopNOverviewItem::itemAt(QPointF pos) const
+{
+    const int maxrows = (geometry().height()-20-(ROWHEIGHT*2)-gl_bestsmargin) / itemArea(0).height();
+    for (int i=0; i<maxrows && i<ranked.count(); i++) if (itemArea(i).contains(pos)) return i;
+    return -1;
+}
 
-        // mouse moved so hover paint anyway
-        update();
+bool
+TopNOverviewItem::mouse(const PageMouse &event)
+{
+    ChartSpaceItem::mouse(event);
+    const int i = itemAt(parent->pointer() - geometry().topLeft());
 
-    }  else if (event->type() == QEvent::GraphicsSceneHoverLeave) {
+    if (event.type == PageMouse::Press) pressed = i >= 0 ? ranked[i].item : nullptr;
+    else if (event.type == PageMouse::Release) {
+        RideItem *was = pressed;
+        pressed = nullptr;
+        if (was) parent->context->notifyRideSelected(was);
+        return false; // that may have led to anything, so do nothing after it
+    }
 
-        update();
-
-    } else if (event->type() == QEvent::GraphicsSceneMousePress) {
-
-        QRectF paintarea = QRectF(20,ROWHEIGHT*2, geometry().width()-40, geometry().height()-20-(ROWHEIGHT*2));
-
-        QPoint vpos = parent->view->mapFromGlobal(QCursor::pos());
-        QPointF pos = parent->view->mapToScene(vpos);
-        QPointF cpos = pos - geometry().topLeft();
-
-        // grab this before its interpreted as initiate drag
-        if (paintarea.contains(cpos)) {
-            event->accept();
-            click = true;
-            clickthru = NULL;
-            update();
-            return true;
-        }
-
-    } else if (event->type() == QEvent::GraphicsSceneMouseRelease) {
-
-        if (clickthru) {
-            parent->context->notifyRideSelected(clickthru);
-            clickthru = NULL;
-        }
-        return true;
-
-    } else if (event->type() == QEvent::GraphicsSceneHoverEnter) {
-
+    // what it is over looks different
+    if (i != over) {
+        over = i;
         update();
     }
     return false;
 }
 
 void
-TopNOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) {
+TopNOverviewItem::itemPaint(QPainter *painter) {
+
+    if (comparing) paintSubjects(painter, compareNames, subjectsArea(), parent->smallfont, textColor());
 
     // CALC GEOM / OFFSETS
     QFontMetrics fm(parent->smallfont);
@@ -3492,7 +2740,7 @@ TopNOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *,
     QRectF paintarea = QRectF(20,ROWHEIGHT*2, geometry().width()-40, geometry().height()-20-(ROWHEIGHT*2));
 
     // max rows
-    double margins = 30;
+    double margins = gl_bestsmargin;
     double rowheight = fm.ascent() + margins;
     int maxrows = (paintarea.height()-margins) / rowheight;
 
@@ -3530,23 +2778,14 @@ TopNOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *,
     QColor cnormal = (GCColor::luminance(GColor(CCARDBACKGROUND)) < 127) ? QColor(200,200,200) : QColor(70,70,70);
 
     // PAINT
+    const int under = itemAt(parent->pointer() - geometry().topLeft());
     for (int i=0; i<maxrows && i<ranked.count(); i++) {
 
-        // containing area
-        QRectF itemarea(paintarea.left(), paintarea.top()+margins+(i*rowheight), paintarea.width(), rowheight);
-
-        // set value based upon the location of the mouse
-        QPoint vpos = parent->view->mapFromGlobal(QCursor::pos());
-        QPointF pos = parent->view->mapToScene(vpos);
-        QPointF cpos = pos - geometry().topLeft();
-
-        if (itemarea.contains(cpos)) {
+        if (i == under) {
             painter->setPen(Qt::NoPen);
             QColor darkgray(120,120,120,120);
             painter->setBrush(darkgray);
-            painter->drawRect(itemarea);
-
-            clickthru = ranked[i].item;
+            painter->drawRect(itemArea(i));
         }
 
         // rank
@@ -3581,12 +2820,12 @@ TopNOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *,
         painter->drawText(paintarea.topLeft()+QPointF(numrect.width()+daterect.width()+fullbar.width()+(margins*4),0)+QPointF(margins, margins+(i*rowheight)+fm.ascent()), ranked[i].value);
 
     }
-
-    click=false;
 }
 
 void
-MetaOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) {
+MetaOverviewItem::itemPaint(QPainter *painter) {
+
+    if (paintCompared(painter)) return;
 
     if (!sparkline && fieldtype != GcFieldType::NO_FIELD_SET) { // textual metadata field
 
@@ -3695,7 +2934,9 @@ MetaOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *,
 }
 
 void
-PMCOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *) {
+PMCOverviewItem::itemPaint(QPainter *painter) {
+
+    if (paintCompared(painter)) return;
 
     // Lets use friendly names for TSB et al, as described on the TrainingPeaks website
     // here: http://home.trainingpeaks.com/blog/article/4-new-mobile-features-you-should-know-about
@@ -3798,21 +3039,8 @@ PMCOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, 
 }
 
 // no custom painting for these guys, they contain widgets only
-void RouteOverviewItem::itemPaint(QPainter *, const QStyleOptionGraphicsItem *, QWidget *) {  }
-void IntervalOverviewItem::itemPaint(QPainter *, const QStyleOptionGraphicsItem *, QWidget *) {  }
-void ZoneOverviewItem::itemPaint(QPainter *, const QStyleOptionGraphicsItem *, QWidget *) {  }
-
-void DonutOverviewItem::itemPaint(QPainter *painter, const QStyleOptionGraphicsItem *, QWidget *)
-{
-    painter->setFont(parent->bigfont);
-    painter->setPen(GColor(CPLOTMARKER));
-    painter->drawText(chart->geometry(), Qt::AlignHCenter | Qt::AlignVCenter, value);
-    painter->setPen(QColor(100,100,100));
-    QFontMetrics fm(parent->midfont);
-    painter->setFont(parent->midfont);
-    painter->drawText(QRectF(0,ROWHEIGHT*2, geometry().width(), fm.ascent()+(ROWHEIGHT*2)), Qt::AlignHCenter | Qt::AlignTop, valuename);
-}
-
+void RouteOverviewItem::itemPaint(QPainter *painter) { if (comparing) paintSubjects(painter, compareNames, subjectsArea(), parent->smallfont, textColor()); }
+void IntervalOverviewItem::itemPaint(QPainter *painter) { if (comparing) paintSubjects(painter, compareNames, subjectsArea(), parent->smallfont, textColor()); }
 
 //
 // OverviewItem Configuration Widget
@@ -3863,7 +3091,7 @@ OverviewItemConfig::OverviewItemConfig(ChartSpaceItem *item) : QWidget(NULL), it
 
     // single metric names
     if (item->type == OverviewItemType::TOPN || item->type == OverviewItemType::METRIC  ||
-        item->type == OverviewItemType::PMC || item->type == OverviewItemType::DONUT) {
+        item->type == OverviewItemType::PMC) {
 
         metric1 = new MetricSelect(this, item->parent->context, MetricSelect::Metric);
         layout->addRow(tr("Metric"), metric1);
@@ -3885,21 +3113,10 @@ OverviewItemConfig::OverviewItemConfig(ChartSpaceItem *item) : QWidget(NULL), it
         layout->addRow(tr("Bubble Size Metric"), metric3);
     }
 
-    if (item->type == OverviewItemType::META || item->type == OverviewItemType::DONUT) {
+    if (item->type == OverviewItemType::META) {
         meta1 = new MetricSelect(this, item->parent->context, MetricSelect::Meta);
         connect(meta1, SIGNAL(textChanged(QString)), this, SLOT(dataChanged()));
         layout->addRow(tr("Field Name"), meta1);
-    }
-
-    if (item->type == OverviewItemType::ZONE) {
-        series1 = new SeriesSelect(this, SeriesSelect::Zones);
-        connect(series1, SIGNAL(currentIndexChanged(int)), this, SLOT(dataChanged()));
-        layout->addRow(tr("Zone Series"), series1);
-
-        // polarized
-        cb1 = new QCheckBox(this);
-        layout->addRow(tr("Polarized"), cb1);
-        connect(cb1, SIGNAL(stateChanged(int)), this, SLOT(dataChanged()));
     }
 
     if (item->type == OverviewItemType::KPI) {
@@ -4003,7 +3220,7 @@ OverviewItemConfig::~OverviewItemConfig() {
 
     // single metric names
     if (item->type == OverviewItemType::TOPN || item->type == OverviewItemType::METRIC  ||
-        item->type == OverviewItemType::PMC || item->type == OverviewItemType::DONUT) delete metric1;
+        item->type == OverviewItemType::PMC) delete metric1;
 
     // metric1, metric2 and metric3
     if (item->type == OverviewItemType::INTERVAL || item->type == OverviewItemType::ACTIVITIES) {
@@ -4012,12 +3229,7 @@ OverviewItemConfig::~OverviewItemConfig() {
         delete metric3;
     }
 
-    if (item->type == OverviewItemType::META || item->type == OverviewItemType::DONUT)  delete meta1;
-
-    if (item->type == OverviewItemType::ZONE) {
-        delete series1;
-        delete cb1;
-    }
+    if (item->type == OverviewItemType::META)  delete meta1;
 
     if (item->type == OverviewItemType::KPI) {
 
@@ -4066,16 +3278,6 @@ OverviewItemConfig::setWidgets()
         }
         break;
 
-    case OverviewItemType::DONUT:
-        {
-            DonutOverviewItem *mi = dynamic_cast<DonutOverviewItem*>(item);
-            name->setText(mi->name);
-            metric1->setSymbol(mi->symbol);
-            meta1->setMeta(mi->meta);
-        }
-        break;
-
-
     case OverviewItemType::TOPN:
         {
             TopNOverviewItem *mi = dynamic_cast<TopNOverviewItem*>(item);
@@ -4089,15 +3291,6 @@ OverviewItemConfig::setWidgets()
             MetaOverviewItem *mi = dynamic_cast<MetaOverviewItem*>(item);
             name->setText(mi->name);
             meta1->setMeta(mi->symbol);
-        }
-        break;
-
-    case OverviewItemType::ZONE:
-        {
-            ZoneOverviewItem *mi = dynamic_cast<ZoneOverviewItem*>(item);
-            name->setText(mi->name);
-            series1->setSeries(mi->series);
-            cb1->setChecked(mi->polarized);
         }
         break;
 
@@ -4183,19 +3376,6 @@ OverviewItemConfig::dataChanged()
         }
         break;
 
-    case OverviewItemType::DONUT:
-        {
-            DonutOverviewItem *mi = dynamic_cast<DonutOverviewItem*>(item);
-            mi->name = name->text();
-            if (metric1->isValid()) {
-                mi->metric = metric1->rideMetric();
-                mi->symbol = metric1->rideMetric()->symbol();
-            }
-            if (meta1->isValid())  mi->meta = meta1->metaname();
-            mi->bgcolor = bgcolor->getColor().name();
-        }
-        break;
-
     case OverviewItemType::TOPN:
         {
             TopNOverviewItem *mi = dynamic_cast<TopNOverviewItem*>(item);
@@ -4214,16 +3394,6 @@ OverviewItemConfig::dataChanged()
             MetaOverviewItem *mi = dynamic_cast<MetaOverviewItem*>(item);
             mi->name = name->text();
             if (meta1->isValid()) mi->symbol = meta1->metaname();
-            mi->bgcolor = bgcolor->getColor().name();
-        }
-        break;
-
-    case OverviewItemType::ZONE:
-        {
-            ZoneOverviewItem *mi = dynamic_cast<ZoneOverviewItem*>(item);
-            mi->name = name->text();
-            if (series1->currentIndex() >= 0) mi->series = static_cast<RideFile::SeriesType>(series1->itemData(series1->currentIndex(), Qt::UserRole).toInt());
-            mi->polarized = cb1->isChecked();
             mi->bgcolor = bgcolor->getColor().name();
         }
         break;
@@ -4276,16 +3446,16 @@ OverviewItemConfig::dataChanged()
             mi->bgcolor = bgcolor->getColor().name();
         }
     }
+    item->update();
 }
 
 //
 // Below here are all the overviewitem viz
 //
-RPErating::RPErating(RPEOverviewItem *parent, QString name) : QGraphicsItem(NULL), parent(parent), name(name), hover(false)
+RPErating::RPErating(RPEOverviewItem *parent, QString name) : PageItem(parent), parent(parent), name(name), hover(false)
 {
     setGeometry(20,20,100,100);
     setZValue(11);
-    setAcceptHoverEvents(true);
 }
 
 static QString FosterDesc[11]={
@@ -4331,73 +3501,33 @@ RPErating::setValue(QString value)
     }
 }
 
-QVariant RPErating::itemChange(GraphicsItemChange change, const QVariant &value)
-{
-     if (change == ItemPositionChange && parent->scene())  prepareGeometryChange();
-     return QGraphicsItem::itemChange(change, value);
-}
-
-void
-RPErating::setGeometry(double x, double y, double width, double height)
-{
-    geom = QRectF(x,y,width,height);
-
-    // we need to go onto the scene !
-    if (scene() == NULL && parent->scene()) parent->scene()->addItem(this);
-
-    // set our geom
-    prepareGeometryChange();
-}
-
 bool
-RPErating::sceneEvent(QEvent *event)
+RPErating::mouse(const PageMouse &event)
 {
-    // skip whilst dragging and resizing
-    if (parent->parent->state != ChartSpace::NONE) return false;
-
-    if (event->type() == QEvent::GraphicsSceneHoverMove) {
-
-        if (hover) {
-
-            // set value based upon the location of the mouse
-            QPoint vpos = parent->parent->view->mapFromGlobal(QCursor::pos());
-            QPointF pos = parent->parent->view->mapToScene(vpos);
-            QPointF cpos = pos - parent->geometry().topLeft() - geom.topLeft();
-
-            // new value should
-            double width = geom.width() / 13; // always a block each side for a margin
-
-            double x = round((cpos.x() - width)/width);
-            if (x >=0 && x<=10) {
-
-                // set to the new value
-                setValue(QString("%1").arg(x));
-                parent->value = value;
-                parent->update();
-
-            }
-        }
-
-        // mouse moved so hover paint anyway
-        update();
-
-    } else if (hover && event->type() == QEvent::GraphicsSceneMousePress) {
-
-        applyEdit();
-        update();
-
-    }  else if (event->type() == QEvent::GraphicsSceneHoverLeave) {
-
-        cancelEdit();
-        update();
-
-    } else if (event->type() == QEvent::GraphicsSceneHoverEnter) {
+    if (event.type == PageMouse::Enter) {
 
         // remember what it was
         oldvalue = value;
         hover = true;
         update();
-    }
+
+    } else if (event.type == PageMouse::Move && hover) {
+
+        // set value based upon the location of the mouse
+        const QPointF cpos = parent->parent->pointer() - parent->geometry().topLeft() - geom.topLeft();
+        double width = geom.width() / 13; // always a block each side for a margin
+
+        double x = round((cpos.x() - width)/width);
+        if (x >=0 && x<=10 && value != QString("%1").arg(x)) {
+
+            // set to the new value
+            setValue(QString("%1").arg(x));
+            parent->value = value;
+            update();
+        }
+
+    } else if (event.type == PageMouse::Press && hover) applyEdit();
+    else if (event.type == PageMouse::Leave) cancelEdit();
     return false;
 }
 
@@ -4438,22 +3568,22 @@ RPErating::applyEdit()
 }
 
 void
-RPErating::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
+RPErating::paint(QPainter*painter)
 {
     painter->setPen(Qt::NoPen);
 
     // hover?
     if (hover) {
         QColor darkgray(120,120,120,120);
-        painter->fillRect(QRectF(parent->x()+geom.x(), parent->y()+geom.y(), geom.width(),geom.height()), QBrush(darkgray));
+        painter->fillRect(geom, QBrush(darkgray));
     }
 
     painter->setPen(QPen(color));
     QFontMetrics tfm(parent->parent->titlefont);
     QRectF rect = tfm.boundingRect(description);
     painter->setFont(parent->parent->titlefont);
-    painter->drawText(QPointF(parent->x()+geom.x()+((geometry().width() - rect.width()) / 2.0f),
-                              parent->y()+geom.y()+geom.height()-ROWHEIGHT), description); // divided by 3 to account for "gap" at top of font
+    painter->drawText(QPointF(geom.x()+((geometry().width() - rect.width()) / 2.0f),
+                              geom.y()+geom.height()-ROWHEIGHT), description); // divided by 3 to account for "gap" at top of font
 
 
     // paint the blocks
@@ -4463,14 +3593,14 @@ RPErating::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
 
         // draw a rectangle with a 5px gap
         painter->setPen(Qt::NoPen);
-        painter->fillRect(geom.x()+parent->x()+(width *(i+1)), parent->y()+geom.y()+ROWHEIGHT*1.5f, width-5, ROWHEIGHT*0.25f, QBrush(FosterColors[i]));
+        painter->fillRect(geom.x()+(width *(i+1)), geom.y()+ROWHEIGHT*1.5f, width-5, ROWHEIGHT*0.25f, QBrush(FosterColors[i]));
     }
 
     for(; i<= 10; i++) {
 
         // draw a rectangle with a 5px gap
         painter->setPen(Qt::NoPen);
-        painter->fillRect(geom.x()+parent->x()+(width *(i+1)), parent->y()+geom.y()+ROWHEIGHT*1.5f, width-5, ROWHEIGHT*0.25f, QBrush(GColor(CCARDBACKGROUND).darker(200)));
+        painter->fillRect(geom.x()+(width *(i+1)), geom.y()+ROWHEIGHT*1.5f, width-5, ROWHEIGHT*0.25f, QBrush(GColor(CCARDBACKGROUND).darker(200)));
     }
 }
 
@@ -4503,13 +3633,11 @@ double BPointF::score(BPointF &other)
     return score;
 }
 
-BubbleViz::BubbleViz(IntervalOverviewItem *parent, QString name) : QGraphicsItem(NULL), parent(parent), name(name), hover(false), click(false)
+BubbleViz::BubbleViz(IntervalOverviewItem *parent, QString name) : PageItem(parent), parent(parent), name(name), hover(false)
 {
     setGeometry(20,20,100,100);
     setZValue(11);
-    setAcceptHoverEvents(true);
 
-    clickthru = NULL;
     intervalsignal=false;
     group = new QSequentialAnimationGroup(this);
 
@@ -4532,75 +3660,93 @@ BubbleViz::~BubbleViz()
     delete group;
 }
 
-QVariant BubbleViz::itemChange(GraphicsItemChange change, const QVariant &value)
+QRectF
+BubbleViz::plotArea() const
 {
-     if (change == ItemPositionChange && parent->scene())  prepareGeometryChange();
-     return QGraphicsItem::itemChange(change, value);
+    QRectF canvas= geom;
+    return QRectF(canvas.x() + ROWHEIGHT * 2 + 20, canvas.y()+ROWHEIGHT,
+                  canvas.width() - ROWHEIGHT * 2 - 20 - ROWHEIGHT,
+                  canvas.height() - ROWHEIGHT * 2 - 20 - ROWHEIGHT);
 }
 
-void
-BubbleViz::setGeometry(double x, double y, double width, double height)
+double
+BubbleViz::bubbleArea() const
 {
-    geom = QRectF(x,y,width,height);
+    // smaller on trends so many to see
+    return (parent->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) ? 5000 : 10000;
+}
 
-    // we need to go onto the scene !
-    if (scene() == NULL && parent->scene()) parent->scene()->addItem(this);
+double
+BubbleViz::radiusOf(double z, double mean) const
+{
+    return radiusOf(areaOf(z, mean));
+}
 
-    // set our geom
-    prepareGeometryChange();
+double
+BubbleViz::areaOf(double z, double mean) const
+{
+    return qBound(600.0, (z / mean) * bubbleArea(), bubbleArea() * 6);
+}
+
+int
+BubbleViz::nearest() const
+{
+    if (!hover || transition != 256) return -1;
+
+    const QRectF plotarea = plotArea();
+    const double xratio = plotarea.width() / (maxx*1.03), yratio = plotarea.height() / (maxy*1.03); // boundary space
+    int found = -1;
+    double nearvalue = 0;
+    for (int i=0; i<points.count(); i++) {
+        const BPointF &point = points[i];
+        if (point.x < minx || point.x > maxx || point.y < miny || point.y > maxy || !std::isfinite(point.z)) continue;
+
+        const QPointF center(plotarea.left() + (xratio * point.x), plotarea.bottom() - (yratio * point.y));
+        const double distance = QLineF(center, plotarea.topLeft()+plotpos).length();
+        if (distance <= radiusOf(point.z, mean) && (found == -1 || distance < nearvalue)) {
+            found = i;
+            nearvalue = distance;
+        }
+    }
+    return found;
 }
 
 bool
-BubbleViz::sceneEvent(QEvent *event)
+BubbleViz::mouse(const PageMouse &event)
 {
-    // skip whilst dragging and resizing
-    if (parent->parent->state != ChartSpace::NONE) return false;
+    if (event.type == PageMouse::Move || event.type == PageMouse::Press) {
+        const QPointF pos = parent->parent->pointer() - parent->geometry().topLeft();
+        const QRectF plotarea = plotArea();
+        hover = plotarea.contains(pos);
+        if (hover) plotpos = pos - plotarea.topLeft();
+    } else if (event.type == PageMouse::Leave) hover = false;
 
-    if (event->type() == QEvent::GraphicsSceneHoverMove) {
-
-       // set value based upon the location of the mouse
-       QPoint vpos = parent->parent->view->mapFromGlobal(QCursor::pos());
-       QPointF pos = parent->parent->view->mapToScene(vpos);
-
-        QRectF canvas= QRectF(parent->x()+geom.x(), parent->y()+geom.y(), geom.width(),geom.height());
-        QRectF plotarea = QRectF(canvas.x() + ROWHEIGHT * 2 + 20, canvas.y()+ROWHEIGHT,
-                             canvas.width() - ROWHEIGHT * 2 - 20 - ROWHEIGHT,
-                             canvas.height() - ROWHEIGHT * 2 - 20 - ROWHEIGHT);
-       if (plotarea.contains(pos)) {
-            plotpos = QPointF(pos.x()-plotarea.x(), pos.y()-plotarea.y());
-            hover=true;
-            update();
-       } else if (hover == true) {
-            hover=false;
-            update();
-       }
+    // what it is over looks different
+    const int i = nearest();
+    if (i != over) {
+        over = i;
+        moved();
     }
 
-    if (event->type() == QEvent::GraphicsSceneMousePress) {
-        click = true;
-        clickthru=NULL;
-        update();
-    }
-
-    if (event->type() == QEvent::GraphicsSceneMouseRelease) {
-        if (clickthru) {
-            parent->parent->context->notifyRideSelected(clickthru);
-            clickthru = NULL;
-        }
+    if (event.type == PageMouse::Press) pressed = i >= 0 ? points[i].item : nullptr;
+    if (event.type == PageMouse::Release) {
+        RideItem *was = pressed;
+        pressed = nullptr;
+        if (was) parent->parent->context->notifyRideSelected(was);
+        return false; // that may have led to anything, so do nothing after it
     }
 
     // hoversignal?
-    if (intervalsignal && intervalhover != "" && intervalhover != lastintervalsignal) {
-        lastintervalsignal = intervalhover;
-        // lets signal that hover todo
+    if (intervalsignal && !parent->comparing && event.type == PageMouse::Move && parent->parent->context->currentRideItem() &&
+        i >= 0 && points[i].label != "" && points[i].label != lastintervalsignal) {
+        lastintervalsignal = points[i].label;
         foreach(IntervalItem *it, const_cast<RideItem*>(parent->parent->context->currentRideItem())->intervals()) {
-            if (it->name == intervalhover) {
+            if (it->name == lastintervalsignal) {
                 parent->parent->context->notifyIntervalHover(it);
                 break;
             }
         }
     }
-
     return false;
 }
 
@@ -4661,9 +3807,21 @@ BubbleViz::setPoints(QList<BPointF> p, double minx, double maxx, double miny, do
     QVector<bool> available(oldpoints.count());
     available.fill(true);
 
-    // get all the scores
-    for(int newindex =0; newindex < points.count(); newindex++) {
-        for (int oldindex =0; oldindex < oldpoints.count(); oldindex++) {
+    // those of the same class and name are the best there can be
+    QMultiHash<QPair<QString, QRgb>, int> named;
+    for (int oldindex = oldpoints.count()-1; oldindex >= 0; oldindex--) named.insert({ oldpoints[oldindex].label, oldpoints[oldindex].fill.rgba() }, oldindex);
+    QVector<int> rest;
+    for (int newindex=0; newindex < points.count(); newindex++) {
+        const auto same = named.find({ points[newindex].label, points[newindex].fill.rgba() });
+        if (same == named.end()) { rest << newindex; continue; }
+        available[same.value()] = false;
+        matches[newindex] = oldpoints[same.value()];
+        named.erase(same);
+    }
+
+    // get all the scores of the others, unless there are so many that nobody could follow them
+    if (rest.count() * named.count() < 100000) for (int newindex : rest) {
+        for (int oldindex : named) {
             BubbleVizTuple add;
             add.newindex = newindex;
             add.oldindex = oldindex;
@@ -4701,314 +3859,117 @@ BubbleViz::setPoints(QList<BPointF> p, double minx, double maxx, double miny, do
         group->start();
     } else {
         transition=256;
-        update();
+        oldpoints.clear();
+        moved();
     }
 }
 
-static double pointDistance(QPointF a, QPointF b)
-{
-    double distance = sqrt(pow(b.x()-a.x(),2) + pow(b.y()-a.y(),2));
-    return distance;
-}
-
-// just draw a rect for now
 void
-BubbleViz::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
+BubbleViz::draw(DrawList &list) const
 {
     // blank when no points
     if (points.count() == 0 || miny==maxy || minx==maxx) return;
 
-    painter->setPen(GColor(CPLOTMARKER));
-
-    // chart canvas
-    QRectF canvas= QRectF(parent->x()+geom.x(), parent->y()+geom.y(), geom.width(),geom.height());
-    //DIAG painter->drawRect(canvas);
-
-    // plotting space
-    QRectF plotarea = QRectF(canvas.x() + ROWHEIGHT * 2 + 20, canvas.y()+ROWHEIGHT,
-                             canvas.width() - ROWHEIGHT * 2 - 20 - ROWHEIGHT,
-                             canvas.height() - ROWHEIGHT * 2 - 20 - ROWHEIGHT);
-    //DIAG painter->drawRect(plotarea);
-
-    // clip to canvas -- draw points first so all axis etc are overlayed
-    painter->save();
-    painter->setClipRect(plotarea);
+    const QRectF plotarea = plotArea();
+    const QColor grey(150,150,150);
+    const QFont small = parent->parent->smallfont, title = parent->parent->titlefont;
+    const bool many = parent->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN);
 
     // scale values to plot area
-    double xratio = plotarea.width() / (maxx*1.03);
-    double yratio = plotarea.height() / (maxy*1.03); // boundary space
+    const double xratio = plotarea.width() / (maxx*1.03);
+    const double yratio = plotarea.height() / (maxy*1.03); // boundary space
+    auto at = [&](const BPointF &p) { return QPointF(plotarea.left() + (xratio * p.x), plotarea.bottom() - (yratio * p.y)); };
+    auto within = [&](const BPointF &p) { return p.x >= minx && p.x <= maxx && p.y >= miny && p.y <= maxy && std::isfinite(p.z); };
+    auto circle = [&](QPointF center, double radius, QColor color, double alpha, bool edge) {
+        const QPointF r(radius, radius);
+        color.setAlphaF(qBound(0.0, alpha, 1.0));
+        list.push_back(Shape { Shape::Ellipse, center - r, center + r, color, QColor(), 1, {} });
+        if (!edge) return;
+        Shape ring { Shape::Slice, center - r, center + r, QColor(150,150,150, qBound(0, int(255 * alpha), 255)), QColor(), 0, {} };
+        ring.sweep = 2 * M_PI;
+        ring.hole = radius - 3;
+        list.push_back(ring);
+    };
+    // text with its baseline here
+    auto write = [&](QString text, const QFont &font, QColor color, QPointF base, Qt::Alignment align) {
+        list.push_back(Text { text, font, color, base + QPointF(0, QFontMetricsF(font).descent()), align | Qt::AlignBottom });
+    };
 
-    // old values when transitioning
-    double oxratio = plotarea.width() / (maxx*1.03);
-    double oyratio = plotarea.height() / (maxy*1.03); // boundary space
+    // points first so that the axes are over them
+    list.push_back(Clip { plotarea });
+    const double alpha = many ? 100/255.0 : 200/255.0;
+    if (transition < 0) {
 
-    // run through each point
-    double area = 10000; // max size
-    if (parent->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) area /= 2; // smaller on trends so many to see
-
-    // remember the one we are nearest
-    BPointF nearest;
-    double nearvalue = -1;
-
-    // get xoff and yoff (we assume always the same for now)
-    double xoff=0, yoff=0;
-    if (points.count() > 0) {
-        xoff = points[0].xoff;
-        yoff = points[0].yoff;
-    }
-
-    if (transition >= 0) {
-
-        int index=0;
-        foreach(BPointF point, points) {
-
-            if (point.x < minx || point.x > maxx ||
-                point.y < miny || point.y > maxy ||
-                !std::isfinite(point.z) || std::isnan(point.z)) {
-                index++;
-                continue;
-            }
-
-            // resize if transitioning
-            QPointF center(plotarea.left() + (xratio * point.x), plotarea.bottom() - (yratio * point.y));
-            int alpha = 200;
-            if (parent->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) alpha /= 2;
-
-            double size = (point.z / mean) * area;
-            if (size > area * 6) size=area*6;
-            if (size < 600) size=600;
-
-            if (transition < 256 && oldpoints.count()) {
-                if (oldpoints[index].x != 0 || oldpoints[index].y != 0) {
-                    // where it was
-                    QPointF oldcenter = QPointF(plotarea.left() + (oxratio * oldpoints[index].x),
-                                                plotarea.bottom() - (oyratio * oldpoints[index].y));
-
-                    // transition to new point
-                    center.setX(center.x() - (double(255-transition) * ((center.x()-oldcenter.x())/255.0f)));
-                    center.setY(center.y() - (double(255-transition) * ((center.y()-oldcenter.y())/255.0f)));
-
-                    // transition bubble size
-                    double oldsize = (oldpoints[index].z / oldmean) * area;
-                    if (oldsize > area * 6) oldsize=area*6;
-                    if (oldsize < 600) oldsize=600;
-                    size = size - (double(255-transition) * ((size-oldsize)/255.0f));
-
-                } else {
-                    // just make it appear
-                    alpha = (((parent->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) ? 100 : 200.0f)/255.0f) * transition;
-                }
-            }
-
-            // once transitioned clear them away
-            if (transition == 256 && oldpoints.count()) oldpoints.clear();
-
-            QColor color = point.fill;
-            color.setAlpha(alpha);
-            painter->setBrush(color);
-            painter->setPen(QColor(150,150,150));
-
-            double radius = sqrt(size/3.1415927f);
-            painter->drawEllipse(center, radius, radius);
-
-            // is the cursor hovering over me?
-            double distance;
-            if (transition == 256 && hover && (distance=pointDistance(center, plotarea.topLeft()+plotpos)) <= radius) {
-
-                // is this the nearest ?
-                if (nearvalue == -1 || distance < nearvalue) {
-                    nearest = point;
-                    nearvalue = distance;
-                }
-
-            }
-            index++;
-        }
-
-        // if we're transitioning
-        while (transition < 256 && index < oldpoints.count()) {
-           QPointF oldcenter = QPointF(plotarea.left() + (oxratio * oldpoints[index].x),
-                                       plotarea.bottom() - (oyratio * oldpoints[index].y));
-
-            // fade out
-            QColor color = oldpoints[index].fill;
-            double alpha = (((parent->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) ? 100 : 200.0f)/255.0f) * transition;
-            color.setAlpha(alpha);
-            painter->setBrush(color);
-            painter->setPen(Qt::NoPen);
-
-            double size = (oldpoints[index].z/oldmean) * area;
-            if (size > area * 6) size=area*6;
-            if (size < 600) size=600;
-            double radius = sqrt(size/3.1415927f);
-            painter->drawEllipse(oldcenter, radius, radius);
-
-            // hide the old ones
-            index++;
-        }
+        // we are rescaling the axes first
+        foreach (const BPointF &p, oldpoints) if (within(p)) circle(at(p), radiusOf(p.z, mean), p.fill, 100/255.0, true);
 
     } else {
 
-        // when transition is -1 we are rescaling the axes first
-        foreach(BPointF point, oldpoints) {
-
-            if (point.x < minx || point.x > maxx ||
-                point.y < miny || point.y > maxy ||
-                !std::isfinite(point.z) || std::isnan(point.z)) {
-                continue;
+        const double part = qMin(transition, 255) / 255.0;
+        for (int i=0; i<points.count(); i++) {
+            const BPointF &p = points[i];
+            if (!within(p)) continue;
+            if (i >= oldpoints.count()) circle(at(p), radiusOf(p.z, mean), p.fill, alpha, true);
+            else if (oldpoints[i].x == 0 && oldpoints[i].y == 0) circle(at(p), radiusOf(p.z, mean), p.fill, alpha * part, true); // just make it appear
+            else {
+                // it moves from where the one most like it was
+                const double was = areaOf(oldpoints[i].z, oldmean), now = areaOf(p.z, mean);
+                circle(at(oldpoints[i]) + (at(p) - at(oldpoints[i])) * part, radiusOf(was + (now - was) * part), p.fill, alpha, true);
             }
-
-            // resize if transitioning
-            QPointF center(plotarea.left() + (xratio * point.x), plotarea.bottom() - (yratio * point.y));
-            int alpha = 100;
-
-            double size = (point.z / mean) * area;
-            if (size > area * 6) size=area*6;
-            if (size < 600) size=600;
-
-            QColor color = point.fill;
-            color.setAlpha(alpha);
-            painter->setBrush(color);
-            painter->setPen(QColor(150,150,150));
-
-            double radius = sqrt(size/3.1415927f);
-            painter->drawEllipse(center, radius, radius);
         }
-
+        // those that are not like any fade out
+        for (int i=points.count(); i<oldpoints.count(); i++) circle(at(oldpoints[i]), radiusOf(oldpoints[i].z, oldmean), oldpoints[i].fill, alpha * (1 - part), false);
     }
+    list.push_back(Clip { geom });
 
-    painter->setBrush(Qt::NoBrush);
+    // from the lowest to the highest (see tufte for 'range' axis on scatter plots
+    const double left = plotarea.left() + minx*xratio, right = plotarea.left() + maxx*xratio;
+    const double low = plotarea.bottom() - miny*yratio, high = plotarea.bottom() - maxy*yratio;
+    list.push_back(Shape { Shape::Line, QPointF(left, plotarea.bottom()), QPointF(right, plotarea.bottom()), grey, QColor(), 5, {} });
+    list.push_back(Shape { Shape::Line, QPointF(plotarea.left(), low), QPointF(plotarea.left(), high), grey, QColor(), 5, {} });
 
-    // clip to canvas
-    painter->setClipRect(canvas);
-
-    // x-axis labels
-    QRectF xlabelspace = QRectF(plotarea.x(), plotarea.bottom() + 20, plotarea.width(), ROWHEIGHT);
-    painter->setPen(Qt::red);
-    //DIAG painter->drawRect(xlabelspace);
-
-    // y-axis labels
-    QRectF ylabelspace = QRectF(plotarea.x()-20-ROWHEIGHT, plotarea.y(), ROWHEIGHT, plotarea.height());
-    painter->setPen(Qt::red);
-    //DIAG painter->drawRect(ylabelspace);
-
-    // y-axis title
-    //DIAGQRectF ytitlespace = QRectF(plotarea.x()-20-(ROWHEIGHT*2), plotarea.y(), ROWHEIGHT, plotarea.height());
-    //DIAGpainter->setPen(Qt::yellow);
-    //DIAGpainter->drawRect(ytitlespace);
-
-    painter->setPen(QColor(150,150,150));
-    painter->setFont(parent->parent->smallfont);
-    //XXX FIXME XXX painter->drawText(xtitlespace, xlabel, midcenter);
-
-    // draw axis, from minx, to maxx (see tufte for 'range' axis on scatter plots
-    QPen axisPen(QColor(150,150,150));
-    axisPen.setWidth(5);
-    painter->setPen(axisPen);
-
-    // x-axis
-    painter->drawLine(QPointF(plotarea.left() + (minx * xratio), plotarea.bottom()),
-                      QPointF(plotarea.left() + (maxx * xratio), plotarea.bottom()));
-
-    // x-axis range
+    // get xoff and yoff (we assume always the same, except when comparing dates and then they count from 1)
+    const double xoff = points[0].xoff, yoff = points[0].yoff;
     RideMetricFactory &factory = RideMetricFactory::instance();
-    const RideMetric *m = factory.rideMetric(parent->xsymbol);
-    QString smin, smax;
-    if (m) {
-        smin = m->toString(round(minx+xoff));
-        smax = m->toString(round(maxx+xoff));
-    } else {
-        smin = QString("%1").arg(round(minx+xoff));
-        smax = QString("%1").arg(round(maxx+xoff));
-    }
+    const RideMetric *xm = factory.rideMetric(parent->xsymbol), *ym = factory.rideMetric(parent->ysymbol);
+    const bool days = parent->comparing && many && xm && xm->isDate();
+    auto xname = [&](double x) { return days ? tr("Day %1").arg(round(x)+1) : xm ? xm->toString(round(x+xoff)) : QString("%1").arg(round(x+xoff)); };
 
-    QFontMetrics sfm(parent->parent->smallfont);
-    QRectF bminx = sfm.tightBoundingRect(smin);
-    QRectF bmaxx = sfm.tightBoundingRect(smax);
-    painter->drawText(xlabelspace.left() + (minx*xratio) - (bminx.width()/2),  xlabelspace.bottom(), smin);
-    painter->drawText(xlabelspace.left() + (maxx*xratio) - (bmaxx.width()/2),  xlabelspace.bottom(), smax);
-
-    // x-axis title - offset from minx
-    QRectF xtitlespace = QRectF(plotarea.x() + (minx*xratio), xlabelspace.bottom(), plotarea.width() - (minx*xratio), ROWHEIGHT);
-    painter->setPen(QColor(150,150,150));
-    painter->setFont(parent->parent->smallfont);
-    painter->drawText(xtitlespace, xlabel, Qt::AlignCenter|Qt::AlignVCenter);
-
-    // draw minimum value
-    painter->drawLine(QPointF(plotarea.left(), plotarea.bottom() - (miny*yratio)),
-                      QPointF(plotarea.left(), plotarea.bottom() - (maxy*yratio)));
-    // y-axis range
-    QRectF bminy = sfm.tightBoundingRect(QString("%1").arg(round(miny+yoff)));
-    QRectF bmaxy = sfm.tightBoundingRect(QString("%1").arg(round(maxy+yoff)));
-    painter->drawText(ylabelspace.right() - bmaxy.width(),  ylabelspace.bottom()-(maxy*yratio) + (bmaxy.height()/2), QString("%1").arg(round(maxy+yoff)));
-    painter->drawText(ylabelspace.right() - bminy.width(),  ylabelspace.bottom()-(miny*yratio) + (bminy.height()/2), QString("%1").arg(round(miny+yoff)));
+    const double xbase = plotarea.bottom() + 20 + ROWHEIGHT, yright = plotarea.left() - 20;
+    const double digits = QFontMetricsF(small).capHeight() / 2;
+    write(xname(minx), small, grey, QPointF(left, xbase), Qt::AlignHCenter);
+    write(xname(maxx), small, grey, QPointF(right, xbase), Qt::AlignHCenter);
+    list.push_back(Text { xlabel, small, grey, QPointF((left + plotarea.right()) / 2, xbase + ROWHEIGHT/2), Qt::AlignCenter });
+    write(QString("%1").arg(round(maxy+yoff)), small, grey, QPointF(yright, high + digits), Qt::AlignRight);
+    write(QString("%1").arg(round(miny+yoff)), small, grey, QPointF(yright, low + digits), Qt::AlignRight);
 
     // hover point?
-    painter->setPen(GColor(CPLOTMARKER));
+    const int under = nearest();
+    if (under < 0) return;
+    const BPointF &point = points[under];
+    const QPointF center = at(point);
+    const QColor marker = GColor(CPLOTMARKER);
+    const QFontMetricsF tfm(title);
 
-    if (hover && nearvalue >= 0) {
+    // its values, over those of the range
+    auto label = [&](QString text, QPointF base, Qt::Alignment align) {
+        const double width = tfm.horizontalAdvance(text), x = align & Qt::AlignRight ? base.x() - width : base.x() - width/2;
+        list.push_back(Shape { Shape::Rect, QPointF(x, base.y() - tfm.capHeight()), QPointF(x + width, base.y()), GColor(CCARDBACKGROUND), QColor(), 1, {} });
+        write(text, title, marker, base, align);
+    };
+    label(xm ? xm->toString(point.x+point.xoff) : Utils::removeDP(QString("%1").arg(point.x+point.xoff,0,'f',parent->xdp)), QPointF(center.x(), xbase), Qt::AlignHCenter);
+    label(ym ? ym->toString(point.y+point.yoff) : Utils::removeDP(QString("%1").arg(point.y+point.yoff,0,'f',parent->ydp)), QPointF(yright, center.y() + tfm.capHeight()/2), Qt::AlignRight);
 
-        painter->setFont(parent->parent->titlefont);
-        QFontMetrics tfm(parent->parent->titlefont);
+    // the one we are near with no alpha
+    circle(center, radiusOf(point.z, mean) + 20, marker, 1, false);
 
-        // where is it?
-        QPointF center(plotarea.left() + (xratio * nearest.x), plotarea.bottom() - (yratio * nearest.y));
-
-        // xlabel
-        const RideMetric *m = factory.rideMetric(parent->xsymbol);
-        QString xlab;
-        if (m)  xlab = m->toString(nearest.x+xoff);
-        else xlab = Utils::removeDP(QString("%1").arg(nearest.x+xoff,0,'f',parent->xdp));
-        bminx = tfm.tightBoundingRect(QString("%1").arg(xlab));
-        bminx.moveTo(center.x() - (bminx.width()/2),  xlabelspace.bottom()-bminx.height());
-        painter->fillRect(bminx, QBrush(GColor(CCARDBACKGROUND))); // overwrite range labels
-        painter->drawText(center.x() - (bminx.width()/2),  xlabelspace.bottom(), xlab);
-
-        // ylabel
-        m = factory.rideMetric(parent->ysymbol);
-        QString ylab;
-        if (m)  ylab = m->toString(nearest.y+yoff);
-        else ylab = Utils::removeDP(QString("%1").arg(nearest.y+yoff,0,'f',parent->ydp));
-        bminy = tfm.tightBoundingRect(QString("%1").arg(ylab));
-        bminy.moveTo(ylabelspace.right() - bminy.width(),  center.y() - (bminy.height()/2));
-        painter->fillRect(bminy, QBrush(GColor(CCARDBACKGROUND))); // overwrite range labels
-        painter->drawText(ylabelspace.right() - bminy.width(),  center.y() + (bminy.height()/2), ylab);
-
-        // plot marker
-        QPen pen(Qt::NoPen);
-        painter->setPen(pen);
-        painter->setBrush(GColor(CPLOTMARKER));
-
-        // draw  the one we are near with no alpha
-        double size = (nearest.z/mean) * area;
-        if (size > area * 6) size=area*6;
-        if (size < 600) size=600;
-        double radius = sqrt(size/3.1415927f) + 20;
-        painter->drawEllipse(center, radius, radius);
-
-        // clip to card, but happily write all over the title!
-        painter->setClipping(false);
-
-        // now put the label at the top of the canvas
-        painter->setPen(QPen(GColor(CPLOTMARKER)));
-        bminx = tfm.tightBoundingRect(nearest.label);
-        painter->drawText(canvas.center().x()-(bminx.width()/2.0f),
-                          canvas.top()+bminx.height()-10, nearest.label);
-    }
-
-    // we hovering...
-    if (intervalsignal) intervalhover = nearest.label;
-
-    if (click && nearvalue >= 0 && nearest.item != NULL) {
-        clickthru = nearest.item;
-    }
-    click = false;
-
-    painter->restore();
+    // and what it is at the top, happily over the title
+    list.push_back(Clip { QRectF(QPointF(0,0), parent->geometry().size()) });
+    write(point.label, title, marker, QPointF(geom.center().x(), geom.top() + tfm.capHeight() - 10), Qt::AlignHCenter);
 }
 
-Sparkline::Sparkline(QGraphicsWidget *parent, QString name, bool bigdot)
-    : QGraphicsItem(NULL), parent(parent), name(name), sparkdays(SPARKDAYS), bigdot(bigdot), fill(false)
+Sparkline::Sparkline(PageItem *parent, QString name, bool bigdot)
+    : PageItem(parent), name(name), sparkdays(SPARKDAYS), bigdot(bigdot), fill(false)
 {
     min = max = 0.0f;
     setGeometry(20,20,100,100);
@@ -5026,89 +3987,60 @@ void
 Sparkline::setPoints(QList<QPointF>x)
 {
     points = x;
-}
 
-QVariant Sparkline::itemChange(GraphicsItemChange change, const QVariant &value)
-{
-     if (change == ItemPositionChange && parent->scene())  prepareGeometryChange();
-     return QGraphicsItem::itemChange(change, value);
-}
-
-void
-Sparkline::setGeometry(double x, double y, double width, double height)
-{
-    geom = QRectF(x,y,width,height);
-
-    // we need to go onto the scene !
-    if (scene() == NULL && parent->scene()) parent->scene()->addItem(this);
-
-    // set our geom
-    prepareGeometryChange();
+    // the engine draws them from left to right, and the latest activity comes first in an activity's
+    const bool backwards = points.count() > 1 && points.first().x() > points.last().x();
+    std::vector<double> xs, ys;
+    for (int i=0; i<points.count(); i++) {
+        const QPointF &p = points[backwards ? points.count()-1-i : i];
+        xs.push_back(p.x());
+        ys.push_back(p.y());
+    }
+    this->xs = Column::make(std::move(xs));
+    this->ys = Column::make(std::move(ys));
+    moved();
 }
 
 void
-Sparkline::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
+Sparkline::draw(DrawList &list) const
 {
-    // if no points just leave blank
-    if (points.isEmpty() || (max-min)==0) return;
+    // need more than 1 point !
+    if (points.count() < 2 || (max-min)==0 || sparkdays <= 0) return;
 
-    // so draw a line connecting the points
-    double xfactor = (geom.width() - (ROWHEIGHT*6)) / sparkdays;
-    double xoffset = boundingRect().left()+(ROWHEIGHT*3);
-    double yfactor = (geom.height()-(ROWHEIGHT)) / (max-min);
-    double bottom = boundingRect().bottom()-ROWHEIGHT/2;
+    const double left = geom.left()+(ROWHEIGHT*3), width = geom.width()-(ROWHEIGHT*6), bottom = geom.bottom()-ROWHEIGHT/2;
+    Curve line;
+    line.x = xs;
+    line.y = ys;
+    line.sx = Scale { 0, width / sparkdays, left };
+    line.sy = Scale { min, -(geom.height()-ROWHEIGHT) / (max-min), bottom };
+    line.clip = geom;
 
-    // draw a sparkline -- need more than 1 point !
-    if (points.count() > 1) {
+    if (fill) {
+        Curve under = line;
+        under.fill = true;
+        under.base = bottom;
+        under.color = under.bottom = GColor(CPLOTMARKER);
+        under.color.setAlpha(64);
+        under.bottom.setAlpha(64);
+        list.push_back(under);
+    }
 
+    // xaxis
+    list.push_back(Shape { Shape::Line, QPointF(left, bottom), QPointF(left + width, bottom), QColor(100,100,100,75), QColor(), 4, {} });
 
-        QPainterPath path;
-        path.moveTo((points[0].x()*xfactor)+xoffset, bottom-((points[0].y()-min)*yfactor));
-        for(int i=1; i<points.count();i++) {
-            path.lineTo((points[i].x()*xfactor)+xoffset, bottom-((points[i].y()-min)*yfactor));
-        }
+    line.width = 8;
+    line.color = QColor(150,150,150);
+    list.push_back(line);
 
-        if (fill) {
-            QColor fillColor=GColor(CPLOTMARKER);
-            fillColor.setAlpha(64);
-            QPainterPath fillpath = path;
-            fillpath.lineTo((points.last().x()*xfactor)+xoffset,bottom);
-            fillpath.lineTo((points.first().x()*xfactor)+xoffset,bottom);
-            fillpath.lineTo((points.first().x()*xfactor)+xoffset,bottom);
-            fillpath.lineTo((points.first().x()*xfactor)+xoffset, bottom-((points.first().y()-min)*yfactor));
-            painter->fillPath(fillpath, QBrush(fillColor));
-        }
-
-        // xaxis
-        QPainterPath line;
-        line.moveTo(xoffset, bottom);
-        line.lineTo(xoffset+geom.width()-(ROWHEIGHT*6), bottom);
-        QPen lpen(QColor(100,100,100,75));
-        lpen.setWidth(4);
-        painter->setPen(lpen);
-        painter->drawPath(line);
-
-        QPen pen(QColor(150,150,150));
-        pen.setWidth(8);
-        //pen.setStyle(Qt::DotLine);
-        pen.setJoinStyle(Qt::RoundJoin);
-        painter->setPen(pen);
-        painter->drawPath(path);
-
-        if (bigdot) {
-            // and the last one is a dot for this value
-            double x = (points.first().x()*xfactor)+xoffset-25;
-            double y = bottom-((points.first().y()-min)*yfactor)-25;
-            if (std::isfinite(x) && std::isfinite(y)) {
-                painter->setBrush(QBrush(GColor(CPLOTMARKER).darker(150)));
-                painter->setPen(Qt::NoPen);
-                painter->drawEllipse(QRectF(x, y, 50, 50));
-            }
-        }
+    if (bigdot) {
+        // and the last one is a dot for this value
+        const QPointF at(line.sx.map(points.first().x()), line.sy.map(points.first().y()));
+        if (std::isfinite(at.x()) && std::isfinite(at.y()))
+            list.push_back(Shape { Shape::Ellipse, at - QPointF(25,25), at + QPointF(25,25), GColor(CPLOTMARKER).darker(150), QColor(), 1, {} });
     }
 }
 
-Routeline::Routeline(QGraphicsWidget *parent, QString name) : QGraphicsItem(NULL), parent(parent), name(name)
+Routeline::Routeline(PageItem *parent, QString name) : PageItem(parent), name(name)
 {
     setGeometry(20,20,100,100);
     setZValue(11);
@@ -5131,90 +4063,54 @@ static inline double mercator_projection(double lat) {
     return y * 180 / M_PI;
 }
 
-void
-Routeline::setData(RideItem *item)
+Routeline::Track
+Routeline::track(RideFile *ride, QColor color)
 {
-    // no data, no plot
-    if (item == NULL || !item->ride() || item->ride()->areDataPresent()->lat == false) {
-        path = QPainterPath();
-        return;
-    }
-    oldpath = path;
-    owidth = width;
-    oheight = height;
+    Track track;
+    track.color = color;
+    if (!ride || !ride->areDataPresent()->lat) return track;
 
-    // step 1 normalise the points
-
-    // set points as ratio from topleft corner
-    // and also calculate aspect ratio - to ensure
-    // values are mapped to maintain the ratio (!)
-
-    //
-    // Find the top left and bottom right extents
-    // of the trace and calculate offset, factor
-    // and ratios to apply to each data point
-    //
-    double minlat=999, minlon=999;
-    double maxlat=-999, maxlon=-999;
-
-    foreach(RideFilePoint *p, item->ride()->dataPoints()) {
-
-        // ignore zero values and out of bounds
+    // ignore zero values and out of bounds
+    QVector<QPointF> all;
+    foreach(RideFilePoint *p, ride->dataPoints()) {
         if (p->lat == 0 || p->lon == 0 ||
             p->lon < -180 || p->lon > 180 ||
             p->lat < -90 || p->lat > 90) continue;
-
-        double projected_lat = mercator_projection(p->lat);
-
-        if (projected_lat > maxlat) maxlat=projected_lat;
-        if (projected_lat < minlat) minlat=projected_lat;
-        if (p->lon < minlon) minlon=p->lon;
-        if (p->lon > maxlon) maxlon=p->lon;
+        all << QPointF(p->lon, -mercator_projection(p->lat)); // north is up
     }
+    if (all.isEmpty()) return track;
 
-    // calculate aspect ratio
-    path = QPainterPath();
-    double xdiff = (maxlon - minlon);
-    double ydiff = (maxlat - minlat);
-    double aspectratio = ydiff/xdiff;
-    width = geom.width();
-
-    // create a painterpath that uses a 1x1 aspect ratio
-    // based upon the GPS co-ords
-    int div = item->ride()->dataPoints().count() / ROUTEPOINTS;
-    int count=0;
-    height = geom.width() * aspectratio;
-    foreach(RideFilePoint *p, item->ride()->dataPoints()){
-
-        // ignore zero values and out of bounds
-        if (p->lat == 0 || p->lon == 0 ||
-            p->lon < -180 || p->lon > 180 ||
-            p->lat < -90 || p->lat > 90) continue;
-
-        // filter out most of the points so we end up with ROUTEPOINTS points
-        if (--count < 0) { // first
-
-            //path.moveTo(xoff+(geom.width() / (xdiff / (p->lon - minlon))),
-            //            yoff+(geom.height()-(geom.height() / (ydiff / (p->lat - minlat)))));
-
-            path.moveTo((geom.width() / (xdiff / (p->lon - minlon))),
-                        (height-(height / (ydiff / (mercator_projection(p->lat) - minlat)))));
-            count=div;
-
-        } else if (count == 0) {
-
-            //path.lineTo(xoff+(geom.width() / (xdiff / (p->lon - minlon))),
-            //            yoff+(geom.height()-(geom.height() / (ydiff / (p->lat - minlat)))));
-            path.lineTo((geom.width() / (xdiff / (p->lon - minlon))),
-                        (height-(height / (ydiff / (mercator_projection(p->lat) - minlat)))));
-            count=div;
-
-        }
+    double left=all[0].x(), right=left, top=all[0].y(), bottom=top;
+    foreach(const QPointF &p, all) {
+        left = qMin(left, p.x());
+        right = qMax(right, p.x());
+        top = qMin(top, p.y());
+        bottom = qMax(bottom, p.y());
     }
+    track.bounds = QRectF(QPointF(left, top), QPointF(right, bottom));
 
-    // if we have a transition
+    // filter out most of the points so we end up with ROUTEPOINTS points
+    const int div = qMax(1, int(ride->dataPoints().count() / ROUTEPOINTS));
+    std::vector<double> xs, ys;
+    for (int i=0; i<all.count(); i+=div) {
+        xs.push_back(all[i].x());
+        ys.push_back(all[i].y());
+    }
+    track.x = Column::make(std::move(xs));
+    track.y = Column::make(std::move(ys));
+    return track;
+}
+
+void
+Routeline::setTracks(const QVector<Track> &to)
+{
+    before = tracks;
+    tracks.clear();
+    foreach (const Track &t, to) if (t.x) tracks << t;
+
+    // one fades into the other
     animator->stop();
-    if (oldpath.elementCount()) {
+    if (before.count()) {
         animator->setStartValue(0);
         animator->setEndValue(256);
         animator->setEasingCurve(QEasingCurve::OutQuad);
@@ -5223,90 +4119,55 @@ Routeline::setData(RideItem *item)
     } else {
         transition = 256;
     }
-}
-
-QVariant Routeline::itemChange(GraphicsItemChange change, const QVariant &value)
-{
-     if (change == ItemPositionChange && parent->scene())  prepareGeometryChange();
-     return QGraphicsItem::itemChange(change, value);
+    moved();
 }
 
 void
-Routeline::setGeometry(double x, double y, double width, double height)
+Routeline::draw(DrawList &list, const QVector<Track> &tracks, double opacity) const
 {
-    geom = QRectF(x,y,width,height);
+    if (tracks.isEmpty() || opacity <= 0) return;
 
-    // we need to go onto the scene !
-    if (scene() == NULL && parent->scene()) parent->scene()->addItem(this);
-
-    // set our geom
-    prepareGeometryChange();
-}
-
-void
-Routeline::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
-{
-    painter->save();
-
-    QPen pen(QColor(150,150,150));
-    painter->setPen(pen);
-
-    // draw the route, but scale it to fit what we have
-    double scale = geom.width() / width;
-    double oscale = geom.width() / width;
-    if (height * scale > geom.height())  scale = geom.height() / height;
-    if (oheight * oscale > geom.height())  oscale = geom.height() / oheight;
-
-    // set clipping before we translate!
-    painter->setClipRect(parent->x()+geom.x(), parent->y()+geom.y(), geom.width(), geom.height());
-
-    // and center it too
-    double midx=scale*width/2;
-    double midy=scale*height/2;
-    double omidx=oscale*owidth/2;
-    double omidy=oscale*oheight/2;
-    QPointF translate(boundingRect().x() + ((geom.width()/2)-midx),
-                               boundingRect().y()+((geom.height()/2)-midy));
-
-    QPointF otranslate(boundingRect().x() + ((geom.width()/2)-omidx),
-                       boundingRect().y()+((geom.height()/2)-omidy));
-    painter->translate(translate);
-
-    // set painter scale - and keep original aspect ratio
-    painter->scale(scale,scale);
-    pen.setWidth(20.0f);
-    painter->setPen(pen);
-
-
-    // silly little animated morph from old to new
-    if(transition < 256) {
-        // transition!
-        QPainterPath tpath;
-        for(int i=0; i<path.elementCount(); i++) {
-
-            // get co-ords - use last over and over if different sizes
-            int n=0;
-            if (i < oldpath.elementCount()) n=i;
-            else n = oldpath.elementCount()-1;
-
-            double x1=((oldpath.elementAt(n).x - translate.x() + otranslate.x()) / scale) * oscale;
-            double y1=((oldpath.elementAt(n).y - translate.y() + otranslate.y()) / scale) * oscale;
-            double x2=path.elementAt(i).x;
-            double y2=path.elementAt(i).y;
-
-            if (!i) tpath.moveTo(x1 + ((x2-x1)/255.0f) * double(transition), y1 + ((y2-y1)/255.0f) * double(transition));
-            else tpath.lineTo(x1 + ((x2-x1)/255.0f) * double(transition), y1 + ((y2-y1)/255.0f) * double(transition));
-        }
-        painter->drawPath(tpath);
-    } else {
-        painter->drawPath(path);
+    // All at one scale. Where they were if they are near each other, and if not on top of each other
+    QRectF all = tracks[0].bounds;
+    bool together = true;
+    double width=0, height=0;
+    foreach (const Track &t, tracks) {
+        const QRectF &b = t.bounds;
+        together &= b.left() <= all.right() && b.right() >= all.left() && b.top() <= all.bottom() && b.bottom() >= all.top();
+        all = QRectF(QPointF(qMin(all.left(), b.left()), qMin(all.top(), b.top())), QPointF(qMax(all.right(), b.right()), qMax(all.bottom(), b.bottom())));
+        width = qMax(width, b.width());
+        height = qMax(height, b.height());
     }
-    painter->restore();
-    return;
+    if (together) { width = all.width(); height = all.height(); }
+    const double thick = 20; // all of the line is to fit
+    const double scale = qMin(width > 0 ? (geom.width() - thick) / width : 1e9, height > 0 ? (geom.height() - thick) / height : 1e9);
+    if (scale == 1e9) return; // they went nowhere
+
+    foreach (const Track &t, tracks) {
+        const QPointF middle = together ? all.center() : t.bounds.center();
+        Curve line;
+        line.x = t.x;
+        line.y = t.y;
+        line.sx = Scale { middle.x(), scale, geom.center().x() };
+        line.sy = Scale { middle.y(), scale, geom.center().y() };
+        line.clip = geom;
+        line.width = thick;
+        line.color = t.color;
+        line.opacity = opacity;
+        list.push_back(line);
+    }
 }
 
-ProgressBar::ProgressBar(QGraphicsWidget *parent, double start, double stop, double value)
-    : QGraphicsItem(NULL), parent(parent), start(start), stop(stop), value(value)
+void
+Routeline::draw(DrawList &list) const
+{
+    const double part = qBound(0, transition, 256) / 256.0;
+    draw(list, before, 1 - part);
+    draw(list, tracks, part);
+}
+
+ProgressBar::ProgressBar(PageItem *parent, double start, double stop, double value)
+    : PageItem(parent), start(start), stop(stop), value(value)
 {
     setGeometry(20,20,100,100);
     setZValue(11);
@@ -5333,29 +4194,11 @@ ProgressBar::setValue(double start, double stop, double newvalue)
     animator->start();
 }
 
-QVariant ProgressBar::itemChange(GraphicsItemChange change, const QVariant &value)
-{
-     if (change == ItemPositionChange && parent->scene())  prepareGeometryChange();
-     return QGraphicsItem::itemChange(change, value);
-}
-
 void
-ProgressBar::setGeometry(double x, double y, double width, double height)
-{
-    geom = QRectF(x,y,width,height);
-
-    // we need to go onto the scene !
-    if (scene() == NULL && parent->scene()) parent->scene()->addItem(this);
-
-    // set our geom
-    prepareGeometryChange();
-}
-
-void
-ProgressBar::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
+ProgressBar::paint(QPainter*painter)
 {
 
-    QRectF box(boundingRect().left() + (ROWHEIGHT*2), boundingRect().top() + ROWHEIGHT, geom.width()-(ROWHEIGHT*4), ROWHEIGHT/3.0);
+    QRectF box(geom.left() + (ROWHEIGHT*2), geom.top() + ROWHEIGHT, geom.width()-(ROWHEIGHT*4), ROWHEIGHT/3.0);
     painter->fillRect(box, QBrush(QColor(100,100,100,100)));
 
     // width of bar
@@ -5370,21 +4213,14 @@ ProgressBar::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
 
 }
 
-Button::Button(QGraphicsItem*parent, QString text) : QGraphicsItem(parent), text(text), state(None), bkgdColor(GColor(CCARDBACKGROUND))
+Button::Button(PageItem *parent, QString text) : PageItem(parent), text(text), state(None), bkgdColor(GColor(CCARDBACKGROUND))
 {
     // not much really
     setZValue(11);
-    setAcceptHoverEvents(true);
 }
 
 void
-Button::setGeometry(double x, double y, double width, double height)
-{
-    geom = QRectF(x,y,width, height);
-}
-
-void
-Button::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
+Button::paint(QPainter*painter)
 {
     static const int gl_border = 2;
     static const int gl_radius = 24;
@@ -5398,7 +4234,7 @@ Button::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
     QPen line(pc,gl_border, Qt::SolidLine);
     line.setJoinStyle(Qt::RoundJoin);
     painter->setPen(line);
-    QPointF pos=mapToParent(geom.x(), geom.y());
+    QPointF pos=geom.topLeft();
     if (isUnderMouse()) {
         QColor hover=GColor(CPLOTMARKER);
         if (state==Clicked) hover.setAlpha(200);
@@ -5422,46 +4258,25 @@ Button::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
 }
 
 bool
-Button::sceneEvent(QEvent *event)
+Button::mouse(const PageMouse &event)
 {
-
-    if (event->type() == QEvent::GraphicsSceneHoverMove) {
-
-        // mouse moved so hover paint anyway
-        update();
-
-    }  else if (event->type() == QEvent::GraphicsSceneHoverLeave) {
-
-        update();
-
-    } else if (event->type() == QEvent::GraphicsSceneMouseRelease) {
-
-
-        if (isUnderMouse() && state == Clicked) {
-            state = None;
-            update();
-            QApplication::processEvents();
-            emit clicked();
-        } else {
-            state = None;
-            update();
-            QApplication::processEvents();
-        }
-
-
-    } else if (event->type() == QEvent::GraphicsSceneMousePress) {
-
-        if (isUnderMouse()) state = Clicked;
-        update();
-
-    } else if (event->type() == QEvent::GraphicsSceneHoverEnter) {
-
-        update();
+    if (event.type == PageMouse::Press) state = Clicked;
+    if (event.type != PageMouse::Release) {
+        if (event.type != PageMouse::Move) update();
+        return false;
     }
+
+    // look as it should before doing something that may take a while
+    const bool click = isUnderMouse() && state == Clicked;
+    QPointer<Button> here(this);
+    state = None;
+    update();
+    QApplication::processEvents();
+    if (here && click) emit clicked(); // which may delete this
     return false;
 }
 
-VScrollBar::VScrollBar(QGraphicsWidget *parent, ChartSpace *space) : QGraphicsItem(parent), parent(parent), space(space), height(0)
+VScrollBar::VScrollBar(PageItem *parent, ChartSpace *space) : PageItem(parent), parent(parent), space(space), height(0)
 {
     setZValue(11); // slightly higher than host
 
@@ -5471,8 +4286,6 @@ VScrollBar::VScrollBar(QGraphicsWidget *parent, ChartSpace *space) : QGraphicsIt
     obarpos=barpos=0;
     state=NONE;
 
-    // we need to watch events...
-    setAcceptHoverEvents(true);
 }
 
 double
@@ -5486,8 +4299,9 @@ VScrollBar::pos() const
 void
 VScrollBar::setGeometry(double x, double y, double width, double height)
 {
-    geom = QRectF(x,y,width,height);
     barpos = 0;
+    PageItem::setGeometry(x, y, width, height);
+    fit();
 }
 
 void
@@ -5495,6 +4309,7 @@ VScrollBar::setAreaHeight(double n)
 {
     height = n;
     barpos = 0;
+    fit();
 }
 
 void
@@ -5523,11 +4338,10 @@ VScrollBar::movePos(int x)
 
 // the usual
 void
-VScrollBar::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
+VScrollBar::paint(QPainter*painter)
 {
-    if (isVisible() && geom.height() && geom.height() < height) {
+    if (canscroll()) {
 
-        canscroll=true;
         double barheight = geom.height() * (geom.height() / height);
         QColor barcolor(127,127,127,64);
         if (state == DRAG) {
@@ -5540,67 +4354,43 @@ VScrollBar::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
         painter->setBrush(barcolor);
         painter->setPen(Qt::NoPen);
         painter->drawRoundedRect(QRectF(geom.x(), geom.y()+barpos, geom.width(), barheight), geom.width()/2, geom.width()/2);
-    } else {
-        canscroll=false;
     }
 }
 
-// spotting mouse events hover, click move and wheel (but only in small area of scrollbar)
+// spotting mouse events hover, click and move
 bool
-VScrollBar::sceneEvent(QEvent *event)
+VScrollBar::mouse(const PageMouse &event)
 {
-    // we are not needed as scrollable area fits anyway
-    if (height == 0 || geom.height() >= height) return false;
+    // on the tile
+    const QPointF pos = space->pointer() - parent->geometry().topLeft();
+    const double barheight = canscroll() ? geom.height() * (geom.height() / height) : 0;
 
-    // set value based upon the location of the mouse
-    QPoint vpos = space->mapFromGlobal(QCursor::pos());
-    QPointF spos = space->view->mapToScene(vpos);
-    QPointF cpos = spos - parent->geometry().topLeft();
+    if (event.type == PageMouse::Drag && state == DRAG) {
 
-    // remember what it was....
-    bool oldhover = hover;
-    bool oldbarhover = barhover;
-
-    // scrollbar space
-    if (geom.contains(cpos)) hover = true;
-    else hover=false;
-
-    // the actual bar
-    double barheight = geom.height() * (geom.height() / height);
-    QRectF barrect = QRectF(geom.x(), geom.y()+barpos, geom.width(), barheight);
-    if (barrect.contains(cpos)) barhover = true;
-    else barhover = false;
-
-    // plain old mouse move
-    if (oldhover != hover || oldbarhover != barhover) update();
-
-    if (event->type() == QEvent::GraphicsSceneMouseMove && state == DRAG) {
-
-        // mouse moved so hover paint anyway
-        barpos = obarpos + cpos.y() - origin.y();
-        if (barpos < 0) barpos = 0;
-        if (barpos + barheight > geom.height()) barpos = geom.height() - barheight;
-        parent->update();
+        barpos = qBound(0.0, obarpos + pos.y() - origin.y(), geom.height() - barheight);
         update();
+        return false;
 
-        return true;
+    } else if (event.type == PageMouse::Release) {
 
-    } else if (barhover && event->type() == QEvent::GraphicsSceneMousePress) {
-
-        state = DRAG;
-        origin = cpos;
-        obarpos = barpos;
-        update();
-
-        return true;
-
-    } else if (event->type() == QEvent::GraphicsSceneMouseRelease) {
-
-        // remember what it was
         state = NONE;
         update();
+    }
 
-        return true;
+    // it, and the bar, look different when the mouse is over them
+    const bool in = canscroll() && geom.contains(pos), on = in && QRectF(geom.x(), geom.y()+barpos, geom.width(), barheight).contains(pos);
+    if (in != hover || on != barhover) {
+        hover = in;
+        barhover = on;
+        update();
+    }
+
+    if (event.type == PageMouse::Press && barhover) {
+
+        state = DRAG;
+        origin = pos;
+        obarpos = barpos;
+        update();
     }
     return false;
 }

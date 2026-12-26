@@ -17,6 +17,7 @@
  */
 
 #include "PythonChart.h"
+#include "ChartHost.h"
 #include "PythonEmbed.h"
 #include "PythonSyntax.h"
 
@@ -359,35 +360,19 @@ PythonChart::PythonChart(Context *context, bool ridesummary) : GcChartWindow(con
         // passing data across python and gui threads
         connect(this, SIGNAL(setUrl(QUrl)), this, SLOT(webpage(QUrl)));
 
-        if (ridesummary) {
-            connect(this, SIGNAL(rideItemChanged(RideItem*)), this, SLOT(runScript()));
-            connect(context, SIGNAL(rideChanged(RideItem*)), this, SLOT(runScript()));
-
-            // refresh when comparing
-            connect(context, SIGNAL(compareIntervalsStateChanged(bool)), this, SLOT(runScript()));
-            connect(context, SIGNAL(compareIntervalsChanged()), this, SLOT(runScript()));
-
-            // refresh when intervals are selected
-            connect(context, SIGNAL(intervalSelected()), this, SLOT(runScript()));
-
-        } else {
-            connect(this, SIGNAL(dateRangeChanged(DateRange)), this, SLOT(runScript()));
-
-            // refresh when comparing
-            connect(context, SIGNAL(compareDateRangesStateChanged(bool)), this, SLOT(runScript()));
-            connect(context, SIGNAL(compareDateRangesChanged()), this, SLOT(runScript()));
-        }
-
+        // when a ride or date range is selected, or what is being compared changes
         // we apply BOTH filters, so update when either change
-        connect(context, SIGNAL(filterChanged()), this, SLOT(runScript()));
-        connect(context, SIGNAL(homeFilterChanged()), this, SLOT(runScript()));
+        host()->watch((ridesummary ? ChartHost::Ride | ChartHost::Samples | ChartHost::Intervals | ChartHost::CompareIntervals
+                                   : ChartHost::Dates | ChartHost::CompareDates)
+                      | ChartHost::Filters | ChartHost::Theme | ChartHost::Units | ChartHost::Settings);
+        connect(host(), SIGNAL(changed(int)), this, SLOT(runScript()));
 
         // reveal controls
         connect(showCon, SIGNAL(stateChanged(int)), this, SLOT(showConChanged(int)));
         connect(web, SIGNAL(stateChanged(int)), this, SLOT(showWebChanged(int)));
 
         // config changes
-        connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
+        connect(host(), SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
         configChanged(CONFIG_APPEARANCE);
 
         // filter ESC so we can stop scripts
@@ -474,6 +459,7 @@ PythonChart::setWeb(bool x)
 
     // config changed...
     configChanged(0);
+    runScript();
 }
 
 bool
@@ -521,7 +507,6 @@ PythonChart::configChanged(qint32)
     // refresh highlighter
     if (syntax) delete syntax;
     syntax = new PythonSyntax(script->document(), GCColor::isPaletteDark(palette));
-    runScript();
 }
 
 void

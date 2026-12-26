@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+#ifndef _GC_ChartHost_h
+#define _GC_ChartHost_h 1
+
+#include "ChartSpec.h"
+#include "Specification.h"
+
+#include <QDate>
+#include <QObject>
+#include <QPointer>
+#include <QVector>
+
+class Context;
+class GcChartWindow;
+class QLabel;
+class RideItem;
+
+// One thing a chart is about: an activity, an interval or a date range
+struct ChartSubject
+{
+    enum Kind { Activity, Interval, DateRange };
+
+    QString id, label;
+    QString name;                   // the label, with more to tell it from others that have the same one
+    QColor color;
+    Kind kind = Activity;
+    QPointer<Context> athlete;      // whose it is, and NULL once they have been closed
+    QDate from, to;                 // of a date range
+    Specification specification;    // of a date range
+    RideItem *ride = NULL;          // the activity, or one made of the interval. Not to be kept
+    int row = -1;                   // in the list being compared, or -1 for what is selected
+};
+
+// What a chart is about. When nothing is being compared that is one subject, so
+// a chart need not know the difference. Copy it, but don't keep it: ask again when told
+// that something changed.
+struct SubjectSet
+{
+    QVector<ChartSubject> subjects;
+    QString baseline;               // the id of the one the others are compared with
+    int generation = 0;             // goes up each time what is selected or compared changes
+    bool comparing = false;
+};
+
+// What the program does for a chart, so that each need not do it for itself.
+// Every GcChartWindow has one. See section 10.3 of doc/agents/CHARTING.md
+class ChartHost : public QObject
+{
+    Q_OBJECT
+
+    public:
+
+        // what may change
+        enum Change {
+            Ride = 0x1,                 // another was selected
+            Dates = 0x2,
+            Samples = 0x4,              // of the ride that is selected
+            Intervals = 0x8,            // others were selected
+            CompareIntervals = 0x10,
+            CompareDates = 0x20,
+            Filters = 0x40,             // the search box and the sidebar
+            PerspectiveFilter = 0x80,
+            PerspectiveChanged = 0x100,
+            Theme = 0x200,
+            Units = 0x400,
+            Settings = 0x800,           // anything else that can be configured
+            Stale = 0x1000              // it happened while the chart was hidden
+        };
+
+        ChartHost(GcChartWindow *window, Context *context);
+
+        // which changes to be told about
+        void watch(int changes) { watching = changes; }
+
+        // from the ride or dates selected, or from what is being compared
+        SubjectSet subjects(bool dates) const;
+
+        // is this chart to show what is in the compare pane?
+        bool comparing(bool dates) const;
+
+        // Charts that show the same thing whether or not compare is on have a notice that says so
+        enum Compares { Never, IgnoresIntervals, IgnoresDates, Itself };
+        static Compares compares(int type);
+
+    signals:
+
+        // Something being watched has changed, and the chart can be seen. A hidden chart
+        // is told when it is next shown, once, whatever happened in the meantime
+        void changed(int what);
+
+        // the configuration changed. Sent to hidden charts too, as the tab bar uses their color
+        void configChanged(qint32);
+
+    protected:
+
+        bool eventFilter(QObject *, QEvent *) override;
+
+    private:
+
+        void tell(int what);
+        void deliver();
+        void showNotice();
+        void placeNotice();
+
+        GcChartWindow *window;
+        Context *context;
+        QLabel *notice = NULL;
+        int watching = 0, pending = 0, generation = 0;
+};
+
+#endif

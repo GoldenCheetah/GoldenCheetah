@@ -106,6 +106,12 @@ GeneralPage::GeneralPage(Context *context) : context(context)
     metricSwimPace = new QCheckBox(tr("Metric Swim Pace"), this);
     metricSwimPace->setCheckState(appsettings->value(this, GC_SWIMPACE, GlobalContext::context()->useMetricUnits).toBool() ? Qt::Checked : Qt::Unchecked);
 
+    // for charts that group by week
+    firstDayCombo = new QComboBox();
+    for (int i=Qt::Monday; i<=Qt::Sunday; i++) firstDayCombo->addItem(QLocale().dayName(i, QLocale::LongFormat));
+    firstDayCombo->setCurrentIndex(GlobalContext::context()->firstDayOfWeek - 1);
+    firstDayCombo->setToolTip(tr("For User Charts that group by week. The Calendar has a setting of its own"));
+
     //
     // Garmin crap
     //
@@ -247,6 +253,7 @@ GeneralPage::GeneralPage(Context *context) : context(context)
     form->addRow(tr("Unit"), unitCombo);
     form->addRow("", metricRunPace);
     form->addRow("", metricSwimPace);
+    form->addRow(tr("First Day of Week"), firstDayCombo);
     form->addItem(new QSpacerItem(0, 15 * dpiYFactor));
     form->addRow(new QLabel(HLO + tr("Application Behaviour") + HLC));
     form->addRow(tr("Athlete Library"), athleteDirectoryLayout);
@@ -285,6 +292,7 @@ GeneralPage::GeneralPage(Context *context) : context(context)
 
     // save away initial values
     b4.unit = unitCombo->currentIndex();
+    b4.firstDay = firstDayCombo->currentIndex();
     b4.metricRunPace = metricRunPace->isChecked();
     b4.metricSwimPace = metricSwimPace->isChecked();
     b4.hyst = elevationHysteresis.toFloat();
@@ -340,6 +348,7 @@ GeneralPage::saveClicked()
 
     appsettings->setValue(GC_PACE, metricRunPace->isChecked());
     appsettings->setValue(GC_SWIMPACE, metricSwimPace->isChecked());
+    appsettings->setValue(GC_FIRSTDAYOFWEEK, firstDayCombo->currentIndex() + 1);
 
 #ifdef GC_WANT_HTTP
     // start http
@@ -358,10 +367,10 @@ GeneralPage::saveClicked()
 
     // general stuff changed ?
 #ifdef GC_WANT_HTTP
-    if (b4.hyst != hystedit->text().toFloat() ||
+    if (b4.hyst != hystedit->text().toFloat() || b4.firstDay != firstDayCombo->currentIndex() ||
         b4.starthttp != startHttp->isChecked())
 #else
-    if (b4.hyst != hystedit->text().toFloat())
+    if (b4.hyst != hystedit->text().toFloat() || b4.firstDay != firstDayCombo->currentIndex())
 #endif
         state += CONFIG_GENERAL;
 
@@ -1295,6 +1304,8 @@ ColorsPage::ColorsPage(QWidget *parent) : QWidget(parent)
 
     antiAliased = new QCheckBox(tr("Antialias"));
     antiAliased->setChecked(appsettings->value(this, GC_ANTIALIAS, true).toBool());
+    animated = new QCheckBox(tr("Animate charts and tiles"));
+    animated->setChecked(appsettings->value(this, GC_ANIMATE, true).toBool());
 #ifndef Q_OS_MACOS
     macForms = new QCheckBox(tr("Mac styled Forms"));
     macForms->setChecked(appsettings->value(this, GC_MAC_FORMS, true).toBool());
@@ -1348,6 +1359,7 @@ ColorsPage::ColorsPage(QWidget *parent) : QWidget(parent)
     QFormLayout *rForm = newQFormLayout();
     rForm->addRow(tr("Line Width"), lineWidth);
     rForm->addRow("", antiAliased);
+    rForm->addRow("", animated);
 #ifndef Q_OS_MACOS
     rForm->addRow("", macForms);
     rForm->addRow("", rideScroll);
@@ -1408,6 +1420,7 @@ ColorsPage::ColorsPage(QWidget *parent) : QWidget(parent)
 
     // save initial values
     b4.alias = antiAliased->isChecked();
+    b4.animate = animated->isChecked();
 #ifndef Q_OS_MACOS
     b4.macForms = macForms->isChecked();
     b4.scroll = rideScroll->isChecked();
@@ -1512,6 +1525,7 @@ ColorsPage::resetClicked()
     fontscale->setValue(defaults.fontscaleindex);
     lineWidth->setValue(defaults.linewidth);
     antiAliased->setChecked(defaults.antialias);
+    animated->setChecked(true);
 #ifndef Q_OS_MACOS // they do scrollbars nicely
     macForms->setChecked(defaults.macForms);
     rideHead->setChecked(defaults.head);
@@ -1526,6 +1540,7 @@ ColorsPage::saveClicked()
 {
     appsettings->setValue(GC_LINEWIDTH, lineWidth->value());
     appsettings->setValue(GC_ANTIALIAS, antiAliased->isChecked());
+    appsettings->setValue(GC_ANIMATE, animated->isChecked());
     appsettings->setValue(GC_FONT_SCALE, scalefactors[fontscale->value()]);
     appsettings->setValue(GC_FONT_DEFAULT, def->font().family());
 #ifndef Q_OS_MACOS
@@ -1565,6 +1580,7 @@ ColorsPage::saveClicked()
 
     // did we change anything ?
     if(b4.alias != antiAliased->isChecked() ||
+       b4.animate != animated->isChecked() ||
 #ifndef Q_OS_MACOS // not needed on mac
        b4.scroll != rideScroll->isChecked() ||
        b4.head != rideHead->isChecked() ||

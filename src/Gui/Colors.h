@@ -126,6 +126,8 @@ class ColorLabel : public QLabel
         ColorTheme theme;
 };
 
+namespace ChartEngine { struct Theme; }
+
 class GCColor : public QObject
 {
     Q_OBJECT
@@ -137,6 +139,8 @@ class GCColor : public QObject
         static const Colors *defaultColorSet(bool dark);
         static void resetColors();
         static double luminance(QColor color); // return the relative luminance
+        // colors and fonts of a chart, looked up once each time the configuration changes
+        static ChartEngine::Theme chartTheme(QColor background, double scale);
         static QColor invertColor(QColor); // return the contrasting color
         static QColor alternateColor(QColor); // return the alternate background
         static QColor inactiveColor(QColor baseColor, double factor = 0.2); // return a dimmed variant

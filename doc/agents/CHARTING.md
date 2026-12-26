@@ -1,0 +1,2216 @@
+# Charting strategy: one chart layer for GoldenCheetah
+
+Status: **M0 to M7 signed off**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
+
+How far to trust each statement:
+
+- **[V]** read in the source while writing this document.
+- **[R]** reported by a source review of that subsystem and not independently re-read. Check it before relying on it.
+- **[M]** measured with the spike described in Appendix A.
+- Untagged text is design, judgement or recommendation.
+
+---
+
+## 1. Summary
+
+GoldenCheetah draws charts with qwt, QtCharts, `QGraphicsView`, hand-written `QPainter` code and web pages. We
+replace the first four with one chart subsystem that we own, that draws on the GPU, and that renders the same chart in
+a window, a tile or an exported file.
+
+The approach in six points:
+
+1. **A chart becomes a description, not a widget.** A chart turns its data and settings into a `ChartSpec`: axes, series,
+   bands, markers and labels, with no Qt chart or qwt types in it.
+2. **The shim is that description plus adapters.** The adapters draw a `ChartSpec` with today's qwt and QtCharts. Charts move
+   to the shim first and to the new engine second, one chart per step, and the branch builds and
+   runs after every step.
+3. **The engine draws on the GPU, always.** It uses Qt's graphics abstraction (QRhi): Metal, Direct3D,
+   Vulkan or OpenGL. Long series are thinned in one place, inside the engine, by a method that keeps peaks. A `QPainter` back-end exists for SVG export, tests and machines
+   where no GPU can be used. It is not an alternative way to run the app.
+4. **Compare is delivered to every chart by its host.** A chart always receives a list of *subjects*. Normal mode is a list of
+   one. Every chart must declare what it does with more than one.
+5. **Tabs, tiles and the Overview become one page system**, using the Overview's layout algorithm, which is the better of the
+   two we have.
+6. **Adding a data series to a chart becomes one table entry.** Today it means copying code into dozens of places in AllPlot, which
+   puts people off working on it. The new code does not repeat that (4.4).
+7. **Built-in charts become pre-built User Charts where they can**, and their own code is retired instead of ported (4.5).
+
+### Where each requirement is covered
+
+| Requirement | Section |
+|---|---|
+| A common approach we can amend and support | 4, 5 |
+| GPU acceleration and data thinning | 2, 6 |
+| Interactivity | 7 |
+| Animation | 8 |
+| Renders in widgets and directly in the Overview | 6.4, 10 |
+| Shim over today's mechanisms, then migrate | 5, 11 |
+| Milestones, delivery plan, evidence and results | 11 |
+| Compare mode on all charts | 9 |
+| Clean up the Overview, tabs and widgets | 10 |
+| An end to copy and paste for each data series | 4.4 |
+| Built-in charts as User Charts | 4.5 |
+| What must not break | 12 |
+
+---
+
+## 2. Three things to settle first
+
+These are places where the evidence points somewhere other than the obvious plan.
+
+**The shim should not look like qwt.** A wrapper that imitates `QwtPlot` would be quick to write and would preserve the mess.
+The problem is not the calls into qwt. It is that data preparation, settings, compare logic and drawing are all mixed inside
+`QwtPlot` subclasses. `LTMPlot` holds ten `create…Data` functions [V] (about 1,300 lines) that filter, convert and aggregate.
+The data table and CSV export have to call them through the plot [R]. The shim therefore goes *between data and drawing*.
+Splitting those two is most of the work in this plan, and most of its value.
+
+**The GPU is required, and so is moving calculation off the GUI thread.** Today's charts filter points in several places to
+keep drawing affordable. Some of it only skips work, and some loses information:
+
+| Where | What happens | Loses information? |
+|---|---|---|
+| Every qwt curve | `FilterPoints` is on by default. It skips a point that maps to the same position as the one before [V] | No |
+| `CpPlotCurve` | The same, in our own curve class [V] | No |
+| `PfPvPlot` | Repeated points are removed [V] | Yes, how often each point occurs |
+| Route tile | Cut to about 250 points (`ROUTEPOINTS`) [V] | Yes |
+| Elevation meter | Only the first point in each pixel column is drawn [V] | Yes |
+| `AllPlot` with smoothing on | One value per second, whatever the recording rate [V] | Only above 1 Hz |
+
+This list came from searching the source and may be incomplete.
+
+Thinning is still needed, but it should be one tested method in the engine, not a different one in each chart. It is also not enough
+by itself once we animate. A transition must redraw within 16.7 ms, every frame, for every chart that is moving. On the
+same chart of synthetic noisy data, qwt took 39 ms *with* filtering and the GPU took 1.2 ms without it [M]. qwt's filter saves
+nothing there, because few noisy points coincide. On smooth data it halves qwt's time, from 9.1 to 4.3 ms, but several such charts
+on one page would still use up the frame. Twenty small GPU charts, 1.15 million points in all, were redrawn every frame at close to
+60 frames per second [M]. We do not believe CPU drawing can be tuned to reach that.
+
+The GPU fixes drawing, not calculation. `LTMWindow` recalculates everything when a legend entry is clicked, and `AllPlot`
+resamples every series whether shown or not [R]. Left on the GUI thread, that work would stall an animation however fast the
+drawing is. So the plan needs both, and M0 profiles the real charts to find the worst cases.
+
+**Moving the charts does not remove qwt.** 19 files outside `src/Charts` include it [V]. Three uses are in calculations:
+
+- `PDModel` inherits `QwtSyntheticPointData` [V].
+- `WPrime` smooths W'bal with `QwtSplineCubic` [V].
+- `RideFile::resample` uses `QwtSplineBasis` [V] when libsamplerate is not configured [R].
+
+Replacing the splines can change stored metric values, so it is a separate track with its own numerical tests (track N).
+
+---
+
+## 3. What we have today
+
+### 3.1 Technologies
+
+| Technology | Used by | Notes |
+|---|---|---|
+| qwt 6.8 multiaxes, vendored and patched | AllPlot, LTM, CP, histogram, scatter, PfPv, HrPw, Aerolab, SmallPlot, most Train plots, three wizards | 64 files include it [V]. Our patch adds zone colouring to curves [V] |
+| QtCharts | User Chart, Python and R charts, the Zone and Donut tiles, `AddDeviceWizard` | Deprecated by Qt since 6.10. Slowest of everything measured [M]. **Gone since M6** |
+| `QGraphicsView` | Overview, athlete view, R canvas | Overview tiles are mostly custom `QPainter` items |
+| `QPainter` on widgets | TreeMap, workout editor, elevation, meters | |
+| QtWebEngine | Maps, LTM data table, web, HTML and Python web charts | **Stays**, except that the LTM table does not need it |
+
+**No chart is GPU accelerated today.** `setUseOpenGL` is not called anywhere [V]. It was disabled in `dbf8877c5` because it did
+not work and created "ghost" windows [V]. The User Chart's "Fast Graphics" option therefore does nothing [R].
+
+### 3.2 Structural problems
+
+| Problem | Evidence |
+|---|---|
+| **Every data series is copied and pasted** | SmO2 alone is on about 139 lines in 6 files [M]. The main reason people avoid AllPlot. See 4.4 |
+| Drawing classes are also the data engine | `LTMPlot`, `CPPlot`, `PowerHist`, `AllPlot`. CP export reads samples back out of the curves [R] |
+| Compare is a second copy of each chart | `LTMPlot::setCompareData` is about 1,100 lines beside a similar `setData` [V]. Around 80% of its lines also appear there [R] |
+| One plot object per lane | A 5-hour ride stacked at 5 minutes creates 61 extra `AllPlot`s, each with about 45 curves [R, formula V] |
+| Settings live in the control widgets | Property getters read check boxes directly, so a chart has no settings without its UI [R] |
+| Every chart wires itself to `Context` | 66 `SIGNAL(configChanged…)` connections [V]. Hosts cannot batch, defer or skip work |
+| Visibility is wrong | `GcWindow::amVisible()` is only `!isHidden()` [V], so charts in a hidden perspective count as visible and do work |
+| Everything is built up front | All charts in all perspectives of a view are constructed when the view opens: 28 for Trends, 35 for Analysis by default. Each LTM chart also creates a web view [R] |
+| Hover passes `QwtPlotCurve*` around | `LTMCanvasPicker` and `LTMToolTip` are the hover layer for six chart families [R] |
+| User preferences apply to some charts only | Line width and antialiasing reach qwt charts, not QtCharts or Overview [R] |
+
+### 3.3 Things worth keeping
+
+- **The Generic chart structs** (`GenericSeriesInfo`, `GenericAxisInfo` in `Charts/GenericChart.h`). They already describe a
+  chart and then draw it, for three producers: User Chart, Python and R. They are the seed of `ChartSpec`.
+- **User Chart interaction** (`GenericSelectTool`, `GenericLegend`). It is the model for every chart, see section 7.
+- **`ChartSpace::layoutItems()`**, a good layout algorithm already separated from drawing.
+- **`ScatterSettings`**, a plain settings struct passed to a plot. This is the shape every chart should have.
+- **The "4.0 Future Chart" design** (`doc/design/uml`). It split a chart into settings, controls, data provider and scene. This
+  plan is the same division, with a compare set and a GPU back-end added.
+
+---
+
+## 4. Target architecture
+
+```
+ Context / Athlete ──► ChartHost ──► ChartState { SubjectSet, theme, filters, visible }
+                                           │
+                       ┌───────────────────▼────────────────────┐
+  one per chart type   │ Data provider   compute(subject) ─► Dataset  (worker thread, cached)
+                       │ Spec builder    build(datasets, settings) ─► ChartSpec
+                       └───────────────────┬────────────────────┘
+                                           │  ChartSpec: the shim boundary
+        ┌──────────────────────────────────┼─────────────────────────────┐
+        ▼                                  ▼                             ▼
+   qwt adapter                      QtCharts adapter              Chart engine
+   (temporary)                      (temporary)                   layout, scales, text, hit test, view state
+                                                                         │ DrawList
+                                                                ┌────────┴────────┐
+                                                                ▼                 ▼
+                                                          RHI back-end     QPainter back-end
+                                                          (screen)         (no GPU, SVG, tests)
+```
+
+New code goes in `src/ChartEngine/`, with no dependency on `Context`, `Athlete`, `GcWindow` or any `Q_OBJECT` widget
+below the host layer. That makes it the first chart code we can unit test.
+
+### 4.1 The parts
+
+| Part | Responsibility | Must not |
+|---|---|---|
+| **Data provider** | Produce an immutable `Dataset` (columns of x, y and optional z, plus origin of each sample) for one subject | Know about colours, axes or widgets, or write to the ride |
+| **Spec builder** | Turn datasets and settings into a `ChartSpec` | Compute metrics |
+| **`ChartSpec`** | A plain value describing the chart. Refers to datasets, never holds samples (4.3) | Contain Qt chart types, qwt types or pointers to widgets |
+| **View state** | Visible range, hidden and isolated series, hover, selection | Be stored in the spec. Changing it never recomputes data |
+| **Engine** | Layout, ticks, label placement, hit testing, draw list | Know what a ride is |
+| **Back-end** | Draw primitives | Know what a chart is |
+| **Settings** | A plain struct per chart, with `controls` as an editor for it | Live inside widgets |
+
+### 4.2 What `ChartSpec` must express
+
+This list is the union of what the current charts draw. It is the acceptance list for the shim.
+
+- **Panels.** One or more plot areas in one chart, with linked x axes. These replace today's stacks of separate plots.
+- **Series.** Line, step, area to a baseline, band (low and high), bar (grouped, stacked, percent), stick, scatter,
+  bubble, pie, and function series. Types can be mixed in one panel.
+- **Series detail.** Stable id, subject id, gaps, inverted fill, per-point or per-segment colour and width, symbols, dash style.
+- **Axes.** Any number of y axes (AllPlot uses eight plus one per user series [R]). Linear, log, date, elapsed time, distance and
+  category. Explicit ticks and label formatting. Linking between panels.
+- **Decorations.** Zone bands (including ones that change over time), filled regions such as CP hyperbolas, vertical and
+  horizontal lines, points, and text that can be rotated, multi-line or offset in pixels.
+- **Labels** with collision avoidance, legend and title.
+- **Identity.** Every sample can be traced back to its ride, interval or date bucket, for click-through.
+- **Transition information** (section 8). The spec describes one still state and contains no animation. It carries what the engine needs
+  to animate from one spec to the next:
+  - a stable **id on every element**: panels, axes, series, bands, markers and labels
+  - an optional **key per sample**, such as zone, date bucket or duration. Points are matched by key, never by position in the list
+  - a **hint per series**: `morph`, `crossfade` or `none`. The default is `crossfade`
+
+Three rules avoid known traps:
+
+- **Series are identified by id, never by name or colour.** The Generic model uses names, and `CurveColors` matches by colour [R].
+- **Missing data is explicit.** Today zero means "no value" in several places [R].
+- **x values are stored as an offset from a double-precision origin.** GPU vertex data is 32-bit, which cannot hold a
+  millisecond timestamp.
+
+### 4.3 Series data is created once and never copied
+
+Once a data provider has created a series, no part of the chart layer copies it. This is a rule, not an optimisation to add later.
+
+**Ownership.** A `Dataset` is immutable and held by `std::shared_ptr<const Dataset>`. Specs, view state, hover, selection, export and
+animation all hold that handle, or a read-only view (`std::span<const double>`) while it is in scope. Copying a `ChartSpec` therefore
+copies handles, not samples. A bare reference or pointer is not enough: a transition or a background calculation can outlive the ride,
+and closing or editing the ride would leave it dangling.
+
+- **Columns, not points.** Data is stored as columns of `double`. All series of a ride share one x column.
+- **Derived data is a new column.** Smoothing or W'bal adds its own column and shares the others. Edits to a ride produce a new
+  `Dataset` for the columns that changed.
+- **No `QVector` or `QList` of samples in the interface.** Passing one by value is cheap, but any accidental non-const access while it is
+  shared makes a full copy without warning.
+- **No conversion between types on the way**, such as columns to `QPointF` lists.
+
+**The copies that remain:**
+
+| Copy | Why | Limit |
+|---|---|---|
+| Ride to columns | `RideFile` stores a list of pointers to points [V], so there is no column to refer to | Once per ride version, shared by every chart showing that ride |
+| Columns to GPU memory, as 32-bit offsets | The GPU needs its own copy | Once per dataset and graphics device, not per chart or frame. The staging buffer is filled in place, handed to QRhi as a `QByteArray` and then released |
+| Thinned levels | They are new, smaller data. Each series keeps different samples, so it needs its own times too | Built once per dataset, when first needed. Keeping two points from every two saves nothing, so levels start at buckets of 4 |
+
+The qwt adapter needs no copy: a small `QwtSeriesData<QPointF>` subclass reads the columns through the handle [V, interface].
+
+**Today** the same samples are copied several times. `AllPlotObject` declares about 90 vectors, stacked mode
+makes one plot object per lane, compare makes more, and `GenericPlot` appends each point to a QtCharts series one at a time [V].
+
+**Checked by tests.** `Dataset` cannot be copied (its copy constructor is deleted), so an accidental copy does not compile. A test
+counts datasets created and bytes uploaded while a chart is opened, zoomed, hovered, resized and shown in a second tile. After the
+first drawing, both counts must not change.
+
+### 4.4 One table of series, not a copy of the code for each
+
+> **This is a well-known obstacle.** Adding or changing a data series in AllPlot means repeating the same edit dozens of times, with
+> nothing to say when one was missed. It stops people from working on these charts. The new chart code must not carry it forward.
+
+**How bad it is.** Lines that name a specific series, by pattern matching, so approximate [M]:
+
+| Chart | Lines | Naming a series | |
+|---|---|---|---|
+| **AllPlot** | 8,534 | 2,790 (32%) | Severe |
+| **AllPlotWindow** | 4,368 | 520 (11%) | Severe. 41 `setShow…` functions and 40 saved properties |
+| **PowerHist** | 3,261 | 410 (12%) | Bad. Separate arrays per series, and again for selections and zones |
+| RealtimePlot | 862 | 120 (14%) | Same pattern, small |
+| ErgFilePlot, HrPwPlot | 1,461, 855 | 5 to 6% | Mild |
+| LTMPlot, CPPlot, ScatterPlot, PfPvPlot, Aerolab | 1,055 to 4,678 | 0 to 3% | Not affected. LTM and CP have other problems: very long functions, and a second copy for compare |
+
+In AllPlot, each series has its own curve, raw array, smoothed array, running total, pen, brush, visibility flag and setter, and its own
+lines in every function that attaches, detaches, smooths, colours or compares [V].
+
+**What replaces it.** One table with an entry per series, and code that loops over it:
+
+- **Already in `RideFile`** [V]: name, unit, colour, decimals, minimum and maximum (`seriesName`, `unitName`, `colorFor`, `decimalsFor`,
+  `minimumFor`, `maximumFor`). The table refers to these and does not repeat them.
+- **Added by the table:** how to read the value, how to smooth it, which axis it shares, its drawing style and default visibility.
+- **Special cases are entries too**, with a different style or builder: W'bal, left/right balance, pedal smoothness and the altitude and
+  slope combination. User-defined series are entries created at run time.
+
+**Rules:**
+
+1. Chart code in the new layer never names a series outside the table. No `if (series == smo2)`, and no member variable per series.
+2. The old code is not tidied. It is deleted when its chart moves.
+3. **The test is adding a series.** A unit test adds a made-up series to the table and checks that it is read, smoothed, described, shown
+   in the legend and compared, with no other change.
+
+**In this plan:** the data and drawing side of AllPlot, if it is kept as a chart of its own (M10), and of the Train plots (M11). Histogram becomes a
+User Chart (4.5), whose series are named only in its program.
+
+**Not in this plan:** the settings side, which is the checkboxes, the setters and the 40 saved properties of AllPlotWindow. Their names are
+stored in users' layouts, so replacing them needs its own migration. Until then, **one** adapter maps those properties to table entries.
+It is the natural next job once the charting layer is done. Until it is, a new series in AllPlot still needs a checkbox and a property.
+
+### 4.5 Built-in charts as pre-built User Charts
+
+Decided by Mark, 23 December 2026: a built-in chart that can be expressed as a User Chart is shipped as one, and its own code is retired. We then maintain
+one chart, and compare, Overview tiles and mouse handling come with it.
+
+**It was tried first.** Six built-in charts were written as User Charts with today's formula language, on the ChartTest athlete, and looked at beside the
+originals. Values were not compared point by point, and nothing was timed.
+
+| Chart | Result | Missing |
+|---|---|---|
+| PMC (LTM) | Same shape and end values, by eye | Labels on only the highest few points |
+| HrPw | Slope 0.287 against 0.295, smoothed differently | Colour by time, histograms at the sides |
+| Histogram | Right shape | Zone shading, bins and axis limits |
+| Power Duration | The ride's curve works | Results panel, time labels on a log axis. `lm()` can fit the model |
+| AllPlot, stacked | The traces work | Intervals, linked zoom, W'bal. The distance axis came out wrong, not explained |
+| PfPv | Only the CP curve was drawn | Not shown to work: the samples were missing, probably a mistake in the formula |
+
+**Parameters.** A program declares what a user may change. Each becomes a control in the chart's settings, with a label, a default and limits, so nobody has to
+see a formula to use the chart. **Built in M7**, in `src/Core/FormulaParameters`. The parser took it all as it was. The `$` keeps a parameter from clashing with
+a metric, a data series or a variable.
+
+```
+parameters {
+    $metric <- metric("Metric", BikeStress);
+    $group  <- period("Group by", week);
+}
+x { trend(date, $group); }
+y { trend($metric, $group); }
+```
+
+- There are seven kinds: `metric("Label", Name)`, `series("Label", POWER)`, `period("Label", week)`, `number("Label", 5, 1, 100)` with its limits, `tick("Label", 0)` and
+  `choice("Label", 0, "First", "Second")`, which counts from 0, and `field("Label", "Sport")`, one of the
+  fields of an activity, which is text. The first three are names, and can be used wherever the name could. The others are numbers.
+- They are resolved in the parsed program, before it is validated: a name takes the place of the parameter, and a number becomes a variable that can't be assigned to.
+  So no function has to know of them, and a default is a double, though a decimal elsewhere in a formula is a float.
+- A parameter belongs to the **chart**, shared by every series (`$group`), or to **one series** (`$metric`). Those of the chart are declared apart from the series,
+  as `{ parameters { ... } }`, with *Shared Options* on the Series tab. If both declare a name, the series uses its own.
+- They are on an *Options* tab, which comes first and is only there when something is declared. This was the first attempt, and is to be replaced by the design below.
+- Values are saved apart from the program, so a shipped program can be corrected without losing a user's settings, unless they have edited the program. One that is
+  the same as the default is not saved. **Still to build, with the conversion:** a series, and the shared options, are saved with the id of the shipped program
+  they came from. When a layout loads, the program with that id is used in place of the saved one. Editing the program removes the id.
+- **A setting is a parameter only if we would change it in a chart we ship.** Power Duration has 39 saved settings. In the 7 CP and CV charts we ship, heat,
+  effort, delta and percent are never on. Off in ours does not prove unused, so what is dropped goes in the release notes.
+- A `setup` program that runs once before the series can wait. `curve()` already lets one series use another's results.
+
+**The settings of a chart.** Agreed with Mark on a clickable mock-up, 25 December 2026. Built. Trying the first version showed that a curve was in four places: its metric on *Options*,
+its name on *Series* beside the formula, its colour behind *Edit* and its units on *Axes*. What is plotted was made a setting of the chart, when it is the chart. One rule now makes the pages of every chart:
+
+- **Data comes first, and is made from what the programs declare.** The options of the chart are controls. If a series declares options of its own there is a list of curves above them, as there is
+  when a chart has no series yet. Otherwise the series are parts of one picture, as in a histogram, and only the options are shown.
+- **A curve is named for what it shows.** Choosing a metric or a data series sets the name, units, colour and style, as LTM does, until the user types their own. A curve is edited in one place: what it
+  shows, then its style, with the formula behind a button. Curves with the same units share an axis. A series keeps how its name and units are made (`nameis`, `xis` and `yis`, such as `$metric` and
+  `$metric.unit`, or `$metric.axis` for both, as in "Speed (kph)"), which typing one clears. `ChartNames`, in `src/Charts/ChartOptions`, turns them into words. Metrics in seconds have an axis of times.
+- **Metrics are chosen from a list that can be searched**, never from a combo box.
+- **The kind of chart is chosen first, and is the first tab, *Chart Type*:** trend, histogram, scatter, heart rate v power, zones, or a formula of your own. Each is a chart we ship, so a new kind needs no new settings. They
+  go in the menu that adds a chart, which offers those that suit the view. Choosing another gives a chart another kind, keeps the data that fits, says what it kept and can be undone. It warns before replacing a formula
+  that was edited. *Built*, in `src/Charts/ChartKinds`, for charts and tiles. A new User Chart or tile shows only the pictures, and then the chart and its settings (Mark, 25 December).
+  Afterwards they are always on the first tab, with the one it is marked, as behind a *Change* button they were not found. It is *Chart...* that adds one, first in the menu. The kinds can go in the menu when the built-in charts of the same names go. Only data the user chose is kept: what a kind begins with is not.
+- **How it is drawn is something else:** line, bars or points belongs to each curve, and saved as `draw` of a series. *Built.* On a chart with bars, a line
+  goes by the same places along the x axis as they do: those of all the series there, in order. Side by side, stacked or percent belongs to the chart.
+- **A fixed axis that ends where it starts, or before, fits the data at that end.** So 0 to 0 is from 0 to as far as there is something.
+- `curve()` takes the place of a series, from 1, as well as its name: a series of a chart we ship may be renamed, and its name is translated.
+- The other pages are *Dates* (Trends), *Axes & Layout*, with what belongs to the whole chart, as the look of a curve is with its data, and *Formula*, with the shared options and every series, whether or not it declares anything.
+- *Group By* of an axis and *Aggregate* of a series are only shown on a chart that uses them, as `trend()` does both.
+- **Points can each have a colour:** `z { }` gives a number for each, which `color("red", ...)` makes from names, so `color("red","blue")[bool(x>1)]` colours by value. They are one more column of
+  samples, sent to the GPU once. A point without one has the colour of the series, as in the legend. When comparing, all have that of whose they are.
+- **Samples are always metric**, so `conversion(SPEED)` gives what to multiply them by for the units of the user: 1 but for speed, distance and altitude. The histogram kind uses it too.
+- A line can leave out zeros (`skipzeros`), as LTM does, because `trend()` gives 0 for a period without activities. New curves in Trends do.
+- An option may do nothing with some values of another. `needs($shade, $series, POWER, HEARTRATE)` in `parameters { }` turns it off with any other series, and says "Not for Cadence". *Built.* It goes by the value of another
+  option and not by a formula, as that is all the charts so far need, and a formula would be run each time the settings are shown. One that is off keeps its value, and turns off nothing else. The program still has to do without it.
+
+**Grouping by date: `trend()`.** Built in M7, in `src/Core/Trend`. `trend(date, period)` gives the first day of each period, and
+`trend(values, dates, period, rule [, weights])` does the same for values of your own. A period without values is 0. Before it, the period is set on the axis and the sum or average on the series, though the metric knows its own rule.
+`trend(metric, period)` returns one value for each period, by the metric's own rule, with averages weighted by duration as LTM does. Periods are day,
+week, month, year, all and time of day. Empty periods are included, so that series line up to be stacked or compared. For a formula of your own you name the rule
+and, if you want, the weights. LTM counts weeks from the start of the range and User Chart from Monday. Both are to use one first day
+of the week, a new setting in Preferences that is Monday to begin with. The Calendar keeps its own, and `firstDayOfWeek` of a season is not used by anything today. The existing grouping
+(`UserChart::groupBy()`) gives wrong values for several rules. That is #4998, fixed apart from this plan.
+
+**Dates are a setting of every User Chart** in Trends, on a *Dates* tab, not a parameter for each author to write: follow the sidebar, or the last so many days, this month
+or the one before, or fixed dates. Built in M7 as `DateSetting`, with the control that LTM and Histogram have. A season by name can wait until a chart needs it. The
+program is given that range (9.4) and does not change.
+
+**So is a filter**, on the same tab, now *Dates & Filter*. It is kept as the charts that have one keep it, `search:text` or `filter:formula`. With those of the window it becomes
+`DataFilterRuntime::only`, once each time the chart is drawn, so every function of a formula has it, and it is worked out for the athlete of each range that is compared. Python and R
+in a formula do not see it, as they do not see what is compared. What a page leaves out was followed by `activity {}` and `trend()` and nothing else. A chart that is new, or converted, saves
+`pagefilter` and follows it in everything. One saved without it is as it was, or its numbers would change without a word.
+
+**Drawing to add, once for every chart:** zone bands, colour and size by value, labels on the highest few points, results panels, linked zoom, time labels on a log
+axis. `ChartSpec` can already describe bands and colours for each point, which User Chart does not offer.
+
+**Retiring a chart.** Its window id stays reserved, and a saved chart is converted when its layout loads. Only the new settings are saved. An older release
+need not be able to show the chart (Mark, 24 December 2026). The old code goes only when the values match M0, the chart is no slower than its baseline, and Mark has signed off. Formulas are interpreted, so
+speed has to be shown, not assumed.
+
+**The Zone and Donut tiles of the Overview are on the list too** (Mark, 23 December 2026). Each is a bar or pie chart with a few settings, which is a pre-built
+User Chart now that there are parameters (M7). *Built*, as the kinds `zones` and `breakdown`. A tile in a saved layout is converted when it loads, and saved as a User Chart. 103 and 109 stay reserved.
+
+**Not candidates:** Map, Calendar and the Train charts. AllPlot, Aerolab and TreeMap are decided in M10.
+
+---
+
+## 5. The shim
+
+The shim is `ChartSpec`, view state, neutral input events and two adapters.
+
+- **QtCharts adapter**, gone since M6. `GenericPlot`, changed to read a `ChartSpec`. This moves User Chart, Python and R together.
+- **qwt adapter.** A new class that draws a `ChartSpec` with `QwtPlot`, using our existing patches and gapped curve. **Not needed for a chart that becomes a
+  User Chart (4.5)**, which is on the engine already. Write it only if M10 finds a chart that needs it.
+- **Events.** Hover, pick, select and range changes are reported as *series id, sample index and data coordinates*. This replaces
+  `pointHover(QwtPlotCurve*, int)`.
+
+Rules that keep the shim temporary:
+
+1. An adapter supports only what the charts routed through it already do. New features go to the engine only.
+2. An adapter is deleted as soon as its last chart has moved.
+3. Small charts with no compare path skip the adapter and go straight to the engine: the wizard plots, TreeMap and SpinScan.
+4. While both paths exist, a hidden setting picks the renderer per chart. It lets us compare old and new side by side, and it
+   goes when the old code does.
+
+### Each chart that is ported moves in four steps
+
+Charts that become User Charts follow 4.5 instead.
+
+| Step | Change | Proof |
+|---|---|---|
+| 1. Separate | Data provider and settings struct extracted. The old drawing code calls them | Data snapshots identical |
+| 2. Describe | Spec builder plus adapter replaces the old drawing code. Compare uses the same path | Images reviewed against the baseline |
+| 3. Switch | The engine draws the same spec | Images reviewed, interaction checklist, no slower than the baseline |
+| 4. Delete | Old plot class and compare copy removed | Builds, no references |
+
+Steps 1 and 2 do not depend on the engine, so they can proceed in parallel with it.
+
+---
+
+## 6. The engine
+
+### 6.1 Recommendation: QRhi
+
+Draw with QRhi, hosted by `QRhiWidget` (Qt 6.7 and later, and our minimum is 6.8.3).
+
+| Option | Decision | Why |
+|---|---|---|
+| **QRhi with `QRhiWidget`** | **Chosen** | Native API on each platform, normal widget composition, full control over what we draw |
+| Qt Quick scene graph in `QQuickWidget` | Fallback | Also GPU drawn. A public API with text and animation built in. It brings a second item and event system, and still needs a separate path for SVG |
+| Qt Graphs | Rejected | Another third-party chart library. Its widget classes are 3D only. It would repeat the dependency problem we have with qwt and QtCharts |
+| qwt or QtCharts on OpenGL | Rejected | Already tried and disabled for QtCharts. An OpenGL widget would clash with the web views on macOS and Windows |
+
+The constraint behind the last row: **one top-level window can use only one graphics API.** Our main window already hosts
+`QWebEngineView`, which draws through Qt Quick. So the engine must use Qt's default API for the platform and never force one.
+Twenty `QRhiWidget`s beside a web view worked on macOS [M].
+
+The cost of QRhi is that Qt gives it no source or binary compatibility guarantee. Three things contain that risk:
+
+- Only `src/ChartEngine/rhi/` may include QRhi headers.
+- CI already builds against both 6.8.x (AppVeyor) and Homebrew's current Qt (GitHub Actions), so a break shows up early.
+- The draw list boundary means the back-end can be replaced, including by Qt Quick, without touching a chart.
+
+### 6.2 Build
+
+- Add `gui-private` to `QT` in `src/src.pro`.
+- Shaders are compiled to `.qsb` files with Qt's `qsb` tool. Qt documents this for CMake, not qmake. Commit the `.qsb` files next
+  to their sources, with a script in `util/` to regenerate them, so ordinary builds need no extra Qt module.
+
+### 6.3 What the back-ends do
+
+- **Lines** are instanced segments with antialiased edges, uploaded once. Pan and zoom change only a transform. Segments are drawn into a
+  coverage texture that keeps the greatest value, and the result is then painted in the line's colour. One texture holds four lines.
+- **Fills, bars, bands and symbols** are triangles or instanced shapes.
+- **Text** is the main gap, because QRhi has none. Each piece of text is drawn once by `QPainter` into an atlas
+  texture, at the screen's pixel ratio, and placed on whole pixels. Proven in M1: it matches `QPainter`.
+- **Layers.** Background, data, and an overlay for hover, cursor and selection. Moving the mouse redraws only the overlay data.
+- **Thinning is built in, and used only when it helps.** The typical ride, 2 hours at 1 s, has 7,200 samples per series. On a large
+  chart 2,800 pixels wide that is under 3 per pixel, so every point is drawn. Thinning starts at 16 samples per pixel, which
+  keeps 4 buckets or more in each pixel (measured in M1, see 11.4). That means small tiles and long rides. The engine:
+  - builds reduced copies of each series, keeping the **minimum and maximum of every bucket** so spikes survive. For the rides below,
+    building one level for all series took 0.3 ms or less [M]
+  - picks the level from samples per pixel, and returns to every point when zoomed in
+  - aligns buckets to the data, not the screen, so lines do not shimmer while panning
+  - breaks buckets at gaps, and keeps points that carry their own colour or marker
+  - always uses the **full data** for hover, selection, statistics and export
+
+- **Scatter density is shown, not hidden.** Repeated points build up through transparency instead of being removed.
+
+**The `QPainter` back-end is used only** for SVG, for tests, and when `QRhiWidget` reports `renderFailed`. SVG export exists today
+(`GcChartWindow::saveImage` [V]) and cannot come from the GPU. On a machine with no usable GPU, animation is switched off and the
+app says why. There is no user preference to turn the GPU off, only a command line switch for diagnosing driver problems. (The
+per-chart setting in section 5 is different. It selects the old chart during migration and is deleted with it.)
+
+**Frame budget: no worse than today.** A new chart passes when it redraws no slower than the chart it replaces, on the same Mac, ride
+and settings, for smooth data as well as noisy. How much better it should be will become clearer as the work progresses, so every
+milestone records its times next to the baseline.
+
+- There are **two baselines**, both recorded in M0:
+   - **qwt**, for AllPlot, LTM, Power Duration and the other built-in charts
+   - **QtCharts**, for User Chart, Python and R charts, and the Zone and Donut tiles
+- **Animation has a target, not a pass mark:** all charts visible on a page animate together within 16.7 ms per frame (60 frames per
+  second). Today's charts do not animate, so there is nothing to be no worse than. It is measured and reported at every milestone.
+- **Every milestone is built, tested and signed off on macOS** (decided by Mark, 22 December 2026). Windows and Linux are not part of any
+  exit test. The code stays portable, through QRhi, and they are checked once the plan is complete.
+
+**Design for the typical ride: 2 hours, 7 series, 1 s sampling, 50,400 points.** The 5-hour, 10-series ride (180,000 points) is the
+stress case. It must also pass, but choices are made for the typical ride.
+
+| Median redraw [M] | Large chart, noisy | Large chart, smooth | Small tile, noisy | Small tile, smooth |
+|---|---|---|---|---|
+| **Typical:** qwt as today | 26.5 ms | 4.0 ms | 12.1 ms | 1.5 ms |
+| **Typical:** QtCharts as today | 34.3 ms | 21.5 ms | 23.7 ms | 20.6 ms |
+| **Typical:** GPU, every point | 0.9 ms | 0.7 ms | 0.9 ms | 0.8 ms |
+| **Typical:** GPU, thinned | not needed | not needed | 0.4 ms | 0.4 ms |
+| **Stress:** qwt as today | 76.6 ms | 7.1 ms | 41.3 ms | 2.8 ms |
+| **Stress:** QtCharts as today | 123 ms | 79 ms | 86 ms | 78 ms |
+| **Stress:** GPU, every point | 2.0 ms | 1.6 ms | 1.9 ms | 1.6 ms |
+| **Stress:** GPU, thinned | 1.3 ms | 1.0 ms | 0.5 ms | 0.4 ms |
+
+QtCharts misses the 16.7 ms frame in every case, including the typical ride in a small tile, so today's User Chart cannot animate
+smoothly. It is also an easy baseline to beat. Since one engine draws everything, **it is held to the faster of the two baselines**,
+and a User Chart may not be slower than a built-in chart showing the same data.
+
+The small, smooth tile is the hardest baseline to match. qwt draws it in 1.5 ms, so the GPU is only twice as fast with every point,
+and about four times with thinning. There is little room there for overhead such as copying the image back through the CPU.
+
+**Thinning changed the weight of lines in this spike, and M1 fixed it.** 1 to 3% of drawn pixels differed visibly on noisy data, and up to
+30% on smooth data [M]. The cause was overlapping antialiased segments adding up, so the line with more segments looked heavier. The engine
+keeps the greatest coverage of each pixel and does not add it up. See 11.4.
+
+### 6.4 Hosts
+
+The engine draws into *a rectangle of a surface*, not into a widget. Three hosts use that:
+
+| Host | When | How |
+|---|---|---|
+| `ChartWidget` | From M3 | One surface per chart window, however many panels it has, no larger than what can be seen |
+| `ChartWidget` on a tile | M4 and M5 only, now deleted | In the old Overview, through a proxy. Draws on the GPU offscreen and paints the resulting image |
+| `ChartPage` | Overview since M6, tabs and tiles in M11 | One surface for a whole page of charts (section 10) |
+
+What a host does for a canvas is `Surface`, and the scenes in it with their mouse are a `ChartGroup`. `ChartWidget` has one group, and `ChartPage` one for each tile.
+
+The tile bridge is a stepping stone for the pilot, not a destination. One tile is affordable: rendering offscreen and copying back took 2 to 3 ms for a large chart of normal ride length [M].
+Placing a `QRhiWidget` in a `QGraphicsProxyWidget`
+also worked on macOS [M], but Qt does not document it, so we should not depend on it. Either way, the current arrangement
+(a `QChartView` in a proxy in another `QGraphicsView`, with mouse events remapped by hand [V]) goes away. See 10.5 for the mouse handling.
+
+The tile bridge gets its input from its own widget's events, never from a filter on the whole scene.
+
+A page of tiles is not affordable that way. Ten large tiles animating at 2 to 3 ms each would miss the frame budget, because every
+frame goes back through the CPU. That is why the Overview moves to `ChartPage` in M6, before its other tiles are converted.
+
+---
+
+## 7. Interaction
+
+**The User Chart is the interaction model for every chart.** Interaction belongs to the engine, so every chart gets the same behaviour,
+and that behaviour is what `GenericSelectTool` and `GenericLegend` do today. Charts that now use qwt change to match it. They do not
+bring their own hover, tooltip or picker code with them.
+
+### 7.1 The model, as it works today [V]
+
+| Action | What happens |
+|---|---|
+| **Hover over an axis** | The axis is highlighted. Every series not on that axis is hidden until the pointer leaves. A line crosses the plot at the pointer's height |
+| **Move over the plot** | The pointer's position is shown as a value on *every* y axis, in that axis's scale and colour, and as an x value along the bottom |
+| **Hover on a line chart** | Moves along x. A marker appears on every visible series at that x, and the legend shows each series' value |
+| **Hover on a scatter chart** | Finds the nearest point within 10 pixels, over all series. It is marked, and its values go to the legend |
+| **Hover on a bar or pie chart** | The legend shows the value of every bar in that category, or of the slice |
+| **Legend** | Doubles as the readout, so there is **no tooltip**. Each series has an entry with its name, colour and value at the pointer, and x has its own entry. Values fill in on hover and clear when the pointer moves off. Click a series entry to hide or show it |
+| **Drag on a line chart** | Selects a range of x |
+| **Drag on a scatter chart** | Selects a rectangle. The wheel makes an active one larger or smaller |
+| **Drag a selection** | Moves it, and everything below updates as it moves |
+| **While selected** | Points outside turn grey and points inside keep their colour. Minimum, maximum, and mean or duration are drawn on the chart, with a trend line. Scatter adds the equation, r² and standard error |
+| **Click without dragging** | Clears the selection |
+| **Click a scatter point** | Selects the ride it came from, when the chart supplies one |
+
+### 7.2 Keep the behaviour, not the implementation
+
+| Today [V] | In the engine |
+|---|---|
+| Selecting adds a second series and copies the selected points into it. It checks each point against all those already copied, so the cost grows with the square of the selection | Selection is view state: a range or rectangle that the GPU uses to colour points. Nothing is copied (4.3) |
+| Statistics are recalculated over the whole series on every mouse move | The x range is found by binary search. Running totals can make this independent of its length |
+| Line hover takes the next sample to the right, not the nearest | The nearest |
+| Line hover marks only series with a sample at exactly the same x, and skips values of zero | Each series' own nearest sample within a tolerance. Zero is a value, and missing data is explicit |
+| Isolating an axis switches series off and on | A short fade, with no recalculation. It must feel immediate |
+| Holding the button still for 400 ms starts a drag mode that does nothing | Pans the chart, which is what it was meant for |
+| Lasso and circle selection are declared but empty | Lasso later, circle dropped |
+
+### 7.3 What the model has to gain from the qwt charts
+
+These exist in qwt charts and not in User Chart, so they are added to the shared model and every chart gains them.
+
+| Addition | How it fits the model | Replaces |
+|---|---|---|
+| Zoom and pan | Zoom to the selection, range slider, reset. Hold and drag to pan. Wheel zoom needs a modifier key (decided), because the plain wheel resizes a selection or scrolls the Overview | Zoomers, panners, span sliders |
+| Create an interval | An action on an x selection in ride charts, so the selection itself behaves the same everywhere | AllPlot drag select |
+| Highlight an interval from elsewhere | The same grey-out as a selection, driven by the host | `intervalHover` in each chart |
+| Shared pointer position | Across linked panels, and optionally across charts on the page and the map | New |
+| Details that do not fit the legend | Extra legend fields, such as the date and activity of a point. If the legend is set to "None", a small readout appears on hover instead | `LTMToolTip`, `penTooltip`, `LTMCanvasPicker` |
+| Click-through on every chart | From a point or bar to its ride, interval or bucket | LTM popup, tile clicks |
+| Draggable points and lines | Reported in data coordinates. Takes priority over starting a selection | Reference lines, exhaustion points, workout editor |
+
+AllPlot and LTM already isolate an axis on hover, through `CurveColors` [V], so that part is familiar to users of both.
+
+### 7.4 Rules
+
+- **The legend readout is kept on every chart.** Values appear in a fixed place and never cover the data. Space for a value is reserved,
+  so the legend does not shift as the pointer moves.
+- In compare, the legend has one entry per subject, with a value for each. With several series as well, it becomes a small table of
+  subjects by series.
+- Input handling uses event positions. Some tiles read `QCursor::pos()` and do hit testing inside `paint()` [R], which cannot be
+  tested.
+- Tools that only make sense for one subject, such as creating an interval by dragging, are disabled in compare and say so.
+- Each chart declares which interactions it wants. The engine owns the behaviour, the chart owns the meaning.
+- Interaction must also be reachable from the keyboard, and values exposed to accessibility tools. qwt gives us neither.
+
+---
+
+## 8. Animation
+
+Animation explains a change. It is not decoration, and it must never delay a user.
+
+| Change | Animation |
+|---|---|
+| Zoom to a range, reset | Range interpolates |
+| Show or hide a series | Fade, axis rescales |
+| New ride or date range, same series. **Only if the chart's Animate setting is on** | Values morph when points correspond (bars, zones, buckets), otherwise cross-fade |
+| Compare on or off, subject added | Subjects enter from the baseline |
+| Tile move or resize | Position interpolates while the chart keeps drawing |
+
+- The engine compares the new spec with the one on screen and animates the difference. Charts contain no animation code, and the
+  adapters ignore the transition information.
+- **`morph` is only for values that mean the same thing before and after**, such as time in zone 4 or weekly load. One ride's power
+  trace must not morph into another's, because the frames between would show values that never existed. Only the chart knows which
+  applies, so it says so in the spec. `morph` without sample keys is treated as `crossfade`.
+- A transition holds the old and new dataset handles until it ends, then releases them. Nothing is copied to animate. Morphing is
+  done on the GPU from the two uploaded buffers.
+- Transitions run between two view states or two datasets, matched by id. Range, fade and position animations change only
+  a transform, so they need no new geometry.
+- One clock per page. **No frames are drawn when nothing is changing**, which matters for laptop battery life.
+- Durations are 150 to 300 ms. A new change starts from what is on screen and does not queue.
+- **Decided by Mark, 22 December 2026:** new data is animated only when the chart's own Animate setting is on. What the animation should be is open, and
+  is to be looked at again with him.
+- **A tile is not a chart in this.** Its numbers, and what is painted by hand, fade from old to new in 300 ms, as Mark chose on 24 December 2026 (M6a). The
+  charts on it still follow the line above.
+- One setting turns animation off: *Animate charts and tiles*, in Appearance (`GC_ANIMATE`). Qt 6.11 does not expose the system's reduced-motion setting.
+  Tests of tiles run with it on, as what moves is part of what they check, and once with it off.
+- Live Train charts stream; they do not animate between samples in version 1.
+
+---
+
+## 9. Compare mode
+
+### 9.1 Today
+
+Compare has two separate models (`compareIntervals` and `compareDateRanges` on `Context`), and about 3,800 lines of chart-specific
+code [R].
+
+| Chart | Intervals (Activities) | Date ranges (Trends) |
+|---|---|---|
+| Performance (AllPlot) | Yes, several features switched off | n/a |
+| Trends (LTM) | n/a | Yes. Not the data table, zones, zoom or click-through |
+| Power Duration | Curves and deltas, no models | Curves, deltas, models and efforts |
+| Histogram / Distribution | Yes | Yes. Metric mode uses the local athlete's rides [V] |
+| Scatter | Yes, but needs a selected ride | n/a |
+| Pedal Force vs Velocity | Partly. The force axis is limited to 255, against 2500 normally [V] | n/a |
+| Map | Coloured routes only | n/a |
+| R and Python charts | Only if the script asks | Only if the script asks |
+| **User Chart** | Yes, since M5, and as a tile since M6 | Yes, since M5, and as a tile since M6. Not in Plan |
+| **Overview, every tile** | Yes, since M6 | Yes, since M6. Not in Plan |
+| HR vs Power, Aerolab | Ignored [V] | n/a |
+| TreeMap | n/a | Ignored [V] |
+| Plan Adherence | n/a | Ignored |
+| Metadata, Navigator, Calendar, Agenda | Ignored | Ignored |
+| Web page, Train charts | n/a | n/a |
+
+Rows are [R] except where marked. "Ignored" is worse than it sounds: the chart keeps showing the selected ride or range with
+no sign that compare is on.
+
+**The same comparison can also cover different rides in different charts.** The compare pane stores the filters active when a
+range was added [V], power duration uses the source athlete's current filters, and the metric histogram uses the local athlete's
+current filters [V]. A universal compare mode has to fix this first, or it will spread the inconsistency.
+
+### 9.2 Design: normal mode is a comparison of one
+
+```
+ChartSubject { id, label, colour, kind: activity | interval | dateRange,
+               athlete (checked handle), specification, samples (shared, read-only) }
+SubjectSet   { subjects (one or more), baseline id, generation }
+```
+
+- The host gives every chart a `SubjectSet`. Charts never read `Context::isCompare…` again.
+- The provider runs once per subject. The spec builder combines the results. There is no second code path.
+- The baseline is an explicit choice. Today it is whichever row is first, so sorting the table changes it [R].
+- The set belongs to a view. Today Trends compare also affects Plan, which has no compare pane [R].
+- **One filter rule:** the subject's own filters, then the chart's and perspective's, all evaluated for the subject's athlete.
+- Legend readout and difference values come from the engine. Today only LTM has a legend, and only Power Duration has differences [R].
+
+"One path" holds for data. It does not hold everywhere, so these cases need explicit rules:
+
+| Case | Rule |
+|---|---|
+| x axis | Dates for one subject. Offsets from the start for several, with the real date in the legend |
+| Colour | Series colour for one subject. Subject colour for several, with series separated by panel or line style |
+| Many series and many subjects | Series on one y axis share a panel, with a line style each and a legend table. Others get a panel each, as do bars. The number of subjects is not limited |
+| Stacked bars | A chart for each subject, one above the other on the same scale (9.3) |
+| Zones | Compared by zone number, each subject on its own zones. Shade the baseline's only |
+| PMC | Computed on full history, then cut to the range |
+| Histograms | Bin width is a chart setting, shared by all subjects |
+| Planned against actual | A second dimension inside a subject, not another subject |
+
+### 9.3 Every chart declares a behaviour
+
+"Supported on all charts" should mean that every chart declares one of four behaviours. A chart that declares *not applicable*
+**says so on screen** while compare is active.
+
+| Behaviour | Charts and tiles |
+|---|---|
+| **Overlay** | AllPlot, LTM, Power Duration, Histogram, Scatter, PfPv, HrPw, Aerolab, Map, User Chart (line, scatter, bar), Route, Intervals, Activities and Zone tiles. Bests, and tables with several rows: one list, with the color of whose each row is |
+| **Small multiples** | TreeMap, Donut, User Chart (pie and stacked) |
+| **Values with difference** | Metric, KPI, RPE, Metadata and PMC tiles, tables with one row, Metadata chart, Plan Adherence statistics |
+| **Not applicable** | Navigator, Calendar, Agenda, web pages, all Train charts |
+| **Script decides** | R and Python. They receive the same `SubjectSet` data through the existing API |
+
+### 9.4 DataFilter is the prerequisite
+
+User Charts, KPI and Table tiles run DataFilter programs, and those cannot yet be evaluated per subject:
+
+**Done in M5**, and these are no longer so. What it changed is listed in 11.4.
+
+- Evaluation over a range returns nothing unless a ride is selected (`DataFilter::evaluate` [V]).
+- `daterange(start)` and `daterange(stop)` return the current selection, not the range being evaluated [V].
+- Many functions use the live filters instead of the ones passed to them [R].
+
+The fix is an explicit evaluation context: athlete, specification, range and representative ride. **It can change results for
+existing user charts**, so it gets its own tests, release note and section in the commit message. It blocks compare in User Chart and the Overview
+(issues #4042 and #4420).
+
+---
+
+## 10. Overview, tabs and tiles
+
+### 10.1 Two systems for one idea
+
+| Concept | Perspective | Overview (`ChartSpace`) |
+|---|---|---|
+| Item | `GcChartWindow` widget | `ChartSpaceItem` graphics item |
+| Placement | Order and fraction of the viewport | Column, order, span, depth |
+| Drag and resize | In each chart, no live reflow | In the container, live and animated |
+| Settings | One shared dialog | A dialog per tile |
+| Registry | `GcWindowRegistry` | `ChartSpaceItemRegistry` |
+| Saved as | XML properties | JSON inside one of those properties |
+
+Only the User Chart exists in both [R]. The aim is one page system in which **any chart can be a tab, a tile or an Overview tile.**
+
+### 10.2 `ChartPage`
+
+- A `QWidget` that places items with the `ChartSpace` layout algorithm. A tab is an item that fills the page.
+- One GPU surface draws all native charts, tiles, titles and frames.
+- Maps, web, video, Python web charts, calendar and metadata stay **real widgets**, placed by the same layout. A page must hold
+  both, which is why the container is a widget and not a `QGraphicsScene`.
+- Widgets always sit above the surface. While being dragged, a widget is replaced by a snapshot.
+- The page owns drag, resize, title, menu, selection and visibility. Charts lose that code.
+- `AthleteView` is also a `ChartSpace` [R] and moves with it.
+- Tiles today are painted in large scene units and the whole view is scaled to fit [R], so text shrinks with the window. `ChartPage`
+  uses logical pixels. Every tile's sizes must be converted, and this is the largest part of M6.
+
+**Decided by Mark, 23 December 2026:** text and rows keep their size, and columns stretch to fill the width. When that would make columns too narrow to be
+useful, the page zooms out, as it does now. Saved layouts keep today's units (`widths`, `deep`), which are converted when laid out and never written back.
+
+The case for one surface is animation and composition, not speed. Twenty charts on one surface used about 2.1 ms of CPU per
+frame, against about 3.0 ms for twenty separate widgets [M]. If the shared surface proves difficult, a page of separate
+`QRhiWidget`s is still fully GPU drawn and within budget.
+
+### 10.3 Host services, available before the new page
+
+`GcChartWindow` gains these in M2, and charts drop their own versions as they migrate:
+
+- **One state change notification** with flags: subjects, filters, theme, units, intervals. It replaces per-chart connections.
+- **Correct visibility.** Hidden charts are marked stale and refresh when shown.
+- **A theme object**, built once per configuration change: colours, fonts, line width, antialiasing. Charts stop calling `GColor()`
+  and `appsettings`. It applies `dpiXFactor` once. Only the renderer applies the device pixel ratio.
+- **Lazy construction.** A chart's saved properties are held until it is first shown. This waits for M11 (Mark, 24 December 2026).
+- **One serialiser** for `USER` properties, replacing the four copies.
+
+### 10.4 Clean-up
+
+| Item | Action |
+|---|---|
+| Reveal controls | Disabled since 3.6 (`#if 0` in `Perspective.cpp` [V]), still built by nine charts [R]. Remove chart by chart, because some of the widgets hold settings |
+| Perspective style 1 (list) | Not selectable in the UI [R]. Load it as tiles, then delete |
+| Chart drag and drop into a perspective, `rightClick`, `setNoEvents`, `wantOverlay`, `setBlankLayout` | Unused [R]. Delete |
+| `MUPlot`, `MUWidget`, `MUPool` | Behind a flag nothing defines [R]. Delete, if agreed |
+| `ExtendedCriticalPower` plotting | Same [R]. Delete, if agreed |
+| `GcPane` | Replace with a normal popup |
+| "Nasty hack" that places the helper overlay | Six copies [R]. Becomes a host service |
+| LTM data table in a web view | A normal table widget fed by the LTM data provider |
+| Application-wide event filter per perspective [V] | Removed with `ChartPage` |
+
+### 10.5 Mouse tracking for User Charts on the Overview
+
+**Decided: no separate fix now.** The new charting layer replaces this code: tiles do not use it (M4), and it is deleted with
+QtCharts in M6. Issue #4983 holds a small standalone fix in case it is needed sooner. This section records what must not be
+carried over.
+
+**Before M4.** Each plot on an Overview installed an event filter on the *whole Overview scene*, so every plot saw every mouse event for every tile, and one
+flag was shared by all of them. The code went with QtCharts.
+
+**Why it exists.** Issue #3992: a chart in a `QGraphicsProxyWidget` lost its mouse release. The likely cause is that nothing in the chart
+accepts the *press*. Qt then gives the proxy no mouse grab, so the drag and release never arrive.
+
+| Stand-in for the Overview nesting [M] | Hover | Drag events | Release |
+|---|---|---|---|
+| Press ignored, as now | 10 of 10 | 0 of 6 | lost |
+| Press accepted in a filter on the chart's scene | 10 of 10 | 0 of 6 | lost |
+| Press accepted in the chart view, after QtCharts has handled it | 10 of 10 | 6 of 6 | received |
+
+In the last case the drag also stayed with its own chart when the pointer crossed into another, and QtCharts' own `clicked` signal still
+fired. This was macOS with Qt 6.11.3 and synthetic events, not GoldenCheetah itself.
+
+**Rules for the new layer:**
+
+- A chart gets input from its own widget or tile item, never from a filter on a whole scene or the application.
+- Whatever handles a press accepts it, so that it also receives the drag and release.
+- No state shared between charts, and no chart reaches up to its tile to ask what the Overview is doing.
+- A click can select a ride, which can rebuild or delete the chart. Handlers must not touch the chart after sending such a signal.
+- The wheel scrolls the Overview unless the chart has asked for it.
+
+**Checks for M4 and M6**, on an Overview with several User Charts: rectangle and range selection, moving a selection, click-through from a
+scatter point, legend clicks, hover, wheel scrolling, and tile drag and resize.
+
+**Also gone, in M6:** Overview tiles and `ChartSpace` read the global cursor position (`QCursor::pos()`) in 15 places, some while painting. They now use
+`ChartSpace::pointer()`, which follows the events that the page gets, and nothing is decided while painting.
+
+---
+
+## 11. Delivery plan
+
+**One issue (#4984), one branch, one PR.** Documents, baselines, tests, the engine, chart moves and removal of the old code all go in it.
+The branch is pushed as commits are added, to a draft PR marked WIP, which is also its backup. Milestones are checkpoints on the branch, not releases, and users see nothing until the merge.
+
+This section is a **live record**. It is updated in the same commit as the work, with evidence and results at every milestone.
+
+### 11.1 Status
+
+| | Milestone | Delivers | Size | Status | Signed off |
+|---|---|---|---|---|---|
+| **M0** | Baselines | Images, data and timings of today's charts. Unit tests running | M | Signed off | 22 December 2026 |
+| **M1** | Engine demo | A standalone window drawing the 2 h and 5 h rides on the GPU. **Go or no-go** | L | Signed off: go | 22 December 2026 |
+| **M2** | Shim | User Chart, Python and R through `ChartSpec`, still drawn by QtCharts | L | Signed off | 22 December 2026 |
+| **M3** | User Chart in a window | Drawn by the engine | L | Signed off | 22 December 2026 |
+| **M4** | User Chart on the Overview | Drawn by the engine, with proper mouse handling | M | Signed off | 22 December 2026 |
+| **M5** | Compare in User Chart | Subjects, legend table, DataFilter context | L | Signed off | 23 December 2026 |
+| **M6** | Overview on `ChartPage` | QtCharts removed. **Earliest point to merge** | L | Signed off | 24 December 2026 |
+| **M6a** | Overview layout, handling and style | Tiles that are easy to place and resize, and look their best. **A prototype to play with comes first** | L | Signed off | 24 December 2026 |
+| **M7** | Parameters and `trend()`. Scatter, HrPw, PfPv, Histogram | First built-in charts retired for User Charts (4.5) | XL | Signed off | 25 December 2026 |
+| **M8** | LTM | Trends as User Charts, saved charts converted | XL | In progress | |
+| **M9** | Power Duration | Several simple charts instead of one with every option | L | Not started | |
+| **M10** | AllPlot, Aerolab, TreeMap, small charts | A decision for each: User Chart, port or drop. Then the work | XL | Not started | |
+| **M11** | Tabs, tiles, Train | qwt removed | L | Not started | |
+| **M12** | Python and R charts on the Overview | A script as an Overview tile | M | Not started | |
+| **M13** | Translation | Every word of a chart we ship in the language of the user, those in formulas too | M | Not started | |
+
+Status is one of: not started, in progress, ready for user testing, signed off. Sizes are relative. There are no dates.
+
+### 11.2 How each milestone runs
+
+1. **Build** in small working commits. The branch has to build, run and pass its tests at the milestone, not at every commit. After a
+   squash, only the final result is built and tested.
+2. **Check.** Automated tests, and comparison with the M0 baselines, including redraw times (6.3).
+3. **User testing.** Mark gets a build, a checklist that uses the ChartTest athlete, and a list of what could not be checked.
+4. **Fix** what testing finds, within the same milestone.
+5. **Sign off.** Only Mark signs off. The status table and results (11.4) are updated.
+6. **Squash.** The working commits become **one commit**, rebased on `master`, then built and tested again. A milestone that deletes a
+   chart gets one for each chart, after any for what they share, and a last one that only removes the old. The result is tagged locally as `charting-m0`,
+   `charting-m1` and so on. The next milestone does not start before that, except that M0 and M1 run together and are separated here.
+
+**The PR is therefore a short list of commits, reviewed in order.** Every one that is part of the plan is titled the same way:
+
+```
+Unify Charts: <description> Part x of y
+```
+
+| Part | Title | Milestone |
+|---|---|---|
+| 1 | Unify Charts: Strategy, baselines and tests Part 1 of 18 | M0 |
+| 2 | Unify Charts: GPU chart engine Part 2 of 18 | M1 |
+| 3 | Unify Charts: ChartSpec shim Part 3 of 18 | M2 |
+| 4 | Unify Charts: User Chart Part 4 of 18 | M3 |
+| 5 | Unify Charts: User Chart on Overview Part 5 of 18 | M4 |
+| 6 | Unify Charts: User Chart compare mode Part 6 of 18 | M5 |
+| 7, 8 | Unify Charts: Overview page / Remove QtCharts | M6 |
+| 9 | Unify Charts: Overview layout and style Part 9 of 18 | M6a |
+| 10 | Unify Charts: User Chart parameters, trend() and dates Part 10 of 18 | M7 |
+| 11 | Unify Charts: User Chart settings and chart types Part 11 of 18 | M7 |
+| 12 | Unify Charts: Pedal force v velocity Part 12 of 18 | M7 |
+| 13 | Unify Charts: Scatter Part 13 of 18 | M7 |
+| 14 | Unify Charts: Heart rate v power Part 14 of 18 | M7 |
+| 15 | Unify Charts: Histogram and Distribution Part 15 of 18 | M7 |
+| 16 | Unify Charts: Zone and Donut tiles Part 16 of 18 | M7 |
+| 17 | Unify Charts: Remove the old versions of M7's charts Part 17 of 18 | M7 |
+| 18, 19 | Unify Charts: LTM / Remove old version | M8 |
+| 20, 21 | Unify Charts: Power Duration / Remove old version | M9 |
+| 22, 23 | Unify Charts: AllPlot, Aerolab and small charts / Remove old versions | M10 |
+| 24, 25 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
+| 26 | Unify Charts: Python and R charts on Overview | M12 |
+| 27 | Unify Charts: Translation | M13 |
+
+**From M7 there is a commit for each chart that is converted** (Mark, 25 December 2026), after those of what they share, and the old versions go in the last. So each can be reviewed, and
+reverted, on its own. Each has to build and pass the tests of its charts. M8 to M10 are done the same way, which adds to the parts above.
+
+M12 was added after Part 5, M6a after Part 6, M13 during M7, and a part for each chart, so there are now 27 parts. Titles keep "of 18" until they are all renumbered, as below.
+
+**Fixes found on the way that are not part of the plan keep commits of their own**, so that the history shows them. They have plain titles
+with no part number, and go before the milestone they were found in. From M0:
+
+- Fix Python charts for athletes with missing dates
+- Fix drawing on the R graphics device (including drawing the page again after a resize)
+- Fix unset values in LTM charts saved by older versions
+- Fix layouts that cannot be read back when a perspective has & in its name
+- Speed up selecting a ride in User Chart
+
+If the number of parts changes, every title is renumbered in one go before the PR is opened for review.
+
+- The message says what changed, why, how it was tested, and where to start reading.
+- Code is moved unchanged where possible, and the message lists the moves, so a reviewer can skip them.
+- Before squashing, the working commits are kept under a local tag, `charting-m0-work` and so on. The tags are never pushed.
+- Squashing commits that have been pushed needs a force push of this branch (`--force-with-lease`), with Mark's approval each time.
+- After squashing, the files must be identical to those that were signed off, apart from changes that came in from `master`.
+- A signed-off commit is not reopened. A later fix to it goes in the current milestone, and the message says so.
+- Working commits need not follow the title format, because they disappear in the squash.
+- Fixes to what `master` does already, which are not about charts, stay in this PR as commits of their own, with plain titles. They are
+  left out of the squash (Mark, 26 December 2026).
+- Until a chart's old code is deleted, a hidden setting switches between old and new. **The old code is deleted only after sign-off.**
+- Rebase on `master` at the end of every milestone. If `master` changed a chart, take its baseline again.
+- If a milestone fails its exit test, stop and decide. Do not carry the failure into the next one.
+- The PR is finished when M12 is signed off, or at an agreed stopping point (11.5).
+
+**ChartTest** is a throwaway athlete with synthetic rides: the typical 2-hour ride, the 5-hour stress ride, and 77 others over six months.
+`util/make_charttest_athlete.py` creates it, identically every time.
+
+**Breaks between sessions.** Work may stop at the end of a milestone, or at any other point, and continue in a new session with no memory
+of this one. Mark is asked at each milestone. Before stopping, everything is committed on the branch and the handover below is updated.
+
+> **Handover, 26 December 2026**
+>
+> - **Where we are:** M0 to M7 are signed off and squashed, M7 as a commit for each chart (11.2). See 11.4.
+> - **Now:** M8, LTM (4.5, and the table in 11.3). The proof of the values and their speed is done (11.4, M8): `ltmProgram()` in `unittests/Charts/baseline/ltm.h` makes a formula of any curve.
+>   Left to do: what is drawn on top (trend lines, labels on the highest few points, markers of seasons, events and today), "Add metric", the converter for `LTMSettings`, which can start
+>   from `ltmProgram()`, and what becomes of the list of charts in the sidebar. A commit for each part (11.2).
+>   Start with `Charts/ChartKinds.cpp`, where the kinds of chart are, `Charts/RetiredCharts.h`, which converts saved ones, and `Core/FormulaParameters.h`.
+> - **The whole change was reviewed on 26 December.** `doc/agents/CHARTING-REVIEW.md` has all that was found, what is fixed, and what is open. That is next, before the rest of M8,
+>   and the change is not finished while anything there is open. 11.4 (M8) has the table of where values come from.
+> - **The old versions of the charts of M7 are gone**, in Part 17. What they gave for ChartTest is kept in `unittests/Charts/baseline/was.json`, for the tests to compare with.
+> - **Waiting on Mark:** still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
+> - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
+> - **Changed on 23 December:** M7 to M10 retire the built-in charts for pre-built User Charts, instead of porting them (4.5). The review of the layout, which was M13,
+>   is now M6a, with the handling and style of tiles.
+> - What animation of new data in a chart should be is still open (8). Tiles are settled, in M6a.
+> - **Not on the branch:** the recorded M0 baselines (about 140 MB), kept locally. `baseline.py` makes them again from the M0 commit.
+>   To compare M3, use a second set made from the M1 commit with the fixtures from M2 (without `Python same name`, which stops it).
+>   A set from the M5 commit, 260 charts, is kept too, and is the one to compare M6 with.
+>   Record on an athlete that has been opened once by the same build: the first run works metrics out again, and later ones read them back
+>   rounded, so 58 charts differ in the last digits. `Images` always differs, as it shows the athlete's folder.
+> - **Running tests:** off screen, with the one ChartTest athlete. Ask Mark before a test that needs the real screen. Each run copies the athlete
+>   (84 MB a part), so delete the copies afterwards. The shipped Python charts also leave pages of about 5 MB, `GC_*.html`, in the temporary folder.
+> - **To start:** read `ARCHITECTURE.md`, then sections 1, 4, 7 and 11 here. Check the branch with `git log master..`. The engine is in
+>   `src/ChartEngine/`, and its demo, tests and timings in `unittests/Charts/engine/`. `main.cpp` there says how to run them. To run the
+>   unit tests, copy `unittests/unittests.pri.in` to `unittests/unittests.pri`, build, and run each program from its own directory. Skip
+>   Wahoo on macOS (#4986).
+
+### 11.3 The milestones
+
+#### M0: baselines
+
+There are no chart tests and CI runs no tests. Before any chart changes:
+
+- Store image and data baselines for each chart, qwt and QtCharts alike, from the old code. For User Chart, cover every chart type, both
+  hosts, and the Python and R paths. Record its interaction (7.1) as a checklist and as event-driven tests.
+- Turn the shipped chart definitions into round-trip fixtures. They include `LTMSettings` versions 16, 20, 21 and 22 [V]. Versions 11 to 22
+  are also written by the test itself.
+- Run the unit tests and the `util/` checks by hand at each milestone. They are **not** added to CI: running tests automatically is for the
+  maintainers to decide, separately from this plan (decided by Mark, 22 December 2026).
+- **Profile** ride selection, date range change and hover on AllPlot, LTM and Power Duration (qwt), and on User Chart in a window and as an
+  Overview tile (QtCharts). These are the times each new chart has to beat.
+
+*Exit:* every chart in 9.3 has a baseline or a stated reason why not, and the tests pass. *User test:* confirm the right charts and settings
+are covered.
+
+#### M1: engine demo, go or no-go
+
+A small program, built with qmake, that shows the typical and stress rides with the User Chart's interaction: legend readout, axis hover,
+selection, zoom, pan and transitions.
+
+| Question | Passes when |
+|---|---|
+| Frame budget | No slower than today's charts on the typical and the stress ride, on Mark's Mac. Full-page animation measured against the 16.7 ms target |
+| Transitions | Smooth to the eye, with old and new data both in GPU memory and both drawn. Frame times recorded |
+| No copies | No dataset is created and nothing is uploaded again on zoom, hover, resize or animation (4.3) |
+| Thinning | Peaks survive, lines keep their weight, and nothing jumps when the level changes during zoom |
+| Text | Axis and rotated labels are as sharp as `QPainter`, at pixel ratios 1 and 2 |
+| Shapes | Joins, dashes, gradient fills, bands and symbols are correct |
+| Platforms | Metal on macOS. Falls back cleanly to `QPainter` when the GPU is turned off |
+| Coexistence | Works beside `QWebEngineView`, `QVideoWidget` and a translucent child widget |
+| Lifetime | 35 live charts in one view use acceptable memory. A chart survives moving to another top-level window |
+| Page | One surface shows many charts beside real widgets, while tiles move, scroll and animate |
+| Export | SVG output is vector |
+
+If QRhi fails on text, platforms or frame budget, test Qt Quick against the same list. Going back to CPU drawing is not an option.
+
+*Exit:* every row passes on macOS. *User test:* the feel of hover, selection, zoom, pan and transitions.
+
+#### M2: shim
+
+- `ChartSpec`, view state, events and theme. `SubjectSet`, built from today's compare lists.
+- QtCharts adapter, with User Chart, Python and R on it.
+- Host services from 10.3 and the single serialiser.
+- "Compare not applied" notice on every chart that ignores compare.
+
+*Exit:* the three Generic producers run through the shim, images match M0, and saved layouts round-trip. *User test:* nothing looks or
+behaves differently, apart from the new notice.
+
+#### M3: User Chart in a window
+
+- `WorkoutWizard`'s plot first, to bring the engine up inside GoldenCheetah: one filled curve, no settings.
+- User Chart, Python and R charts, drawn by the engine in a chart window.
+
+User Chart goes first because it answers the hardest question, one chart in both hosts, already has a description model, and is the
+interaction model for every later chart.
+
+*Exit:* every row of 7.1 passes, and redraws are no slower than the baseline. *User test:* old and new side by side.
+
+#### M4: User Chart on the Overview
+
+- `ChartWidget` hosts the same chart in today's Overview, drawn into an image.
+- The mouse rules in 10.5 replace the scene-wide filter for engine charts.
+
+*Exit:* every row of 7.1 and every check in 10.5 passes on an Overview with several User Charts. *User test:* the same, by hand.
+
+#### M5: compare in User Chart
+
+- DataFilter evaluation context (9.4), kept apart from the other changes, because it can change results.
+- Subjects, colours and the legend table. Closes #4420, and #4042 in part.
+
+*Exit:* a comparison of one is identical to normal mode, and results changed by the DataFilter fix are listed. *User test:* several rides,
+and several date ranges.
+
+#### M6: Overview on `ChartPage`, QtCharts removed
+
+- `ChartPage` replaces `ChartSpace` for the Overview and the athlete view. Tiles not yet converted keep their `QPainter` code, drawn
+  into a texture when their content changes.
+- User Chart tiles draw directly on the page surface, and the bridge for tiles (`ImageCanvas`) is deleted.
+- Zone and Donut, then the hand-painted mini charts, then `AddDeviceWizard`. Compare for every tile.
+- Remove `charts` from `src.pro`.
+- Charts that have not been seen are not built until they are (10.3). *Moved to M11, see the results.*
+
+**No old and new switch on tiles** (Mark, 23 December 2026). Every tile is built on the container, so keeping both would mean two copies of all of them.
+To compare, a copy of the application as it was at M5 is kept beside the new one, and the M5 recordings.
+
+*Exit:* the shipped Overview layouts load unchanged, every tile declares its compare behaviour, tiles redraw no slower than the baseline, and
+nothing links QtCharts. *User test:* real layouts, dragging, resizing, every tile.
+
+#### M6a: Overview layout, handling and style
+
+Mark, 23 December 2026: placing and resizing tiles is very hard to use, as they shift around chaotically to fill the space there is. Now that the page is drawn on the GPU there is
+also room to do more with how it looks. The two are designed together, as how a tile moves is much of what makes the layout understandable.
+
+- **A prototype first.** A small program with tiles that can be dragged and resized, for Mark to play with, and to compare ways of placing them. Nothing in the application changes
+  until he has chosen.
+- **What moves now, and why.** Tiles pack upwards, an empty column is closed up and the columns after it take its place, a tile that spans columns pushes others down and
+  restarts the layout, changing a column's width changes it for every tile in it, and all of this happens live during a drag.
+- **Placing, to weigh:** keep it, keep it but move the others only on release, or tiles that stay where they are put, on a grid that may have gaps. Whichever it is, show clearly where a
+  tile will land.
+- **What compare needs.** Rows for each subject need room, which depends on how many there are. In M6 a tile fits what it can in the size it has. Decide whether it may grow, and whether turning
+  compare on may move other tiles.
+- **Look, to try:** frames drawn by the engine, with rounded corners and a shadow. A tile that lifts when it is dragged and glides to its place. Buttons that fade in. Numbers and charts that change
+  together. A tile that grows to fill the page. The frame needs a new shape in the engine.
+- **Hold back on** blur, anything that moves all the time, and decoration inside tiles that are still painted by hand.
+- **Constraint:** saved layouts (column, order, span, deep, widths) must still load and look much the same.
+
+It comes before scripts on tiles (M12), so how they fit is judged then.
+
+*Exit:* Mark's choice, recorded here with reasons, and the page working that way. *User test:* arranging a real page.
+
+#### M7 to M10: the qwt charts
+
+Changed by Mark, 23 December 2026. The first plan ported each chart to the engine. Now they become pre-built User Charts where they can (4.5).
+
+| Milestone | Work | Notes |
+|---|---|---|
+| M7 | Parameters, `trend()`, the date setting | What every later chart needs |
+| M7 | The missing drawing in 4.5 | Only what these four charts need. The rest comes with the chart that needs it |
+| M7 | Zone and Donut tiles | As pre-built User Charts (4.5) |
+| M7 | Scatter, HrPw, PfPv, Histogram | **The proof.** If they cannot match the originals in values and speed, stop and decide before LTM |
+| M8 | LTM | The most used chart in the Trends layouts we ship. It was thought to be close to done, but only 14 of the 47 curves in those are of a metric, see 11.4. "Add metric", labels on the highest few points, and a converter for `LTMSettings` |
+| M9 | Power Duration | Several charts (CP, CV, W/kg), each with few parameters. The test of whether parameters are enough |
+| M10 | AllPlot, with the Merge wizard | Decide first. It is a workspace for intervals and editing, not only a chart. If ported, **it is built on the series table (4.4), not line by line** |
+| M10 | Aerolab, TreeMap | Decide first. Aerolab is an interactive tool. TreeMap needs a new chart type, or could be dropped |
+| M10 | SmallPlot, with the Map and Split wizard | Straight to the engine. Has to go before qwt can (M11) |
+
+*Exit for each:* data identical to M0 or the difference explained, images reviewed, compare works as declared in 9.3, no slower than the baseline, saved
+charts convert, and dropped options are listed. *User test:* each chart in normal and compare mode, and making and changing one without writing a formula.
+
+#### M11: tabs, tiles, Train, qwt removed
+
+- Tiled perspectives move to `ChartPage` first, then tabs. This can start any time after M6.
+- Charts that have not been seen are not built until they are (10.3).
+- SpinScan, Realtime, Elevation, then `ErgFilePlot`, which must first be given its data instead of reading `Context` [R].
+- The workout editor moves its drawing only. Its editing, constraints and undo stay as they are.
+- Video meters stay as they are until video can be drawn as a texture in the same scene.
+- **qwt out of the calculations.** This does not depend on the charts and can be done at any time. `PDModel` gets a plain function
+  interface, plus an adapter while qwt charts remain. Replace the splines with our own code that reproduces today's values, pinned in
+  `unittests/Core/splineCrash`. If W'bal values change at all, bump the metric schema version.
+- Delete `qwt/`.
+
+*Exit:* nothing links qwt, metric values are unchanged, and shipped perspectives load. *User test:* the whole app, including a Train session.
+
+#### M12: Python and R charts on the Overview
+
+Last on purpose (Mark, 22 December 2026): it has complications that are not wanted in the middle of the plan, and nothing else depends on it. It is a
+new feature, and qwt and QtCharts are gone without it.
+
+- A Python and an R tile, with somewhere to edit and save the script.
+- Charts made with `GC.setChart` first, as the engine already draws them. Then web charts and R's own graphics, as real widgets on `ChartPage`.
+- **When scripts run.** Every tile would run its script each time a ride is selected, and R is already the slow part of an R chart. Tiles that cannot
+  be seen wait until they can.
+
+*Exit:* the same script gives the same chart in a window and on a tile, a tile that cannot be seen runs nothing, and the time to select a ride with
+several of them is recorded. *User test:* your own scripts on an Overview.
+
+#### M13: translation
+
+Added by Mark, 25 December 2026. The charts we ship were C++, where every word went through `tr()`. They are now programs, with words in them as string literals: the labels of `parameters { }`,
+the choices, what `annotate()` writes, and the names of series and axes.
+
+**Now:** `ChartKinds` puts the words in with `tr()` when a chart is made. So a new one is right, but its words are then saved with it: it stays in that language when the user changes theirs, or
+gives the chart to someone else. The formulas in the layouts we ship are XML, and are not translated at all. `Perspective::translateChartTitles` does the titles, from a list in the code.
+
+- **Proposed: `tr("Smooth")` in the formula language.** The program is saved with the English, and the word is looked up when it runs or its controls are made. A user's own text has no `tr()`, so it is never changed.
+  Names of series and axes, which are not in a program, need the same mark.
+- `lupdate` does not read formulas or XML. A script in `util/` can write the words it finds in both to a source file that it does read.
+- A program must not depend on a word: `curve()` already takes the place of a series, and `choice()` gives a number.
+- **Room:** words are longer in some languages, so check the settings pages, legends and corners. The words need translators, and those without a translation stay in English.
+
+**`tr()` itself should come earlier, before a version with converted charts is released**, as the words in every chart saved until then stay as they are. The rest can wait until the end, when no more words are being added.
+
+*Exit:* a test makes every kind of chart and layout we ship in a made-up language, and finds no word that is not translated. A chart saved in one language opens in another. *User test:* the application in French or German.
+
+### 11.4 Results
+
+Each milestone gets an entry here when it starts, using this form. Failures and gaps are recorded, not only passes. Large raw files stay
+out of the repository, and the entry says how to reproduce them.
+
+> **Commit, date, machine, Qt version**
+> **Exit tests:** each one, with pass, fail or not run, and the evidence
+> **Timings:** old and new, on the typical and stress rides
+> **User testing:** what was tested, what was found, what was done about it
+> **Not checked:** platforms, charts or settings not covered
+> **Decisions and changes to the plan**
+
+#### M0 results: signed off 22 December 2026
+
+**Started 22 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3.
+
+| Exit test | Result | Evidence |
+|---|---|---|
+| Application builds and starts | Pass, incremental build only | V3.9-DEV2611 opened ChartTest, loaded 79 rides and calculated their metrics |
+| Unit tests build | **10 of 11 programs** | Wahoo needs C++20 date types, which the unit test template does not ask for. With C++20 it still fails on macOS, on a `QDate` conversion that Qt leaves out with Apple's C++ library. The other ten build either way. Logged as #4986 and not part of this work |
+| Unit tests pass | Pass, for the 10 that build | Each must be run from its own directory, or `seasonParser` and `seasons` fail because they cannot find their data files |
+| Unit tests and `util/` checks | Pass, run by hand | The 10 unit test programs that build, and both static checks. CI is not changed by this work |
+| Chart images and data, one subject | Pass, with the gaps below | 90 charts: every shipped layout in Activities, Trends and Plan, plus every User Chart type, Aerolab, and Python and R charts. Repeat runs matched exactly, data and pixels |
+| Python and R charts work | Pass, after fixes | Python 3.11 and R 4.1.1, the versions CI uses. See the faults below |
+| Chart images and data, compare mode | Pass | 86 charts, all those in Activities and Trends, with three intervals or two date ranges dropped on the real compare pane. They include a Python and an R chart that ask for them. Repeat runs matched exactly |
+| Interaction tests | Pass, 59 checks | `baseline.py --test` sends mouse events for every row of 7.1, in a chart window and on an Overview tile, and resizes four R pages. The look of a selection is in the checklist below |
+| Chart definition fixtures | Pass, 67 checks, after two fixes | `baseline.py --test` loads and saves every layout and chart in the repository, and `LTMSettings` in each format from 11 to 22. Without the two fixes 18 of them fail. See what it allows, below |
+| Real chart timings | Pass, off screen | Table below. Two runs agreed closely, mostly within 10% |
+| ChartTest generator committed | Pass | `util/make_charttest_athlete.py` reproduces the rides and zones in use, byte for byte |
+
+**How the baselines are taken.** `unittests/Charts/baseline/baseline.py` runs GoldenCheetah's own objects, driven from a timer, and records
+an image and the plotted data of each chart. The application is not changed for it. Python and R charts
+need a build that has them. It draws off screen, reuses one ChartTest athlete,
+and keeps its own settings. The date and mouse position are fixed, so results should still be comparable
+months later. It stops if ChartTest's rides or zones have changed.
+`--compare` lists every chart whose data or image differs, and `--times` measures.
+
+**What it takes today**, in ms of GUI thread time. Median, 3060 × 1726 pixels, typical ride then stress ride:
+
+| Chart | Select a ride | Draw again | Mouse move |
+|---|---|---|---|
+| AllPlot (Ride) | 66 / 98 | 23 / 31 | 0.1 / 0.1 |
+| Power Duration | 7.7 / 8.8 | 1.2 / 1.2 | 0.3 / 0.4 |
+| Histogram | 14 / 29 | 3.0 / 2.9 | under 0.1 |
+| Scatter | 3.4 / 6.2 | 2.8 / 4.9 | under 0.1 |
+| HrPw | 13 / 19 | 1.8 / 1.9 | under 0.1 |
+| PfPv | 1.0 / 1.2 | 0.8 / 0.8 | 0.1 / 0.1 |
+| Aerolab | 2.8 / 3.8 | 2.7 / 3.1 | 0.1 / 0.1 |
+| **User Chart, seven series** | **69 / 156** | **37 / 84** | **70 / 91** |
+| **User Chart, scatter** | **210 / 935** | **89 / 172** | **31 / 72** |
+| **Python, two series** | **36 / 101** | **28 / 80** | **53 / 148** |
+| **R, two series** | **63 / 167** | **27 / 80** | **53 / 159** |
+| **Overview, shipped** | **57 / 154** | **48 / 138** | **43 / 134** |
+| **Overview, four User Charts** | **261 / 1031** | **106 / 203** | **23 / 48** |
+
+| Chart, 6 months of rides | Select a range | Draw again | Mouse move |
+|---|---|---|---|
+| LTM (PMC) | 3.1 | 1.4 | 0.2 |
+| Power Duration | 22 | 2.4 | 0.5 |
+| Overview, shipped | 41 | 17 | 5.6 |
+
+Mouse moves are across the middle of a chart. On an Overview they are the slowest of 15 places on the page.
+
+What this shows:
+
+- **User Chart is the slow one.** Scatter is the worst: 210 ms to select a ride, and 89 ms to draw it again. Profiled below.
+- **Moving the mouse over a User Chart with ride data misses the 16.7 ms frame**, and so does the slowest part of the shipped Activities
+  Overview. The qwt charts take under 1 ms, so they set the mark for hover in the new engine.
+- Python and R charts drawn with `GC.setChart` behave as the User Chart does, because they are drawn by the same code.
+- The seven-series redraw (37 ms) agrees with the 34 ms in Appendix A, which left out our own legend and selection code.
+
+**Faults found and fixed**, so that the baseline is worth matching:
+
+- **Python.** `GC.athlete()` crashed the application if the athlete had no date of birth. The same fault stopped Segments and HRV Trends from
+  working. A missing date is now `None`, and measures are empty lists when there are none.
+- **R's own graphics** (`RGraphicsDevice`, `RCanvas`). Text turned the wrong way and sat off its baseline, bold and italic were ignored,
+  dashes restarted at every point, rasters and paths were not drawn, the page was sized by its contents, and `grid` started with colours
+  from before the theme was loaded. The page is now the size of the plot area, and `GC.size()` returns that. It used to be the whole chart,
+  including the script and console when they are showing. Four test pages were compared by eye with the same scripts run in R.
+
+The ChartTest athlete has no date of birth on purpose, so the Images chart checks the crash above.
+
+- **LTM charts from older versions.** Settings their format did not have, such as `run` and `submax`, were left as whatever was in memory.
+- **A perspective with `&` in its name** was saved as something that is not XML, so it and the layouts after it could not be read back.
+
+**Where the time went** in a User Chart, as a share of the GUI thread over 5 seconds of doing nothing else. The table was taken before the
+conversion of times was fixed:
+
+| | Mostly |
+|---|---|
+| Select a ride, seven lines | **74% `GenericChart::preprocessData()`**, which turns each time into a `QDateTime` and back. That calls `mktime` twice for each point. 14% drawing, 7% adding series to QtCharts |
+| Select a ride, scatter | **85% adding series to QtCharts**, which makes a graphics item for each point. 9% drawing |
+| Select a ride, shipped Overview | 71% drawing, mostly the filled areas. 21% `preprocessData()` |
+| Select a ride, four User Charts on an Overview | 54% adding series to QtCharts, 33% `preprocessData()`, 4% drawing |
+| Move the mouse, lines or scatter | **96% or more drawing everything again.** Finding the point under the mouse is about 0.1% |
+
+- Evaluating the formulas is about 0.2%. It is not worth optimising.
+- **`preprocessData()` was fixed in M0.** It now adds seconds to midnight itself, which gives the same values. Selecting a ride with seven lines
+  went from 247 to 69 ms, and from 608 to 156 ms for the stress ride. The times above, which M2 and M3 have to beat, include it.
+- What is left is QtCharts: scatter selection and mouse movement. The new engine has to fix those.
+
+**Compare mode, seen from outside.** 9.1 is confirmed: User Chart, HrPw, Aerolab and Overview tiles plot the same data with it on.
+Any chart is laid out a pixel or so differently the second time it is shown, compare or not, so compare images are only
+comparable with other compare images.
+
+**What the definition checks allow**, so that nobody relies on them for more. They ignore the page style and `resizable` of an imported chart,
+`videoLayout`, the colours of a User Chart's x axis, the title and dates of an LTM chart, empty `zstring` attributes, any settings added on
+saving, and three settings charts no longer have (`secondaryMetric`, `showInterval`, `view`). Only versions 16, 20, 21 and 22 come from
+real files. For the others the test writes what today's reader expects, so it guards the reader against change and does not prove that an
+old file loads.
+
+**Noticed and left alone:**
+
+- The wheel never reaches a User Chart on an Overview, so it cannot resize a selection there. The test expects this, and M4 changes it.
+- The shipped Plan layout sets `secondaryMetric` on Agenda, which is now called `secondaryMetrics`, so the setting is ignored.
+
+**An R page after a resize** is laid out again by R from its own recording, 200 ms after the size stops changing, without running the script.
+Text and lines keep their size and axes are redrawn to fit. What a script worked out from the shape of the page is not: `lattice` keeps its arrangement of panels
+and `legend()` its spacing until the script next runs. `replayPlot()` in R does the same with `lattice`. The other choice is to run the
+script every time, which gets those right but repeats its work and anything it prints. Mark accepted the first, 22 December 2026.
+
+**Checklist for user testing**, with ChartTest open and the `analysis` charts of `unittests/Charts/baseline/fixtures.py` imported as a perspective:
+
+1. User Chart with ride data: hover over the plot. The pointer's value is on every y axis and along the bottom, and the legend follows.
+2. Hover over an axis: it is highlighted, a line crosses the plot, and other series hide until the pointer leaves.
+3. Drag a range on a line chart: points outside turn grey, and minimum, maximum, duration and trend line are drawn. Drag it along, then
+   click to clear.
+4. The same on a scatter chart, which adds the equation, r² and standard error. The wheel resizes the selection.
+5. An R chart: drag the window's edge. The picture stretches, then is drawn sharply when you stop. Try one with a legend, and a `lattice` one.
+6. Your own R charts: text, bold and italic, dashes, colours.
+7. Rename a perspective to something with `&` in it and restart. It is still there.
+8. Compare three intervals, then two date ranges. The charts that support it are as they were.
+
+**User testing:** Mark ran the current build with ChartTest and confirmed that the mouse handling for a User Chart on an Overview is
+bad enough to need fixing (M4). He then looked at the finished M0 build with ChartTest and saw no issues.
+
+**Not checked:**
+
+- `ggplot2`, which is not installed. It uses `grid`, as the `lattice` test page does.
+- Dragging the edge of a real window with an R chart in it. The test moves a splitter, off screen.
+- Train charts (`RealtimePlot`, `ErgFilePlot`, spin scan). They draw only during a session with a device, or a simulated one. Their
+  settings are covered by the definition checks. Record them before M11, which is the milestone that changes them.
+- The device and split-activity wizards, and the athlete view. The device wizard needs a device, the plot in the other is the small one that
+  HrPw and Map also use, and the athlete view has no qwt or QtCharts chart.
+- Timings in compare mode. User Chart ignores it, so there is nothing to compare M3 with, but M8 to M10 will need them.
+- Maps and other web views are recorded, but are not expected to match from one machine or day to the next.
+- Body measures and planned activities. ChartTest has none, so Weight History, Weight Trend, Energy and Nutrition are recorded with no
+  points, HRV Trends shows only training stress, and the run and swim layouts show a bike ride.
+- Charts drawn without qwt or QtCharts, such as TreeMap and most tiles, have an image but no data.
+- Segments takes its styles from the internet, so it may differ when off line.
+- Stacked panels draw every time label as "…". Not yet compared with the same chart on a real screen.
+- Linux and Windows. The program has only been run on macOS.
+- The macOS look of buttons and sliders, because off-screen drawing uses Qt's own style. Baselines from different machines are not comparable.
+- The cost of putting a frame on a real screen. GPU charts will have to be measured on screen, so take the old chart's time the same way.
+
+#### M1 results: signed off 22 December 2026
+
+**Started 22 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3. The application is not changed. M2
+adds the description of a chart and its samples to `src.pro`, and M3 the rest of the engine.
+
+| Exit test | Result | Evidence |
+|---|---|---|
+| Frame budget | Pass. The old charts were timed off screen only | Tables below |
+| Transitions | Pass | A new ride cross-fades over 15 frames with both rides drawn in each, then the old one is released. Bars morph by key. A change half way through another starts from what is on screen |
+| No copies | Pass | The stress ride is sent once, 616 KB. Hover, zoom, selection, resizing and a second chart then send nothing. Thinned levels are sent when first needed |
+| Thinning | Pass | 49 thinned lines against the same lines in full: at most 1.01% of drawn pixels differ (cadence, 200 pixels wide), and weight is within 1.5%. A change of level during zoom alters 0.39%. A peak of one sample survives every bucket from 4 to 4096 |
+| Text | Pass | No pixel is more than 3 of 255 from `QPainter`, at ratios 1, 1.5 and 2 and at five angles |
+| Shapes | Pass | About 1% of drawn pixels differ from `QPainter`, and the total weight is within 0.3% |
+| Platforms | Pass | Metal. Where there is no GPU it says so, draws with `QPainter` and does not animate |
+| Coexistence | Pass, with an idle video widget | 18 charts, a web view with an animation in it, a `QVideoWidget` and a translucent label share a window, and the charts stay on the GPU. No video was played, and the look was not checked by a person |
+| Lifetime | Pass, after two fixes | 35 charts, each a widget, use 116 MB. A chart moves to another window, draws there, and outlives it |
+| Page | Pass | Tiles move, scroll and animate beside real widgets at 60 frames per second |
+| Export | Pass | SVG with no images in it, text as text, and every sample of every line |
+| Interaction (7.1) | Pass, 34 checks, and 10 on the widget | Statistics are checked against a plain calculation |
+
+`chart-engine --test` makes 76 checks and `--screen` 8 more, and all pass. Both `util/` static checks pass.
+
+**Timings** in ms, median, at 3060 × 1726 pixels as in M0. *Done* includes waiting for the GPU to finish. *CPU* does not.
+
+| | Select a ride: CPU, done | Draw again: CPU, done | Mouse move: CPU, done | M0: select, draw, move |
+|---|---|---|---|---|
+| Seven series, typical | 0.7, 2.8 | 0.4, 2.4 | 0.4, 1.5 | User Chart 69, 37, 70. AllPlot 66, 23, 0.1 |
+| Seven series, stress | 0.8, 3.2 | 0.5, 2.8 | 0.4, 1.5 | User Chart 156, 84, 91. AllPlot 98, 31, 0.1 |
+| Scatter, typical | 0.2, 1.0 | 0.2, 0.8 | 0.1, 0.8 | User Chart 210, 89, 31. Scatter 3.4, 2.8, under 0.1 |
+| Scatter, stress | 0.2, 1.1 | 0.2, 1.0 | 0.1, 1.0 | User Chart 935, 172, 72. Scatter 6.2, 4.9, under 0.1 |
+
+- **These are not quite like for like.** The M0 times for selecting a ride include reading it and evaluating formulas. These start from samples
+  already in columns. Drawing again and mouse moves are comparable.
+- **Hover is the one place where qwt is faster**: 0.1 ms against 0.4 ms of CPU. It draws the legend and a value on every axis, which AllPlot
+  does not. Both are a small part of a frame.
+
+| Charts on one surface, all zooming at once | CPU | Done | Slowest frame |
+|---|---|---|---|
+| 1 | 0.3 | 1.8 | 2.1 |
+| 10 | 0.7 | 2.4 | 2.9 |
+| 20 | 1.0 | 3.0 | 3.5 |
+| 35 | 1.6 | 4.5 | 5.2 |
+
+The target is 16.7 ms.
+
+**On screen**, 1530 × 863 at pixel ratio 2, 60 Hz. Everything named is animating all the time:
+
+| | Frames per second | 95% of frames within | Slowest | CPU per frame |
+|---|---|---|---|---|
+| Typical ride, zooming | 60 | 16.9 ms | 17.1 ms | 4.6 ms |
+| Stress ride, zooming | 60 | 16.9 ms | 17.1 ms | 5.5 ms |
+| Changing ride, cross-fading | 60 | 16.8 ms | 17.1 ms | 5.0 ms |
+| Page of 18, charts zooming and tiles moving | 60 | 18.5 ms | 18.8 ms | 7.9 ms |
+| The same, scrolling | 60 | 18.4 ms | 27.8 ms | 9.5 ms |
+| **35 separate widgets, all zooming** | **50** | **38 ms** | **86 ms** | 9.3 ms |
+
+- **35 separate widgets miss the target.** The cause was not investigated. It is a reason to prefer one surface for a page (10.2). Until M11 a
+  tiled perspective has a widget for each chart, so all of its charts animating at once may not be smooth.
+- CPU here is that of the whole process, on every thread.
+
+**Faults found on screen and fixed:**
+
+- **A crash in Qt 6.11.3, reproduced with a plain `QRhiWidget`.** A widget that leaves a window keeps a pointer to the window's graphics device
+  until it is drawn again. If the window is deleted first and then the widget, it crashes. `RhiCanvas` clears the pointer, which needs
+  Qt's private widget header, so `src.pro` will need `widgets-private` as well as `gui-private` in M3.
+- **A chart added to a window that was already open** got no device, and fell back to `QPainter` for good. The canvas is now given its parent
+  after it is made.
+- **Every chart had 16 MB for text**, so 35 used 614 MB. The texture now starts small and grows.
+- **The demo's page scrolled at 42 to 49 frames per second**, because its surface was as tall as the page. **`ChartPage` must have a surface the
+  size of what can be seen**, move its charts across it, and not draw those out of sight.
+
+**Decisions and changes to the plan:**
+
+- **Thinning starts at 16 samples per pixel, not 4.** With 4 buckets to a pixel, noisy lines looked the same as in full. With 2, up to 5% of
+  drawn pixels differed, and with 1, up to 22%.
+- **Bars are morphed on the CPU.** A bar chart has tens of values, so there is nothing to gain from the GPU, and no samples are sent.
+- **A curve's dashes are measured along x**, so that they stay with the data during zoom without being worked out again. Steep parts have
+  longer dashes than `QPainter` gives. SVG export and straight lines measure along the line.
+
+**User testing:** Mark tried the demo on 22 December 2026: "it felt electric. superresponsive". Nothing was reported to fix.
+
+**Not checked:**
+
+- The old charts on a real screen, a page with a video playing, and a display faster than 60 Hz.
+- The crash above on any other version of Qt. It has not been reported to Qt.
+- Qt 6.8.3, our minimum. Only 6.11.3 is installed here. The shaders are written in Qt 6.5's format, which 6.8 reads.
+- Morphing a line, and panels, pies, stacked bars, log axes and legend positions. They come with the shim (4.2).
+
+#### M2 results: signed off 22 December 2026
+
+**Started 22 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3.
+
+| Exit test | Result | Evidence |
+|---|---|---|
+| Three producers run through the shim | Pass | `GenericChart` still takes the same four calls from User Chart, Python and R. `finaliseChart()` now describes each plot as a `ChartSpec`, and `GenericPlot` draws it with QtCharts. There is no other way in |
+| Data matches M0 | Pass | All 176 charts, the same to the byte |
+| Images match M0 | Pass, but for the notice | One subject: all 90 charts match, to the pixel. Compare mode: 32 charts have the notice and differ nowhere else. Another, `R compare`, is laid out a pixel differently because the fixtures now have a perspective after it. The M1 commit draws it the same way with the same fixtures |
+| Things M0 did not cover | Pass, after one fix | Five new fixtures: every kind of `annotate()`, log axes, ranges with one end given, times on a y axis, dates, a chart at 1.5 times the size, and each place for the legend. Compared with the M1 commit |
+| Saved layouts round-trip | Pass | 67 checks. All 39 definitions they save are the same to the byte as before |
+| Interaction | Pass, 59 checks | As in M0 |
+| Host services | Pass, 18 checks | Subjects against the compare pane, the notice, and that a hidden chart is told of changes once, when it is shown |
+| Engine | Pass, 76 checks | Its description of a chart changed. One check from M1 failed unless it was run by itself, because it counted what earlier tests had sent to the GPU. The check is fixed. The engine was right |
+| Unit tests and `util/` checks | Pass | The 10 programs that build, and both static checks |
+
+**Timings.** The median chart takes the same time as the M1 commit, within 1%, for each of select, draw again and mouse move. The worst is 3% slower,
+and charts that this does not touch vary by 4%.
+
+**What there is now:**
+
+- `src/ChartEngine/ChartSpec.h`: the description. What only the adapter draws so far is marked (M3).
+- `src/Charts/GenericChart.cpp`, `describe()`: makes one from what a User Chart or script said.
+- `src/Charts/GenericPlot.cpp`, `setSpec()`: the QtCharts adapter.
+- `src/Charts/ChartHost`: subjects, theme, one notification with flags, visibility, and the notice. Every chart window has one. User Chart, Python and R
+  windows use it, and the others only have the notice. No chart uses `SubjectSet` until M5.
+- `src/Charts/ChartProperties`: the one serialiser, in place of four copies.
+
+**Faults found:**
+
+- **Two curves with the same name crashed GoldenCheetah**, from a Python or R script. The last one is now drawn.
+- The first version of the adapter was 12% slower to select a range on the Trends Overview, because it converted dates more than once.
+- The first version drew the text of an annotation at its normal size whatever the scale of the chart. M0 had no chart to show that.
+
+**Decisions and changes to the plan:**
+
+- **Lazy construction is not done. Mark agreed that it waits for M6.** Until a chart is first shown its properties would have to be held as text, and saving
+  a layout would have to write that text back. A mistake loses someone's settings. The recommendation is M6, where `ChartPage` decides when a chart is made.
+- **Hover and selection are not events yet.** Only a click leaves the adapter. Nothing would listen to the others before M3.
+- **Oddities are kept**, so that the images could be compared. To be settled in M3, where the engine draws these charts:
+  - Times and dates on a y axis are not converted, though the axis is labelled as if they were.
+  - -1 as the end of an axis means that it was not given, so an axis cannot start or end there.
+  - An axis fitted to its data takes no notice of filled series. One that was never configured always includes zero.
+  - A log axis that would start at 0 is not moved to 1, though the old code meant to.
+  - A regression line on a hidden series stops the rest of that series' annotations.
+  - An axis's `visible` setting does nothing, and `GC.setAxis` in R ignores alignment, colours and categories.
+
+**Checklist for user testing**, with ChartTest open and the charts of `unittests/Charts/baseline/fixtures.py` imported:
+
+1. Use your own User, Python and R charts. They look and behave as before, in a window and on an Overview.
+2. Select rides and date ranges, change a filter, and switch between perspectives. Charts keep up, and none shows the last ride.
+3. Change the colours and fonts in preferences with a chart on another tab. It has them when you go to it.
+4. Compare intervals, then date ranges. Charts that take no notice say "Compare not applied" in the bottom right corner, and stop when compare is
+   turned off. Is it in the right place, and is it wanted on lists such as Calendar, Agenda and Navigator? (Mark, later: yes, on lists too.)
+5. Change a chart's settings, restart, and check that they were kept. Export a chart and import it again.
+
+**User testing:** Mark ran the build with ChartTest on 22 December 2026: "no issues so far". He did not say which parts of the checklist he tried.
+
+**Not checked:**
+
+- The notice on a real screen, or in a perspective of tiles, where it is large beside a small chart.
+- The notice on Navigator, Calendar, Agenda and Plan Adherence. No recorded layout compares with them in it.
+- A change of colours or fonts while running. It is in the checklist.
+- What M0 lists, other than the fixtures above. Linux and Windows. CI had not finished a build of this when it was signed off.
+
+#### M3 results: signed off 22 December 2026
+
+**Started 22 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3. The checks were run off screen, with
+a stand-in for `RhiCanvas` that has the same renderer. `RhiCanvas` itself was then tried on a screen, once, for half a minute: a chart of seven
+series, stacked bars and a Python chart were drawn by the GPU at 2x, changed ride, answered the mouse, were saved as PNG, and the window closed.
+
+| Exit test | Result | Evidence |
+|---|---|---|
+| Every row of 7.1 | Pass | `baseline.py --test`, 342 checks. They send mouse events to User, Python and R charts, and compare what the chart says with the samples |
+| Redraws no slower than the baseline | Pass, but for bars | Bars take 0.7 ms longer to draw again and 0.4 ms longer to follow the mouse, as measured. About 1 ms of the new time is the test waiting for the GPU. A window should not wait, but that has not been timed on a screen |
+| Drawn by the GPU | Pass | Checked for every chart, as QPainter would otherwise take over without a word |
+| Same data and axis ranges | Pass | Every range that the old record has is the same, in the fixtures and in the shipped User and Python charts. It has none for times, dates and categories, which were compared by eye |
+| Nothing is copied | Pass | Hover, selection and resizing make no column and send no samples to the GPU |
+| Other charts | Pass | 59 charts that are not User Charts are the same as M0 to the pixel, but for one that shows the name of the athlete's folder. Not run in compare mode |
+| Engine | Pass, 115 checks | Bars on top of each other, pies, log and date axes, markers, values and legend places are new |
+| Unit tests and `util/` checks | Pass | The 10 programs that build, and both static checks |
+
+**Timings**, in ms, old then new, from the same build. The new ones include about 1 ms waiting for the GPU.
+
+| Chart | Data | Select | Draw again | Mouse move |
+|---|---|---|---|---|
+| Seven series | 2 h ride | 68 to 6.7 | 36 to 2.8 | 71 to 2.3 |
+| Seven series | 5 h ride | 158 to 7.9 | 86 to 3.6 | 119 to 2.1 |
+| Scatter | 2 h ride | 221 to 2.6 | 80 to 1.9 | 30 to 1.6 |
+| Scatter | 5 h ride | 927 to 3.3 | 202 to 1.8 | 71 to 1.8 |
+| Stacked bars | | 3.7 to 2.1 | 1.0 to 1.7 | 1.0 to 1.4 |
+| Python lines | 5 h ride | 97 to 8.9 | 77 to 3.1 | 151 to 2.9 |
+| R lines | 5 h ride | 163 to 76 | 77 to 3.1 | 152 to 2.4 |
+| Weekly | 6 months | 8.0 to 2.7 | 4.9 to 1.8 | 5.2 to 1.6 |
+
+What is left of selecting a ride in an R chart is R itself.
+
+**What there is now:**
+
+- `src/Charts/ChartWidget`: the host. One surface, with a `ChartScene` for each plot. Scrolling moves the scenes.
+- `GenericChart::finaliseChart()` gives its specs to that, or to `GenericPlot` when on an Overview.
+- **To see old and new side by side**, put `(old)` in the Sub-title of a User Chart, in its settings, or in the title that a Python or R script
+  gives to `GC.setChart`. It is then drawn by QtCharts, at once. The name of the chart's window does not matter. `oldcharts` in
+  `configglobal-general.ini` is other text to look for, or `*` for all of them and the workout wizard. It goes when the old code does.
+- `WorkoutWizard`'s plot, by the engine. The qwt one is still there, behind `*`.
+- Exporting an SVG writes lines and text, not a picture of them.
+- `unittests/Charts/baseline/canvas.cpp`: Qt will not draw a `QRhiWidget` without a screen, so the baseline program is linked with this in place
+  of `RhiCanvas`. It is the same renderer on the same GPU. `RhiCanvas` itself is only tried on a screen. `baseline.py --old` draws the old way.
+
+**Faults found in the engine from M1:**
+
+- Dashes were measured along x, so a dashed line lost its steep parts. They are now measured along the line.
+- The last label of an x axis was cut off when there was no axis on the right.
+
+**Different on purpose:**
+
+- Axes have round numbers. Before, they divided the range in four, whatever that gave.
+- The legend is in the order of the series, after x. It was the other way round. The x axis of a scatter chart has an entry even when a series has its name.
+- Hover gives the nearest sample, and zero is a value (7.2). Hold and drag pans. Double click zooms to a selection, or shows everything. Ctrl and the wheel zooms.
+- Bars are wider. Labels that would have been "..." are drawn. Values beside samples are the size of the legend's text.
+- A chart with no dates in it has no labels on its date axis. They were all 1 January 1970.
+- The equation of a trend is written `y = m x + c   r² = n`, and is left out when there are fewer than two samples to fit. It was all zeros.
+- The workout wizard's watts start at zero. They started at the lowest in the workout.
+
+**Oddities from M2, and what the engine does:**
+
+| Before | Now |
+|---|---|
+| Times and dates on a y axis were not converted | They are |
+| An axis fitted to its data ignored filled series | It includes them |
+| A trend on a series that has no line was not drawn, and stopped the rest of its annotations | All are drawn |
+| A log axis that would start at 0 was not moved | It starts at the lowest value above 0 |
+| -1 as the end of an axis means it was not given | The same, as scripts depend on it |
+| An axis never configured always includes zero | The same |
+| An axis's `visible`, and most of `GC.setAxis` in R, do nothing | The same. It belongs in a change of its own |
+
+**Decided by Mark, 22 December 2026:**
+
+- New data cross-fades only when the chart's own Animate setting is on, as now. Zoom, and hiding a series, are always animated.
+- The oddities are settled as in the table: the four changes stay, and -1 and zero on axes stay as they were.
+- An axis's `visible`, and `GC.setAxis` in R, are to be fixed in a change of their own with its own issue, outside this plan.
+
+**Checklist for user testing**, with ChartTest open and the charts of `unittests/Charts/baseline/fixtures.py` imported:
+
+1. Duplicate a User Chart and add `(old)` to the Sub-title of one, in its settings. Compare them side by side, on a tiled perspective.
+2. Hover over the plot, an axis and the legend. Drag to select, drag the selection, click to clear. Double click to zoom, and again to go back.
+3. Select rides quickly, the 5 hour one included. Resize the window, and scroll a chart with stacked series.
+4. Python and R charts, then close the tab and the athlete. A Python chart has a history of crashing on close.
+5. Move the window between screens of different sharpness. Text stays sharp.
+6. Change colours and fonts in preferences.
+7. Save a chart as PNG and as SVG.
+8. Options, Create a new workout.
+
+**Found, and not changed:** deleting a row in the workout wizard does not redraw its plot, in `master` too. It needs an issue of its own.
+
+**Not checked:**
+
+- On a real screen: R charts, moving between screens, resizing, tiled perspectives beside web views, and closing one athlete of several.
+- Timings on a real screen. A mouse move took as long as a frame for every chart, so it says nothing about the bars. Changing colours while running.
+- Compare mode, which these charts ignore until M5. Linux and Windows.
+
+#### M4 results: signed off 22 December 2026
+
+**Started 22 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3. Checked off screen only. The tile's own drawing code is what was tested, with
+no stand-in, as it needs no window.
+
+| Exit test | Result | Evidence |
+|---|---|---|
+| Every row of 7.1, on a tile | Pass | `baseline.py --test`, 414 checks in all. Events are sent to the page, as the system does, for 11 tiles of every kind on three Overviews |
+| Every check in 10.5 | Pass | Selection, moving it, click-through, legend, hover, wheel, and moving and resizing a tile. A drag that ends over another tile stays with its own chart, which gets the release |
+| Redraws no slower than the baseline | Pass | Below |
+| Drawn by the GPU | Pass | Checked for every tile |
+| Nothing is copied | Pass | All of 10.5, and resizing the page, makes no column and sends no samples to the GPU |
+| Other charts | Pass | 67 charts of the shipped layouts against M0, one subject. Those that differ are User Charts, Overviews that have one, and a page that shows the name of the athlete's folder |
+| Engine | Pass, 120 checks | Text at the sizes a tile has, and thin lines, are new |
+| Unit tests and `util/` checks | Pass | The 10 programs that build, and both static checks |
+
+**Timings** for a whole Overview, in ms, old then new, from the same build, and including the GPU and bringing the image back.
+
+| Overview | Data | Select | Draw again | Mouse move | A frame while the page zooms |
+|---|---|---|---|---|---|
+| Seven series, scatter, bars, pie | 2 h ride | 259 to 17 | 97 to 12 | 25 to 2.3 | 37 to 12 |
+| Seven series, scatter, bars, pie | 5 h ride | 988 to 21 | 194 to 13 | 47 to 2.2 | 67 to 11 |
+| Panels, marked, styles, annotated | 2 h ride | 488 to 18 | 142 to 13 | 66 to 2.0 | 89 to 13 |
+| Panels, marked, styles, annotated | 5 h ride | 1936 to 22 | 420 to 14 | 253 to 2.0 | 298 to 14 |
+| Weekly, pie, rides | 6 months | 20 to 10 | 22 to 8.5 | 8.8 to 2.0 | 16 to 7.8 |
+
+While the page zooms, every chart is drawn at a new size in every frame. With four charts that is close to the 16.7 ms target, so a page with many
+more will miss it. M6 removes the cause.
+
+**A fault from M3, fixed here:** a double click on a selection did not zoom to it with a real mouse, in a chart window or on a tile.
+The first click cleared the selection. The tests sent a double click without that first click. They now send what the system does.
+
+**What there is now:**
+
+- `src/ChartEngine/rhi/ImageCanvas.cpp`: a third way for a `ChartView` to be drawn, `Image`. The GPU draws into an image at the size it has on the screen, and
+  the image is painted until something changes. All tiles share one graphics device. An SVG export gets lines and text.
+- `GenericChart` gives its specs to `ChartWidget` on an Overview too. QtCharts now draws only charts with `(old)` in the title.
+
+**Different from the plan, agreed by Mark on 22 December 2026, as M6 deletes either one:** there is no `ChartTile` class. The User Chart stays in its `QGraphicsProxyWidget`, which Qt supports for ordinary widgets, and
+only its canvas is different. Its input is from its own widget, with no filter on the scene, so the rules in 10.5 hold. This keeps one copy of the mouse and
+scrolling code, and there is less to delete in M6.
+
+**Different on purpose:**
+
+- The wheel resizes a selection in a scatter chart on a tile. Before, it was not sent to a tile. Elsewhere it scrolls the page, as before.
+- "Within 10 pixels" of a point, and how far a click may move, are measured on the screen. They were measured in the units of the scene, about four to a pixel,
+  so a hand had to be very still.
+- A line of data is never thinner than one pixel of the screen. Lines of the grid and axes fade when they are, as before.
+
+**Checklist for user testing**, with ChartTest open and the charts of `unittests/Charts/baseline/fixtures.py` imported in Activities and in Trends:
+
+1. Drag to select on a tile, let go, and move the mouse. The selection must not follow it. A lost release was the fault in #3992, and only a real mouse can show it is gone.
+2. On an Overview with several User Charts, hover over the plot, an axis and the legend. Drag to select, drag the selection, click to clear.
+3. Double click to zoom, and again to go back. Hold and drag to pan.
+4. Click a point of a scatter chart of rides in Trends. It goes to the ride.
+5. Scroll with the wheel or trackpad over charts, and with a selection in a scatter chart.
+6. Move and resize tiles, resize the window, and add and remove a User Chart.
+7. Put `(old)` in the Sub-title of one of two copies, and compare them. Is the text sharp, and are the lines the right weight?
+8. Select rides quickly. Change colours and fonts in preferences.
+9. Save the Overview as PNG and as SVG.
+
+**Not checked:**
+
+- Anything on a real screen: sharpness, the feel of it, a trackpad, the cursor while panning, and moving between screens.
+- A machine with no usable GPU, on an Overview. Many User Charts on one Overview: the most tried was four. Linux and Windows.
+- `--version` prints `QObject::connect(QObject, Unknown): invalid nullptr parameter`. Where it comes from, and whether it was there before this work, is not known.
+
+#### M5 results: signed off
+
+**Signed off by Mark, 23 December 2026**, with the six points at the end as built.
+
+**Started 22 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3. Checked off screen only.
+
+| Exit test | Result | Evidence |
+|---|---|---|
+| A comparison of one is identical to normal mode | Pass | With one ticked, 18 charts of every kind are the same as when that ride or range is selected, in data and to the pixel, and it goes when comparing ends (`compare.h`). Two differences for an interval are not in those charts: see below |
+| Nothing changes when not comparing | Pass | Recorded before and after compare was added. Every chart that is not a User Chart being compared is the same to the byte and the pixel |
+| Results changed by the DataFilter fix are listed | Pass | Below |
+| Each subject has the right values | Pass | Two whole rides and three ranges. Every series has the values it has when that ride or range is selected |
+| Every row of 7.1, when comparing | Pass | `baseline.py --test`, for line, scatter and bar charts of rides |
+| Engine | Pass, 151 checks | The legend table is new |
+| Unit tests and `util/` checks | Pass | The 10 programs that build, and both static checks |
+
+**Timings**, in ms, off screen. One ride or range is no slower than M3 and M4. Comparing, the time for this chart alone when something is ticked:
+
+| Chart | Data | Compute and draw | Draw again | Mouse move |
+|---|---|---|---|---|
+| Two axes | 2 h and 5 h rides | 6.1 | 2.8 | 1.6 |
+| Scatter | 2 h and 5 h rides | 4.3 | 2.1 | 2.1 |
+| Days | 3 ranges | 3.5 | 2.1 | 2.2 |
+| Weekly bars | 3 ranges | 3.4 | 1.4 | 1.3 |
+
+When something is ticked in Activities, the charts that already compared take about 60 ms more, even when none of them is showing. That was there before.
+
+**A whole ride as an interval is not quite the ride.** Its metrics are worked out again, so differ from the saved ones in the last digits (less than 1 in 100,000), and the
+fixture rounds them. `l1_sustain` to `l10_sustain` are 0 for any interval, by design. `intervals()` finds none in a compared interval, where it gave those of the whole ride.
+
+**Results changed by the DataFilter fix.** Of 220 charts, 12 changed, and all are in the new fixtures. Nothing in the shipped layouts did.
+
+| What | Before | Now |
+|---|---|---|
+| `daterange(from, to, daterange(start))`, and `stop` | The dates selected, or 0 in Activities | The dates given |
+| `zones()` in a User Chart | Of every ride there is | Of the dates selected, and the rides found by a search or filter |
+| `zones()` inside `daterange(from, to, ...)` | Of every ride there is | Of the dates given |
+| `estimates()` in a User Chart | Of all dates | Of the dates selected. From reading the code: ChartTest shows no difference |
+| Trends formulas on an Overview with no ride selected | Nothing | Work, using the last ride in the range. From reading the code: not run |
+
+**What there is now:**
+
+- `ChartHost::comparing()` and `subjects()` say what a chart is about, and skip an athlete that has been closed. `UserChart` runs its programs for each subject, with
+  that subject's athlete, dates and filters, and lines up the results.
+- Colour is the subject's. The legend is a table: a row for each subject and a column for each series. A click on either hides all of it, and on a value just that one.
+- Dates count in days, weeks, months or years from the start of each range, from 0, and the legend has the real date. A range that starts more than a year before its data
+  counts from the data. Limits set on a date axis are not used. Bars with names go together by name.
+- Pies, stacks and percentages have a chart for each subject. Stacks share a scale.
+- A chart with `(old)` in its title ignores compare, as before.
+- What is selected makes no difference while comparing, and no ride need be selected. With nothing ticked, nothing is drawn.
+- An interval has bests of its own. `meanmax()` gave those of the whole ride. That applies to every chart that uses the interval's ride, and is a commit of its own.
+
+**Checklist for user testing**, with ChartTest open and the page called Compared from `unittests/Charts/baseline/fixtures.py` imported in Activities and in Trends:
+
+1. In Activities, drag two or three intervals of different rides to the compare pane and turn it on. Look at each chart. Turn it off, and on again.
+2. In Trends, the same with two or three seasons, of different lengths.
+3. Move over the lines and read the table. Are the values, names and dates right? Is it clear which line is which?
+4. Click a subject, a series and a value in the table, and click again.
+5. Untick all but one. It should look as it does when that ride or season is selected.
+6. Change a colour in the compare pane, and tick and untick.
+7. In the Rides chart in Trends, click a point of each subject. It goes to the ride.
+8. Drag to select, double click to zoom, and hold and drag to pan, while comparing.
+9. Your own User Charts, comparing: is anything hard to read?
+10. Open a second athlete, and compare a season or an interval of theirs with one of ours. Then close them.
+
+**Not checked:**
+
+- Anything on a real screen, Linux and Windows.
+- A second athlete. The tests have one. A range taken from another athlete keeps the filters active in *our* window, so with a search active it finds none of their rides. LTM does the same.
+- `store()` and `fetch()` in a program that is run for several subjects, which share what is stored.
+- More than three subjects. The table grows by a line for each.
+
+**Decided** with the sign-off, all as built:
+
+1. *User Charts on an Overview* keep the notice until M6, which makes every tile compare. Recommended, as all of a page then changes at once.
+2. *User Charts in Plan* do not compare. It has no compare pane, and what is on in Trends would leak into it. Recommended.
+3. *Functions and the perspective's filter.* `metrics()` and others honour a search but not the filter of the perspective, while `activity { }` honours both. That is as it
+   was. Changing it would be more consistent, but changes existing charts. It is left here, and is #4996.
+4. *How series share a panel*, as in 9.2. The alternative is a panel for every series.
+5. *Dates count from the start of each range*, with the real date in the legend. Recommended, as ranges would otherwise be drawn one after the other.
+6. *Nothing ticked draws nothing*, where the old charts vary. Recommended, as showing the selected ride would look like a comparison.
+
+**Found, and not changed:** the Model curve of the shipped ODPM chart has an opacity of 1%, so it can't be seen, with QtCharts either.
+
+#### M6 results: finished 24 December 2026
+
+**Started 23 December 2026.** Apple M4, macOS 27.4, Qt 6.11.3. Checked off screen only.
+
+**Before the container changes**, so that what follows can be compared with it:
+
+- Every tile's contents are recorded, and how tiles answer the mouse is checked (`tiles.h`): 103 checks passed on the old code.
+- The time for a mouse move is measured over each kind of tile, wherever it is on the page (`baseline.py --times`).
+
+**Mouse handling, still on the old container.** Positions come from events. What is under the mouse is worked out by one function for each tile, used for both
+painting and clicks. The same 103 checks pass, with 2 more, and all 24 Overview recordings are the same to the pixel and in what the tiles hold.
+
+- **Fixed on the way:** a click on a table, one of the bests or a bubble was only understood once the tile had been painted again, so a quick one could be lost.
+  A check covers the table. A bubble also stayed highlighted if the mouse left quickly.
+
+| Mouse move, middle of 40 in ms (slowest but one) | Before | After |
+|---|---|---|
+| Table, activities | 0.75 (1.80) | 0.74 (1.85) |
+| Intervals | 0.61 (0.87) | 0.61 (0.65) |
+| Rating | 0.01 (5.56) | 0.01 (4.41) |
+| Table, trends | 0.65 (0.97) | 0.79 (1.10) |
+| Bests | 0.41 (1.86) | 0.35 (0.53) |
+| Activities | 0.79 (0.94) | 1.04 (1.74) |
+| Donut | 0.02 (0.34) | 0.03 (0.58) |
+
+One run of each, so small differences mean little.
+
+**Engine, for a page that scrolls.** Two gaps, found by reading it and now covered by tests (184 checks pass, 23 of them new). Charts recorded in the application are the same as in M5.
+
+- `Clip` did not apply to lines, fills and points on the GPU, though it did in `PainterRenderer`. A chart scrolled partly off the page would have drawn over what is beside it.
+  A fill also faded over the part that can be seen, and not over the whole plot.
+- Pictures shown only while the mouse is over something were kept until the page was next drawn in full.
+
+**Labels without colons on small tiles.** In `More_tiles` the time labels of one tile have no colons, if the same chart was shown in a window first. This is in the M5 recording too, and
+can be repeated. For the same text, font, size and scale, `QPainter` gives different pixels once the font has been used at full size, seen where the text is scaled to
+less than a quarter and is about 10 pixels high. The new page had it too, when zoomed out.
+**Fixed:** text that ends up tiny on the screen is filled as a shape (`paintText()`), except when exported. Pages at their normal size are the same to the pixel.
+
+**The new page.** `ChartPage`, `PageItem` and `ChartSpace` replace the `QGraphicsScene`, and every tile, the athlete view and export are on them.
+`ImageCanvas` and the proxies are deleted. `ChartSpace::layoutItems()` is not changed by a line.
+
+- All 24 Overview recordings have the same tiles in the same places as before, and hold the same, but for zones with no data, which were not a number and are now zero.
+  User, Python and R charts in windows are recorded the same as in M5, to the pixel (31 compared).
+- The mouse checks all pass on the new page, as do those of charts, compare and the rest of `baseline.py --test`, and 241 checks of the engine.
+- Zone and Donut are drawn by the engine.
+- A User Chart tile that is out of view is not computed until it is scrolled to. A check covers it.
+
+**What looks different:**
+
+- Text keeps its size. In a window 1600 wide the shipped layouts have larger text or smaller by up to a tenth, so more or less of a page fits. It no longer changes with the width.
+- Zone bars are wider, as in User Charts. The slices of a donut are all slightly apart, and not only the largest, and its labels no longer overlap.
+
+| Every tile, ms | Old page | New page |
+|---|---|---|
+| Choose another activity | 5.0 to 5.3 | 7.2 to 7.7 |
+| Choose another date range | 5.4 to 7.1 | 6.6 to 8.0 |
+| Draw all of it again | 3.2 to 5.5 | 5.0 to 6.5, with 1.1 to 1.7 of it waiting for the GPU |
+| Mouse move, slowest of 15 places | 0.7 to 1.5 | 0.01 (activities), 1.0 (trends) |
+| Mouse move over a table, middle and slowest but one | 0.7, 1.9 | 0.01, 3.9 |
+| One step of a zoom | 4.3 to 6.5 | 6.0 to 9.0 |
+
+The new page is timed until the GPU has finished, which a window does not wait for. A mouse move is only paid for when something changes.
+Measured again at the end: another activity 6.8, another range 6.1 to 6.7, all of it again 4.5 to 5.6, and a step of a zoom 5.1 to 6.3. So date ranges are no slower, and
+**choosing an activity is still about 2 ms slower**, as all tiles are painted into new pictures. That is within a frame.
+
+The athlete view has checks of its own: its buttons, dragging a card, and choosing an athlete.
+
+**Compare on every tile.** The page tells each tile who the subjects are (`ChartSpaceItem::setCompared()`), as it gets them from its `ChartHost`. Plan is meant to be left alone, which no check covers. What a tile does is in 9.3.
+
+- Values are beside each other, with how much each differs from the first, which is worked out from what is written. When there is no room the font gets smaller, then the differences go,
+  and then it says how many more there are.
+- A tile with nothing to compare says so. Tables of intervals are among those, as something in the compare pane is an interval already and has none of its own.
+- The Intervals tile has one bubble for each. The Activities tile counts days from the start of each range.
+- Routes are drawn at one scale, in place if they are near each other, and otherwise on top of each other.
+- **Checked:** with two rides, and with three ranges of dates, each of the tiles says of each subject what it says when that is all that is selected. Also one ticked, none ticked, comparing on and off, a
+  hidden page, a sorted table, and that selecting something else changes nothing. Values were laid out for 1 to 40 subjects in small and large tiles.
+
+**The small charts are drawn by the engine:** the sparkline, bubbles and route. One route now fades into the next, where it used to bend into it. The stars, bars and rating are still painted.
+
+**The device wizard's plot** is drawn by the engine, with the fit as a line and not as 200 squares.
+
+**QtCharts is gone**, with `GenericPlot`, its legend, selection and annotations, `Quadtree`, and the `(old)` switch. The linear fit of `lr()` moved to `DataFilter`, with the same arithmetic.
+About 4,600 lines fewer.
+
+- Built from nothing in a clean checkout, neither the application nor any test program links QtCharts. The application starts, and the unit tests pass (Wahoo not run, #4986).
+- **The Windows installer** listed `Qt6Charts.dll`, and AppVeyor builds the installer, so that line is gone. `Qt6OpenGLWidgets.dll` was only there for QtCharts, so it is now optional.
+  Neither has been tried: the next AppVeyor build is the test.
+- The AppVeyor build for macOS still installs the QtCharts module, which does no harm. That is for the maintainers.
+**Compared with M5 at the end:** 235 of the 260 charts recorded in both are the same to the pixel and in their data. The rest are 22 of Overviews, `Images` twice, which always differs, and one PMC in compare,
+where the bars are about 5 pixels to the side. That one is drawn by qwt, and holds the same data. The cause is not established. It may be the page size it was first laid out at.
+
+**Found, and not changed:** the Activities tile leaves out the first tenth of the days when x is the date. It is meant to leave out activities with next to nothing, and treats dates the same way.
+It does not when comparing.
+
+**Known, and put right in M6a:** in a small donut, the label of a slice could lie over the name of the subject when comparing.
+
+**Not checked:** compare with a second athlete's activities on an Overview, by a check or by eye. An Overview in Plan or the diary, which is not among the recordings, while comparing. Comparing with no activity selected. The real screen, for anything after Mark's look on 23 December. Windows and Linux, other than that CI builds them.
+
+**Signed off by Mark, 24 December 2026**, after using a build with compare on the tiles. With it:
+
+- Choosing an activity may be about 2 ms slower than before, an exception to the exit test.
+- Building a chart only when it is first seen (10.3) moves to M11, where tabs move to `ChartPage`. Holding settings as text and writing them back can lose them, so it needs care. A User Chart
+  tile already waits to compute until it can be seen.
+- The first tenth of the days in the Activities tile is to be fixed apart from this plan.
+
+#### M6a results: signed off by Mark, 24 December 2026
+
+**Chosen by Mark, 24 December 2026**, after using the prototype:
+
+- **Tiles stay where they are put**, on a grid that may have gaps. Others make way when the mouse pauses. Gaps are closed only when asked. When others move matters more than how they are placed, as measured below.
+- **While comparing, tiles with a single value grow** to show everyone, and those below move down. Tables keep their size, as with 5 rides they would be about three times as tall. A saved layout is not changed by it.
+- **All of the look:** rounded corners and shadow, a tile that lifts and keeps its contents, buttons that fade in, numbers and charts that change together, a tile that fills the page.
+
+**As built in the application:**
+
+- **Placing:** `Gui/TileGrid`. The bottom edge, right edge and corner of a tile set its size, and the gap between two columns their widths. Esc puts a drag back, and
+  Undo Move and Tidy Tiles are in the chart's menu. A new tile goes to the top left.
+- **Tiles that touch are a stack** (Mark, 24 December 2026, after trying it). Those that rest on a tile follow its bottom edge down and up, and the same when its width changes. They close up when it is
+  removed. One with a gap above it stays, until the edge gets to it. A wide tile goes up only as far as those above it in its other columns allow. A tile that is moved away does leave a gap. It is meant to: a tile stays where it is put, and the rest stays too. If in use Mark nearly always tidies after a move, look at it again. A gap that
+  was filled by making a tile taller does not come back when it is made shorter later, other than with undo.
+- **Saved layouts** have a new key, `row`. Without it, rows are worked out from `order`, and tiles are where they were. The M6 build opens a layout with rows, and drops them when it saves.
+- **While comparing**, the KPI, RPE, Metric and Metadata tiles grow. Tiles can't be arranged while any has grown, as the rows seen are not those that are saved. A tooltip says so.
+- **The athlete view** has the look, but its cards always close up, and only their height can be changed.
+- **Buttons** show only while the mouse is over a tile. Three dots take the place of the gear.
+- **A double click on a title** fills the page with the tile. Another, or Esc, puts it back. This is not saved.
+- **In a small donut**, labels now keep clear of the subject's name.
+
+**Timings**, off screen, against the M6 build on the same computer, in ms:
+
+| | M6 | M6a |
+|---|---|---|
+| Choose another activity or date range, Overview | 12.9 to 17.7 | 12.9 to 17.7 |
+| The same, a page with every tile | 6.1 to 6.9 | 6.4 to 7.1 |
+| Draw all of it again, Overview | 6.2 to 6.8 | 6.0 to 6.5 |
+| The same, a page with every tile | 4.6 to 5.4 | 4.3 to 5.1 |
+| Mouse over a tile, once its buttons are there | 0 to 1.2 | 0 to 1.3 |
+| A frame while its buttons fade in, slowest of 15 places | no fade | 1.9 to 2.9 |
+| A frame while every tile fades, or tiles grow and move down | not measured | 1.6 to 2.0, slowest 3.6 |
+| One step of dragging the gap between columns | not measured | 2.8, slowest 4.2 |
+| One step of dragging the largest tile | not measured | 4.2 |
+| One step of changing its size | not measured | 4.6 |
+
+All that is done for every frame is within the 16.7 ms there is. Choosing a date range on the shipped trends
+Overview takes one frame longer than that, as it did in M6.
+
+**Checked**, off screen, on macOS: 737 checks of tiles and of User Charts on the page, the rest of the interaction checks, and 246 of the engine, with none failing. 260 charts were recorded and compared with
+those of M5. Overview pages differ, as they should, and *Tracker* is one. In windows, a pie differs, as its lowest label now keeps inside the plot, and `Images`, which shows the folder. *PMC (TriScore)* and the four
+*Ignores* differ from M5, but not from the M6 build recorded on the same day. Before the look was changed, 20 pages were the same to the pixel as in M6, so layouts load as they were.
+
+**Tried by Mark** on the real screen, with real rides. **Not checked:** the page with QPainter in place of the GPU, other than as it is exported. The athlete view with more than one card.
+
+**The prototype**, 24 December 2026, was `unittests/Charts/layout/`, a program of its own on the chart engine. It is deleted, as the choice was made, and is still in `32798a55c`. It opened the two shipped Overviews, or any
+exported `.gchart` of one, with made up contents. Nothing in `src/` is changed. These can be switched at any time:
+
+- **Tiles:** *as now*, copied from `ChartSpace`. *Stay where they are put*, on a grid that may have gaps, where what is in the way goes down. *Close up*, the same, but tiles then go up to fill gaps.
+- **Others move:** during the drag, when the mouse pauses for a quarter of a second, or on letting go. An outline always shows where the tile will land.
+- **Look:** rounded corners and a shadow, a tile that lifts and keeps its contents while dragged, buttons that fade in, numbers and charts that change together, a tile that fills the page. Light and dark.
+- **Compare:** 2 or 5 rides, with tiles that keep their size or grow.
+
+On the grid what a drag does is always worked out from how things were when it began, so taking a tile back puts all the others back too. A tile's right edge, or its corner, sets how many columns it
+spans. Column widths are changed between columns, and one gives what the other gets. Edges can be taken hold of within 9 pixels, and now it is 4. Esc cancels, and there is undo.
+
+**Measured:** every tile of the shipped layouts dragged to where each of the others is, 848 drags of about half a second, with tiles gliding as they do on screen. Averages for each drag, for activities and trends:
+
+| Tiles | Others start to move, on the way | Others that ended somewhere else | By how many rows in all |
+|---|---|---|---|
+| As now | 12.3, 9.0 | 6.0, 5.6 | 151, 180 |
+| Stay | 25.2, 22.2 | 5.1, 4.8 | 84, 90 |
+| Close up | 14.3, 13.5 | 5.7, 5.2 | 90, 97 |
+
+- **A grid alone does not calm it.** If others make way during the drag, more of them move than now, as each place on the way is made room for and then put back. On letting go it is none, and on a pause only
+  where the mouse stops. Drags of two seconds say the same. When they move matters more than how they are placed.
+- A grid about halves how far things have moved at the end. The number of tiles that move is much the same, as the shipped layouts are full, so a tile that is put among others has to push some down.
+
+**Saved layouts:** both shipped ones start in the same place on a grid, and closing up moves none of their tiles. A grid needs one thing that is not saved now, the row of each tile. It would be a new key, worked out from
+the layout when it is missing. `order` can be written so that an older release, which ignores the key, shows the same tiles in the same columns without the gaps.
+
+**For the engine, if chosen:** frames in the prototype are made of small stretched pictures. The shape for them is not added yet.
+
+**Checked off screen:** 69 checks, of placing, the mouse events a window gets, and everything there is to choose in the window.
+
+**Not checked:** the real screen, so the first start on it is a test. That *as now* does the same as the application during a drag, other than that the code is a copy of it. Older releases with a new key.
+
+#### M7 results: signed off by Mark, 25 December 2026
+
+The proof came before parameters, as they are of no use if a formula can't match the original. The four charts, and the
+Distribution in Trends, were written as plain User Chart programs with fixed values, and compared with the originals in the same build.
+
+**Values.** Compared for the settings we ship, on the typical ride, or six months for Distribution:
+
+| Chart | Result |
+|---|---|
+| Histogram: power, heart rate, speed | Every bin the same |
+| Distribution: power in W/kg, speed | The same but for the last bin, which the original loses |
+| Scatter: gear ratio and slope | All 7,201 points and the averages of 22 intervals the same |
+| HrPw | The fit, R, delay, power at 150 bpm and both histograms the same. 38 more points at the end, which the original leaves out though it does not shift the rest |
+| PfPv | The same points in each band of gear ratio. Repeated points are not removed |
+
+**Speed.** Milliseconds to select a ride, typical then stress, or 6 then 3 months. Drawing again is quicker than the original in every one:
+
+| Chart | Original | User Chart |
+|---|---|---|
+| Histogram, power | 14.6, 30.7 | 2.1, 1.8 |
+| **Histogram as it is shipped, with zones and intervals** | 14.6, 30.7 | **2.1, 2.6** |
+| Scatter | 3.3, 6.4 | 2.0, 2.3 |
+| **Scatter as it is shipped: three series** | 3.3, 6.4 | **2.6, 3.8** |
+| **Scatter with a trend line, smooth** | not timed | **2.7, 4.7** |
+| HrPw | 13.3, 19.4 | 7.8, 13.4 |
+| **HrPw as it is shipped: five series** | 13.3, 19.4 | **6.0, 11.5** |
+| PfPv, a series for each band of gear ratio | 3.7, 6.1 | **5.5, 8.6** |
+| PfPv, one series, without the colours or averages | 3.7, 6.1 | 3.3, 4.9 |
+| PfPv, one series with a colour for each point, and the averages of intervals | 3.7, 6.1 | 3.3, 4.3 |
+| **PfPv as it is shipped: five series, by gear ratio** | 3.7, 6.2 | **3.5, 5.1** |
+| **The same, by power zone** | 3.7, 6.2 | **3.5, 5.2** |
+| Distribution, power | 2.4, 2.5 | 1.9, 1.6 |
+
+- **PfPv is one series, with a colour for each point.** It passes, but only just did at first (4.3 against 3.7). Two things made up for it. Only the first series gets the samples, and
+  the others use its points with `curve()`. And the table of metric names is shared by every program, instead of made again for each, which saves about 0.15 ms for each
+  series of any chart whenever it is drawn. Drawing PfPv again takes 1.3, against 2.1.
+- The 3,703 different points, the four quadrants and the averages of all 22 intervals are the same as in the original. **Different on purpose:** a point without a gear ratio is drawn in the colour of
+  the series, where the original leaves it out. An interval has its own colour, not one by its place in the list.
+- **PfPv is a kind of User Chart, `pfpv`, and the old chart becomes one when it is loaded** (`src/Charts/RetiredCharts.h`). It has the maximum power curve, the time in each quadrant in the
+  corners (`annotate(topleft, ...)`, and the other three), and the points of selected intervals, with or without the rest. The checks are in `unittests/Charts/baseline/pfpv.h`, which works everything out from the
+  ride itself. The code of the old one is still built, but not used, until Mark signs off.
+- **Points are coloured by power zone, instead of shading behind them** (Mark, 25 December 2026). *Color by* is nothing, gear ratio or power zone. A saved chart with shading on becomes one by power zone, whatever it
+  had for gear ratio. **Gone:** *Merge intervals*, which was hidden, and the points of an interval when the mouse is over it in the sidebar. A saved watts, cadence or crank length was never used.
+- **Scatter is the kind `scatter`, and the old chart becomes one.** The checks are in `unittests/Charts/baseline/scatter.h`. They work the points out from the ride, and also run the old plot
+  beside the new for eight settings: the points, the averages and the selected intervals are the same, but for what follows. **Different on purpose:**
+  - *Ignore zeros* leaves out zeros. The original left out everything between -1 and 1, such as 1,549 of 7,084 points of slope, and altitudes under 1 m.
+  - Smoothing is the average of a point and those before it. The original took whole numbers away from its running total, so it drifted.
+  - The axis of gear ratio fits the data, and was always 0 to 7. An interval has its own colour.
+- **Gone from Scatter:** the right side of torque effectiveness and pedal smoothness, the ways of comparing that took X or Y from the first interval, and the points of an interval under the mouse in the sidebar.
+- Pedal force and velocity are not data series. Of each other, a saved Scatter becomes `pfpv`. With anything else the formula is put in place of the parameter (`UserChart::Instead`). Torque
+  would not do instead: files from FIT have none.
+- **HrPw is the kind `hrpw`, and the old chart becomes one.** The checks are in `unittests/Charts/baseline/hrpw.h`, and ran the old chart beside it: the fit, R, delay, power at 150 bpm, averages, points and both
+  histograms are the same. Smoothing and the delay are in seconds, whatever the recording interval; they were never saved. Points are coloured by time, power zone or not at all. As in PfPv, a zone colour takes the
+  place of the shading. **Different on purpose:** the axes end where the data does, and not at 500 watts, and the histograms are outlines, as an area is only filled downwards. The last 6 points, which the original left out,
+  are there. **Gone:** the small chart of power and heart rate below it, which was hidden in the one we ship.
+- **A converted chart does not make its settings pages until they are seen.** Each saved property converts it again, which took 58 ms to open one, and takes 3.
+- When comparing, each subject has its own quadrants, one below the other. The original added them all up.
+- **Checking a program was most of the cost of a short one.** Twelve regular expressions were made again for every function in it, about 0.9 ms for each series. They are made once for each thread. PfPv went from
+  7.5 to 3.5, and every formula gains.
+- **The M0 time for PfPv is wrong.** ChartTest has no crank length, so the original drew no points. The times here are with 172.5 mm. Set it for the baselines.
+- PfPv ignores the watts and cadence saved with it: choosing a ride puts CP and the average cadence in their place. The User Chart does what is seen, not what is saved.
+- At first HrPw took 17.5 and 38.6. The functions for vectors were made up to 7 times quicker, for every formula. 142 recorded charts, all those with a formula among them,
+  are the same to the byte.
+- Hover takes about 1 ms, nearly all of it waiting for the GPU, where the originals take 0.05.
+
+**Histogram** in Activities is the kind `histogram`, and the old chart becomes one, or the kind `zones` with bars when it showed the time in zones. The checks are in
+`unittests/Charts/baseline/histogram.h`, and ran the old chart beside it: every bin is the same for 9 kinds of data and widths, from 0.05 W/kg to 3 watts, with and without zeros, in
+minutes and percent, and in miles per hour. So is the time in each zone of power, heart rate and W'bal.
+
+- **What it needed.** *Steps* as a way to draw a series, which are in the engine so that a bin is counted once in a selection, and hovering is in the bin up to its end.
+  `annotate(vbands|hbands, labels, colors, starts)`, for the zones behind it. `dist(SERIES, values|secs|step)`: what is counted, when it was, and how far apart the bins are. `zones()` takes a data series, and
+  has `from`, `seconds` and `label`. A bin can be as narrow as 0.01.
+- **Different on purpose:** the time in the intervals that are selected is drawn. The original has a curve for it, but `isSelected()` tests for no ride where it means a ride, so it was always empty but for W'bal.
+  The axis starts at the first bin with something in it, for all data and not only heart rate. Zones always have their limits, and there are none for speed on a ride, where the original went back to
+  the plain histogram. Torque stays in N-m in imperial units, as everywhere else.
+- Polarised zones were gone at first, which Mark agreed to on 25 December. They came back with the Zone tile, which needs them.
+- *Show Data Labels* was never obeyed by bars, and two charts we ship have it ticked. `barlabels` says that it is, for those of the kind `zones`, and any where it is ticked from now on.
+- With seven zones in a narrow chart, some names along the axis are left out for want of room.
+
+**Distribution in Trends and Plan** is converted too. 62 checks, with `--only '^distribution$'`, and 17 for the filter, with `--only '^filter$'`. Of data it is the kind `histogram`, and every bin is what
+the original has, for nine kinds of data. The last bin, which the original loses, is there. Of a metric it is a kind of its own, `distribution`: the total of one metric for the activities at each value of
+another. The original cut what each activity adds to a whole number. Now it is what the activities add up to, checked in both units.
+
+- Its dates and filter are those of any User Chart now (4.5). With a filter, `dist()` and the bests have to read every activity, so a program does that once each time it is drawn.
+- **Different on purpose:** zones of W'bal are those of the metrics. The original cut the percentage to a whole number first, so 25.9% was in 0-25%, which moved about 2% of the time.
+- **The same on purpose:** zones are not shaded in a converted chart. *Shade zones* was ticked in most, and never did anything in Trends. It works when it is ticked from now on, with the zones at the end
+  of the range.
+- For a metric, percent, a log axis and zeros were ignored, and still are when one is converted. *Include zeros* is there to be ticked.
+- *This* week, month or year did not save which of them it was, and was a week when loaded. It still is.
+- **Added to formulas:** `bin(values, bins, weights)`, and `conversion(metric)`, which has a metric of time in minutes. Scatter in Trends uses it, where it had seconds.
+
+**Zone and Donut tiles.** 163 checks, with `--only '^zones$'`. The old tiles worked out the same beside them: power, heart rate, pace and W'bal, polarized or not, over all dates and two months, with
+filters, for a ride, a run and a swim, and donuts of eight metrics by sport and by workout code. That is the check of pace with a run that Histogram was waiting for. They have the name, place, colour and filter
+of the old ones, and the pictures match those of M6a, compared or not.
+
+- A tile with room says one decimal of a percentage, where it was a whole number. A zone with less than half a percent has a sliver of a bar, and no number.
+- A tile of pace is empty when there are no pace zones. It had the names of zones and no bars.
+- Any of them can be made another kind of chart, or be given a formula, and either can be added in Trends as a chart.
+- A donut of a metric that is no more, such as one of the user's that was removed, is empty. It crashed until it was checked here.
+- They take 0.1 ms each for 79 activities, and took 0.02.
+- **Added to formulas:** `breakdown(metric, "field", values|names)`, by the metric's own way of adding up, largest first, and `zones(x, polarized)`.
+- Three zones, and the limits of zones, are options of `zones`. So a Histogram keeps both of them, which were lost when it was converted.
+- *Show the axis* is in the settings of an axis, and Python and R charts can hide one with `visible`.
+
+**The old versions are removed**, in Part 17: the windows and plots of PfPv, Scatter, HrPw and Histogram, and the old Zone and Donut tiles. Their ids stay taken, and saved ones are still converted.
+`penTooltip`, which Power Duration and the workout plot use, was in `PowerHist.h` and has a header of its own.
+
+- The tests ran the old charts beside the new. What the old ones gave for ChartTest was written to `unittests/Charts/baseline/was.json` by the last build that had them, and the tests compare with that
+  (`was.h`). It can't be made again without that build.
+- Scatter, and the points of HrPw, are checked against the ride itself instead.
+
+**Missing from formulas, and added:** `GEARRATIO`, `WATTSKG`, `APOWER`, `O2HB` and `HHB` as series. Without them neither Scatter nor PfPv could be made as we ship them.
+
+**Found, and not part of this plan:** `cumsum(samples(POWER))` gives the sum of the times, as `cumsum()` and `mid()` do not check what they are given. Put the samples in a
+variable first. Decimals in a formula have the precision of a float, so `0.1` is not a tenth, but `1/10` is.
+
+**Parameters.** 36 checks, with `baseline.py --test --part --only '^parameters$'`: a value gives what writing it in the program would, mistakes are reported, the controls
+show and save the values. The 150 files recorded from charts with formulas are the same as in M6a. The first run on a new copy of the athlete works out every metric again and
+differs in the last decimals, so warm the copy first. Not checked: the time taken, and the four charts written with parameters.
+
+**`trend()`.** 25 checks, with `--only '^trend$'`. 378 metrics are the same as LTM's own code gives for them, by day, week, month, year and all, in a range that starts on a
+Monday. Three things differ from LTM, on purpose:
+
+- LTM takes the weight of an average as a whole number. That matters for `aBikeStress_per_hour`, whose weight is in hours: 74.78 here and 74.40 in LTM.
+- Some metrics count zeroes in an average, such as time in zone in percent. LTM does so for bars and not for lines. `trend()` always does.
+- By time of day, LTM gives the last value instead of the average.
+
+It leaves out the activities that the perspective does, as LTM does and `metrics()` does not. 26 weeks take 0.16 ms.
+
+**Dates.** 22 checks, with `--only '^dates$'`. The ranges are worked out in one place now, for LTM and Histogram too. That puts right "this month, prior 1" there: in February it
+stopped on 28 January. A week starts on the day set in Preferences in a User Chart, and on Monday in the others, as before.
+
+**Settings.** 94 checks, with `--only '^settings$'`, made through the controls: adding, choosing, renaming, moving and removing curves, every kind of chart in both views, changing one to another and undoing it, and
+what is saved. A chart that is added now shows its settings beside it, which were hidden before. Bars and lines on one chart have 18,
+with `--only '^bars$'`. 408 files recorded from other charts are the same as in M6a, but for `Functions` and `Weekly bars`, whose axes now fit every bar. Not checked: the look on a real screen.
+
+**Not checked yet:** other settings of each chart, compare, and rides with gaps or not recorded every second.
+
+#### M8 results so far
+
+**The proof, 26 December 2026.** Every curve of every LTM chart in the repository, those we ship, those of `charts.xml` and those in `test/charts`, is worked out by LTM's own code and by a
+formula, by day, week and month. Then by week with a filter in the sidebar, and for a range that starts in the middle of a week. One curve of each type also has a filter of its own, and it is checked that
+LTM's values change with it. (The first version of this had a filter that every activity passed, which hid that `bests()` ignored it.) With `--part --only '^ltm$'`. ChartTest is given runs, swims,
+measures, tests and pace zones in memory for it.
+
+| Curves | Of the 47 we ship | Same as LTM |
+|---|---|---|
+| Metric | 14 | All. 11 in the repository have no data to compare, most of them swim or run pace |
+| PMC and stress | 20 | All |
+| Formula | 6 | All but 4 without data. 3 in `test/charts` are of an older language, that LTM can't read either |
+| Estimate, best | 4 | All |
+| Measure | 3 | All but the last period, see below |
+| Banister, performance | 0 | All but the first period of Banister |
+
+What it took, none of which was there:
+
+- `pmc()` follows `activities()`, which it ignored without a word, and the filter of a chart that has one or follows its page. A chart that was saved before keeps its numbers.
+- `estimates()` has `ei` and `vo2max`, and `perkg` for those by weight.
+- `performances()` is new: the best test of a day or the best of a week, and whether to use those that are submaximal.
+- `banister()` has `shortload` and `longload`, which LTM calls NTE and PTE. `nte` and `pte` are those multiplied by what the fit found. It is brought up to date before it is read.
+
+**Differences, on purpose.** LTM averages a measure over all days of a period, with 0 for a day without one, so two measures of 46 in a week are shown as 13. That is kept. But after the last measure
+(or before the first ride, for Banister) a formula has no value rather than 0, so that one period differs.
+
+**Time** for a whole chart by week, everything that a chart does each time it is drawn, in ms. With 3,002 activities over ten years, `--part --only '^history$'` on an athlete made for it:
+
+| | LTM | User Chart | With a filter: LTM | User Chart |
+|---|---|---|---|---|
+| 3 curves of PMC | 0.5 | 0.3 | 1.2 | 0.7 |
+| 4 curves of bests, the first time | 111 | 108 | 67 | 1.9 |
+| and after that | 99 | 1.4 | 65 | 1.9 |
+| 5 metrics | 1.9 | 1.5 | 1.7 | 1.6 |
+| 2 formulas | 3.4 | 11.4 | 2.4 | 7.7 |
+
+A formula takes about 2 us for each activity, and what LTM has around one takes less than that.
+
+#### What a formula gets its values from
+
+Anything new uses what is in this table, or adds to it. It does not work the same out again.
+
+| Of | Comes from |
+|---|---|
+| A metric for many activities | `Trend` has the only rules to combine one. `RideCache::aggregate()` is one value for all that pass, and `getAggregate()` is that as text. Tiles, `trend()`, `breakdown()`, `aggmetrics()` and `zones()` use these |
+| `pmc()` | `Athlete::getPMCFor()`: one for a metric however it is asked for, and the last 20 of a metric and a filter |
+| `meanmax()`, `dist()` for dates | `Athlete::cpxCache`, by dates and filter |
+| `bests()` | `Athlete::bests`, what the .cpx file of each activity has, until that file is written again |
+| `best()`, `tiz()` | The .cpx file, or `RideItem::fileCache()` for an interval that is compared |
+| `estimates()`, `performances()`, `banister()` | `Athlete`'s estimates, `Estimator` and `Athlete::getBanisterFor()` |
+| `lr()`, trend lines, what is selected | `gsl_fit_linear()` |
+| What is filtered | `DataFilter::filtersOf()`, and `DataFilterRuntime::chartFilter()` with the page of the chart |
+| What a metric is called | `DataFilter::formulaNames()` |
+
+**Numbers that change** in charts, tiles and summaries that are there already:
+
+- A summary of a metric whose rule is the lowest value was never above 0, one of a standard deviation was a sum, and a missing value counted as -255 for all but the average temperature.
+- A tile of a metric that is a standard deviation or a mean square root had the average.
+- `bests()`, and `meanmax()` and `dist()` for dates, follow `activities()`.
+- `best()` and `tiz()` for an interval that is compared had those of its whole activity.
+- Weeks are marked on the day they start, when that is not Monday.
+- All that the formula of a KPI or a Table asks for follows the filter of the tile and of its page, but not `pmc()`. Before, `metrics()`, `bests()` and others took no notice of them.
+- When comparing, KPI, Metric and Bests tiles follow the filter of the page, as they do when not comparing.
+- `zones()` for dates has the time in all zones that there were in the range, not only in as many as there are at the end of it.
+- The W'bal distribution and histogram of an activity use the W' that is set for it, if there is one.
+- The PMC of an expression with brackets is its own, when one without them is there too.
+- `zones(..., time)` and `zones(..., percent)` for dates follow `activities()`, and `zones()` goes by the sport of the activities that are left.
+- `pmc()` inside of `activities()` is of those activities.
+- Dates of "this month" with some prior have all of that month. They ended on the last day of this one, so from February 1 prior ended on 28 January.
+- HrPw averages the samples of the seconds before each, so none from before a stop that was not recorded. The old one had an average for each second of the stop too.
+- Scatter leaves out the points of a selected interval where either value is 0, when zeros are ignored, and not only where both are. It no longer leaves out a balance of 100%.
+- PfPv leaves points over 2500 N, which it doesn't draw, out of the percentages too. The average cadence is not cut to a whole number for each sample, and CP is that of the activity, if one is set for it.
+- A histogram of speed in zones, for an activity that is not a run or a swim, has the time at each speed by 5, whatever the width of its bins was.
+
+**Still written more than once:** `UserChart::groupBy()` (#4998) and `LTMPlot`, which goes when LTM does.
+
+What the reviews found, and what is still to do about it, is in `doc/agents/CHARTING-REVIEW.md`.
+
+**Not checked yet:** all that is drawn on top of the curves, grouping by year, all and time of day, activities that are planned, units that are not metric (a measure is in those of the user in LTM, but `measures()` is always metric, so the converter has to convert), and a real athlete with a long history.
+
+### 11.5 If we stop early
+
+M2 delivers no GPU drawing, so it is not a finishing point. M6 is the earliest one.
+
+| Stop after | What we have |
+|---|---|
+| M2 | Consistent compare messaging and host clean-up only |
+| M6 | QtCharts gone, compare in User Chart and Overview, GPU charts in both hosts |
+| M7, M8 or M9 | Those charts are User Charts. The others stay on qwt, without the new compare |
+| M10 | Compare on every chart, one engine for all but Train |
+
+---
+
+## 12. What must not break
+
+These are file formats or public interfaces, whatever they look like in the code.
+
+| Contract | Detail |
+|---|---|
+| Layout files | `USER` property names, and their order. `useSelected` must stay last in LTM, Power Duration, Histogram and TreeMap [R] |
+| Property types | `Perspective::toXml` handles seven types. Any other type is saved empty [R] |
+| `GcWinID` and tile types | Never renumbered. Retired ids still load |
+| `LTMSettings` | A positional binary stream, version 22 [V]. **Older releases read a newer version as an empty chart** [V], so keep writing version 22 |
+| qwt values in `LTMSettings` | Curve style is stored as the qwt enum minus one, symbol style as the raw enum [V]. Use our own enums with an explicit mapping |
+| Combo indexes | Power Duration `mode`, Histogram `series`, Scatter x and y are saved as list positions [R]. List order is a file format |
+| Theme colours | `QColor(1,1,n)` means theme slot *n* [V]. Slots are never renumbered |
+| Overview and User Chart JSON | Including the `opengl` key: still accepted, still ignored |
+| Python and R chart API | Function names, argument order, defaults and constants |
+| DataFilter `curve()` and `annotate()` | They reach into the chart and must keep working [R] |
+
+**Appearance will change slightly** where filtering lost information: PfPv gains density, and the Route tile and elevation meter gain
+detail. Review those images as improvements, and say so in the release notes.
+
+**Existing bugs:** where a chart draws something plainly wrong, record it, fix it apart from the move, and list it separately in the
+milestone's commit message. Otherwise nobody can tell a fix from a regression. One example is the third and fourth y axes in LTM, which skip
+their scaling because an index is compared with an axis enum [V].
+
+---
+
+## 13. Risks
+
+| Risk | Response |
+|---|---|
+| Two systems for a long time, and the move stalls | Each step deletes code. M6 leaves a usable result that could be merged |
+| A long-lived branch drifts from `master` | Rebase on `master` at least at the end of every milestone. Take baselines again if `master` changed a chart |
+| The recorded baselines and private notes have no second copy | Back them up. The branch itself is on GitHub, in the draft PR |
+| One very large PR is hard to review | One or two commits per milestone, in order, with old code removed separately (11.2) |
+| Rebasing after the branch is pushed rewrites its history | Needs a force push of this branch only, never `master`, and Mark's approval each time |
+| QRhi changes in a Qt release | One directory, both ends of the version range in CI, replaceable back-end |
+| Text quality or driver problems on Windows and Linux | **Accepted:** found only after the plan is complete, as it is completed on macOS. Shaders are built for every QRhi back-end from the start, and `QPainter` is the last resort |
+| The copy and paste for each series is ported into the new code | The rules and the "add a series" test in 4.4. Refuse it in review |
+| Features lost quietly | Per-chart checklist from the reviews: axis isolation, label placement, dragging from axes, zones that follow CP history, trend forecasts, CSV export |
+| User charts change values when DataFilter is fixed | Tests, release note, own section in the commit message |
+| The adapters grow into a third system | The rules in section 5 |
+| Making a chart without a formula gets harder than in LTM today | "Add metric" and parameters are part of M7 and M8, and are user tested before LTM's settings go |
+| A saved chart changes or is lost when converted | Original settings kept, converted again if need be, checked on every chart we ship |
+| Interpreted formulas are slower than the code they replace | Timed against the baseline for each chart, before the old one goes |
+| Adding compare multiplies slow calculations | Provider results cached per subject and computed off the GUI thread |
+
+Moving providers off the GUI thread needs care. The DataFilter parser uses global state and is not re-entrant (see
+`ARCHITECTURE.md` §3.7), so programs must be compiled on the GUI thread, or the parser fixed first.
+
+---
+
+## 14. Decisions needed
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | QRhi or Qt Quick? Both use the GPU | **Decided: QRhi.** It passed the M1 gate |
+| 2 | One surface per page, or one per chart? | Per page. The Overview in M6, tabs and tiles in M11, one per chart until then |
+| 3 | Freeze `LTMSettings` at version 22? | Yes. Put new settings in new properties |
+| 4 | Colour by subject in compare? | Yes, series separated by panel or line style |
+| 5 | Tile heights are a fraction of the window now, and fixed rows in the new layout. Accept an approximate conversion? | Yes, convert once on load |
+| 6 | Fold PfPv into Scatter? | Yes, as a pre-built User Chart (4.5), keeping its window id |
+| 7 | Delete `MUPlot` and `ExtendedCriticalPower` plotting? | Yes |
+| 8 | Which machine sets the performance test? | **Decided:** Mark's Mac, where the baseline is taken. A pass is no worse than today |
+| 9 | What happens on a machine with no usable GPU? | It still works, drawn by `QPainter`, without animation and with a notice. The alternative is to refuse to run |
+| 10 | R's own graphics canvas (`RCanvas`) receives drawing commands, not chart data. Convert? | No, leave it as a widget |
+| 11 | The qwt charts lose their tooltips, and values move to the legend? | **Decided: yes** |
+| 12 | Does wheel zoom need a modifier key? | **Decided: yes** |
+
+| 13 | Port the built-in charts, or ship them as User Charts? | **Decided: User Charts where they can be** (4.5). AllPlot, Aerolab and TreeMap are decided in M10 |
+
+The order of work is in section 11.
+
+---
+
+## Appendix A: the measurements
+
+A throwaway program compared the renderers on the same data. It is not in the repository.
+
+**Conditions.** Apple M4, macOS, Qt 6.11.3, release build, 1400 × 500 at pixel ratio 2, six series, antialiased lines of 1 logical
+pixel, axes hidden. The time is one full redraw after a range change. "Noisy" is random variation at every sample, like raw power,
+and is the worst case for CPU drawing. "Smooth" is slowly varying, like heart rate or altitude.
+
+| Median time per redraw | 14,400 points, noisy | 14,400 points, smooth | 100,000 points, noisy | 100,000 points, smooth |
+|---|---|---|---|---|
+| qwt, filtering points (its default) | 39.0 ms | 4.3 ms | 230 ms | 13.5 ms |
+| qwt, drawing every point | 39.5 ms | 9.1 ms | 233 ms | 36.8 ms |
+| QtCharts | 57.8 ms | 36.9 ms | not run | not run |
+| QRhi on Metal, waiting for the GPU | 1.2 ms | 1.0 ms | 6.2 ms | 4.4 ms |
+| QRhi, copied back and painted as an image | 2.6 ms | 2.2 ms | 7.6 ms | 5.6 ms |
+
+Points are per series. QtCharts and QRhi drew every point. Noisy data gains nothing from qwt's filter because few points coincide.
+
+| On screen, 4 series × 14,400 points per chart, every chart redrawn every frame | CPU per frame |
+|---|---|
+| One `QRhiWidget` | 1.7 to 1.8 ms |
+| Twenty `QRhiWidget`s | 3.0 to 3.3 ms |
+| Twenty charts on one surface | 2.1 to 2.2 ms |
+| Twenty `QRhiWidget`s and a web view | 2.6 to 3.3 ms |
+
+All held close to 60 frames per second, the display's limit. A `QRhiWidget` in a `QGraphicsProxyWidget` rendered without error,
+including with the view scaled to 0.4, at 3.8 ms per repaint.
+
+The typical and stress rides in section 6.3 used the same setup: a large chart is 1400 × 500 and a small tile 400 × 200, both at pixel ratio 2.
+The QtCharts times are for a plain `QChartView` with line series, set up as `GenericPlot` does it. They leave out our legend, selection
+tool and Overview proxy, so a real User Chart is probably slower. A pixel counts as different when any colour channel changes by more than 32 of 255.
+
+**What this does not show.** It draws lines only: no text, fills, axes or layout. It is one machine and one graphics API, and not
+our minimum Qt version. Windows, Linux and machines without a GPU are untested. No GoldenCheetah chart was profiled.
+
+## Appendix B: sources
+
+Seven source reviews of the chart code at `a3f35397d`: activity plots, trends plots, power duration with histogram and
+scatter, Generic charts with the Overview, hosting and theming, compare mode, and Train with the wizards.
+
+Qt documentation: [QRhiWidget](https://doc.qt.io/qt-6/qrhiwidget.html), [QRhi](https://doc.qt.io/qt-6/qrhi.html),
+[Qt Charts](https://doc.qt.io/qt-6/qtcharts-index.html), [Qt Graphs](https://doc.qt.io/qt-6/qtgraphs-index.html),
+[QQuickWidget](https://doc.qt.io/qt-6/qquickwidget.html),
+[QGraphicsProxyWidget](https://doc.qt.io/qt-6/qgraphicsproxywidget.html),
+[Qt Shader Tools](https://doc.qt.io/qt-6/qtshadertools-index.html).
+
+Open issues this plan covers: #4042, #4420, #4419 (interval highlighting and zoom), #4028 (annotations).

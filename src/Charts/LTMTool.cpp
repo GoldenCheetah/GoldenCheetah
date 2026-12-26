@@ -2680,7 +2680,7 @@ DataFilterEdit::checkErrors()
 {
     // parse and present errors to user
     DataFilter checker(this, context);
-    QStringList errors = checker.check(toPlainText());
+    QStringList errors = checker.check(toPlainText(), shared);
     checker.colorSyntax(document(), textCursor().position(), GCColor::isPaletteDark(palette())); // syntax + error highlighting
 
     if (checker.rt.functions.contains("sample")) errors << tr("Warning: sample() is slow -- update code to use samples()");

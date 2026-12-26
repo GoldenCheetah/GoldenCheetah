@@ -18,6 +18,7 @@
 
 #include "UserChartWindow.h"
 
+#include "ChartHost.h"
 #include "Colors.h"
 #include "AbstractView.h"
 #include "RideFileCommand.h"
@@ -35,12 +36,13 @@
 #include <QScrollArea>
 #include <QDialog>
 
-UserChartWindow::UserChartWindow(Context *context, bool rangemode) : GcChartWindow(context), context(context), rangemode(rangemode), stale(true), last(NULL)
+UserChartWindow::UserChartWindow(Context *context, bool rangemode) : GcChartWindow(context), context(context), rangemode(rangemode)
 {
     HelpWhatsThis *helpContents = new HelpWhatsThis(this);
     this->setWhatsThis(helpContents->getWhatsThisText(HelpWhatsThis::Chart_User));
 
     chart = new UserChart(this, context, rangemode);
+    chart->setHost(host());
 
     // the config
     settingsTool_ = chart->settingsTool();
@@ -53,21 +55,20 @@ UserChartWindow::UserChartWindow(Context *context, bool rangemode) : GcChartWind
     main->setContentsMargins(0,0,0,0);
     main->addWidget(chart);
 
-    // when a ride is selected
-    if (!rangemode) {
-        connect(this, SIGNAL(rideItemChanged(RideItem*)), this, SLOT(setRide(RideItem*)));
-    } else {
-        connect(this, SIGNAL(dateRangeChanged(DateRange)), SLOT(setDateRange(DateRange)));
-        connect(context, SIGNAL(homeFilterChanged()), this, SLOT(refresh()));
-        connect(context, SIGNAL(filterChanged()), this, SLOT(refresh()));
-        connect(this, SIGNAL(perspectiveFilterChanged(QString)), this, SLOT(refresh()));
-    }
-
-    // need to refresh when perspective selected
-    connect(this, SIGNAL(perspectiveChanged(Perspective*)), this, SLOT(refresh()));
-    connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged()));
+    // when a ride or date range is selected, or anything that filters them changes
+    if (rangemode) host()->watch(ChartHost::Dates | ChartHost::Filters | ChartHost::PerspectiveFilter | ChartHost::PerspectiveChanged | ChartHost::CompareDates);
+    else host()->watch(ChartHost::Ride | ChartHost::PerspectiveChanged | ChartHost::CompareIntervals);
+    connect(host(), SIGNAL(changed(int)), this, SLOT(refresh(int)));
+    connect(host(), SIGNAL(configChanged(qint32)), this, SLOT(configChanged()));
 
     connect(chart, SIGNAL(userChartConfigChanged()), this, SLOT(configChanged()));
+
+    // it is called what it is, until it is given a name
+    connect(chart, &UserChart::kindChanged, this, [this](const QString &from, const QString &to) {
+        const QString is = title().trimmed();
+        if (is == "" || is == tr("User Chart") || is == from) setTitle(to);
+        emit kindChanged(from, to);
+    });
 }
 
 void
@@ -81,30 +82,24 @@ UserChartWindow::configChanged()
     update();
 }
 
-//
-// Ride selected
-//
 void
-UserChartWindow::setRide(RideItem *item)
+UserChartWindow::refresh(int what)
 {
-    chart->setProperty("perspective", QVariant::fromValue<Perspective*>(myPerspective));
-    chart->setRide(item);
-}
-
- void
- UserChartWindow::setDateRange(DateRange d)
- {
-    chart->setProperty("perspective", QVariant::fromValue<Perspective*>(myPerspective));
-    chart->setDateRange(d);
- }
-
- void
- UserChartWindow::refresh()
- {
-    // we get called when filters and perspectives change so lets set the property
+    // filters and perspectives change so lets set the property
     chart->setProperty("perspective", QVariant::fromValue<Perspective*>(myPerspective));
 
-    if (!amVisible()) { stale=true; return; }
+    const int compare = ChartHost::CompareIntervals | ChartHost::CompareDates;
+    if (what & compare) {
+        // something may be added to the list before it is used
+        if (!(what & ~(compare | ChartHost::Stale)) && !chart->comparing() && !chart->compared()) return;
+        chart->setStale();
+        what |= rangemode ? ChartHost::Dates : ChartHost::Ride;
+    }
 
-    chart->refresh();
+    if (what & ChartHost::Dates) chart->setDateRange(dateRange());
+    else if (what & ChartHost::Ride) {
+        // it only redraws for another ride, unless we know better
+        if (what & ~ChartHost::Ride) chart->setStale();
+        chart->setRide(rideItem());
+    } else chart->refresh();
 }

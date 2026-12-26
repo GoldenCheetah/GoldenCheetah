@@ -19,6 +19,7 @@
 #ifndef _GC_GenericChart_h
 #define _GC_GenericChart_h 1
 
+#include "TimeUtils.h"
 #include "GoldenCheetah.h"
 #include "Settings.h"
 #include "Context.h"
@@ -27,17 +28,25 @@
 #include "RCanvas.h"
 #include "RideMetric.h"
 
-#include "GenericSelectTool.h"
-#include "GenericLegend.h"
+#include "ChartGroup.h"
 
-#include <QScrollArea>
+#include <functional>
+
+// keep aligned to library.py
+#define GC_CHART_LINE      1
+#define GC_CHART_SCATTER   2
+#define GC_CHART_BAR       3
+#define GC_CHART_PIE       4
+#define GC_CHART_STACK     5 // stacked bar
+#define GC_CHART_PERCENT   6 // stacked percentage
+#define GC_CHART_STEPS     7 // a line with steps. Only of a series, not a chart
 
 // a chart annotation
 class GenericAnnotationInfo {
 
     public:
 
-        enum annotationType { None, Label, VLine, HLine, LR, Voronoi };
+        enum annotationType { None, Label, VLine, HLine, LR, Voronoi, Corner, VBands, HBands };
         typedef annotationType AnnotationType;
         AnnotationType type;
 
@@ -45,10 +54,14 @@ class GenericAnnotationInfo {
 
         // labels
         QStringList labels;
+        Qt::Alignment corner = Qt::AlignLeft | Qt::AlignTop; // of the plot, for Corner
 
         // voronoi
         QString vname;
         QVector<double> vx, vy; //voronoi digram
+
+        // vbands and hbands, with a label for each: where it starts, up to the next one, and its colour as 0xRRGGBB
+        QVector<double> starts, colors;
 
         // vline and hline
         Qt::PenStyle linestyle; // also used by LR
@@ -86,6 +99,7 @@ class GenericSeriesInfo {
         // available for use (e.g. UserChartSettings)
         void *user1, *user2, *user3, *user4;
         QString string1, string2, string3, string4;
+        QHash<QString, QVariant> values; // of the parameters its program declares
 
         // properties, from setCurve(...)
         QString name;
@@ -109,6 +123,24 @@ class GenericSeriesInfo {
         RideMetric::MetricType aggregateby;
 
         QList<GenericAnnotationInfo> annotations;
+
+        // When several things are compared, whose this is: an id and a name. The dates are those
+        // of the samples, when xseries counts from the start of what is compared
+        QString subject, who;
+        QVector<double> dates;
+
+        QVector<double> pointcolors; // of each sample, as 0xRRGGBB, or empty when they are all the same
+
+        // GC_CHART_LINE, GC_CHART_STEPS, GC_CHART_SCATTER or GC_CHART_BAR, when it is not drawn as the type of the chart says. A line on
+        // a chart with bars has the place of each point among the categories for x
+        int draw = 0;
+
+        // What the user has not typed follows the parameters of the program, see ChartNames. Those here say how
+        // to make the name and units, and are empty when they were typed
+        QString nameis, xis, yis;
+        bool colorfollows = false, drawfollows = false;
+        bool skipzeros = false; // when it is a line
+        bool barlabels = false; // datalabels are over bars too. They were not once, so a chart may have them ticked and show none
 };
 
 
@@ -126,6 +158,16 @@ class GenericChartInfo {
 
         // available for use (e.g. UserChartSettings)
         void *localinfo;
+
+        QString kind; // it was made as, see ChartKinds.h, or empty for a formula of your own
+
+        // what the programs of all the series share, and the values given
+        QString parameters;
+        QHash<QString, QVariant> values;
+
+        DateSetting dates; // in trends, those selected or its own
+        QString filter; // in trends, of the activities, as search:text or filter:formula, or empty for all
+        bool pagefilter = false; // and those the page leaves out are, which was not so of charts from before there was a filter
 
         QString title;
         QString description;
@@ -224,10 +266,6 @@ class GenericAxisInfo {
             return align;
         }
 
-        // series we are associated with
-        QList<QAbstractSeries*> series;
-        QList<QAbstractSeries*> decorations;
-
         // data is all public to avoid tedious get/set
         AxisInfoType type; // what type of axis is this?
         QString name;
@@ -238,73 +276,22 @@ class GenericAxisInfo {
         QColor labelcolor, axiscolor; // aesthetics
         QString labelcolorstring, axiscolorstring;
         QStringList categories;
+        QString title; // when it is not the name
 
         // aggregation and smoothing
         double smooth;
         AxisGroupBy groupby;
 };
 
-// keeping track of all our plots
-class GenericPlot;
-class GenericPlotInfo {
-
-    public:
-
-        // when working out what to do with existing plots
-        enum { init, active, matched, deleteme } state;
-
-        // initial
-        GenericPlotInfo(QString xaxis) : state(init), plot(NULL), xaxis(xaxis) {}
-
-        bool matches(const GenericPlotInfo &other) const {
-            // we need to have same series and same xaxis
-            if (other.xaxis != xaxis) return false;
-
-            // same number of series
-            if (other.series.count() != series.count()) return false;
-
-            // all my series are in their series?
-            foreach(GenericSeriesInfo info, series) {
-                bool found=false;
-                // is in other?
-                foreach(GenericSeriesInfo oinfo, other.series) {
-                    if (oinfo.name == info.name && oinfo.yname == info.yname && oinfo.xname == info.xname)
-                        found=true;
-                }
-                if (found == false) return false;
-            }
-            return true;
-        }
-
-        static int findPlot(const QList<GenericPlotInfo>list, const GenericPlotInfo findme) {
-            for(int i=0; i<list.count(); i++) {
-                // find a plot with same xaxis and series
-                if (list[i].matches(findme))
-                    return i;
-            }
-            return -1;
-        }
-
-        // the plot object created- and then matched against
-        GenericPlot *plot;
-
-        // axes
-        QString xaxis;
-
-        QList<GenericSeriesInfo> series;
-        QList<GenericAxisInfo> axes;
-};
-
-// the chart
+// The chart. It collects what a User Chart or a script says, describes it as a ChartSpec
+// for each plot, and has them drawn. See doc/agents/CHARTING.md section 5.
 class ChartSpace;
+class ChartWidget;
 class GenericChart : public QWidget {
 
     Q_OBJECT
 
     public:
-
-        friend class GenericSelectTool;
-        friend class GenericLegend;
 
         GenericChart(QWidget *parent, Context *context);
 
@@ -319,6 +306,9 @@ class GenericChart : public QWidget {
                       int line, int symbol, int size, QString color, int opacity, bool opengl, bool legend, bool datalabels,
                       bool fill, RideMetric::MetricType mtype, QList<GenericAnnotationInfo>annotations);
 
+        // the same, for one of several things being compared
+        void addCurve(const GenericSeriesInfo &series) { newSeries << series; }
+
         // helper for Python and R charts fseries is a stringlist
         bool addCurve(QString name, QVector<double> xseries, QVector<double> yseries, QStringList fseries, QString xname, QString yname,
                       QStringList labels, QStringList colors,
@@ -328,9 +318,15 @@ class GenericChart : public QWidget {
         bool configureAxis(QString name, bool visible, int align, double min, double max,
                       int type, QString labelcolor, QString color, bool log, QStringList categories);
 
+        // what the axis just configured counts, in place of its name
+        void setAxisTitle(QString title) { if (!newAxes.isEmpty()) newAxes.last().title = title; }
+
         // plot background
         void setBackgroundColor(QColor);
-        void setGraphicsItem(QGraphicsItem *item);
+
+        // to draw on a tile, in this much room, rather than in here
+        void setTile(ChartEngine::ChartGroup *group, std::function<bool()> seen);
+        void setTileSize(QSizeF size);
 
         // post processing clean up / add decorations / helpers etc
         void finaliseChart();
@@ -338,11 +334,10 @@ class GenericChart : public QWidget {
         // config changed?
         void configChanged(qint32);
 
-    protected:
+        // go to the ride a sample came from, if we were told
+        void sampleClicked(int plot, QString series, int sample);
 
-        // legend and selector need acces to these
-        QVBoxLayout *mainLayout;
-        QHBoxLayout *lrLayout;
+    protected:
 
         // chart settings
         QString title;
@@ -353,30 +348,29 @@ class GenericChart : public QWidget {
         int orientation; // layout horizontal or vertical
         double scale;
         QColor bgcolor;
-        double smooth;
-        GenericAxisInfo::AxisGroupBy groupby;
 
-        // once series, axis etc have all been
-        // cached, we need to pre-process the data
-        // before setting up plots.
-        void preprocessData();
+        // which series share a plot, and what that plot is to show
+        QList<QList<GenericSeriesInfo>> arrange() const;
+        ChartEngine::ChartSpec describe(const QList<GenericSeriesInfo> &series, QVector<ChartEngine::Column::Handle> &shared) const;
 
         // when we get new settings/calls we
         // collect together to prepare before
         // actually creating plots since we want
-        // to see the whole picture- try to reuse
-        // plots as much as possible to avoid
-        // the cost of creating new ones.
+        // to see the whole picture
         QList<GenericSeriesInfo> newSeries;
         QList<GenericAxisInfo> newAxes;
 
         // active plots
-        QList<GenericPlotInfo> currentPlots;
+        QList<ChartEngine::ChartSpec> currentPlots;
 
     private:
         Context *context;
-        QScrollArea *stackFrame;
-        QGraphicsItem *item;
+        ChartEngine::ChartGroup *tile = NULL;
+        std::function<bool()> seen;
+        QSizeF tileSize;
         bool blocked;
+
+        // what draws them, when not on a tile
+        ChartWidget *engine;
 };
 #endif

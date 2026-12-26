@@ -236,6 +236,9 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   Overview tiles / LTM formula series, PMC, user data series.
 - Evaluation dispatches on the **position** in `DataFilterFunctions[]` — new
   functions must be appended at the end (the source says so).
+- Functions about many activities take the filters from
+  `DataFilterRuntime::activityFilter()`, never from the `Context`, and dates from
+  what they are evaluated for. When comparing, neither is what is selected.
 - The bison parser uses globals (`DataFilterroot`, `DataFiltererrors`) and is
   not reentrant; `RideDB` and `JsonRideFile` parsers are reentrant.
 
@@ -265,7 +268,8 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   There is no separate Diary view: the calendar is a chart. The left
   `NewSideBar` switches views; "reflect" and "apps" are placeholders.
 - **Perspectives** (`Gui/Perspective.h`): each view holds a set of
-  perspectives; a perspective is a set of charts with a style (tabbed / tiled),
+  perspectives; a perspective is a set of charts with a style (tabbed / tiled,
+  plus a legacy single-column list, style 1, that the code still handles),
   an optional DataFilter expression (Analysis auto-switches to the first
   perspective whose expression matches the ride, e.g. `isRun`, `isSwim`;
   Trends uses it to filter), and a train-switch mode.
@@ -279,17 +283,50 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   retired ids to their replacements).
   **Chart settings persist via Qt reflection**: every `Q_PROPERTY(... USER true)`
   is written to and restored from the layout XML (int, double, bool, QString,
-  QDate, QTime, and `LTMSettings` as base64). Each chart supplies a `controls`
+  QDate, QTime, and `LTMSettings` as base64), by `Charts/ChartProperties`, as are
+  `.gchart` files. Each chart supplies a `controls`
   widget shown in the per-tab Chart Settings dialog.
 - **Rendering stacks** — four are in use:
+  - **ChartEngine** (`src/ChartEngine/`, GPU through `QRhiWidget`): User Charts, in a
+    chart window or on an Overview, Python and R charts that use `GC.setChart`, in a
+    chart window only, the Overview and athlete view, and the plots in the workout and device
+    wizards. New charts go here
   - **qwt**: Activity (`AllPlot`), Trends (`LTMPlot`), Power Duration (`CPPlot`),
-    histograms, scatter, Aerolab
-  - **QtCharts**: User Chart (`GenericChart`/`GenericPlot`), some Overview tiles
-  - **QGraphicsView/QPainter**: Overview (`ChartSpace` tiles), TreeMap, R canvas
+    histograms, scatter, Aerolab and several Train plots. qwt is also used
+    outside charts: `PDModel` (Metrics), W'bal smoothing (`WPrime`) and
+    `RideFile::resample`
+  - **QGraphicsView/QPainter**: TreeMap, R canvas
   - **QtWebEngine**: maps (Leaflet + OSM, QWebChannel bridge), LTM data summary,
     Web/HTML/Video charts, web-mode Python charts
+
+  `doc/agents/CHARTING.md` is the strategy for unifying these, which is under way.
+  User, Python and R charts are described by a `ChartSpec` (`ChartEngine/ChartSpec.h`),
+  which `GenericChart` makes. The engine draws it, on the GPU, through
+  `Charts/ChartWidget`. Every `GcChartWindow` has a
+  `ChartHost` (`Charts/ChartHost`): one notification of what changed, held back while
+  the chart is hidden, plus the theme and what is being compared.
 - **Overview** (`Charts/Overview.h`) is a configurable tile dashboard; built-in
-  layouts are `.gchart` files in `Resources/charts/`.
+  layouts are `.gchart` files in `Resources/charts/`. The athlete view uses the same page:
+  - `Gui/ChartPage` is one widget with one GPU surface for all that is on it. It has the zoom, scrolling, mouse and
+    export, and knows nothing of columns. What is on it is a `PageItem`: a tile, or a part of one
+  - `Gui/ChartSpace` is the page with columns, in units that layouts are saved in. `fit()` stretches the columns to the
+    width, and zooms out only when they would be too narrow
+  - `Gui/TileGrid` places tiles, and knows nothing of widgets. Tiles stay in the row they are put in, and gaps are allowed.
+    What is in the way goes down, and tiles that touch one that is made smaller or removed follow it up. The row is saved as `row`, and worked out from `order` for a layout without it. The
+    athlete view has no gaps (`setClosedUp()`)
+  - what a drag does is always worked out from how tiles were when it began, and is final on release, through `change()`,
+    which can be undone. While comparing, tiles that say `growsToCompare()` are taller. That is never saved
+  - tiles are cards with a shadow (`Shape::Card`), drawn by the engine under the tile's picture. The picture is not
+    clipped, so what is painted up to an edge must keep inside `cornerRadius()`. When it changes, the new one fades in
+  - `GC_ANIMATE` turns off all movement, on the page and in charts
+  - a tile's `paint()` uses `QPainter`, into a picture that is kept until `update()`. Its `charts` (`ChartEngine/ChartGroup`)
+    are drawn by the engine, over that. Paint only what is there: what is under the mouse comes from `mouse()`, and never
+    from `QCursor`
+  - a part of a tile can be drawn by the engine instead, as sparklines are: `draws()` returns true and `draw()` adds
+    to a `DrawList`. Call `moved()` when it changes, as the tile then need not be painted again
+  - a tile says what it has with `setData()` or `setDateRange()`, and with `setCompared()` while comparing. That gets every
+    subject, and must not keep the rides in them. `Charts/TileCompare` lays values out beside each other
+  - a User Chart tile does nothing while it is out of view. `seen()` tells it to catch up
 - **Theming** (`Gui/Colors.h`): a global table of ~110 numbered colour slots
   read with `GColor()`, a fixed list of built-in themes, light/dark inferred from
   background luminance, stylesheets generated in code. High-DPI scaling uses the
@@ -375,6 +412,14 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   files from the `src` build. Coverage: Wahoo client (mocked network), seasons
   and season parsing, phases/mesocycles, units, utils, spline lookup, calendar
   data, and a signal-safety suite that runs the util checks.
+- `unittests/Charts/baseline/baseline.py` records an image and the data of every
+  shipped chart, off screen, and compares two recordings. With `--test` it checks
+  how User Charts answer the mouse, and that saved charts and layouts survive
+  loading and saving. It is not part of the unit test build, nor run in CI (see
+  `CHARTING.md` §11.4).
+- `unittests/Charts/engine` is a program to try, test and time the new chart engine
+  (`src/ChartEngine/`), apart from the application. It is built by hand, and is not
+  part of the unit test build.
 - There are no unit tests for Metrics or FileIO; `test/` holds data files only.
 - `util/check_unsafe_connects.py` flags `connect(sender, signal, [lambda])`
   without a context object. `util/check_unsafe_tree_child.py` flags
@@ -417,11 +462,13 @@ not bug reports.
 - **Planned and actual activities share `RideCache`**: code that looks up or
   iterates rides must consider `RideItem::planned`; `RideCache::find` matches on
   start time only, and `rideDB.json` does not record whether an item is planned.
+- **Compare mode is implemented separately in each chart** that supports it. User Chart and
+  the Overview get what is compared from `ChartHost::subjects()`, which is how the others are to do it (see `CHARTING.md` §9).
 - **Four rendering stacks and two JSON stacks** (vendored MVJSON and
   `QJsonDocument`, plus hand-built JSON strings with two escaping helpers in
   Overview/User Chart). Chart settings nest JSON inside XML attributes.
-- **Serialisation logic for USER properties is duplicated** in four places
-  (perspective save, layout parse, chart import, `.gchart` export).
+- **USER properties are saved and read by `ChartProperty`** (`Charts/ChartProperties.cpp`), for layouts, chart import and
+  `.gchart` files. Don't write another.
 - **Qt5 compatibility APIs** (`QXmlSimpleReader`, `QXmlDefaultHandler`,
   `QRegExp`) remain throughout, hence the `core5compat` dependency.
 - **CI only proves the app builds (and starts, on macOS).** Verify behavioural

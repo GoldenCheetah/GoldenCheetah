@@ -27,41 +27,69 @@
 #include "LibraryParser.h"
 #include "TrainDB.h"
 
-#include "qwt_plot.h"
-#include "qwt_plot_curve.h"
+#include "ChartView.h"
 #include <limits>
 
 
 // hack...  Need to get the CP and zones for metrics
 Context *hackContext;
 
-/// workout plot
-class WorkoutPlot: public QwtPlot
+/// workout plot, drawn by the chart engine
+class WorkoutPlot: public QWidget
 {
-    QwtPlotCurve *workoutCurve;
+    ChartEngine::ChartView *view = NULL;
+    ChartEngine::ChartSpec spec;
+
 public:
-    WorkoutPlot()
+    // the scale to show until there is a workout. When there is no highest it fits the data, wherever that starts
+    WorkoutPlot(QString xTitle, QString yTitle, double highest = 0, double longest = 0)
     {
-        workoutCurve = new QwtPlotCurve();
-        setTitle("Workout Chart");
-        QPen pen = QPen(Qt::blue,1.0);
-        workoutCurve->setPen(pen);
-        QColor brush_color = QColor(124, 91, 31);
-        brush_color.setAlpha(64);
-        workoutCurve->setBrush(brush_color);
-        workoutCurve->attach(this);
+        QVBoxLayout *layout = new QVBoxLayout(this);
+        layout->setContentsMargins(0,0,0,0);
+        setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::MinimumExpanding);
+        const QColor line(Qt::blue), brush(124, 91, 31);
+
+        using namespace ChartEngine;
+        spec.theme = GCColor::chartTheme(palette().color(QPalette::Window), 1);
+        spec.theme.marker = palette().color(QPalette::WindowText);
+        spec.title = QObject::tr("Workout Chart");
+        spec.legend = ChartSpec::Nowhere;
+        AxisSpec x, y;
+        x.id = "x"; x.name = xTitle; x.vertical = false;
+        y.id = "y"; y.name = yTitle; y.vertical = true;
+        x.color = y.color = spec.theme.marker;
+        x.margin = 0;
+        y.zero = highest > 0;
+        if (!y.zero) y.margin = 0;
+        if (highest > 0) { y.from = x.from = 0; y.to = highest; x.to = longest; }
+        spec.axes << x << y;
+        SeriesSpec s;
+        s.id = "workout"; s.name = yTitle; s.xaxis = "x"; s.yaxis = "y";
+        s.type = SeriesSpec::Area;
+        s.color = line;
+        s.under = brush;
+        s.fill = 64 / 255.0;
+        s.fades = false;
+        s.data = Dataset::make({ Column::make({}), Column::make({}) });
+        spec.series << s;
+
+        view = new ChartView(this);
+        view->setBackground(spec.theme.background);
+        view->add()->setSpec(spec, false);
+        view->setMinimumSize(150*dpiXFactor, 200*dpiYFactor);
+        layout->addWidget(view);
     }
-    void setYAxisTitle(QString title)
-    {
-        setAxisTitle(QwtAxis::YLeft, title);
-    }
-    void setXAxisTitle(QString title)
-    {
-        setAxisTitle(QwtAxis::XBottom,title);
-    }
+
+    QSize sizeHint() const override { return QSize(200*dpiXFactor, 250*dpiYFactor); }
+
     void setData(QVector<double> &xData, QVector<double> &yData)
     {
-        workoutCurve->setSamples(xData, yData);
+        using namespace ChartEngine;
+        if (!xData.isEmpty()) for (AxisSpec &a : spec.axes) { a.from.reset(); a.to.reset(); }
+        spec.series[0].data = Dataset::make({ Column::make(std::vector<double>(xData.constBegin(), xData.constEnd())),
+                                              Column::make(std::vector<double>(yData.constBegin(), yData.constEnd())) });
+        view->scene()->setSpec(spec, false);
+        view->redraw(ChartScene::Everything);
     }
 };
 
@@ -277,11 +305,7 @@ void AbsWattagePage::initializePage()
     QVBoxLayout *summaryLayout = new QVBoxLayout();
     metricsSummary = new WorkoutMetricsSummary();
     summaryLayout->addWidget(metricsSummary);
-    plot = new WorkoutPlot();
-    plot->setYAxisTitle(tr("Wattage"));
-    plot->setXAxisTitle(tr("Time (minutes)"));
-    plot->setAxisScale(QwtAxis::YLeft,0,500,0);
-    plot->setAxisScale(QwtAxis::XBottom,0,120,0);
+    plot = new WorkoutPlot(tr("Time (minutes)"), tr("Wattage"), 500, 120);
     summaryLayout->addWidget(plot);
     summaryLayout->addStretch(1);
     layout->addLayout(summaryLayout);
@@ -329,10 +353,7 @@ void AbsWattagePage::updateMetrics()
 
     }
     // replot workoutplot
-    plot->setAxisAutoScale(QwtAxis::YLeft);
-    plot->setAxisAutoScale(QwtAxis::XBottom);
     plot->setData(x,y);
-    plot->replot();
 
     // calculate bike score, xpower
     QStringList metrics;
@@ -413,11 +434,7 @@ void RelWattagePage::initializePage()
     QString subTitle = tr("Relative Wattage Workout Creator, current CP = ") + QString::number(ftp);
     setSubTitle(subTitle);
 
-    plot = new WorkoutPlot();
-    plot->setYAxisTitle(tr("%"));
-    plot->setXAxisTitle(tr("Time (minutes)"));
-    plot->setAxisScale(QwtAxis::YLeft,0,200,0);
-    plot->setAxisScale(QwtAxis::XBottom,0,120,0);
+    plot = new WorkoutPlot(tr("Time (minutes)"), tr("%"), 200, 120);
 
     QHBoxLayout *layout = new QHBoxLayout();
     setLayout(layout);
@@ -472,10 +489,7 @@ void RelWattagePage::updateMetrics()
     }
 
     // replot workoutplot
-    plot->setAxisAutoScale(QwtAxis::YLeft);
-    plot->setAxisAutoScale(QwtAxis::XBottom);
-    plot->setData(x,y);;
-    plot->replot();
+    plot->setData(x,y);
 
     // calculate bike score, xpower
     QStringList metrics;
@@ -652,14 +666,12 @@ void ImportPage::initializePage()
         setTitle(tr("Workout Wizard"));
         setSubTitle(tr("Import current activity as a Gradient ride (slope based)"));
         setFinalPage(true);
-        plot = new WorkoutPlot();
         metricUnits = GlobalContext::context()->useMetricUnits;
         QString s = (metricUnits ? tr("KM") : tr("Miles"));
         QString distance = QString(tr("Distance (")) + s + QString(")");
-        plot->setXAxisTitle(distance);
         s = (metricUnits ? tr("Meters") : tr("Feet"));
         QString elevation = QString(tr("elevation (")) + s + QString(")");
-        plot->setYAxisTitle(elevation);
+        plot = new WorkoutPlot(distance, elevation);
 
 
         foreach(RideFilePoint *rfp,rideItem->ride()->dataPoints())
@@ -750,7 +762,6 @@ void ImportPage::updatePlot()
     metricsSummary->updateMetrics(metrics);
 
     plot->setData(x,y);
-    plot->replot();
 
     update();
 }
