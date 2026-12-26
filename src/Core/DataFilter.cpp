@@ -1508,10 +1508,9 @@ Leaf::toString()
     case Leaf::Logical  :
     case Leaf::Operation :
     case Leaf::BinaryOperation :
-                    return QString("%1%2%3")
-                    .arg(lvalue.l->toString())
-                    .arg(op)
-                    .arg(op ? rvalue.l->toString() : "");
+                    // with what goes together, or (a+b)*c is the same as a+b*c
+                    if (!op) return lvalue.l->toString();
+                    return "(" + lvalue.l->toString() + QString(" %1 ").arg(op) + rvalue.l->toString() + ")";
                     break;
     case Leaf::UnaryOperation :
                     return QString("-%1").arg(lvalue.l->toString());
@@ -1534,7 +1533,7 @@ Leaf::toString()
                         QString f= function + "(";
                         bool first=true;
                         foreach(Leaf*l, fparms) {
-                            f+= (first ? "," : "") + l->toString();
+                            f+= (first ? "" : ",") + l->toString();
                             first = false;
                         }
                         f += ")";
@@ -1556,6 +1555,9 @@ Leaf::toString()
                     }
         }
         break;
+    case Leaf::Index :
+    case Leaf::Select : return lvalue.l->toString() + "[" + fparms[0]->toString() + "]"; break;
+
 
     case Leaf::Compound : //qDebug()<<"comp:"<<op;
         {
@@ -1793,6 +1795,44 @@ bool Leaf::isNumber(DataFilterRuntime *df, Leaf *leaf)
 
     }
 }
+Leaf *Leaf::copy() const
+{
+    const auto of = [](const Leaf *leaf) { return leaf ? leaf->copy() : NULL; };
+
+    // shared by what is not a pointer
+    Leaf *returning = new Leaf(*this);
+    returning->series = of(series);
+    for (Leaf *&l : returning->fparms) l = of(l);
+
+    // as clear() has them
+    switch(type) {
+    case Leaf::Script :
+    case Leaf::String : returning->lvalue.s = new QString(*lvalue.s); break;
+    case Leaf::Symbol : returning->lvalue.n = new QString(*lvalue.n); break;
+    case Leaf::Logical  :
+    case Leaf::BinaryOperation :
+    case Leaf::Operation :
+                           returning->lvalue.l = of(lvalue.l);
+                           returning->rvalue.l = of(rvalue.l);
+                           break;
+    case Leaf::Compound :  returning->lvalue.b = new QList<Leaf*>(*lvalue.b);
+                           for (Leaf *&l : *returning->lvalue.b) l = of(l);
+                           break;
+    case Leaf::Conditional :
+                           returning->cond.l = of(cond.l);
+                           returning->lvalue.l = of(lvalue.l);
+                           returning->rvalue.l = of(rvalue.l);
+                           break;
+    case Leaf::UnaryOperation :
+    case Leaf::Function :
+    case Leaf::Index :
+    case Leaf::Select :    returning->lvalue.l = of(lvalue.l);
+                           break;
+    default: break;
+    }
+    return returning;
+}
+
 
 void Leaf::clear(Leaf *leaf)
 {
@@ -3495,26 +3535,6 @@ Result DataFilter::evaluate(RideItem *item, RideFilePoint *p)
     }
 
     return res;
-}
-
-std::shared_ptr<PMCData> DataFilterRuntime::filteredPMC(Context *context, Leaf *expr, const FilterSet &filter)
-{
-    const QString symbol = lookupMap.value(expr->toString());
-    if (RideMetricFactory::instance().haveMetric(symbol)) return context->athlete->getPMCFor(symbol, filter);
-
-    const QString name = expr->signature();
-    if (chart) for (const auto &pmc : filteredPMCs) if (pmc.context == context && pmc.name == name && pmc.filter == filter) return pmc.data;
-    auto data = std::make_shared<PMCData>(context, Specification(DateRange(), filter), expr, this);
-    if (chart) filteredPMCs << FilteredPMC { data, context, name, filter };
-    return data;
-}
-
-FilterSet DataFilterRuntime::chartFilter(Context *context, DateRange range) const
-{
-    FilterSet fs = activityFilter(context);
-    if (!ofPage && chart && chart->myPerspective && chart->myPerspective->isFiltered())
-        fs.addFilter(true, chart->myPerspective->filterlist(range, false, QStringList(), context));
-    return fs;
 }
 
 FilterSet DataFilterRuntime::activityFilter(const Context *context) const
@@ -7224,7 +7244,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             FilterSet fs = spec.filterSet();
             if (df->only) fs.addFilters(*df->only);
             std::shared_ptr<PMCData> filtered;
-            if (fs.count() && series != "date") filtered = df->filteredPMC(m->context, leaf->fparms[0], fs);
+            if (fs.count() && series != "date") filtered = m->context->athlete->getPMCFor(leaf->fparms[0], df, fs);
             PMCData *pmcData = filtered ? filtered.get() : m->context->athlete->getPMCFor(leaf->fparms[0], df); // use default days
 
             QVector<double> values;

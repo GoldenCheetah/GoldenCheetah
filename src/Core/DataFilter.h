@@ -139,6 +139,7 @@ class Leaf {
         bool isNumber(DataFilterRuntime *df, Leaf *leaf);
         void findSymbols(QStringList &symbols); // when working with formulas
         void clear(Leaf*);
+        Leaf *copy() const; // and all that is in it, for whoever needs it for longer than its program is there
         QString toString(); // return as string
         QString signature() { return toString(); }
 
@@ -198,11 +199,6 @@ public:
     FilterSet activityFilter(const Context *context) const;
     FilterSet chartFilter(Context *context, DateRange range) const; // and those of the page of the chart
 
-    // The PMC of the activities that pass a filter. That of a metric is the athlete's, who keeps those too. An expression
-    // is part of this program, so what is worked out from one is kept as long as the program is
-    std::shared_ptr<PMCData> filteredPMC(Context *context, Leaf *expr, const FilterSet &filter);
-    struct FilteredPMC { std::shared_ptr<PMCData> data; Context *context; QString name; FilterSet filter; };
-    QList<FilteredPMC> filteredPMCs;
 
     // Lookup tables
     QMap<QString,QString> lookupMap;
