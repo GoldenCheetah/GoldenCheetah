@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "ChartOptions.h"
+#include "DataFilter.h"
 
 #include "Colors.h"
 #include "Context.h"
@@ -23,22 +24,6 @@
 #include <QVBoxLayout>
 #include <cmath>
 
-// as a formula has it, with the spaces replaced
-static const RideMetric *
-metricNamed(const QString &value)
-{
-    static QHash<QString, QString> known;
-    static int count = 0; // which changes with those the user defines
-    const RideMetricFactory &factory = RideMetricFactory::instance();
-    if (count != factory.metricCount()) {
-        known.clear();
-        for (int i=0; i<factory.metricCount(); i++)
-            known.insert(factory.rideMetric(factory.metricName(i))->internalName().replace(" ", "_"), factory.metricName(i));
-        count = factory.metricCount();
-    }
-    return known.contains(value) ? factory.rideMetric(known[value]) : NULL;
-}
-
 //
 // What a curve is of
 //
@@ -54,7 +39,7 @@ ChartNames::title(FormulaParameter::Kind kind, const QString &value)
 {
     if (kind == FormulaParameter::Series) return RideFile::seriesName(RideFile::seriesForSymbol(value));
     if (kind == FormulaParameter::Field) return SpecialFields::getInstance().displayName(value);
-    const RideMetric *metric = metricNamed(value);
+    const RideMetric *metric = DataFilter::metricNamed(value);
     return metric ? Utils::unprotect(metric->name()) : QString(value).replace("_", " ");
 }
 
@@ -62,7 +47,7 @@ bool
 ChartNames::isTime(FormulaParameter::Kind kind, const QString &value)
 {
     if (kind == FormulaParameter::Series) return value == "SECS";
-    const RideMetric *metric = metricNamed(value);
+    const RideMetric *metric = DataFilter::metricNamed(value);
     return metric && (metric->units(true) == "seconds" || metric->units(true) == RideMetric::tr("seconds"));
 }
 
@@ -80,14 +65,14 @@ ChartNames::unit(FormulaParameter::Kind kind, const QString &value)
     QString unit;
     if (kind == FormulaParameter::Series && value == "WBAL") unit = RideFile::unitName(RideFile::wprime, NULL);
     else if (kind == FormulaParameter::Series) unit = RideFile::unitName(RideFile::seriesForSymbol(value), NULL);
-    else if (const RideMetric *metric = metricNamed(value)) unit = metric->units(GlobalContext::context()->useMetricUnits);
+    else if (const RideMetric *metric = DataFilter::metricNamed(value)) unit = metric->units(GlobalContext::context()->useMetricUnits);
     return unit.isEmpty() ? title(kind, value) : unit; // those that have none can't share an axis
 }
 
 int
 ChartNames::draw(FormulaParameter::Kind kind, const QString &value)
 {
-    const RideMetric *metric = kind == FormulaParameter::Metric ? metricNamed(value) : NULL;
+    const RideMetric *metric = kind == FormulaParameter::Metric ? DataFilter::metricNamed(value) : NULL;
     return metric && metric->type() == RideMetric::Total ? GC_CHART_BAR : GC_CHART_LINE;
 }
 
@@ -98,7 +83,7 @@ ChartNames::color(FormulaParameter::Kind kind, const QString &value, const QStri
     QStringList list;
     const auto standard = [&](int index) { list << QColor(1, 1, index).name(); };
     if (kind == FormulaParameter::Series) list << RideFile::colorFor(RideFile::seriesForSymbol(value)).name();
-    else if (const RideMetric *metric = metricNamed(value)) {
+    else if (const RideMetric *metric = DataFilter::metricNamed(value)) {
         const QString units = metric->units(true);
         if (units == RideMetric::tr("watts") || units == "watts") standard(CPOWER);
         else if (units == RideMetric::tr("bpm") || units == "bpm") standard(CHEARTRATE);

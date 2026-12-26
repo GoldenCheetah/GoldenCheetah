@@ -351,7 +351,7 @@ class GenericChart : public QWidget {
 
         // which series share a plot, and what that plot is to show
         QList<QList<GenericSeriesInfo>> arrange() const;
-        ChartEngine::ChartSpec describe(const QList<GenericSeriesInfo> &series) const;
+        ChartEngine::ChartSpec describe(const QList<GenericSeriesInfo> &series, QVector<ChartEngine::Column::Handle> &shared) const;
 
         // when we get new settings/calls we
         // collect together to prepare before

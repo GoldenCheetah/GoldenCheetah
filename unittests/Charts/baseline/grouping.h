@@ -42,8 +42,8 @@ void testTrend(QWidget *window, Context *context, RideItem *ride, Results &resul
         const struct { int ltm; const char *name; } periods[] = { { LTM_DAY, "day" }, { LTM_WEEK, "week" }, { LTM_MONTH, "month" }, { LTM_YEAR, "year" }, { LTM_ALL, "all" } };
         for (const auto &period : periods) {
             settings.groupBy = period.ltm;
-            int compared = 0, values = 0;
-            QStringList differ;
+            int compared = 0, values = 0, tiles = 0;
+            QStringList differ, others;
             foreach (const QString &symbol, factory.allMetrics()) {
                 const RideMetric *metric = factory.rideMetric(symbol);
                 const QString name = metric->internalName().replace(" ", "_");
@@ -82,6 +82,15 @@ void testTrend(QWidget *window, Context *context, RideItem *ride, Results &resul
                 QVector<double> want(got.count(), 0);
                 for (int i=0; i<=n && i<x.count(); i++) if (x[i] >= 0 && x[i] < want.count()) want[int(x[i])] = y[i] * hours;
                 compared++;
+                // a tile, a summary and zones() have what a chart does for the same activities
+                if (period.ltm == LTM_ALL) {
+                    Specification spec;
+                    spec.setDateRange(range);
+                    const double one = context->athlete->rideCache->aggregate(metric, spec, GlobalContext::context()->useMetricUnits);
+                    if (one) tiles++;
+                    if (got.count() != 1 || qAbs(one - got[0]) > 1e-9 * qMax(1.0, qAbs(one)))
+                        others << QString("%1 trend %2 aggregate %3 (rule %4)").arg(name).arg(got.value(0)).arg(one).arg(metric->type());
+                }
                 for (int i=0; i<got.count(); i++) {
                     if (want[i]) values++;
                     if (qAbs(got[i] - want[i]) > 1e-9 * qMax(1.0, qAbs(want[i]))) {
@@ -90,6 +99,7 @@ void testTrend(QWidget *window, Context *context, RideItem *ride, Results &resul
                     }
                 }
             }
+            if (period.ltm == LTM_ALL) results.check("one value for all of the activities is the same wherever it is asked for", others.isEmpty() && tiles > 100, QString("%1 values. ").arg(tiles) + others.join(", ").left(900));
             results.check(QString("every metric by %1 is as in LTM").arg(period.name), differ.isEmpty() && compared > 200 && values > 0, QString("%1 metrics, %2 values. ").arg(compared).arg(values) + differ.join(", ").left(900));
         }
         plot->*get(LTMPlotSettings()) = was;

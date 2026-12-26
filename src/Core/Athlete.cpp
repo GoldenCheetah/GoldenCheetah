@@ -283,8 +283,11 @@ Athlete::checkCPX(RideItem*ride)
     foreach(RideFileCache *p, cpxCache) {
         if (ride->dateTime.date() < p->start || ride->dateTime.date() > p->end)
             newList.append(p);
+        else
+            delete p;
     }
     cpxCache = newList;
+    invalidateBests(ride->fileName);
 }
 
 void
@@ -346,6 +349,7 @@ Athlete::configChanged(qint32 state)
             pmcs.next();
             pmcs.value()->invalidate();
         }
+        for (const FilteredPMC &pmc : filteredPMCs) pmc.data->invalidate();
     }
 }
 
@@ -556,6 +560,10 @@ Athlete::getPMCFor(QString metricName, int stsdays, int ltsdays)
 PMCData *
 Athlete::getPMCFor(Leaf *expr, DataFilterRuntime *df, int stsdays, int ltsdays)
 {
+    // a metric has only one, however it is asked for
+    const QString symbol = df->lookupMap.value(expr->toString());
+    if (RideMetricFactory::instance().haveMetric(symbol)) return getPMCFor(symbol, stsdays, ltsdays);
+
     PMCData *returning = NULL;
 
     // if we don't already have one, create it
@@ -570,6 +578,29 @@ Athlete::getPMCFor(Leaf *expr, DataFilterRuntime *df, int stsdays, int ltsdays)
     }
 
     return returning;
+}
+
+std::shared_ptr<PMCData>
+Athlete::getPMCFor(const QString &metricName, const FilterSet &filter)
+{
+    for (int i=0; i<filteredPMCs.count(); i++) {
+        if (filteredPMCs[i].metricName == metricName && filteredPMCs[i].filter == filter) {
+            filteredPMCs.move(i, 0);
+            return filteredPMCs[0].data;
+        }
+    }
+
+    // it takes note of what changes, as the others do
+    filteredPMCs.prepend(FilteredPMC { metricName, filter, std::make_shared<PMCData>(context, Specification(DateRange(), filter), metricName) });
+    while (filteredPMCs.count() > 20) filteredPMCs.removeLast();
+    return filteredPMCs[0].data;
+}
+
+void
+Athlete::invalidateBests(const QString &fileName)
+{
+    QMutexLocker locker(&bestsLock);
+    for (auto i = bests.begin(); i != bests.end(); ++i) i->remove(fileName);
 }
 
 PDEstimate

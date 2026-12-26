@@ -44,6 +44,9 @@ class RideItem : public QObject
     Q_OBJECT
     G_OBJECT
 
+    public:
+
+        bool isPart() const { return part_; } // of an activity, for an interval in the compare pane
 
     protected:
 

@@ -74,7 +74,7 @@ class Estimator : public QThread {
 
         // get a performance for a given day
         Performance getPerformanceForDate(QDate date, QString sport);
-        QList<Performance> &allPerformances() { return performances; }
+        QList<Performance> allPerformances() { QMutexLocker locker(&lock); return performances; } // they are replaced in a thread
 
     protected:
 

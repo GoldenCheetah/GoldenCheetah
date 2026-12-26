@@ -54,7 +54,7 @@ public:
     void prune()
     {
         for (auto it = buffers_.begin(); it != buffers_.end();)
-            if (it->second.owner.expired() || it->second.order.expired()) it = buffers_.erase(it);
+            if (it->second.owner.expired() || (std::get<int>(it->first) > 1 && it->second.order.expired())) it = buffers_.erase(it);
             else ++it;
     }
 

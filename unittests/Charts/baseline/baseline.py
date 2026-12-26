@@ -78,7 +78,7 @@ def record(athletes, results, only, times, test=False, made=None, part=False):
         subprocess.run([sys.executable, repo/'util/make_charttest_athlete.py', athletes], check=True)
     with tempfile.TemporaryDirectory(prefix='gc-baseline-') as temp:
         temp = Path(temp).resolve()
-        check(athletes, temp)
+        if only != '^history$': check(athletes, temp) # which only takes times, of whatever athlete it is given
         program = build(made.resolve() if made else temp)
         home = temp/'home'
         settings(home)

@@ -250,14 +250,9 @@ UserChart::refresh()
     const bool ofPage = chartinfo.pagefilter && perspective_ && perspective_->isFiltered();
     if (rangemode && (chartinfo.pagefilter || !SearchFilterBox::isNull(chartinfo.filter))) {
         for (Subject &subject : subjects) {
-            FilterSet fs;
-            if (subject.only) fs = *subject.only;
-            else {
-                fs.addFilter(context->isfiltered, context->filters);
-                fs.addFilter(context->ishomefiltered, context->homeFilters);
-            }
+            FilterSet fs = subject.only ? *subject.only : DataFilter::filtersOf(context);
             fs.addFilter(!SearchFilterBox::isNull(chartinfo.filter), SearchFilterBox::matches(subject.context, chartinfo.filter));
-            if (ofPage) fs.addFilter(true, perspective_->filterlist(subject.range, false, QStringList(), subject.context));
+            if (ofPage) fs.addFilter(true, perspective_->filterlist(DateRange(), false, QStringList(), subject.context)); // of all dates, which a PMC needs
             subject.only = &filters.emplace_back(fs);
         }
     }
@@ -303,6 +298,7 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject)
     UserChartData *ucd = static_cast<UserChartData*>(series.user1);
     // NOTE: specification is blank so doesn't honor perspective or filters, use activity {} in program for that (!!)
     if (subject.only) ucd->rt->only = *subject.only;
+    ucd->rt->ofPage = rangemode && chartinfo.pagefilter && perspective_ && perspective_->isFiltered();
     ucd->compute(subject.ride, Specification(), subject.range);
     series.xseries = ucd->x.asNumeric();
     series.yseries = ucd->y.asNumeric();
@@ -908,44 +904,27 @@ UserChart::groupBy(int groupby, int aggregateby, QVector<double> &xseries, QVect
     yseries = newy;
 }
 
+static Periods::Kind
+periodOf(int groupby)
+{
+    switch (groupby) {
+    case GenericAxisInfo::WEEK: return Periods::Week;
+    case GenericAxisInfo::MONTH: return Periods::Month;
+    case GenericAxisInfo::YEAR: return Periods::Year;
+    default: return Periods::Day;
+    }
+}
+
 long
 UserChart::groupForDate(int groupby, QDate date)
 {
-    switch(groupby) {
-    case GenericAxisInfo::WEEK:
-        {
-        return Periods::group(Periods::Week, date);
-        }
-    case GenericAxisInfo::MONTH: return (date.year()*12) + (date.month()-1);
-    case GenericAxisInfo::YEAR:  return date.year();
-    case GenericAxisInfo::DAY:
-    default:
-        return date.toJulianDay();
-    }
+    return Periods::group(periodOf(groupby), date);
 }
 
 QDate
 UserChart::dateForGroup(int groupby, long group)
 {
-    switch(groupby) {
-    case GenericAxisInfo::WEEK:
-        {
-        return Periods::groupStart(Periods::Week, group);
-        }
-    case GenericAxisInfo::MONTH:
-        {
-            int year = group/12;
-            int month = group - (year*12);
-            return QDate(year, month+1, 1);
-        }
-    case GenericAxisInfo::YEAR:
-        {
-            return QDate(group, 1, 1);
-        }
-    case GenericAxisInfo::DAY:
-    default:
-        return QDate::fromJulianDay(group);
-    }
+    return Periods::groupStart(periodOf(groupby), group);
 }
 
 void

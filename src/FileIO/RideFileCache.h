@@ -218,6 +218,8 @@ class RideFileCache
         QVector<float> &paceCPZoneArray() { return paceCPTimeInZone; } // Polarized Zones
         QVector<float> &wbalZoneArray() { return wbalTimeInZone; } // Polarized Zones
 
+        double zoneSeconds(RideFile::SeriesType series, int zone); // as tiz() has for a file, zones start at 1
+
         QVector<float> &heatMeanMaxArray();  // will compute if neccessary
 
         // explain the array binning / sampling
@@ -283,6 +285,7 @@ class RideFileCache
 
         bool filter, onhome; // saving parameters re-used when aggregating heat
         QStringList files;
+        FilterSet active; // all of those that apply, which it is kept by. See Athlete::cpxCache
 
 
         QVector<double> wattsMeanMaxDouble; // RideFile::watts

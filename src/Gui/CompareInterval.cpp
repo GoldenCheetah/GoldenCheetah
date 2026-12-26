@@ -17,6 +17,7 @@
  */
 
 #include "CompareInterval.h"
+#include "RideItem.h"
 
 #include "Context.h"
 #include "RideFile.h"
@@ -34,6 +35,7 @@ CompareInterval::CompareInterval() : context(NULL), rideItem(NULL), data(NULL), 
 
 RideFileCache *CompareInterval::rideFileCache()
 {   
+    if (rideItem) return rideItem->fileCache(); // which formulas use too
     if (cache) return cache;
     else return (cache = RideFileCache::createCacheFor(data));
 }

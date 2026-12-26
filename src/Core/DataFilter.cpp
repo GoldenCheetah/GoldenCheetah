@@ -54,6 +54,7 @@ QMutex pythonMutex;
 #include <gsl/gsl_matrix.h>
 #include <gsl/gsl_math.h>
 #include <gsl/gsl_multifit.h>
+#include <gsl/gsl_fit.h>
 #include <gsl/gsl_statistics.h>
 #include <gsl/gsl_interp.h>
 #include <gsl/gsl_randist.h>
@@ -821,41 +822,6 @@ QStringList DataFiltererrors;
 extern int DataFilterparse();
 
 Leaf *DataFilterroot; // root node for parsed statement
-
-// y = mx + b, for the lr() function. Pairs that are not numbers are left out
-struct LinearFit
-{
-    double m=0, b=0, r2=0, see=0;
-
-    LinearFit(const QVector<double> &x, const QVector<double> &y)
-    {
-        const int size = qMin(x.count(), y.count());
-        int count = 0;
-        double sumx=0, sumy=0, sumx2=0, sumxy=0;
-        for (int i=0; i<size; i++) {
-            if (!std::isfinite(x[i]) || !std::isfinite(y[i])) continue;
-            count++;
-            sumx += x[i];
-            sumy += y[i];
-            sumx2 += x[i] * x[i];
-            sumxy += x[i] * y[i];
-        }
-        if (count < 2) return;
-
-        m = (count * sumxy - sumx * sumy) / (count * sumx2 - (sumx * sumx));
-        b = (sumy - m * sumx) / count;
-
-        double actual=0, predicted=0;
-        for (int i=0; i<size; i++) {
-            if (!std::isfinite(x[i]) || !std::isfinite(y[i])) continue;
-            actual += pow(y[i] - sumy / count, 2);
-            predicted += pow(x[i] * m + b - sumy / count, 2);
-            see += pow(x[i] * m + b - y[i], 2);
-        }
-        r2 = predicted / actual;
-        see = count > 2 ? sqrt(see / (count-2)) : 0;
-    }
-};
 
 static RideFile::SeriesType nameToSeries(QString name)
 {
@@ -3531,16 +3497,11 @@ Result DataFilter::evaluate(RideItem *item, RideFilePoint *p)
     return res;
 }
 
-std::shared_ptr<RideFileCache> DataFilterRuntime::rangeCache(Context *context, QDate from, QDate to)
-{
-    if (chart && lastRange.cache && lastRange.context == context && lastRange.from == from && lastRange.to == to) return lastRange.cache;
-    auto cache = std::make_shared<RideFileCache>(context, from, to, false, QStringList(), true, nullptr, only ? &*only : nullptr);
-    if (chart) lastRange = { cache, context, from, to };
-    return cache;
-}
-
 std::shared_ptr<PMCData> DataFilterRuntime::filteredPMC(Context *context, Leaf *expr, const FilterSet &filter)
 {
+    const QString symbol = lookupMap.value(expr->toString());
+    if (RideMetricFactory::instance().haveMetric(symbol)) return context->athlete->getPMCFor(symbol, filter);
+
     const QString name = expr->signature();
     if (chart) for (const auto &pmc : filteredPMCs) if (pmc.context == context && pmc.name == name && pmc.filter == filter) return pmc.data;
     auto data = std::make_shared<PMCData>(context, Specification(DateRange(), filter), expr, this);
@@ -3548,10 +3509,21 @@ std::shared_ptr<PMCData> DataFilterRuntime::filteredPMC(Context *context, Leaf *
     return data;
 }
 
+FilterSet DataFilterRuntime::chartFilter(Context *context, DateRange range) const
+{
+    FilterSet fs = activityFilter(context);
+    if (!ofPage && chart && chart->myPerspective && chart->myPerspective->isFiltered())
+        fs.addFilter(true, chart->myPerspective->filterlist(range, false, QStringList(), context));
+    return fs;
+}
+
 FilterSet DataFilterRuntime::activityFilter(const Context *context) const
 {
-    if (only) return *only;
+    return only ? *only : DataFilter::filtersOf(context);
+}
 
+FilterSet DataFilter::filtersOf(const Context *context)
+{
     FilterSet fs;
     fs.addFilter(context->isfiltered, context->filters);
     fs.addFilter(context->ishomefiltered, context->homeFilters);
@@ -3748,7 +3720,9 @@ void DataFilter::clearFilter()
     sig = "";
 }
 
-void DataFilter::configChanged(qint32)
+// what metrics and metadata fields are called in formulas
+void
+DataFilter::formulaNames(QMap<QString,QString> &names, QMap<QString,bool> &numeric)
 {
     // create lookup map from 'friendly name' to INTERNAL-name used in summaryMetrics
     // to enable a quick lookup && the lookup for the field type (number, text)
@@ -3792,9 +3766,22 @@ void DataFilter::configChanged(qint32)
         revision = factory.revision();
         fields = current;
     }
-    rt.lookupMap = symbols;
-    rt.lookupType = types;
-    locker.unlock();
+    names = symbols;
+    numeric = types;
+}
+
+const RideMetric *
+DataFilter::metricNamed(const QString &name)
+{
+    QMap<QString,QString> names;
+    QMap<QString,bool> numeric;
+    formulaNames(names, numeric);
+    return RideMetricFactory::instance().rideMetric(names.value(name));
+}
+
+void DataFilter::configChanged(qint32)
+{
+    formulaNames(rt.lookupMap, rt.lookupType);
 
     // sample date series
     rt.dataSeriesSymbols = RideFile::symbols();
@@ -4501,7 +4488,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 if (three) nzones = series == "fatigue" ? 0 : 3;
                 for(int n=0; n<nzones; n++) {
                     const QString name = metricprefix + (three ? QString(n+1, QChar('I')) : QString::number(n+1));
-                    numbers << (d==DateRange() ? m->getForSymbol(name, true) : m->context->athlete->rideCache->getAggregate(name, spec, true, true).toDouble());
+                    numbers << (d==DateRange() ? m->getForSymbol(name, true) : m->context->athlete->rideCache->aggregate(RideMetricFactory::instance().rideMetric(name), spec, true));
                 }
 
             } else if (field == "time" ) {
@@ -4510,7 +4497,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 for(int n=0; n<nzones; n++) {
                     QString name = QString("%1%2").arg(metricprefix).arg(n+1);
                     double value = (d==DateRange()) ? m->getForSymbol(name, true)
-                                                    : m->context->athlete->rideCache->getAggregate(name, spec, true, true).toDouble();
+                                                    : m->context->athlete->rideCache->aggregate(RideMetricFactory::instance().rideMetric(name), spec, true);
                     strings << time_to_string(value);
                 }
 
@@ -4519,11 +4506,11 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 QString totalMetric = (series == "fatigue") ? "workout_time" : "time_recording";
 
                 double total = (d==DateRange()) ? m->getForSymbol(totalMetric, true)
-                                                : m->context->athlete->rideCache->getAggregate(totalMetric, spec, true, true).toDouble();
+                                                : m->context->athlete->rideCache->aggregate(RideMetricFactory::instance().rideMetric(totalMetric), spec, true);
                 for(int n=0; n<nzones; n++) {
                     QString name = QString("%1%2").arg(metricprefix).arg(n+1);
                     double value = (d==DateRange()) ? m->getForSymbol(name, true)
-                                                    : m->context->athlete->rideCache->getAggregate(name, spec, true, true).toDouble();
+                                                    : m->context->athlete->rideCache->aggregate(RideMetricFactory::instance().rideMetric(name), spec, true);
                     double percent = round(value/total * 100.0);
                     strings << QString("%1").arg(percent);
                 }
@@ -5523,42 +5510,27 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             const RideMetric *metric = RideMetricFactory::instance().rideMetric(symbol);
             if (metric == NULL) return names ? Result(order) : Result(values); // it is no more, like a metric of the user's that was removed
 
-            FilterSet fs = df->activityFilter(m->context);
-            if (df->chart && df->chart->myPerspective)
-                fs.addFilter(df->chart->myPerspective->isFiltered(), df->chart->myPerspective->filterlist(d, false, QStringList(), m->context));
+            FilterSet fs = df->chartFilter(m->context, d);
             Specification spec;
             spec.setFilterSet(fs);
             spec.setDateRange(d);
 
-            struct Share { double value = 0, count = 0; };
-            QMap<QString, Share> shares;
+            // each name has one value, by the rule of the metric
+            const bool units = GlobalContext::context()->useMetricUnits;
+            QMap<QString, Trend> shares;
             foreach (RideItem *ride, m->context->athlete->rideCache->rides()) {
                 if (!s.pass(ride) || !spec.pass(ride)) continue;
-
-                const double value = ride->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
-                double count = ride->getCountForSymbol(symbol);
-                if (count <= 0) count = 1;
-                if (value == 0 && !metric->aggregateZero()) continue;
-
                 const QString name = ride->getText(field, "").trimmed();
-                const bool first = !shares.contains(name);
-                Share &share = shares[name];
-                switch (metric->type()) {
-                case RideMetric::StdDev:
-                case RideMetric::MeanSquareRoot:
-                case RideMetric::Average: share.value = (share.value*share.count + value*count) / (share.count + count); break;
-                case RideMetric::Total:
-                case RideMetric::RunningTotal: share.value += value; break;
-                case RideMetric::Peak: share.value = first ? value : qMax(share.value, value); break;
-                case RideMetric::Low: share.value = first ? value : qMin(share.value, value); break;
-                }
-                share.count += count;
+                auto share = shares.find(name);
+                if (share == shares.end()) share = shares.insert(name, Trend(1, metric->type(), metric->aggregateZero()));
+                share->add(0, ride, metric, units);
             }
+            shares.removeIf([](const auto &share) { return !share.value().has(0); });
 
             order = shares.keys();
-            std::stable_sort(order.begin(), order.end(), [&](const QString &a, const QString &b) { return shares[a].value > shares[b].value; });
+            std::stable_sort(order.begin(), order.end(), [&](const QString &a, const QString &b) { return shares.find(a)->values()[0] > shares.find(b)->values()[0]; });
             if (names) return Result(order);
-            for (const QString &name : order) values << shares[name].value;
+            for (const QString &name : order) values << shares.find(name)->values()[0];
             return Result(values);
         }
 
@@ -5602,9 +5574,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             }
 
             // what the chart is of, which may be on a perspective that leaves some out
-            FilterSet fs = df->activityFilter(m->context);
-            if (df->chart && df->chart->myPerspective)
-                fs.addFilter(df->chart->myPerspective->isFiltered(), df->chart->myPerspective->filterlist(d, false, QStringList(), m->context));
+            FilterSet fs = df->chartFilter(m->context, d);
             Specification spec;
             spec.setFilterSet(fs);
             spec.setDateRange(d);
@@ -5629,7 +5599,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             const RideMetric *metric = RideMetricFactory::instance().rideMetric(name);
             Trend trend(periods.count(), metric ? metric->type() : RideMetric::Average, metric && metric->aggregateZero());
             for (RideItem *ride : rides) {
-                if (metric) trend.add(periods.index(ride->dateTime), ride->getForSymbol(name, GlobalContext::context()->useMetricUnits), ride->getCountForSymbol(name), ride->getStdMeanForSymbol(name));
+                if (metric) trend.add(periods.index(ride->dateTime), ride, metric, GlobalContext::context()->useMetricUnits);
                 else trend.add(periods.index(ride->dateTime), ride->getText(name, "0.0").toDouble());
             }
             return result(trend.values());
@@ -5693,15 +5663,8 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             // no ride selected, or none available
             if (m == NULL) return Result(0);
 
-            // for aggregating
-            double withduration=0;
-            double totalduration=0;
-            double runningtotal=0;
-            double minimum=0;
-            double maximum=0;
-            double count=0;
-            // do we aggregate zero values ?
-            bool aggZero = e ? e->aggregateZero() : true;
+            // for aggregating, by the rule of the metric as RideCache::aggregate() does
+            Trend combined(1, e ? e->type() : RideMetric::Average, e ? e->aggregateZero() : true);
 
             // loop through rides for daterange
             foreach(RideItem *ride, m->context->athlete->rideCache->rides()) {
@@ -5723,18 +5686,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     if (wantstrings) e ? asstring = e->toString(value) : "(null)";
                 }
 
-                // keep count of time for ride, useful when averaging
-                count++;
-                double duration = ride->getCountForSymbol(o_symbol);
-                if (value || aggZero) totalduration += duration;
-                withduration += value * duration;
-                runningtotal += value;
-                if (count==1) {
-                    minimum = maximum = value;
-                } else {
-                    if (value <minimum) minimum=value;
-                    if (value >maximum) maximum=value;
-                }
+                if (wantaggregate && e) combined.add(0, ride, e, GlobalContext::context()->useMetricUnits);
 
                 if (wantstrings) { // capture strings as we go, only if we don't aggregate
                     returning.asString().append(asstring);
@@ -5746,26 +5698,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             // return an aggregate?
             if (wantaggregate) {
-                double aggregate=0;
-                switch(e->type()) {
-                case RideMetric::Total:
-                case RideMetric::RunningTotal:
-                    aggregate = runningtotal;
-                    break;
-                default:
-                case RideMetric::Average:
-                    {
-                    // aggregate taking into account duration
-                    aggregate = withduration / totalduration;
-                    break;
-                    }
-                case RideMetric::Low:
-                    aggregate = minimum;
-                    break;
-                case RideMetric::Peak:
-                    aggregate = maximum;
-                    break;
-                }
+                const double aggregate = combined.values()[0];
 
                 // format and return
                 if (wantstrings) returning = Result(e->toString(aggregate));
@@ -5998,8 +5931,9 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 duration = eval(df, leaf->fparms[1],x, it, m, p, c, s, d).number();
             }
 
-            FilterSet fs = df->activityFilter(m->context);
-            Specification spec;
+            Specification spec = s; // which has what activities() leaves
+            FilterSet fs = spec.filterSet();
+            fs.addFilters(df->activityFilter(m->context));
             spec.setFilterSet(fs);
 
             // date range can be controlled, if no date range is set then we just
@@ -6076,8 +6010,10 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     }
 
                     // use a season meanmax
-                    const auto range = df->rangeCache(m->context, from, to);
-                    RideFileCache &bestsCache = *range;
+                    Specification spec = s;
+                    FilterSet fs = spec.filterSet();
+                    fs.addFilters(df->activityFilter(m->context));
+                    RideFileCache bestsCache(m->context, from, to, false, QStringList(), true, NULL, &fs);
 
                     // get meanmax, unless its efforts, where we do rather more...
                     if (symbol != "efforts") returning.asNumeric() = bestsCache.meanMaxArray(leaf->seriesType);
@@ -6493,8 +6429,10 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             } else {
 
-                const auto range = df->rangeCache(m->context, d.from, d.to);
-                RideFileCache &bestsCache = *range;
+                Specification spec = s;
+                FilterSet fs = spec.filterSet();
+                fs.addFilters(df->activityFilter(m->context));
+                RideFileCache bestsCache(m->context, d.from, d.to, false, QStringList(), true, NULL, &fs);
                 if (want == "bins") {
 
                     int length = bestsCache.distributionArray(leaf->seriesType).count();
@@ -7177,14 +7115,27 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             // check ok to proceed
             if (xv.asNumeric().count() < 2 || xv.asNumeric().count() != yv.asNumeric().count()) return returning;
 
-            const LinearFit fit(xv.asNumeric(), yv.asNumeric());
+            // without those that are not numbers
+            QVector<double> xs, ys;
+            for (int i=0; i<xv.asNumeric().count(); i++) {
+                if (!std::isfinite(xv.asNumeric()[i]) || !std::isfinite(yv.asNumeric()[i])) continue;
+                xs << xv.asNumeric()[i];
+                ys << yv.asNumeric()[i];
+            }
+            if (xs.count() < 2) return returning;
+
+            double intercept, slope, cov00, cov01, cov11, sumsq;
+            gsl_fit_linear(xs.constData(), 1, ys.constData(), 1, xs.count(), &intercept, &slope, &cov00, &cov01, &cov11, &sumsq);
+            if (!std::isfinite(slope)) return returning; // every x is the same
+            const double tss = gsl_stats_tss(ys.constData(), 1, ys.count());
 
             // extract LR results
-            returning.asNumeric()[0]=fit.m;
-            returning.asNumeric()[1]=fit.b;
-            returning.asNumeric()[2]=fit.r2;
-            returning.asNumeric()[3]=fit.see;
-            returning.number() = fit.m + fit.b + fit.r2 + fit.see; // sum
+            returning.asNumeric()[0]=slope;
+            returning.asNumeric()[1]=intercept;
+            returning.asNumeric()[2]=tss > 0 ? 1 - sumsq/tss : 0;
+            returning.asNumeric()[3]=xs.count() > 2 ? sqrt(sumsq / (xs.count()-2)) : 0;
+            returning.number() = 0;
+            for (double v : returning.asNumeric()) returning.number() += v; // sum
 
             return returning;
         }
@@ -7504,12 +7455,17 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
                 if (m == NULL) return Result(0); // no ride then no context
 
+                // an interval that is compared has the file of its activity, but bests of its own
+                if (m->isPart()) return Result(m->fileCache()->meanMaxArray(leaf->seriesType).value(duration));
+
                 return Result(RideFileCache::best(m->context, m->fileName, leaf->seriesType, duration));
             }
 
             if (leaf->function == "tiz") { // duration is really zone number
 
                 if (m == NULL) return Result(0); // no ride then no context
+
+                if (m->isPart()) return Result(m->fileCache()->zoneSeconds(leaf->seriesType, duration));
 
                 return Result(RideFileCache::tiz(m->context, m->fileName, leaf->seriesType, duration));
             }

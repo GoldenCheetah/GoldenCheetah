@@ -168,11 +168,9 @@ void testLTM(MainWindow *window, Context *context, RideItem *ride, Results &resu
 
     LTMPlot *plot = window->findChild<LTMPlot*>();
     if (!plot) { results.check("there is an LTM chart to compare with", false); return; }
-    const DateRange range(QDate(2026,6,22), QDate(2026,12,21), "Baseline");
+    const DateRange whole(QDate(2026,6,22), QDate(2026,12,21), "Baseline"), midweek(QDate(2026,7,1), QDate(2026,11,18), "Midweek");
+    DateRange range = whole;
     LTMSettings settings, *was = plot->*get(LTMPlotSettings());
-    settings.start = QDateTime(range.from, QTime(0,0));
-    settings.end = QDateTime(range.to, QTime(23,59,59));
-    settings.specification.setDateRange(range);
     plot->*get(LTMPlotSettings()) = &settings;
     DataFilter known(NULL, context);
     UserChart chart(NULL, context, true);
@@ -188,7 +186,7 @@ void testLTM(MainWindow *window, Context *context, RideItem *ride, Results &resu
         filtered << curve.detail.type;
         LtmCurve another = curve;
         another.chart = "FILTERED " + curve.chart;
-        another.detail.datafilter = "filter:Average_Heart_Rate > 130 || Duration > 7000";
+        another.detail.datafilter = "filter:Distance > 40"; // some of them, see below
         curves << another;
         if (curve.detail.type != METRIC_PERFORMANCE) continue;
         another = curve;
@@ -200,16 +198,23 @@ void testLTM(MainWindow *window, Context *context, RideItem *ride, Results &resu
     QMap<QString, Tally> tallies;
     QStringList some;
     for (int i=0; i<rides.count(); i++) if (i % 3) some << rides[i]->fileName;
-    for (bool sidebar : { false, true }) {
+    enum Variant { Plain, Sidebar, Midweek };
+    int split = 0; // curves that a filter of their own changes
+    for (Variant variant : { Plain, Sidebar, Midweek }) {
+    const bool sidebar = variant == Sidebar;
+    range = variant == Midweek ? midweek : whole;
+    settings.start = QDateTime(range.from.addDays(1 - range.from.dayOfWeek()), QTime(0,0)); // as LTMWindow has it for weeks
+    settings.end = QDateTime(range.to, QTime(23,59,59));
+    settings.specification.setDateRange(range);
     // and one for all of them, as from the sidebar
     context->ishomefiltered = sidebar;
     context->homeFilters = sidebar ? some : QStringList();
     settings.specification.setFilterSet(sidebar ? FilterSet(true, some) : FilterSet());
     for (const LtmCurve &curve : curves) {
         MetricDetail m = curve.detail;
-        const QString type = types.value(m.type);
+        const QString type = types.value(m.type) + (curve.chart.startsWith("FILTERED") ? "+filter" : "") + QStringList({ "", "+sidebar", "+midweek" }).value(variant);
         for (const auto &period : periods) {
-            if (sidebar && period.ltm != LTM_WEEK) continue;
+            if (variant != Plain && period.ltm != LTM_WEEK) continue;
             settings.groupBy = period.ltm;
             settings.metrics = { m };
             settings.bests = NULL;
@@ -226,9 +231,26 @@ void testLTM(MainWindow *window, Context *context, RideItem *ride, Results &resu
             y.clear();
             (plot->*get(LTMCurveData()))(context, &settings, m, x, y, n, false);
             const double old = timer.nsecsElapsed() / 1e6;
+            if (type.endsWith("+filter")) { // or nothing is said by it
+                LTMSettings all = settings;
+                MetricDetail every = m;
+                every.datafilter = "";
+                all.metrics = { every };
+                QList<RideBest> allBests;
+                if (m.type == METRIC_BEST) allBests = RideFileCache::getAllBestsFor(context, all.metrics, all.specification);
+                all.bests = &allBests;
+                if (m.type == METRIC_BEST) every.bestSymbol = all.metrics[0].bestSymbol;
+                QVector<double> ax, ay;
+                int an = -1;
+                plot->*get(LTMPlotSettings()) = &all;
+                (plot->*get(LTMCurveData()))(context, &all, every, ax, ay, an, false);
+                plot->*get(LTMPlotSettings()) = &settings;
+                if (ay != y) split++;
+                else fprintf(stderr, "NOSPLIT %s %s\n", type.toUtf8().constData(), period.name);
+            }
 
             Tally &tally = tallies[type];
-            QString why, line = QString("%1\t%2\t%3\t%4\t").arg(type + (sidebar ? "+sidebar" : ""), period.name, m.uname.isEmpty() ? m.symbol : m.uname, curve.chart);
+            QString why, line = QString("%1\t%2\t%3\t%4\t").arg(type, period.name, m.uname.isEmpty() ? m.symbol : m.uname, curve.chart);
             const QString program = ltmProgram(known, m, period.name, why);
             QMap<int, double> want;
             for (int i=0; i<=n && i<x.count(); i++) if (y[i]) want[int(x[i])] = y[i];
@@ -244,11 +266,14 @@ void testLTM(MainWindow *window, Context *context, RideItem *ride, Results &resu
                     if (sidebar) data.rt->only = FilterSet(true, some);
                     // the first may work out something that is kept
                     data.compute(ride, Specification(), range);
+                    // but the program is a new one each time that a chart is drawn, so nothing that is in it counts
                     timer.restart();
-                    data.compute(ride, Specification(), range);
+                    UserChartData again(context, &chart, program, true);
+                    if (sidebar) again.rt->only = FilterSet(true, some);
+                    again.compute(ride, Specification(), range);
                     const double now = timer.nsecsElapsed() / 1e6;
-                    took[type + (sidebar ? "+sidebar" : "")].first += old;
-                    took[type + (sidebar ? "+sidebar" : "")].second += now;
+                    took[type].first += old;
+                    took[type].second += now;
                     const QVector<double> got = data.y.asNumeric();
                     int differ = 0, some = 0, inside = 0;
                     double worst = 0;
@@ -263,7 +288,9 @@ void testLTM(MainWindow *window, Context *context, RideItem *ride, Results &resu
                         // LTM counts the days before the first ride and after the last measure as zero in the average of a
                         // period that is only partly before or after, a formula has no value for them
                         const bool edge = (m.type == METRIC_D_MEASURE && i == want.lastKey()) || (m.type == METRIC_BANISTER && i == want.firstKey());
-                        if (!edge) inside++;
+                        // and the first week has all of its days for what there is for every day, whichever the range starts on
+                        const bool before = variant == Midweek && i == 0 && (m.type == METRIC_PM || m.type == METRIC_STRESS || m.type == METRIC_ESTIMATE || m.type == METRIC_BANISTER || m.type == METRIC_D_MEASURE);
+                        if (!edge && !before) inside++;
                     }
                     if (inside) tally.wrong << line.simplified() + " " + first;
                     else if (want.isEmpty()) tally.empty++;
@@ -278,6 +305,7 @@ void testLTM(MainWindow *window, Context *context, RideItem *ride, Results &resu
         }
     }
     }
+    range = whole;
     // but one that was saved before has the numbers it had
     const auto pmcOf = [&](bool says) {
         UserChartData data(context, &chart, "{ y { pmc(TriScore, lts); } }", true);
@@ -289,10 +317,26 @@ void testLTM(MainWindow *window, Context *context, RideItem *ride, Results &resu
     context->ishomefiltered = false;
     results.check("pmc() follows the sidebar only where the chart says so", saved.count() && saved == pmcOf(false) && says.count() == saved.count() && says != saved);
     context->homeFilters.clear();
+    // what is worked out for the activities of a range is kept, but never for others than it is of
+    const auto range2 = [&](const QString &y) {
+        UserChartData data(context, &chart, "{ y { " + y + "; } }", true);
+        data.compute(ride, Specification(), range);
+        return data.y.asNumeric();
+    };
+    for (const QString &y : { QString("meanmax(POWER)"), QString("dist(POWER, data)"), QString("bests(POWER, 60)") }) {
+        const QVector<double> all = range2(y), few = range2("activities(\"Distance > 40\", " + y + ")");
+        results.check(y + " is of the activities that activities() leaves", all.count() && few.count() && all != few && all == range2(y), QString("%1 and %2").arg(all.count()).arg(few.count()));
+    }
+    const int kept = context->athlete->cpxCache.count();
+    const QVector<double> once = range2("activities(\"Distance > 40\", meanmax(POWER))");
+    results.check("the bests of a filter are not worked out again", once.count() && context->athlete->cpxCache.count() == kept, QString::number(kept));
     for (auto i = tallies.constBegin(); i != tallies.constEnd(); ++i)
         results.check(QString("a formula gives what LTM does for every %1").arg(i.key()), i->same && i->wrong.isEmpty(),
                       QString("%1 same, %2 with nothing to compare, %3 neither can read, wrong: %4").arg(i->same).arg(i->empty).arg(i->neither).arg(i->wrong.join("; ")));
-    results.check("there are curves of every type", tallies.count() == types.count(), QStringList(tallies.keys()).join(" "));
+    results.check("a filter of its own changes what LTM has", split >= 12, QString::number(split));
+    int plain = 0;
+    for (const QString &type : tallies.keys()) if (!type.contains("+")) plain++;
+    results.check("there are curves of every type", plain == types.count(), QStringList(tallies.keys()).join(" "));
     for (auto i = took.constBegin(); i != took.constEnd(); ++i) fprintf(stderr, "TIME LTM %s: %.1f ms, formulas %.1f ms\n", i.key().toUtf8().constData(), i.value().first, i.value().second);
     // a long history: what it takes for each may not grow with how many there are
     double each[2];
@@ -308,6 +352,103 @@ void testLTM(MainWindow *window, Context *context, RideItem *ride, Results &resu
         results.check(QString("%1 values are put in one by one").arg(n), got.count() == n && got.value(n-1) == n-1, QString::number(got.count()));
     }
     results.check("a longer vector takes no longer for each value", each[1] < 3*each[0], QString("%1 and %2 us").arg(each[0]).arg(each[1]));
+    settings.bests = NULL;
+    plot->*get(LTMPlotSettings()) = was;
+}
+
+
+// How long whole charts take with the activities that there are, which may be the thousands of a long history: LTM, and
+// User Charts that show the same. Everything a chart does to have its values is in it, each time as if it were drawn again
+void timeHistory(MainWindow *window, Context *context, RideItem *ride, Results &results)
+{
+    LTMPlot *plot = window->findChild<LTMPlot*>();
+    if (!plot) { results.check("there is an LTM chart to compare with", false); return; }
+    const QList<RideItem*> &rides = context->athlete->rideCache->rides();
+    const DateRange range(rides.first()->dateTime.date(), rides.last()->dateTime.date(), "History");
+    LTMSettings settings, *was = plot->*get(LTMPlotSettings());
+    settings.start = QDateTime(range.from.addDays(1 - range.from.dayOfWeek()), QTime(0,0));
+    settings.end = QDateTime(range.to, QTime(23,59,59));
+    settings.specification.setDateRange(range);
+    settings.groupBy = LTM_WEEK;
+    plot->*get(LTMPlotSettings()) = &settings;
+    DataFilter known(NULL, context);
+    UserChart chart(NULL, context, true);
+
+    QMap<QString, QList<MetricDetail>> charts;
+    for (int secs : { 5, 60, 300, 600 }) {
+        MetricDetail m;
+        m.type = METRIC_BEST;
+        m.series = RideFile::watts;
+        m.duration = secs;
+        m.duration_units = 1;
+        m.name = m.uname = m.symbol = m.bestSymbol = QString("best_%1").arg(secs);
+        charts["bests"] << m;
+    }
+    for (int type : { STRESS_STS, STRESS_LTS, STRESS_SB }) {
+        MetricDetail m;
+        m.type = METRIC_STRESS;
+        m.stressType = type;
+        m.symbol = "coggan_tss";
+        m.metric = RideMetricFactory::instance().rideMetric(m.symbol);
+        charts["PMC"] << m;
+    }
+    for (const char *symbol : { "total_distance", "workout_time", "average_power", "coggan_np", "max_heartrate" }) {
+        MetricDetail m;
+        m.type = METRIC_DB;
+        m.symbol = symbol;
+        m.metric = RideMetricFactory::instance().rideMetric(symbol);
+        charts["metrics"] << m;
+    }
+    for (const char *of : { "Average_Power * 2", "Distance / 3" }) {
+        MetricDetail m;
+        m.type = METRIC_FORMULA;
+        m.formula = of;
+        m.formulaType = RideMetric::Average;
+        charts["formulas"] << m;
+    }
+    QStringList some;
+    for (int i=0; i<rides.count(); i++) if (i % 3) some << rides[i]->fileName;
+    for (const bool sidebar : { false, true }) {
+        settings.specification.setFilterSet(sidebar ? FilterSet(true, some) : FilterSet());
+        for (auto c = charts.constBegin(); c != charts.constEnd(); ++c) {
+            QVector<double> old, now;
+            double first = 0;
+            for (int again=0; again<7; again++) {
+                QElapsedTimer timer;
+                timer.start();
+                QList<RideBest> bests;
+                settings.metrics = c.value();
+                if (c.key() == "bests") bests = RideFileCache::getAllBestsFor(context, settings.metrics, settings.specification);
+                settings.bests = &bests;
+                for (const MetricDetail &m : settings.metrics) {
+                    QVector<double> x, y;
+                    int n = -1;
+                    (plot->*get(LTMCurveData()))(context, &settings, m, x, y, n, false);
+                    if (std::none_of(y.constBegin(), y.constEnd(), [](double v) { return v != 0; })) results.check("LTM has values for " + c.key(), false);
+                }
+                old << timer.nsecsElapsed() / 1e6;
+
+                timer.restart();
+                for (const MetricDetail &m : settings.metrics) {
+                    QString why;
+                    UserChartData data(context, &chart, ltmProgram(known, m, "week", why), true);
+                    if (sidebar) data.rt->only = FilterSet(true, some);
+                    data.compute(ride, Specification(), range);
+                    if (data.program->getErrors().count() || !data.y.asNumeric().count()) results.check(c.key() + " " + m.symbol + " has values", false, why + data.program->getErrors().join(" "));
+                }
+                now << timer.nsecsElapsed() / 1e6;
+                if (!again) first = now[0];
+            }
+            const double wasfirst = old[0];
+            std::sort(old.begin(), old.end());
+            std::sort(now.begin(), now.end());
+            const QString what = c.key() + (sidebar ? " of a filter" : "");
+            fprintf(stderr, "HISTORY %d activities, %s: LTM %.1f ms (first %.1f), User Chart %.1f ms (first %.1f)\n", int(rides.count()), what.toUtf8().constData(), old[3], wasfirst, now[3], first);
+            // but a formula is more to run than what LTM has around one, about 2 us for each activity
+            const double most = c.key() == "formulas" ? 5*old[3] + 5 : 1.5*old[3] + 5;
+            results.check(QString("a chart of %1 takes %2 LTM does").arg(what, c.key() == "formulas" ? "at most a few times what" : "no longer than"), now[3] < most, QString("%1 and %2 ms").arg(now[3]).arg(old[3]));
+        }
+    }
     settings.bests = NULL;
     plot->*get(LTMPlotSettings()) = was;
 }
