@@ -92,6 +92,7 @@ class PMCData : public QObject {
         // fullScope: individual series per sports and macroSeries
         PMCData(Context *, Specification specification, QString metricName, int stsDays=-1, int ltsDays=-1, bool fullScope = false);
         PMCData(Context *, Specification specification, Leaf *expr, DataFilterRuntime *df, int stsDays=-1, int ltsDays=-1, bool fullScope = false);
+        ~PMCData();
 
         // set parameters
         void setStsDays(int x) { stsDays_ = x; invalidate(); }

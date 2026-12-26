@@ -581,17 +581,18 @@ Athlete::getPMCFor(Leaf *expr, DataFilterRuntime *df, int stsdays, int ltsdays)
 }
 
 std::shared_ptr<PMCData>
-Athlete::getPMCFor(const QString &metricName, const FilterSet &filter)
+Athlete::getPMCFor(Leaf *expr, DataFilterRuntime *df, const FilterSet &filter)
 {
+    const QString name = expr->signature();
     for (int i=0; i<filteredPMCs.count(); i++) {
-        if (filteredPMCs[i].metricName == metricName && filteredPMCs[i].filter == filter) {
+        if (filteredPMCs[i].name == name && filteredPMCs[i].filter == filter) {
             filteredPMCs.move(i, 0);
             return filteredPMCs[0].data;
         }
     }
 
     // it takes note of what changes, as the others do
-    filteredPMCs.prepend(FilteredPMC { metricName, filter, std::make_shared<PMCData>(context, Specification(DateRange(), filter), metricName) });
+    filteredPMCs.prepend(FilteredPMC { name, filter, std::make_shared<PMCData>(context, Specification(DateRange(), filter), expr, df) });
     while (filteredPMCs.count() > 20) filteredPMCs.removeLast();
     return filteredPMCs[0].data;
 }

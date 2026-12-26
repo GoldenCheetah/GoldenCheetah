@@ -111,9 +111,9 @@ class Athlete : public QObject
         // PMC Data
         PMCData *getPMCFor(QString metricName, int stsDays = -1, int ltsDays = -1); // no Specification used!
         PMCData *getPMCFor(Leaf *expr, DataFilterRuntime *df, int stsDays = -1, int ltsDays = -1); // no Specification used!
-        std::shared_ptr<PMCData> getPMCFor(const QString &metricName, const FilterSet &filter); // only of those that pass, of all dates
+        std::shared_ptr<PMCData> getPMCFor(Leaf *expr, DataFilterRuntime *df, const FilterSet &filter); // only of those that pass, of all dates
         QMap<QString, PMCData*> pmcData; // all the different PMC series
-        struct FilteredPMC { QString metricName; FilterSet filter; std::shared_ptr<PMCData> data; };
+        struct FilteredPMC { QString name; FilterSet filter; std::shared_ptr<PMCData> data; };
         QList<FilteredPMC> filteredPMCs; // the last few that were asked for
 
         // Banister Data
