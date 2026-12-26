@@ -1571,7 +1571,8 @@ TopNOverviewItem::add(Context *context, const Specification &constspec, const Ti
 {
     Specification spec = constspec;
     // pmc data
-    PMCData stressdata(context, spec, "coggan_tss");
+    // the form of the athlete on the day, whatever is shown here
+    PMCData &stressdata = *context->athlete->getPMCFor("coggan_tss");
     foreach(RideItem *item, context->athlete->rideCache->rides()) {
 
         if (!spec.pass(item)) continue;
