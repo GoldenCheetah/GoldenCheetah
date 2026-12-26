@@ -2064,6 +2064,13 @@ Anything new uses what is in this table, or adds to it. It does not work the sam
 - `zones()` for dates has the time in all zones that there were in the range, not only in as many as there are at the end of it.
 - The W'bal distribution and histogram of an activity use the W' that is set for it, if there is one.
 - The PMC of an expression with brackets is its own, when one without them is there too.
+- `zones(..., time)` and `zones(..., percent)` for dates follow `activities()`, and `zones()` goes by the sport of the activities that are left.
+- `pmc()` inside of `activities()` is of those activities.
+- Dates of "this month" with some prior have all of that month. They ended on the last day of this one, so from February 1 prior ended on 28 January.
+- HrPw averages the samples of the seconds before each, so none from before a stop that was not recorded. The old one had an average for each second of the stop too.
+- Scatter leaves out the points of a selected interval where either value is 0, when zeros are ignored, and not only where both are. It no longer leaves out a balance of 100%.
+- PfPv leaves points over 2500 N, which it doesn't draw, out of the percentages too. The average cadence is not cut to a whole number for each sample, and CP is that of the activity, if one is set for it.
+- A histogram of speed in zones, for an activity that is not a run or a swim, has the time at each speed by 5, whatever the width of its bins was.
 
 **Still written more than once:** `UserChart::groupBy()` (#4998) and `LTMPlot`, which goes when LTM does.
 
