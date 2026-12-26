@@ -316,6 +316,14 @@ void testFilter(Context *context, Results &results)
         for (int i=0; i<20; i++) { chart.setStale(); chart.refresh(); }
         results.check("and takes little time", with < 5 + 2 * timer.nsecsElapsed() / 2e7, QString("%1 ms, and %2 without, of %3 activities").arg(with).arg(timer.nsecsElapsed() / 2e7).arg(far.count()));
     }
+    // which is why it is parsed each time that it is run
+    {
+        QElapsedTimer timer;
+        const QString some = "{ finalise { a <- metrics(Distance); b <- a*2; any <- length(a) > 0; if (any) { c1 <- cumsum(b); } } x { metrics(date); } y { any ? c1 : c(); } }";
+        timer.start();
+        for (int i=0; i<100; i++) DataFilter parsed(NULL, context, some);
+        results.check("parsing one takes little time", timer.nsecsElapsed() < 2e8, QString("%1 ms").arg(timer.nsecsElapsed() / 1e8));
+    }
     // The PMC of an expression outlives the program that asked for it, and brackets make it another one
     {
         const auto form = [&](const QString &of) {
@@ -330,6 +338,20 @@ void testFilter(Context *context, Results &results)
         emit context->rideAdded(context->athlete->rideCache->rides()[0]);
         const double again = form("Distance+Distance*2");
         results.check("and is worked out again when its program is gone", std::abs(again - apart) < 0.001 * apart, QString("%1 and %2").arg(apart, 0, 'f', 6).arg(again, 0, 'f', 6));
+    }
+
+    // what was read from the files of activities is forgotten when one of them changes, and nothing else is
+    {
+        Athlete *athlete = context->athlete;
+        const RideItem *item = athlete->rideCache->rides()[0];
+        const QDate day = item->dateTime.date(), other = day.addDays(-4000);
+        const auto kept = [&](QDate date) { int n = 0; for (const RideFileCache *c : athlete->cpxCache) n += c->start == date && c->end == date; return n; };
+        RideFileCache one(context, day, day), another(context, other, other);
+        athlete->bests[{ -1, -1 }] = { { item->fileName, 1 }, { "another", 2 } };
+        const bool before = kept(day) == 1 && kept(other) == 1;
+        athlete->forgetBests(day, item->fileName);
+        results.check("bests are forgotten when an activity changes", before && kept(day) == 0 && kept(other) == 1 && athlete->bests[{ -1, -1 }].keys() == QStringList("another"), QString("%1 and %2").arg(kept(day)).arg(kept(other)));
+        athlete->bests.remove({ -1, -1 });
     }
 
     UserChart ride(NULL, context, false);

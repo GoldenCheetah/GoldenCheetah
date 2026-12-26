@@ -35,6 +35,7 @@ void testHistogram(Context *context, RideItem *ride, Results &results)
         { "on a log scale", old({ 2, 1, false, false, false, true }), "histogram 1 of HEARTRATE by 1 show 0 zeros 0 shade 1 log" },
         { "in zones", old({ 2, 1, true, true, true }), "zones 3 of 1 by 0 show 1 zeros 1 shade 0" },
         { "of W'bal, in zones", old({ 9, 1, false, true, true }), "zones 3 of 3 by 0 show 0 zeros 1 shade 0" },
+        { "in zones, with a log scale for when it is not", old({ 0, 1, false, true, true, true }), "zones 3 of 0 by 0 show 0 zeros 1 shade 0" },
         { "of cadence, which has no zones", old({ 4, 1, false, true, true }), "histogram 1 of CADENCE by 1 show 0 zeros 1 shade 1" } };
     for (const auto &one : conversions) {
         const auto chart = open(one.saved);
@@ -179,6 +180,24 @@ void testHistogram(Context *context, RideItem *ride, Results &results)
         results.check("polarized, in three", places() == QStringList({ "I", "II", "III" }) && std::abs(sum - 100) < 0.2, places().join(", ") + QString(", %1 in all").arg(sum));
         draw(names);
         results.check("or only their names", places().value(0) == "W1" && places().count() == 4, places().join(", "));
+    }
+    {
+        // it is not a run or a swim, so there is no pace and it is the time at each speed
+        draw({ 3, 1, false, true, true });
+        double all = 0, least = 0, first = 0;
+        for (const RideFilePoint *p : ride->ride()->dataPoints()) if (p->kph >= 0) { all += 1/60.0; least += p->kph == 0 ? 1/60.0 : 0; first += p->kph < 5 ? 1/60.0 : 0; }
+        const QVector<double> now = series(0).yseries;
+        results.check("speed in zones, of a ride, is the time at each speed", now.count() > 3 && places().value(1) == "5" && std::abs(std::accumulate(now.begin(), now.end(), 0.0) - all) < 0.06*now.count() && std::abs(now.value(0) - first) < 0.06,
+                      QString("%1 and %2 minutes, %3").arg(std::accumulate(now.begin(), now.end(), 0.0)).arg(all).arg(places().join(" ")));
+        draw({ 3, 1, false, false, true });
+        results.check("without zeros too", std::abs(series(0).yseries.value(0) - (first - least)) < 0.06, QString("%1 of %2").arg(series(0).yseries.value(0)).arg(first - least));
+
+        // what it was converted with stays when something else about how it looks is changed
+        draw({ 0, 1, false, true, true });
+        const auto saved = [&](const char *name) { return QJsonDocument::fromJson(chart->settings().toUtf8()).object()[name].toVariant().toString(); };
+        const QString before = saved("type"), moves = saved("animate");
+        for (QCheckBox *box : chart->settingsTool()->findChildren<QCheckBox*>()) if (box->text() == UserChartSettings::tr("Animate")) box->toggle();
+        results.check("a change of its layout leaves the type as it is", before.toInt() == GC_CHART_BAR && saved("type") == before && saved("animate") != moves, before + " and " + saved("type"));
     }
     draw({ 0, 3, false, false, false, true });
     chart->grab().save(out.filePath("histogram-log.png"));

@@ -182,8 +182,8 @@ class RetiredHistogram : public UserChartWindow
                 values.insert("$of", zones[symbol]);
                 values.insert("$three", three_ ? 1 : 0);
                 values.insert("$limits", limits_ ? 1 : 0);
-                if (!rangemode) values.insert("$zeros", zeros); // or they are always there
-                become("zones", values, {}, { GC_CHART_BAR, log_, QString(), false });
+                if (!rangemode || three_) values.insert("$zeros", zeros); // or they are always there
+                become("zones", values, {}, { GC_CHART_BAR, false, QString(), false });
                 return;
             }
             // of a range of dates none were ever shaded, though it is ticked in most

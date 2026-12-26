@@ -203,8 +203,16 @@ static Dataset::Handle samples(const GenericSeriesInfo &series, bool onlyy, cons
     Column::Handle x;
     for (const Column::Handle &c : shared)
         if (c->count() == count && std::equal(c->values().begin(), c->values().end(), series.xseries.constBegin())) { x = c; break; }
-    if (!x) shared << (x = column(series.xseries, count));
-    std::vector<Column::Handle> columns { x, column(series.yseries, count) };
+    // one that is nowhere along x is missing. It takes the place of the one before, so they stay in order
+    QVector<double> ys = series.yseries;
+    if (!x) {
+        QVector<double> xs = series.xseries;
+        for (int i=0; i<count; i++) if (!std::isfinite(xs[i])) xs[i] = i ? xs[i-1] : 0;
+        x = column(xs, count);
+        shared << x;
+    }
+    for (int i=0; i<count; i++) if (!std::isfinite(series.xseries[i])) ys[i] = std::numeric_limits<double>::quiet_NaN();
+    std::vector<Column::Handle> columns { x, column(ys, count) };
     if (series.dates.count() >= count && !series.dates.isEmpty()) columns.push_back(column(series.dates, count));
     else if (series.pointcolors.count() == count && count) columns.push_back(column(series.pointcolors, count)); // not when comparing, see describe()
     return Dataset::make(std::move(columns), keys, series.fseries);
@@ -432,8 +440,8 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
 
         // -1 if not passed, for all of these
         axis.zero = false;
-        if (info.minx != -1) axis.from = info.minx;
-        if (info.maxx != -1) axis.to = info.maxx;
+        if (info.minx != -1 && std::isfinite(info.minx)) axis.from = info.minx;
+        if (info.maxx != -1 && std::isfinite(info.maxx)) axis.to = info.maxx;
         if (axis.vertical && (info.align == 1 || info.align == 3)) axis.opposite = info.align == 3;
         if (!axis.vertical && (info.align == 0 || info.align == 2)) axis.opposite = info.align == 2;
         switch (static_cast<int>(info.type)) {
@@ -447,6 +455,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
             if (!axis.vertical && !axis.id.compare(QCoreApplication::translate("GenericPlot", "time"), Qt::CaseInsensitive)) axis.kind = AxisSpec::Time;
             break;
         }
+        if (bars) axis.kind = axis.vertical ? AxisSpec::Linear : AxisSpec::Category; // whatever a script says
         axis.weekstart = Periods::firstDayOfWeek() - Qt::Monday;
         if (info.labelcolorstring != "") axis.labels = RGBColor(QColor(info.labelcolorstring));
         if (info.axiscolorstring != "") axis.color = RGBColor(QColor(info.axiscolorstring));

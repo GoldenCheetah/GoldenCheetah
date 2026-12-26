@@ -168,6 +168,24 @@ void testZoneTiles(MainWindow *window, Context *context, RideItem *ride, Results
         chartOf(1)->applySettings(made);
     }
 
+    // they go with their page, and are told nothing after that
+    {
+        const QString made = page->getConfiguration();
+        QList<QPointer<QObject>> gone;
+        for (ChartSpaceItem *item : space->allItems()) gone << QPointer<QObject>(item);
+        page.reset();
+        int left = 0;
+        for (const QPointer<QObject> &item : gone) left += !item.isNull();
+        emit context->configChanged(CONFIG_APPEARANCE);
+        emit context->rideChanged(ride);
+        settle(50);
+        results.check("tiles go with their page", gone.count() == 3 && left == 0, QString("%1 of %2 left").arg(left).arg(gone.count()));
+        open(OverviewScope::TRENDS, {});
+        page->setConfiguration(made);
+        space->dateRangeChanged(all);
+        settle(100);
+    }
+
     // from the menu
     for (int type : { int(OverviewItemType::ZONE), int(OverviewItemType::DONUT) }) {
         ChartSpaceItemDetail detail = ChartSpaceItemRegistry::instance().detailForType(type);

@@ -251,7 +251,7 @@ UserChart::refresh()
     if (rangemode && (chartinfo.pagefilter || !SearchFilterBox::isNull(chartinfo.filter))) {
         for (Subject &subject : subjects) {
             FilterSet fs = subject.only ? *subject.only : DataFilter::filtersOf(context);
-            fs.addFilter(!SearchFilterBox::isNull(chartinfo.filter), SearchFilterBox::matches(subject.context, chartinfo.filter));
+            if (!SearchFilterBox::isNull(chartinfo.filter)) fs.addFilter(true, SearchFilterBox::matches(subject.context, chartinfo.filter));
             if (ofPage) fs.addFilter(true, perspective_->filterlist(DateRange(), false, QStringList(), subject.context)); // of all dates, which a PMC needs
             subject.only = &filters.emplace_back(fs);
         }
@@ -1285,6 +1285,7 @@ UserChart::become(const QString &id, const QHash<QString, QVariant> &values, con
     chartinfo.values = values;
     if (look.type) chartinfo.type = look.type;
     if (look.plain) chartinfo.legendpos = ChartEngine::ChartSpec::Nowhere;
+    settingsTool_->refreshChartInfo(); // or the next change to any of it puts back what there was
     if (look.color != "" && seriesinfo.count()) {
         seriesinfo[0].color = look.color;
         seriesinfo[0].colorfollows = false;
@@ -1629,7 +1630,7 @@ UserChartSettings::updateChartInfo()
     chartinfo.legendpos = legpos->itemData(legpos->currentIndex()).toInt();
     chartinfo.stack = stack->isChecked();
     chartinfo.orientation = orientation->itemData(orientation->currentIndex()).toInt();
-    chartinfo.scale = 1 + ((scale->value() - 1) * 0.5);
+    if (scale->value() != int(1 + (chartinfo.scale-1)*2)) chartinfo.scale = 1 + ((scale->value() - 1) * 0.5); // it may be between two of them
     chartinfo.intervalrefresh = intervalrefresh->isChecked();
     chartinfo.bgcolor = bgcolor->getColor().name();
 
@@ -1775,6 +1776,7 @@ void
 UserChartSettings::deleteSeries(int index)
 {
     if (index < 0 || index >= seriesinfo.count()) return;
+    delete static_cast<UserChartData*>(seriesinfo[index].user1);
     seriesinfo.removeAt(index);
     refreshSeriesTab();
     emit chartConfigChanged();

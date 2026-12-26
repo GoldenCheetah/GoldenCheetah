@@ -63,7 +63,7 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
     rt->indexes.clear();
 
     // clear previous data
-    relevant=x=y=z=d=t=Result(0);
+    relevant=x=y=z=d=t=f=Result(0);
 
     // always init first
     if (finit) root->eval(rt, finit, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);

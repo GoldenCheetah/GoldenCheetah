@@ -53,6 +53,7 @@ public:
         using namespace ChartEngine;
         spec.theme = ChartHost::theme(palette().color(QPalette::Window), 1);
         spec.theme.marker = palette().color(QPalette::WindowText);
+        spec.title = QObject::tr("Workout Chart");
         spec.legend = ChartSpec::Nowhere;
         AxisSpec x, y;
         x.id = "x"; x.name = xTitle; x.vertical = false;

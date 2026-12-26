@@ -591,6 +591,7 @@ RChart::runScript()
         rtool->R->parseEvalQNT("par(par.gc)\n");
 
         QString line = script->toPlainText();
+        bool worked = false;
 
         try {
 
@@ -599,6 +600,7 @@ RChart::runScript()
 
             // run it
             rtool->R->parseEval(line);
+            worked = true;
 
             // output on console
             if (rtool->messages.count()) {
@@ -646,7 +648,7 @@ RChart::runScript()
 
         // keep what was drawn, in case it has to be drawn at another size
         recorded = false;
-        if (!plotOnChart() && canvas->hasPage()) {
+        if (worked && !plotOnChart() && canvas->hasPage()) {
             rtool->R->parseEvalNT(QString("assign(\"%1\", try(recordPlot(), silent=TRUE), envir=globalenv())\n").arg(recording()));
             rtool->messages.clear();
             rtool->R->program.clear();

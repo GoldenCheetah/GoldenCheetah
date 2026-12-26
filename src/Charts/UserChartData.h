@@ -59,9 +59,6 @@ public:
     // where that is all that followed the page
     FilterSet page;
 
-    // our owner
-    UserChart *parent;
-
 };
 
 #endif // _GC_UserChartData_h

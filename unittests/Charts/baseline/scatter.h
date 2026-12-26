@@ -147,6 +147,20 @@ void testScatter(Context *context, RideItem *ride, Results &results)
     for (IntervalItem *i : two) i->selected = false;
     context->notifyIntervalSelected();
     settle(50);
+    {
+        // one with nothing to draw
+        IntervalItem *none = two.value(0);
+        QVector<double> kept;
+        for (RideFilePoint *p : ride->ride()->dataPoints()) { kept << p->watts; if (none && p->secs >= none->start && p->secs < none->stop) p->watts = 0; }
+        if (none) none->selected = true;
+        context->notifyIntervalSelected();
+        settle(50);
+        results.check("one that has no points adds none", none && series(1).xseries.isEmpty(), QString::number(series(1).xseries.count()));
+        if (none) none->selected = false;
+        for (int i=0; i<kept.count(); i++) ride->ride()->dataPoints()[i]->watts = kept[i];
+        context->notifyIntervalSelected();
+        settle(50);
+    }
     results.check("until none are", series(0).xseries.count() == px.count() && series(1).xseries.isEmpty());
 
     draw(old(0, 2, true, true, 1, 30));

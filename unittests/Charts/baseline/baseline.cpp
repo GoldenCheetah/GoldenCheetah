@@ -10,6 +10,7 @@
  */
 
 #define main goldencheetah_main
+#include "RideFileCache.h"
 #include "../../../src/Core/main.cpp"
 #undef main
 

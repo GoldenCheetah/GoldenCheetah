@@ -124,6 +124,20 @@ void testDistribution(Context *context, RideItem *ride, Results &results)
     }
 
     {
+        // in three zones, the time at zero is in the first, unless it is left out
+        QVector<double> first;
+        double none = 0;
+        for (RideItem *item : context->athlete->rideCache->rides()) none += item->planned ? 0 : item->fileCache()->distributionArray(RideFile::watts).value(0) / 60;
+        for (bool zeros : { true, false }) {
+            QList<QStringList> saved = data(0, 1, false, zeros, true);
+            saved << QStringList { "cpZoned", "bool", "1" };
+            draw(saved, all);
+            first << series().yseries.value(0);
+        }
+        results.check("polarized, without zeros", none > 1 && std::abs(first[0] - first[1] - none) < 0.002*first[0] + 0.1, QString("%1 and %2, of %3 at zero").arg(first[0]).arg(first[1]).arg(none));
+    }
+
+    {
         // of W'bal it cut the percentage that is used to a whole number, so 25.9 was in the first of 0-25%. Now it is what the metrics have
         RideItem *item = ride;
         const DateRange day(item->dateTime.date(), item->dateTime.date());
