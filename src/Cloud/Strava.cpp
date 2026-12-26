@@ -68,7 +68,7 @@ Strava::Strava(Context *context) : CloudService(context), context(context), root
     settings.insert(OAuthToken, GC_STRAVA_TOKEN);
     settings.insert(Local1, GC_STRAVA_REFRESH_TOKEN);
     settings.insert(Local2, GC_STRAVA_LAST_REFRESH);
-    settings.insert(Metadata1, QString("%1::Activity Name").arg(GC_STRAVA_ACTIVITY_NAME));
+    settings.insert(Metadata1, QString("%1::%2").arg(GC_STRAVA_ACTIVITY_NAME, tr("Activity Name")));
 }
 
 Strava::~Strava() {
