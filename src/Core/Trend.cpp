@@ -89,7 +89,7 @@ Trend::add(int period, double value, double n, double mean)
 {
     if (period < 0 || period >= y.count()) return;
     if (!std::isfinite(value)) value = 0;
-    if (static_cast<int>(value) == RideFile::NA) return;
+    if (value == RideFile::NA) return;
     if (!value && !aggregateZero) return;
 
     double &was = y[period], &before = seconds[period];
@@ -136,7 +136,7 @@ Trend::add(int period, const RideItem *ride, const RideMetric *metric, bool useM
     RideItem *item = const_cast<RideItem*>(ride);
 
     // before it is converted, or it can't be recognised
-    if (static_cast<int>(item->getForSymbol(metric->symbol(), true)) == RideFile::NA) return;
+    if (item->getForSymbol(metric->symbol(), true) == RideFile::NA) return;
 
     const double count = item->getCountForSymbol(metric->symbol());
     add(period, item->getForSymbol(metric->symbol(), useMetricUnits), count > 0 ? count : 1, item->getStdMeanForSymbol(metric->symbol()));

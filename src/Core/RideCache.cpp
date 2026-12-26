@@ -772,6 +772,7 @@ RideCache::refresh()
 double
 RideCache::aggregate(const RideMetric *metric, const Specification &spec, bool useMetricUnits)
 {
+    if (metric == nullptr) return 0; // one of the user's may be gone
     Trend all(1, metric->type(), metric->aggregateZero());
     foreach (RideItem *item, rides()) if (spec.pass(item)) all.add(0, item, metric, useMetricUnits);
     return all.values()[0];
@@ -1319,6 +1320,10 @@ RideCache::moveActivity
         rides_.remove(index, 1);
         model_->endRemove(index);
     }
+
+    // on the day it was, and on the one it is now
+    context->athlete->forgetBests(oldDateTime.date(), oldFileName);
+    context->athlete->forgetBests(newDateTime.date(), newFileName);
 
     item->setFileName((item->planned ? plannedDirectory : directory).canonicalPath(), newFileName);
 

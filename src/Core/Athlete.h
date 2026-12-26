@@ -91,9 +91,12 @@ class Athlete : public QObject
         // Data
         Seasons *seasons;
         Routes *routes;
+        // What is worked out from the .cpx files of activities. They are replaced in the threads that refresh metrics,
+        // so only use these with the lock, and keep nothing that was read before a change
+        QMutex bestsLock;
+        int bestsChanges = 0;
+        void forgetBests(QDate date, const QString &fileName); // that file was replaced, or is no more
         QList<RideFileCache*> cpxCache;     // by dates and filter
-        void invalidateBests(const QString &fileName); // its .cpx file was replaced
-        QMutex bestsLock;                   // metrics are refreshed in threads
         QHash<QPair<int,int>, QHash<QString, double>> bests; // by series and duration, for each activity: what its .cpx file has
         RideCache *rideCache;
         Measures *measures;

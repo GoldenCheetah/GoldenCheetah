@@ -12,6 +12,7 @@
 // the parser, see DataFilter.cpp
 extern QStringList DataFiltererrors;
 extern Leaf *DataFilterroot;
+extern QRecursiveMutex DataFilterlock;
 extern int DataFilterparse();
 extern void DataFilter_setString(QString);
 extern void DataFilter_clearString();
@@ -198,6 +199,7 @@ FormulaParameters::in(const QString &program, QStringList *errors)
     QList<FormulaParameter> found;
     if (program.trimmed().isEmpty()) return found;
 
+    QMutexLocker locker(&DataFilterlock);
     DataFiltererrors.clear();
     DataFilterroot = NULL;
     DataFilter_setString(program);
