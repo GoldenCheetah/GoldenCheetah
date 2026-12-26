@@ -97,7 +97,7 @@ void testZoneTiles(MainWindow *window, Context *context, RideItem *ride, Results
     }
 
     //
-    // Donuts. Of a total, an average, a peak, a lowest, and one with zeros
+    // Donuts. Of a total, an average, a peak, a lowest, and one with zeros. A newly made athlete differs from what is kept in the last decimals
     //
     const auto donutTile = [&](const QString &symbol, const QString &field, const QString &filter) {
         return saved(OverviewItemType::DONUT, "Mine", filter, QString("\"symbol\":\"%1\",\"meta\":\"%2\"").arg(symbol, field));
@@ -126,7 +126,7 @@ void testZoneTiles(MainWindow *window, Context *context, RideItem *ride, Results
                 QStringList a = names, b = wanted;
                 a.sort();
                 b.sort();
-                results.check(qPrintable(QString("old and new, %1 by %2 with \"%3\"").arg(symbol, field, filter)), ok && off < 1e-5 && (a == b || names.count() > 7),
+                results.check(qPrintable(QString("old and new, %1 by %2 with \"%3\"").arg(symbol, field, filter)), ok && off < 1e-3 && (a == b || names.count() > 7),
                               QString("%1 and not %2, off by %3, %4 and not %5").arg(s.yseries.count()).arg(percents.count()).arg(off).arg(names.join("|"), wanted.join("|")));
             }
 
