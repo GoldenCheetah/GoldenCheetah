@@ -1965,20 +1965,24 @@ ErgFile::calculateMetrics()
             }
 
             while (nextSecs < p.x) {
+
+                // the load ramps from the last point to this one, as in wattsAt()
+                double watts = last.y + (p.y - last.y) * (nextSecs - last.x) / (p.x - last.x);
+
                 for (int i = 0; i < powerZones.length(); ++i) {
-                    if (p.y < powerZones[i] || i == powerZones.length() - 1) {
+                    if (watts < powerZones[i] || i == powerZones.length() - 1) {
                         ++secondsInZone[i];
                         break;
                     }
                 }
 
                 // CALCULATE IsoPower
-                apsum += last.y;
-                sum += last.y;
+                apsum += watts;
+                sum += watts;
                 sum -= rolling[index];
 
                 // update 30s circular buffer
-                rolling[index] = last.y;
+                rolling[index] = watts;
                 if (index == 29) index = 0;
                 else index++;
 
@@ -1993,7 +1997,7 @@ ErgFile::calculateMetrics()
                     skcount++;
                 }
                 weighted *= attenuation;
-                weighted += sampleWeight * last.y;
+                weighted += sampleWeight * watts;
                 lastSecs = p.x;
                 sktotal += pow(weighted, 4.0);
                 skcount++;
