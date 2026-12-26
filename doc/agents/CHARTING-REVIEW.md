@@ -2,6 +2,7 @@
 
 What the reviews of `dafab4c21..29ce941fb` found (207 files), what was done about each, and what nobody has read yet.
 The change is not finished while anything here is **Open**. When one is done, put the commit next to it. Do not delete it.
+Every item is to be resolved, and M8 waits until they are (decided by Mark, 26 December 2026).
 
 Eight reviews, all by reading: four for values that are worked out again when they are cached or there already (formulas, tiles, engine, converted
 charts), one of the architecture, one of the tests, and two for code that the code base or a linked library already has.
@@ -29,6 +30,11 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | V15 | `RideMetric::aggregateWith()` is overridden by some metrics, and nothing calls it | Open: use it or remove it, in an issue of its own |
 | V16 | `UserChart::groupBy()` has rules of its own | #4998 |
 
+| V17 | The PMC of an expression, and not of a plain metric, keeps a pointer to the expression in the program that asked for it. That program is deleted when the chart is drawn again, so a later refresh of the PMC may read what is gone, and crash. Suspected, and older than this change (`Athlete::getPMCFor(Leaf*)`, `PMCData`) | Open: the PMC should have an expression of its own |
+| V18 | `performances()` and `tests()` read the list of the estimator while its thread may replace it | Fixed |
+| V19 | The converted charts were never compared with the originals by their arithmetic, only by where their values come from | Open: being reviewed, see 6 |
+| V20 | Metrics by time of day, those with a weight that is not a whole number, and zeros of metrics that count them in a line, differ from LTM. On purpose, see 11.4 of the plan | Leave: LTM is wrong for the first two |
+
 ## 2. Speed
 
 | | Finding | Status |
@@ -46,6 +52,9 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | S11 | HrPw smooths the same samples for each of its curves | Open |
 | S12 | `zones()` goes through all activities for each zone | Open |
 | S13 | Formula curves take about three times what LTM does, 2 us for each activity | Open: measure again after S7 |
+
+| S14 | The points of a dashed line are measured from the first sample each time that it is drawn | Open: time it, with S10 |
+| S15 | `ComparePane::clear()` never deletes the activity made for an interval, and now its bests are left with it | Open |
 
 ## 3. Written again, or more than once
 
@@ -65,6 +74,9 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | D12 | Small: `ChartKindPicker` and `FlowLayout`, `acos(0-1)` and `const(pi)`, `barred()` twice, dashes in two shaders | Open |
 | D13 | `number()` in the engine and `Utils::removeDP()` | Leave: they differ for -0, and the engine is built on its own for its tests |
 | D14 | Moving averages by `cumsum()` and `smooth()` | Leave, or make `Utils::smooth_sma()` quicker: it averages the whole window for each point |
+| D16 | `trend()` with values, dates and a rule, next to `aggregate()` with `week()` and `month()` | Leave: `aggregate()` has no empty periods, weights or first day of the week |
+| D17 | Building the small charts of the two Train wizards | Leave: there are two, and they have little in common |
+| D18 | Undo on an Overview is a list of layouts, and not `QUndoStack` | Leave: a layout is small, and it is less code |
 | D15 | Ticks, thinning and hovering that qwt has | Leave: qwt goes at the end |
 
 ## 4. How it fits together
@@ -105,11 +117,15 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | T14 | Limits on times are far looser than the times in 11.4 | Open |
 | T15 | `Periods`, `Trend` and `DateSetting` have no unit test | Open |
 | T16 | Helpers are copied between the headers of the baseline tests | Open |
+| T18 | The time of selecting a ride on an Overview leaves out tiles that are not in view, which work nothing out until they are, so old and new are not alike | Open |
+| T19 | The check that nothing is copied starts after a chart is made, so it can't see S9 | Open, with S9 |
+| T20 | A check that has nothing to compare is not counted as a failure | Open, with T2 |
 | T17 | The prototype of the layout copies code that is gone, for a choice that is made | Open: delete it |
 
 ## 6. What nobody has read
 
-The reviews did not cover everything, and none was a general search for bugs or compared arithmetic with the old charts. Open:
+The first eight reviews did not cover everything, and none was a general search for bugs or compared arithmetic with the old charts. These are being
+reviewed for both, and what is found is added above. Open:
 
 - `Gui/ChartSpace.cpp` from line 780: dragging, resizing and dropping tiles
 - `Gui/ChartPage.cpp`, 284 to 600: drawing, hovering and the mouse. The structure of `frame()` was read
