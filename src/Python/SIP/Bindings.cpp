@@ -16,6 +16,8 @@
 #include "HrZones.h"
 #include "PaceZones.h"
 #include "DataProcessor.h"
+#include "RideMerge.h"
+#include "RideMergeAlign.h"
 #include "Perspective.h"
 #include "SpecialFields.h"
 
@@ -951,10 +953,57 @@ Bindings::activityMetrics(bool compare) const
 
         // not compare, so just return a dict
         RideItem *item = python->contexts.value(threadid()).item;
+
+        // the activity being imported is not in the RideCache yet
+        RideFile *f = python->contexts.value(threadid()).rideFile;
+        if (item == NULL && f) return activityMetrics(f);
+
         if (item == NULL) item = const_cast<RideItem*>(context->currentRideItem());
 
         return activityMetrics(item);
     }
+}
+
+PyObject*
+Bindings::activityMetrics(RideFile* f) const
+{
+    ScriptContext scriptContext = python->contexts.value(threadid());
+    Context *context = scriptContext.context;
+    if (context == NULL || f == NULL) return NULL;
+
+    // a temporary RideItem, set up as RideItem::refresh() does,
+    // the RideFile stays with the caller
+    RideItem item(f, context, RideItem::Temporary);
+    item.dateTime = f->startTime();
+    item.metadata() = f->tags();
+    item.sport = f->sport();
+    item.isBike = f->isBike();
+    item.isRun = f->isRun();
+    item.isSwim = f->isSwim();
+    item.isXtrain = f->isXtrain();
+    item.isAero = f->isAero();
+    item.color = GlobalContext::context()->colorEngine->colorFor(f->getTag(GlobalContext::context()->rideMetadata->getColorField(), ""));
+    item.present = f->getTag("Data", "");
+    item.samples = f->dataPoints().count() > 0;
+    if (context->athlete->zones(item.sport)) item.zoneRange = context->athlete->zones(item.sport)->whichRange(item.dateTime.date());
+    if (context->athlete->hrZones(item.sport)) item.hrZoneRange = context->athlete->hrZones(item.sport)->whichRange(item.dateTime.date());
+    if (context->athlete->paceZones(item.isSwim)) item.paceZoneRange = context->athlete->paceZones(item.isSwim)->whichRange(item.dateTime.date());
+    item.getWeight();
+
+    const RideMetricFactory &factory = RideMetricFactory::instance();
+    QHash<QString,RideMetricPtr> computed = RideMetric::computeMetrics(&item, Specification(), factory.allMetrics());
+    item.metrics().fill(0, factory.metricCount());
+    QHashIterator<QString, RideMetricPtr> i(computed);
+    while (i.hasNext()) {
+        i.next();
+        double value = i.value()->value();
+        if (!std::isinf(value) && !std::isnan(value)) item.metrics()[i.value()->index()] = value;
+    }
+
+    // user metrics in Python run on this thread too and replace our context
+    python->contexts.insert(threadid(), scriptContext);
+
+    return activityMetrics(&item);
 }
 
 PyObject*
@@ -1674,6 +1723,202 @@ Bindings::postProcess(QString processor, PyObject *activity) const
     DataProcessor* dp = DataProcessorFactory::instance().getProcessor(processor);
     if (!dp) return false;
     return dp->postProcess(f, nullptr, "PYTHON");
+}
+
+bool
+Bindings::saveActivity(PyObject *activity) const
+{
+    ScriptContext scriptContext = python->contexts.value(threadid());
+    if (scriptContext.readOnly || scriptContext.requests == nullptr) return false;
+
+    // the activity being processed is saved by the operation that runs the script
+    RideItem *item = fromDateTime(activity);
+    if (item == nullptr || item == scriptContext.item) return false;
+
+    // saved on the GUI thread once the script has finished
+    if (!scriptContext.requests->save.contains(item)) scriptContext.requests->save.append(item);
+    return true;
+}
+
+bool
+Bindings::deleteActivity(PyObject *activity) const
+{
+    ScriptContext scriptContext = python->contexts.value(threadid());
+    if (scriptContext.readOnly || scriptContext.requests == nullptr) return false;
+
+    // an activity in the RideCache, deleted on the GUI thread once the script has finished
+    RideItem *item = fromDateTime(activity);
+    if (item) {
+        if (item == scriptContext.item) return false; // being processed
+        if (!scriptContext.requests->remove.contains(item)) scriptContext.requests->remove.append(item);
+        return true;
+    }
+
+    // the activity being imported is not in the RideCache yet, the import rejects it
+    RideFile *f = scriptContext.rideFile;
+    if (f == nullptr || scriptContext.item != nullptr) return false;
+    if (activity != NULL && activity != Py_None) {
+        if (PyDateTimeAPI == NULL) PyDateTime_IMPORT;
+        if (!PyDateTime_Check(activity)) return false;
+        QDateTime dateTime(QDate(PyDateTime_GET_YEAR(activity), PyDateTime_GET_MONTH(activity), PyDateTime_GET_DAY(activity)),
+                           QTime(PyDateTime_DATE_GET_HOUR(activity), PyDateTime_DATE_GET_MINUTE(activity), PyDateTime_DATE_GET_SECOND(activity)));
+        if (dateTime.toUTC() != f->startTime().toUTC()) return false;
+    }
+    scriptContext.requests->rejected = true;
+    return true;
+}
+
+// series GoldenCheetah derives from others, not copied by default
+static bool
+derivedSeries(RideFile::SeriesType type)
+{
+    switch (type) {
+    case RideFile::cadd: case RideFile::hrd: case RideFile::kphd: case RideFile::nmd: case RideFile::wattsd:
+    case RideFile::interval: case RideFile::IsoPower: case RideFile::xPower: case RideFile::vam:
+    case RideFile::wattsKg: case RideFile::aPower: case RideFile::wprime: case RideFile::aTISS:
+    case RideFile::anTISS: case RideFile::gear: case RideFile::o2hb: case RideFile::hhb: case RideFile::wbal:
+    case RideFile::tcore: case RideFile::clength: case RideFile::aPowerKg: case RideFile::index:
+        return true;
+    default:
+        return false;
+    }
+}
+
+PyObject*
+Bindings::combineActivities(PyObject *source, PyObject *series, QString strategy, PyObject *offset, PyObject *activity) const
+{
+    // False when nothing can be combined, None is the activity being processed
+    ScriptContext scriptContext = python->contexts.value(threadid());
+    RideItem *targetItem = fromDateTime(activity);
+    RideItem *sourceItem = fromDateTime(source);
+    RideFile *target = (activity == NULL || activity == Py_None) ? selectRideFile(NULL) : (targetItem ? targetItem->ride() : nullptr);
+    RideFile *from = (source == NULL || source == Py_None) ? selectRideFile(NULL) : (sourceItem ? sourceItem->ride() : nullptr);
+    if (scriptContext.readOnly || target == nullptr || from == nullptr || target == from) {
+        Py_INCREF(Py_False);
+        return Py_False;
+    }
+
+    // the strategies of the Combine Activities wizard that align in time
+    QStringList strategies;
+    strategies << "clock" << "shared" << "start" << "end";
+    int strategyIndex = strategies.indexOf(strategy.toLower());
+    if (strategyIndex < 0 || (offset != NULL && offset != Py_None && !PyNumber_Check(offset))) {
+        Py_INCREF(Py_False);
+        return Py_False;
+    }
+
+    // working copies at the recording interval of the target, as the wizard uses them
+    double recIntSecs = target->recIntSecs();
+    RideFile *ride1 = RideMerge::workingCopy(target, recIntSecs);
+    RideFile *ride2 = RideMerge::workingCopy(from, recIntSecs);
+    if (ride1 == nullptr || ride2 == nullptr) {
+        delete ride1;
+        delete ride2;
+        Py_INCREF(Py_False);
+        return Py_False;
+    }
+
+    // the series to copy, default as the wizard ticks them (the source has them, the target not)
+    // without the derived ones, an empty list only aligns
+    QList<RideFile::SeriesType> copy;
+    bool valid = true;
+    bool alignOnly = series != NULL && PyList_Check(series) && PyList_Size(series) == 0;
+    if (series != NULL && series != Py_None) {
+        if (!PyList_Check(series)) valid = false;
+        for (Py_ssize_t i = 0; valid && i < PyList_Size(series); i++) {
+            long type = PyLong_AsLong(PyList_GetItem(series, i));
+            if (PyErr_Occurred() || type <= RideFile::secs || type >= RideFile::none) {
+                PyErr_Clear();
+                valid = false;
+            } else if (!copy.contains(static_cast<RideFile::SeriesType>(type))) {
+                copy << static_cast<RideFile::SeriesType>(type);
+            }
+        }
+    } else {
+        for (int i = RideFile::secs + 1; i < static_cast<int>(RideFile::none); i++) {
+            RideFile::SeriesType type = static_cast<RideFile::SeriesType>(i);
+            if (!derivedSeries(type) && ride2->isDataPresent(type) && !ride1->isDataPresent(type)) copy << type;
+        }
+    }
+
+    // the offset in samples, a given one as the wizard's adjust slider sets it
+    int offset1 = 0, offset2 = 0;
+    PyObject *r2 = Py_None;
+    if (valid && offset != NULL && offset != Py_None) {
+        int samples = qRound(PyFloat_AsDouble(offset) / recIntSecs);
+        if (samples < 0) offset1 = -samples;
+        else offset2 = samples;
+    } else if (valid) {
+        double fit = RideMerge::analyse(static_cast<RideMerge::Strategy>(strategyIndex), ride1, ride2, recIntSecs, offset1, offset2);
+        if (strategyIndex == RideMerge::Shared) {
+            // no shared series fits well enough, nothing is written
+            if (fit <= RideMergeAlign::MINIMUM_R2_FIT) {
+                delete ride1;
+                delete ride2;
+                Py_RETURN_NONE;
+            }
+            r2 = PyFloat_FromDouble(fit);
+        }
+    }
+    delete ride1;
+    if (!valid) {
+        delete ride2;
+        Py_INCREF(Py_False);
+        return Py_False;
+    }
+    if (r2 == Py_None) Py_INCREF(Py_None);
+
+    // the source second of a target second, read from the source itself when the
+    // recording intervals match, else from its working copy
+    double offsetSecs = (offset2 - offset1) * recIntSecs;
+    RideFile *values = from->recIntSecs() == recIntSecs ? from : ride2;
+
+    QList<RideFile *> *editedRideFiles = scriptContext.editedRideFiles;
+    if (!alignOnly && editedRideFiles && !editedRideFiles->contains(target)) {
+        target->command->startLUW(QString("Python_%1").arg(threadid()));
+        editedRideFiles->append(target);
+    }
+
+    // fill the target samples, all else of the target stays as it is
+    PyObject *names = PyList_New(0);
+    double first = target->dataPoints().isEmpty() ? 0 : target->dataPoints().first()->secs;
+    QVector<double> sourceSecs;
+    foreach (RideFilePoint *p, values->dataPoints()) sourceSecs << p->secs;
+    foreach (RideFile::SeriesType type, copy) {
+        for (int i = 0; i < target->dataPoints().count(); i++) {
+            int index = RideMergeAlign::sourceIndex(sourceSecs, values->recIntSecs(), target->dataPoints()[i]->secs - first - offsetSecs);
+            if (index >= 0) target->command->setPointValue(i, type, values->dataPoints()[index]->value(type));
+        }
+        if (!target->isDataPresent(type)) target->command->setDataPresent(type, true);
+        PyObject *name = PyUnicode_FromString(RideFile::seriesName(type, true).toUtf8().constData());
+        PyList_Append(names, name);
+        Py_DECREF(name);
+    }
+
+    // and the XData the target does not have, inside the target
+    PyObject *xnames = PyList_New(0);
+    double last = target->dataPoints().isEmpty() ? 0 : target->dataPoints().last()->secs;
+    double sourceFirst = from->dataPoints().isEmpty() ? 0 : from->dataPoints().first()->secs;
+    foreach (XDataSeries *xdata, from->xdata()) {
+        if (alignOnly || target->xdata().contains(xdata->name)) continue;
+
+        XDataSeries *xd = new XDataSeries(*xdata);
+        foreach (XDataPoint *point, xd->datapoints)
+            point->secs = qBound(first, first + point->secs - sourceFirst + offsetSecs, last);
+        target->command->addXData(xd);
+
+        PyObject *name = PyUnicode_FromString(xdata->name.toUtf8().constData());
+        PyList_Append(xnames, name);
+        Py_DECREF(name);
+    }
+    delete ride2;
+
+    PyObject *result = PyDict_New();
+    PyDict_SetItemString_Steal(result, "offset", PyFloat_FromDouble(offsetSecs));
+    PyDict_SetItemString_Steal(result, "r2", r2);
+    PyDict_SetItemString_Steal(result, "series", names);
+    PyDict_SetItemString_Steal(result, "xdata", xnames);
+    return result;
 }
 
 bool

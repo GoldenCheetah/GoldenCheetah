@@ -118,6 +118,10 @@ class Bindings {
         bool deleteActivitySample(int index = -1, PyObject *activity = NULL) const;
         bool deleteSeries(int type, PyObject *activity = NULL) const;
         bool postProcess(QString processor, PyObject *activity = NULL) const;
+        bool saveActivity(PyObject *activity) const;
+        bool deleteActivity(PyObject *activity = NULL) const;
+        PyObject* combineActivities(PyObject *source, PyObject *series = NULL, QString strategy = QString("shared"),
+                                    PyObject *offset = NULL, PyObject *activity = NULL) const;
         bool setTag(QString name, QString value, PyObject *activity = NULL) const;
         bool delTag(QString name, PyObject *activity = NULL) const;
         bool hasTag(QString name, PyObject *activity = NULL) const;
@@ -139,6 +143,7 @@ class Bindings {
 
         // get a dict populated with metrics and metadata
         PyObject* activityMetrics(RideItem* item) const;
+        PyObject* activityMetrics(RideFile* f) const;
         PyObject* seasonMetrics(bool all, DateRange range, QString filter) const;
         PyObject* seasonIntervals(bool all, DateRange range, QString type) const;
 
