@@ -27,7 +27,6 @@
 #include "LibraryParser.h"
 #include "TrainDB.h"
 
-#include "ChartHost.h"
 #include "ChartView.h"
 #include <limits>
 
@@ -51,7 +50,7 @@ public:
         const QColor line(Qt::blue), brush(124, 91, 31);
 
         using namespace ChartEngine;
-        spec.theme = ChartHost::theme(palette().color(QPalette::Window), 1);
+        spec.theme = GCColor::chartTheme(palette().color(QPalette::Window), 1);
         spec.theme.marker = palette().color(QPalette::WindowText);
         spec.title = QObject::tr("Workout Chart");
         spec.legend = ChartSpec::Nowhere;

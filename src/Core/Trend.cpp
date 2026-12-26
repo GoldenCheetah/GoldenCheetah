@@ -2,34 +2,18 @@
 
 #include "Trend.h"
 
+#include "Context.h"
 #include "RideFile.h"
 #include "RideItem.h"
-#include "Settings.h"
 
 #include <cmath>
-
-static int weekStarts = 0; // it is asked for every activity
-
-Qt::DayOfWeek
-Periods::firstDayOfWeek()
-{
-    if (!weekStarts) weekStarts = qBound(1, appsettings->value(NULL, GC_FIRSTDAYOFWEEK, int(Qt::Monday)).toInt(), 7);
-    return static_cast<Qt::DayOfWeek>(weekStarts);
-}
-
-void
-Periods::setFirstDayOfWeek(Qt::DayOfWeek day)
-{
-    appsettings->setValue(GC_FIRSTDAYOFWEEK, int(day));
-    weekStarts = day;
-}
 
 // the first Julian day was a Monday
 long
 Periods::group(Kind kind, QDate date)
 {
     switch (kind) {
-    case Week:      return (date.toJulianDay() - (firstDayOfWeek() - 1)) / 7;
+    case Week:      return (date.toJulianDay() - (GlobalContext::context()->firstDayOfWeek - 1)) / 7;
     case Month:     return (date.year()*12) + (date.month()-1);
     case Year:      return date.year();
     case All:
@@ -42,7 +26,7 @@ QDate
 Periods::groupStart(Kind kind, long group)
 {
     switch (kind) {
-    case Week:      return QDate::fromJulianDay(group*7 + (firstDayOfWeek() - 1));
+    case Week:      return QDate::fromJulianDay(group*7 + (GlobalContext::context()->firstDayOfWeek - 1));
     case Month:     return QDate(group/12, group%12 + 1, 1);
     case Year:      return QDate(group, 1, 1);
     default:        return QDate::fromJulianDay(group);

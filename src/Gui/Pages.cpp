@@ -11,7 +11,6 @@
 
 #include "Pages.h"
 #include "Units.h"
-#include "Trend.h"
 #include "Settings.h"
 #include "UserMetricParser.h"
 #include "Colors.h"
@@ -110,7 +109,7 @@ GeneralPage::GeneralPage(Context *context) : context(context)
     // for charts that group by week
     firstDayCombo = new QComboBox();
     for (int i=Qt::Monday; i<=Qt::Sunday; i++) firstDayCombo->addItem(QLocale().dayName(i, QLocale::LongFormat));
-    firstDayCombo->setCurrentIndex(Periods::firstDayOfWeek() - 1);
+    firstDayCombo->setCurrentIndex(GlobalContext::context()->firstDayOfWeek - 1);
     firstDayCombo->setToolTip(tr("For User Charts that group by week. The Calendar has a setting of its own"));
 
     //
@@ -349,7 +348,7 @@ GeneralPage::saveClicked()
 
     appsettings->setValue(GC_PACE, metricRunPace->isChecked());
     appsettings->setValue(GC_SWIMPACE, metricSwimPace->isChecked());
-    Periods::setFirstDayOfWeek(static_cast<Qt::DayOfWeek>(firstDayCombo->currentIndex() + 1));
+    appsettings->setValue(GC_FIRSTDAYOFWEEK, firstDayCombo->currentIndex() + 1);
 
 #ifdef GC_WANT_HTTP
     // start http

@@ -222,7 +222,7 @@ UserChart::refresh()
     if (!shown()) { stale=missed=true; return; }
 
     // those selected, unless it has dates of its own, which are not the same every day
-    if (rangemode) dr = chartinfo.dates.range(selected, QDate::currentDate(), Periods::firstDayOfWeek());
+    if (rangemode) dr = chartinfo.dates.range(selected, QDate::currentDate(), GlobalContext::context()->firstDayOfWeek);
 
     // it may have been deleted since the dates were chosen
     if (rangemode) ride = DataFilter::activityFor(context, dr);

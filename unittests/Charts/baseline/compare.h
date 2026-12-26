@@ -88,6 +88,11 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
             images << picture(chart, steady);
         }
 
+        if (alone[0].contains("Kept")) {
+            const std::vector<double> a = alone[0]["Kept"].y, b = alone[1]["Kept"].y;
+            results.check("each keeps something of its own", a.size() == 2 && b.size() == 2 && a[0] > 0 && b[0] > 0 && a[0] != b[0], a.empty() || b.empty() ? "" : QString("%1 and %2").arg(a[0]).arg(b[0]));
+        }
+
         // one: exactly what it is when selected
         pick(subjects[1]);
         tickOnly(0);

@@ -80,8 +80,8 @@ GenericChart::configChanged(qint32)
     palette.setBrush(QPalette::Window, QBrush(bgcolor));
     setPalette(palette); // propagates to children
 
-    engine->setTheme(ChartHost::theme(bgcolor, scale));
-    for (int i=0; tile && i<tile->count(); i++) tile->scene(i)->setTheme(ChartHost::theme(bgcolor, scale));
+    engine->setTheme(GCColor::chartTheme(bgcolor, scale));
+    for (int i=0; tile && i<tile->count(); i++) tile->scene(i)->setTheme(GCColor::chartTheme(bgcolor, scale));
     setUpdatesEnabled(true);
 }
 
@@ -300,7 +300,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
 
     ChartSpec spec;
     spec.title = title;
-    spec.theme = ChartHost::theme(bgcolor, scale);
+    spec.theme = GCColor::chartTheme(bgcolor, scale);
     spec.scale = scale;
     spec.animate = animate;
     spec.legend = legendpos < 0 || legendpos > 4 ? ChartSpec::Nowhere : static_cast<ChartSpec::Legend>(legendpos);
@@ -456,7 +456,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
             break;
         }
         if (bars) axis.kind = axis.vertical ? AxisSpec::Linear : AxisSpec::Category; // whatever a script says
-        axis.weekstart = Periods::firstDayOfWeek() - Qt::Monday;
+        axis.weekstart = GlobalContext::context()->firstDayOfWeek - Qt::Monday;
         if (info.labelcolorstring != "") axis.labels = RGBColor(QColor(info.labelcolorstring));
         if (info.axiscolorstring != "") axis.color = RGBColor(QColor(info.axiscolorstring));
         if (!info.title.isEmpty()) {

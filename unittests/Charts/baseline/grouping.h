@@ -111,9 +111,9 @@ void testTrend(QWidget *window, Context *context, RideItem *ride, Results &resul
     results.check("weeks without a gap", weeks.count() == 27 && weeks[1] - weeks[0] == 7 && weeks[0] == QDate(1900,1,1).daysTo(range.from), text(weeks).left(100));
     results.check("as many values as dates", run("trend(Distance, month);", range).count() == run("trend(date, month);", range).count());
 
-    const Qt::DayOfWeek first = Periods::firstDayOfWeek();
+    const Qt::DayOfWeek first = GlobalContext::context()->firstDayOfWeek;
     results.check("a week starts on Monday unless it is changed", first == Qt::Monday);
-    Periods::setFirstDayOfWeek(Qt::Sunday);
+    GlobalContext::context()->firstDayOfWeek = Qt::Sunday;
     const QVector<double> sundays = run("trend(date, week);", range), distance = run("trend(Distance, week);", range), days = run("trend(Distance, day);", range);
     results.check("weeks from Sunday", sundays.count() == 27 && QDate(1900,1,1).addDays(sundays[0]) == QDate(2026,6,21), text(sundays).left(60));
     double week = 0;
@@ -121,7 +121,7 @@ void testTrend(QWidget *window, Context *context, RideItem *ride, Results &resul
     results.check("and what is in them", qAbs(distance[1] - week) < 1e-9 && week > 0, QString("%1 not %2").arg(distance[1]).arg(week));
     UserChart chart(NULL, context, true);
     results.check("an axis grouped by week starts them there too", chart.dateForGroup(GenericAxisInfo::WEEK, chart.groupForDate(GenericAxisInfo::WEEK, QDate(2026,6,24))) == QDate(2026,6,21));
-    Periods::setFirstDayOfWeek(first);
+    GlobalContext::context()->firstDayOfWeek = first;
 
     const QString own = "trend(c(10,20,30), daterange(start)+c(0,1,15), week, %1);";
     const DateRange four(QDate(2026,6,22), QDate(2026,7,19));

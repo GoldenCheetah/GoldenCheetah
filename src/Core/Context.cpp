@@ -87,6 +87,7 @@ GlobalContext::readConfig(qint32 state)
         appsettings->setValue(GC_UNIT, unit);
     }
     useMetricUnits = (unit.toString() == GC_UNIT_METRIC);
+    firstDayOfWeek = static_cast<Qt::DayOfWeek>(qBound(1, appsettings->value(NULL, GC_FIRSTDAYOFWEEK, int(Qt::Monday)).toInt(), 7));
 
     // redo
     rideMetadata = new RideMetadata(NULL);

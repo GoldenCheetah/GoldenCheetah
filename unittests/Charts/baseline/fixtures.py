@@ -105,6 +105,10 @@ two = chart('Two axes', LINE,
     [series(0, 'Power', 'Time', 'Value', rq('{ finalise { annotate(vline, "Mark", dash, 600); annotate(hline, "Mean", dot, mean(samples(POWER))); } x { samples(SECS); } y { samples(POWER); } }')),
      series(1, 'HR', 'Time', 'Value', '{ x { samples(SECS); } y { samples(HEARTRATE); } }'),
      series(2, 'Speed', 'Time', 'kph', '{ x { samples(SECS); } y { samples(SPEED); } }')], [axis('Time', TIME, 1), axis('Value'), axis('kph', align=2)])
+# what one keeps with store() is not for another to find
+kept = chart('Two kept', LINE,
+    [series(0, 'Power', 'Time', 'Watts', rq('{ x { samples(SECS); } y { store("kept", mean(samples(POWER))); samples(POWER); } }')),
+     series(1, 'Kept', 'Time', 'Watts', rq('{ x { c(0,60); } y { c(fetch("kept"),fetch("kept")); } }'))], [axis('Time', TIME, 1), axis('Watts')])
 own = chart('Bests', LINE, [series(0, 'Best', 'Seconds', 'Watts', '{ x { seq(0, length(meanmax(POWER))-1, 1); } y { meanmax(POWER); } }')], [axis('Seconds', orientation=1), axis('Watts')])
 metrics = chart('Metrics', BAR, [series(0, 'Value', 'Metric', 'Value', rq('{ x { c("Distance","Power"); } y { c(round(Distance*10)/10, round(Average_Power)); } }'))],
                 [axis('Metric', CATEGORY, 1), axis('Value')])
@@ -290,7 +294,7 @@ extra = {
                                   python('Python axes', python_axes), python('Python dates', python_dates), python('Python same name', python_same),
                                   overview(42, 'More tiles', [panels, marked, styles, annotated])], 'Details')
                 + perspective(2, [user(46, c) for c in programs[:3]], 'Programs')
-                + perspective(2, [user(46, c) for c in (two, own, metrics, scatter, panels, bars('Bars', BAR), stacked, percent, pie)] + [window(1, 'Ignores'), compared_tiles('analysis', 42, two), window(10, 'Was PfPv'), window(15, 'Was Scatter', xseries=0, yseries=2, trendLine=1), window(20, 'Was HrPw', shadeZones=False), window(6, 'Was Histogram', series=0, bin=10.0, zeroes=False, shade=True)], 'Compared') # becomes a User Chart
+                + perspective(2, [user(46, c) for c in (two, own, metrics, scatter, panels, bars('Bars', BAR), stacked, percent, pie, kept)] + [window(1, 'Ignores'), compared_tiles('analysis', 42, two), window(10, 'Was PfPv'), window(15, 'Was Scatter', xseries=0, yseries=2, trendLine=1), window(20, 'Was HrPw', shadeZones=False), window(6, 'Was Histogram', series=0, bin=10.0, zeroes=False, shade=True)], 'Compared') # becomes a User Chart
                 + perspective(2, [every['analysis']], 'Tiles'),
     'home': perspective(8, [user(45, weekly), overview(47, 'User Charts on Overview', [weekly, pie, rides]), user(45, rides)])
                 # the same three times: as it is, with a filter on the perspective, and with something typed in the search box (see baseline.cpp)
