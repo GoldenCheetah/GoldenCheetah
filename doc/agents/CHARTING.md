@@ -876,7 +876,7 @@ Unify Charts: <description> Part x of y
 | 14 | Unify Charts: Heart rate v power Part 14 of 18 | M7 |
 | 15 | Unify Charts: Histogram and Distribution Part 15 of 18 | M7 |
 | 16 | Unify Charts: Zone and Donut tiles Part 16 of 18 | M7 |
-| 17 | Unify Charts: Remove the old versions | M7 |
+| 17 | Unify Charts: Remove the old versions of M7's charts Part 17 of 18 | M7 |
 | 18, 19 | Unify Charts: LTM / Remove old version | M8 |
 | 20, 21 | Unify Charts: Power Duration / Remove old version | M9 |
 | 22, 23 | Unify Charts: AllPlot, Aerolab and small charts / Remove old versions | M10 |
@@ -921,7 +921,10 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 > **Handover, 25 December 2026**
 >
 > - **Where we are:** M0 to M7 are signed off and squashed, M7 as a commit for each chart (11.2). See 11.4.
-> - **Next:** the old versions of the charts of M7 go: PfPv, Scatter, HrPw, Histogram, and the Zone and Donut tiles, with the tests that compare with them. That is Part 17. Then M8, LTM.
+> - **Next:** M8, LTM (4.5, and the table in 11.3). It needs "Add metric", labels on the highest few points, and a converter for `LTMSettings`. As in M7, the proof
+>   comes first: the LTM charts we ship as plain User Charts, compared with the originals in the same build, for values and for speed. Then a commit for each part (11.2).
+>   Start with `Charts/ChartKinds.cpp`, where the kinds of chart are, `Charts/RetiredCharts.h`, which converts saved ones, and `Core/FormulaParameters.h`.
+> - **The old versions of the charts of M7 are gone**, in Part 17. What they gave for ChartTest is kept in `unittests/Charts/baseline/was.json`, for the tests to compare with.
 > - **Waiting on Mark:** still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
 > - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
 > - **Changed on 23 December:** M7 to M10 retire the built-in charts for pre-built User Charts, instead of porting them (4.5). The review of the layout, which was M13,
@@ -1905,7 +1908,7 @@ Distribution in Trends, were written as plain User Chart programs with fixed val
 - **Gone from Scatter:** the right side of torque effectiveness and pedal smoothness, the ways of comparing that took X or Y from the first interval, and the points of an interval under the mouse in the sidebar.
 - Pedal force and velocity are not data series. Of each other, a saved Scatter becomes `pfpv`. With anything else the formula is put in place of the parameter (`UserChart::Instead`). Torque
   would not do instead: files from FIT have none.
-- **HrPw is the kind `hrpw`, and the old chart becomes one.** The checks are in `unittests/Charts/baseline/hrpw.h`, and run the old chart beside it: the fit, R, delay, power at 150 bpm, averages, points and both
+- **HrPw is the kind `hrpw`, and the old chart becomes one.** The checks are in `unittests/Charts/baseline/hrpw.h`, and ran the old chart beside it: the fit, R, delay, power at 150 bpm, averages, points and both
   histograms are the same. Smoothing and the delay are in seconds, whatever the recording interval; they were never saved. Points are coloured by time, power zone or not at all. As in PfPv, a zone colour takes the
   place of the shading. **Different on purpose:** the axes end where the data does, and not at 500 watts, and the histograms are outlines, as an area is only filled downwards. The last 6 points, which the original left out,
   are there. **Gone:** the small chart of power and heart rate below it, which was hidden in the one we ship.
@@ -1920,7 +1923,7 @@ Distribution in Trends, were written as plain User Chart programs with fixed val
 - Hover takes about 1 ms, nearly all of it waiting for the GPU, where the originals take 0.05.
 
 **Histogram** in Activities is the kind `histogram`, and the old chart becomes one, or the kind `zones` with bars when it showed the time in zones. The checks are in
-`unittests/Charts/baseline/histogram.h`, and run the old chart beside it: every bin is the same for 9 kinds of data and widths, from 0.05 W/kg to 3 watts, with and without zeros, in
+`unittests/Charts/baseline/histogram.h`, and ran the old chart beside it: every bin is the same for 9 kinds of data and widths, from 0.05 W/kg to 3 watts, with and without zeros, in
 minutes and percent, and in miles per hour. So is the time in each zone of power, heart rate and W'bal.
 
 - **What it needed.** *Steps* as a way to draw a series, which are in the engine so that a bin is counted once in a selection, and hovering is in the bin up to its end.
@@ -1944,9 +1947,8 @@ another. The original cut what each activity adds to a whole number. Now it is w
 - For a metric, percent, a log axis and zeros were ignored, and still are when one is converted. *Include zeros* is there to be ticked.
 - *This* week, month or year did not save which of them it was, and was a week when loaded. It still is.
 - **Added to formulas:** `bin(values, bins, weights)`, and `conversion(metric)`, which has a metric of time in minutes. Scatter in Trends uses it, where it had seconds.
-- In 7704e08d0 the kind `histogram` in Trends had data that is not in whole numbers, such as speed, in the wrong place. Put right here.
 
-**Zone and Donut tiles.** 163 checks, with `--only '^zones$'`. The old tiles work out the same beside them: power, heart rate, pace and W'bal, polarized or not, over all dates and two months, with
+**Zone and Donut tiles.** 163 checks, with `--only '^zones$'`. The old tiles worked out the same beside them: power, heart rate, pace and W'bal, polarized or not, over all dates and two months, with
 filters, for a ride, a run and a swim, and donuts of eight metrics by sport and by workout code. That is the check of pace with a run that Histogram was waiting for. They have the name, place, colour and filter
 of the old ones, and the pictures match those of M6a, compared or not.
 
@@ -1958,6 +1960,13 @@ of the old ones, and the pictures match those of M6a, compared or not.
 - **Added to formulas:** `breakdown(metric, "field", values|names)`, by the metric's own way of adding up, largest first, and `zones(x, polarized)`.
 - Three zones, and the limits of zones, are options of `zones`. So a Histogram keeps both of them, which were lost when it was converted.
 - *Show the axis* is in the settings of an axis, and Python and R charts can hide one with `visible`.
+
+**The old versions are removed**, in Part 17: the windows and plots of PfPv, Scatter, HrPw and Histogram, and the old Zone and Donut tiles. Their ids stay taken, and saved ones are still converted.
+`penTooltip`, which Power Duration and the workout plot use, was in `PowerHist.h` and has a header of its own.
+
+- The tests ran the old charts beside the new. What the old ones gave for ChartTest was written to `unittests/Charts/baseline/was.json` by the last build that had them, and the tests compare with that
+  (`was.h`). It can't be made again without that build.
+- Scatter, and the points of HrPw, are checked against the ride itself instead.
 
 **Missing from formulas, and added:** `GEARRATIO`, `WATTSKG`, `APOWER`, `O2HB` and `HHB` as series. Without them neither Scatter nor PfPv could be made as we ship them.
 

@@ -103,10 +103,9 @@ class OverviewItemConfig : public QWidget
 
         QLineEdit *name, *string1; // all of them
         QDoubleSpinBox *double1, *double2; // KPI
-        QCheckBox *cb1; // KPI/Zone
+        QCheckBox *cb1; // KPI
         MetricSelect *metric1, *metric2, *metric3; // Metric/Interval/PMC
         MetricSelect *meta1; // Meta
-        SeriesSelect *series1; // Zone Histogram
 
         // background color
         ColorButton *bgcolor;
@@ -458,92 +457,6 @@ class PMCOverviewItem : public ChartSpaceItem
         QString symbol;
 
         double sts, lts, sb, rr, stress;
-
-        OverviewItemConfig *configwidget;
-};
-
-class ZoneOverviewItem : public ChartSpaceItem
-{
-    Q_OBJECT
-
-    public:
-
-        ZoneOverviewItem(ChartSpace *parent, QString name, RideFile::seriestype, bool polarized);
-        ~ZoneOverviewItem();
-
-        void itemPaint(QPainter *painter) override;
-        void itemGeometryChanged() override;
-        void setData(RideItem *item) override;
-        void setDateRange(DateRange) override;
-        void setCompared(const QVector<TileSubject> &) override;
-
-        QWidget *config() override { return configwidget; }
-
-        // create and config
-        static ChartSpaceItem *create(ChartSpace *parent) { return new ZoneOverviewItem(parent, tr("Power Zones"), RideFile::watts, false); }
-        void configChanged(qint32) override;
-
-        RideFile::seriestype series;
-        bool polarized;
-
-        // the percentage of the time that was in each
-        QStringList categories;
-        QVector<double> percents;
-        QVector<double> percentsFor(const Context *, const Specification &) const;
-        QVector<double> percentsFor(const Context *, RideItem *) const;
-        QVector<QVector<double>> others;    // and for each of those being compared
-        bool valuesFit() const, valuesShown = true;
-        QVector<TileSubject> compareNames;
-        void draw();
-
-        OverviewItemConfig *configwidget;
-};
-
-struct aggmeta {
-    aggmeta(QString category, double value, double percentage, double count)
-    : category(category), value(value), percentage(percentage), count(count) {}
-
-    QString category;
-    double value, percentage, count;
-};
-
-class DonutOverviewItem : public ChartSpaceItem
-{
-    Q_OBJECT
-
-    public:
-
-        DonutOverviewItem(ChartSpace *parent, QString name, QString symbol, QString meta);
-        ~DonutOverviewItem();
-
-        void itemPaint(QPainter *painter);
-        void itemGeometryChanged();
-        void setData(RideItem *) {} // trends view only
-        void setDateRange(DateRange);
-        void setCompared(const QVector<TileSubject> &);
-        void chartHovered();
-
-        QWidget *config() { return configwidget ; }
-
-        // create and config
-        static ChartSpaceItem *create(ChartSpace *parent) { return new DonutOverviewItem(parent, tr("Sport"), "ride_count", "Sport"); }
-
-        // config
-        QString symbol, meta;
-        const RideMetric *metric;
-
-        // Categories and values, and what is shown of them, as the smallest are added together
-        struct Breakdown {
-            QString name;               // of whose it is, when comparing
-            QVector<aggmeta> values;
-            QStringList slices;
-            QVector<double> percents;
-        };
-        Breakdown breakdown(const Context *, const Specification &) const;
-        QVector<Breakdown> shown;       // one, or one for each of those being compared
-        QString value, valuename;       // currently hovered...
-        QRectF valueAt;
-        void draw();
 
         OverviewItemConfig *configwidget;
 };

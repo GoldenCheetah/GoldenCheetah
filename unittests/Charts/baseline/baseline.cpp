@@ -410,6 +410,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "settings.h"
 #include "pfpv.h"
 #include "scatter.h"
+#include "was.h"
 #include "hrpw.h"
 #include "histogram.h"
 #include "distribution.h"

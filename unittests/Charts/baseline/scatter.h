@@ -6,8 +6,6 @@
 // ride itself, and one that was saved by the old chart becomes one. Included by baseline.cpp, after pfpv.h.
 
 #include "Units.h"
-#include "ScatterPlot.h"
-#include "ScatterWindow.h"
 
 namespace {
 
@@ -180,49 +178,17 @@ void testScatter(Context *context, RideItem *ride, Results &results)
     results.check("the same data on both axes has two axes", series(0).xname != series(0).yname && series(0).xname == series(0).yname.trimmed());
     chart->grab().save(out.filePath("scatter-same.png"));
 
-    // against the old chart itself, for as long as there is one
-    struct Old : public ScatterPlot {
-        Old(Context *context) : ScatterPlot(context) {}
-        QVector<QPointF> marks() const { QVector<QPointF> all; for (const QwtPlotMarker *m : intervalMarkers) all << m->value(); return all; }
-        QVector<QPointF> points(const QwtPlotCurve *c) const { QVector<QPointF> all; for (size_t i=0; c && i<c->dataSize(); i++) all << c->sample(int(i)); return all; }
-        QVector<QPointF> dots() const { return points(curve); }
-        QVector<QPointF> interval(int i) const { return points(intervalCurves.value(i)); }
-    };
-    const struct { const char *what; int x, y, modelx, modely; bool ignore; int smoothing; bool same; } both[] = {
-        { "gear ratio and slope", 19, 11, MODEL_GEAR, MODEL_SLOPE, false, 1, true },
-        { "power and heart rate, without zeros", 0, 2, MODEL_POWER, MODEL_HEARTRATE, true, 1, true },
-        { "power and heart rate, with zeros", 0, 2, MODEL_POWER, MODEL_HEARTRATE, false, 1, true },
-        { "time and altitude", 8, 4, MODEL_TIME, MODEL_ALT, false, 1, true },
-        { "altitude without zeros", 8, 4, MODEL_TIME, MODEL_ALT, true, 1, false },             // the same, of altitudes under 1
-        { "heart rate and pedal force", 2, 6, MODEL_HEARTRATE, MODEL_AEPF, true, 1, true },
-        { "pedal velocity and power", 7, 0, MODEL_CPV, MODEL_POWER, true, 1, true },
-        { "slope without zeros", 0, 11, MODEL_POWER, MODEL_SLOPE, true, 1, false },         // the old one left out all from -1 to 1
-        { "smooth", 0, 2, MODEL_POWER, MODEL_HEARTRATE, true, 30, false } };                // the old one's total drifted, as it took away whole numbers
-    const auto far = [](const QVector<QPointF> &a, const GenericSeriesInfo &b) {
-        if (a.count() != b.xseries.count()) return 1e99;
-        double most = 0;
-        for (int i=0; i<a.count(); i++) most = std::max({ most, std::abs(a[i].x()-b.xseries[i]) / qMax(1.0, std::abs(a[i].x())), std::abs(a[i].y()-b.yseries[i]) / qMax(1.0, std::abs(a[i].y())) });
-        return most;
-    };
-    for (const auto &one : both) {
-        for (IntervalItem *i : two) i->selected = true;
-        ScatterSettings settings;
-        settings.ride = ride;
-        settings.x = one.modelx;
-        settings.y = one.modely;
-        settings.ignore = one.ignore;
-        settings.frame = true;
-        settings.smoothing = one.smoothing;
-        Old was(context);
-        was.setData(&settings);
-        draw(old(one.x, one.y, one.ignore, true, 0, one.smoothing));
-        const double dots = far(was.dots(), series(0)), marks = far(was.marks(), series(2));
-        results.check(qPrintable(QString("old and new, %1").arg(one.what)), !one.same || (dots < 1e-5 && marks < 1e-5 && !was.dots().isEmpty()),
-                      QString("%1 and %2 points, off by %3, averages by %4%5").arg(was.dots().count()).arg(series(0).xseries.count()).arg(dots).arg(marks).arg(one.same ? "" : ", different on purpose"));
-        results.check("with the points of intervals", was.interval(0).count() + was.interval(1).count() == series(1).xseries.count() || !one.same, QString("%1 and %2").arg(was.interval(0).count() + was.interval(1).count()).arg(series(1).xseries.count()));
+    // force and velocity of the pedals, which are worked out
+    const double around = appsettings->cvalue(context->athlete->cyclist, GC_CRANKLENGTH, 175.0).toDouble() / 1000 * 2 * std::acos(-1.0) / 60;
+    const Value velocity = [&](const RideFilePoint *p) { return p->cad * around; }, force = [&](const RideFilePoint *p) { return p->cad > 0 ? p->watts / (p->cad * around) : 0; };
+    const struct { const char *what; int x, y; Value fx, fy; bool ignore; } more[] = {
+        { "power and heart rate, with zeros", 0, 2, watts, hr, false }, { "heart rate and pedal force", 2, 6, hr, force, true }, { "pedal velocity and power", 7, 0, velocity, watts, true } };
+    for (const auto &one : more) {
+        draw(old(one.x, one.y, one.ignore));
+        x.clear(); y.clear();
+        points(one.fx, one.fy, one.ignore, x, y);
+        check(one.what, 0, x, y);
     }
-    for (IntervalItem *i : two) i->selected = false;
-    context->notifyIntervalSelected();
 
     // data the ride has not got
     draw(old(20, 21, true));

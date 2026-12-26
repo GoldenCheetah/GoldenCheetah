@@ -60,13 +60,13 @@ OverviewItemConfig::registerItems()
     registry.addItem(OverviewItemType::DATATABLE,  QObject::tr("Table"),      QObject::tr("Table of data"),                      OverviewScope::ANALYSIS|OverviewScope::TRENDS|OverviewScope::PLAN, DataOverviewItem::create);
     registry.addItem(OverviewItemType::TOPN,       QObject::tr("Bests"),      QObject::tr("Ranked list of bests"),               OverviewScope::TRENDS|OverviewScope::PLAN,                         TopNOverviewItem::create);
     registry.addItem(OverviewItemType::META,       QObject::tr("Metadata"),   QObject::tr("Metadata and Sparkline"),             OverviewScope::ANALYSIS,                                           MetaOverviewItem::create);
-    registry.addItem(OverviewItemType::ZONE,       QObject::tr("Zones"),      QObject::tr("Zone Histogram"),                     OverviewScope::ANALYSIS|OverviewScope::TRENDS|OverviewScope::PLAN, [](ChartSpace *parent) -> ChartSpaceItem* { return UserChartOverviewItem::zones(parent, ZoneOverviewItem::tr("Power Zones"), RideFile::watts, false); });
+    registry.addItem(OverviewItemType::ZONE,       QObject::tr("Zones"),      QObject::tr("Zone Histogram"),                     OverviewScope::ANALYSIS|OverviewScope::TRENDS|OverviewScope::PLAN, [](ChartSpace *parent) -> ChartSpaceItem* { return UserChartOverviewItem::zones(parent, QCoreApplication::translate("ZoneOverviewItem", "Power Zones"), RideFile::watts, false); });
     registry.addItem(OverviewItemType::RPE,        QObject::tr("RPE"),        QObject::tr("RPE Widget"),                         OverviewScope::ANALYSIS,                                           RPEOverviewItem::create);
     registry.addItem(OverviewItemType::INTERVAL,   QObject::tr("Intervals"),  QObject::tr("Interval Bubble Chart"),              OverviewScope::ANALYSIS,                                           IntervalOverviewItem::createInterval);
     registry.addItem(OverviewItemType::ACTIVITIES, QObject::tr("Activities"), QObject::tr("Activities Bubble Chart"),            OverviewScope::TRENDS|OverviewScope::PLAN,                         IntervalOverviewItem::createActivities);
     registry.addItem(OverviewItemType::PMC,        QObject::tr("PMC"),        QObject::tr("PMC Status Summary"),                 OverviewScope::ANALYSIS,                                           PMCOverviewItem::create);
     registry.addItem(OverviewItemType::ROUTE,      QObject::tr("Route"),      QObject::tr("Route Summary"),                      OverviewScope::ANALYSIS,                                           RouteOverviewItem::create);
-    registry.addItem(OverviewItemType::DONUT,      QObject::tr("Donut"),      QObject::tr("Metric breakdown by category"),       OverviewScope::TRENDS|OverviewScope::PLAN,                         [](ChartSpace *parent) -> ChartSpaceItem* { return UserChartOverviewItem::donut(parent, DonutOverviewItem::tr("Sport"), "ride_count", "Sport"); });
+    registry.addItem(OverviewItemType::DONUT,      QObject::tr("Donut"),      QObject::tr("Metric breakdown by category"),       OverviewScope::TRENDS|OverviewScope::PLAN,                         [](ChartSpace *parent) -> ChartSpaceItem* { return UserChartOverviewItem::donut(parent, QCoreApplication::translate("DonutOverviewItem", "Sport"), "ride_count", "Sport"); });
 
     return true;
 }
@@ -583,209 +583,6 @@ RouteOverviewItem::~RouteOverviewItem()
 {
     delete routeline;
 }
-
-static const QStringList timeInZones = QStringList()
-        << "time_in_zone_L1"
-        << "time_in_zone_L2"
-        << "time_in_zone_L3"
-        << "time_in_zone_L4"
-        << "time_in_zone_L5"
-        << "time_in_zone_L6"
-        << "time_in_zone_L7"
-        << "time_in_zone_L8"
-        << "time_in_zone_L9"
-        << "time_in_zone_L10";
-
-static const QStringList timeInZonesPolarized = QStringList()
-        << "time_in_zone_LI"
-        << "time_in_zone_LII"
-        << "time_in_zone_LIII";
-
-static const QStringList paceTimeInZones = QStringList()
-        << "time_in_zone_P1"
-        << "time_in_zone_P2"
-        << "time_in_zone_P3"
-        << "time_in_zone_P4"
-        << "time_in_zone_P5"
-        << "time_in_zone_P6"
-        << "time_in_zone_P7"
-        << "time_in_zone_P8"
-        << "time_in_zone_P9"
-        << "time_in_zone_P10";
-
-static const QStringList paceTimeInZonesPolarized = QStringList()
-        << "time_in_zone_PI"
-        << "time_in_zone_PII"
-        << "time_in_zone_PIII";
-
-static const QStringList timeInZonesHR = QStringList()
-        << "time_in_zone_H1"
-        << "time_in_zone_H2"
-        << "time_in_zone_H3"
-        << "time_in_zone_H4"
-        << "time_in_zone_H5"
-        << "time_in_zone_H6"
-        << "time_in_zone_H7"
-        << "time_in_zone_H8"
-        << "time_in_zone_H9"
-        << "time_in_zone_H10";
-
-static const QStringList timeInZonesHRPolarized = QStringList()
-        << "time_in_zone_HI"
-        << "time_in_zone_HII"
-        << "time_in_zone_HIII";
-
-static const QStringList timeInZonesWBAL = QStringList()
-        << "wtime_in_zone_L1"
-        << "wtime_in_zone_L2"
-        << "wtime_in_zone_L3"
-        << "wtime_in_zone_L4";
-
-ZoneOverviewItem::ZoneOverviewItem(ChartSpace *parent, QString name, RideFile::seriestype series, bool polarized) : ChartSpaceItem(parent, name)
-{
-    this->type = OverviewItemType::ZONE;
-    this->series = series;
-    this->polarized = polarized;
-
-    // there is nothing to point at on it
-    charts = new ChartEngine::ChartGroup(this);
-    charts->add();
-    chartsAnswer = false;
-
-    configwidget = new OverviewItemConfig(this);
-    configwidget->hide();
-
-    // setup
-    configChanged(0);
-}
-
-void
-ZoneOverviewItem::configChanged(qint32)
-{
-    categories.clear();
-
-    //
-    // HEARTRATE
-    //
-    if (!polarized && series == RideFile::hr && parent->context->athlete->hrZones("Bike")) {
-        // set the zero values
-        for(int i=0; i<parent->context->athlete->hrZones("Bike")->getScheme().nzones_default; i++) {
-            categories << parent->context->athlete->hrZones("Bike")->getScheme().zone_default_name[i];
-        }
-    }
-
-    //
-    // POWER
-    //
-    if (!polarized && series == RideFile::watts && parent->context->athlete->zones("Bike")) {
-        // set the zero values
-        for(int i=0; i<parent->context->athlete->zones("Bike")->getScheme().nzones_default; i++) {
-            categories << parent->context->athlete->zones("Bike")->getScheme().zone_default_name[i];
-        }
-    }
-
-    //
-    // PACE
-    //
-    if (!polarized && series == RideFile::kph && parent->context->athlete->paceZones(false)) {
-        // set the zero values
-        for(int i=0; i<parent->context->athlete->paceZones(false)->getScheme().nzones_default; i++) {
-            categories << parent->context->athlete->paceZones(false)->getScheme().zone_default_name[i];
-        }
-    }
-
-    //
-    // W'BAL and Polarized
-    //
-    if (series == RideFile::wbal) {
-        categories << "Low" << "Med" << "High" << "Sev";
-    } else if (polarized) {
-        categories << "I" << "II" << "III";
-    }
-
-    percents.fill(0, categories.count());
-    if (comparing) others.fill(percents);
-    draw();
-}
-
-void
-ZoneOverviewItem::draw()
-{
-    ChartSpec spec;
-    spec.theme.background = Qt::transparent; // drawn on the tile
-    spec.theme.labels = spec.theme.legend = parent->midfont;
-    spec.legend = ChartSpec::Nowhere;
-
-    AxisSpec zone, percent;
-    zone.id = "zone";
-    zone.kind = AxisSpec::Category;
-    zone.vertical = false;
-    zone.color = Qt::transparent;
-    zone.labels = QColor(100,100,100);
-    zone.categories = categories;
-    percent.id = "percent";
-    percent.unit = " %";
-    percent.decimals = 0;
-    percent.from = 0;
-    percent.to = 100;
-    percent.shown = false;
-    spec.axes << zone << percent;
-
-    SeriesSpec bars;
-    bars.id = "time in zone";
-    bars.type = SeriesSpec::Bar;
-    bars.xaxis = zone.id;
-    bars.yaxis = percent.id;
-    bars.x = bars.y = 0;
-    bars.color = series == RideFile::hr ? GColor(CHEARTRATE) : series == RideFile::wbal ? GColor(CWBAL) : series == RideFile::kph ? GColor(CSPEED) : GColor(CPOWER);
-    bars.change = SeriesSpec::Morph;
-    bars.values = true;
-    auto data = [&](const QVector<double> &from) { return Dataset::make({ Column::make(std::vector<double>(from.constBegin(), from.constEnd())) }, categories); };
-    valuesShown = valuesFit();
-    if (!comparing) {
-        bars.data = data(percents);
-        spec.series << bars;
-    } else for (int i=0; i<others.count(); i++) {
-        bars.subject = bars.id = QString("%1").arg(i);
-        bars.who = compareNames[i].name;
-        bars.color = compareNames[i].color;
-        bars.values = valuesShown;
-        bars.data = data(others[i]);
-        spec.series << bars;
-    }
-
-    charts->scene()->setSpec(spec, parent->isVisible());
-    update();
-}
-
-ZoneOverviewItem::~ZoneOverviewItem() { }
-
-// above the bars, without being on top of each other
-bool
-ZoneOverviewItem::valuesFit() const
-{
-    const double bars = categories.count() * (others.count() + 0.5);
-    return !comparing || (geometry().width() - 40) / bars > QFontMetricsF(parent->midfont).horizontalAdvance("88 %");
-}
-
-DonutOverviewItem::DonutOverviewItem(ChartSpace *parent, QString name, QString symbol, QString meta) : ChartSpaceItem(parent, name)
-{
-    this->type = OverviewItemType::DONUT;
-    this->symbol = symbol;
-    this->meta = meta;
-
-    RideMetricFactory &factory = RideMetricFactory::instance();
-    this->metric = const_cast<RideMetric*>(factory.rideMetric(symbol));
-
-    charts = new ChartEngine::ChartGroup(this);
-    charts->add();
-
-    configwidget = new OverviewItemConfig(this);
-    configwidget->hide();
-
-}
-
-DonutOverviewItem::~DonutOverviewItem() { }
 
 MetricOverviewItem::MetricOverviewItem(ChartSpace *parent, QString name, QString symbol) : ChartSpaceItem(parent, name)
 {
@@ -2051,522 +1848,6 @@ PMCOverviewItem::setCompared(const QVector<TileSubject> &subjects)
     }
 }
 
-static bool lessthan(const aggmeta &a, const aggmeta &b)
-{
-    return a.value > b.value;
-}
-
-// what there was of each category, the largest first
-DonutOverviewItem::Breakdown
-DonutOverviewItem::breakdown(const Context *context, const Specification &spec) const
-{
-    struct aggregator {
-        aggregator(double v, double c) : value(v), count(c) {}
-        double value, count;
-    };
-
-    // aggregate sum and count etc
-    QMap<QString, aggregator> data;
-    foreach(RideItem *item, context->athlete->rideCache->rides()) {
-
-        if (!spec.pass(item)) continue;
-
-        // get meta value
-        QString category = item->getText(meta, "");
-        aggregator d = data.value(category, aggregator(-1,-1));
-
-        // is this first time we've seen this meta value?
-        bool first = false;
-        if (d.value == -1 && d.count == -1) {
-            first = true;
-            d.value=0;
-            d.count=0;
-        }
-
-        // get metric value and count
-        double value = item->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
-        double count = item->getCountForSymbol(symbol);
-        if (count <= 0) count = 1;
-
-        // ignore zeroes when aggregating?
-        if (metric->aggregateZero() == false && value == 0) continue;
-
-        // what we gonna do with this?
-        switch(metric->type()) {
-        case RideMetric::StdDev:
-        case RideMetric::MeanSquareRoot:
-        case RideMetric::Average:
-            d.value = (d.value*d.count) + (value * count); // convert to sum
-            d.count += count;
-            d.value = d.value / d.count; // turn back to average
-            break;
-        case RideMetric::Total:
-        case RideMetric::RunningTotal:
-            d.value += value;
-            break;
-        case RideMetric::Peak:
-            if (first || value > d.value) d.value = value;
-            break;
-        case RideMetric::Low:
-            if (first || value < d.value) d.value = value;
-            break;
-            break;
-        }
-
-        // update map
-        data.insert(category, d);
-    }
-
-    // now create a sorted list of values
-    QVector<aggmeta> values;
-
-    double sum=0;
-    QMapIterator<QString, aggregator>it(data);
-    while (it.hasNext()) {
-        it.next();
-        values << aggmeta(it.key(), it.value().value, 0, it.value().count);
-        sum += it.value().value;
-    }
-
-    // calculate as percentages
-    for(int i=0; i<values.count(); i++) values[i].percentage = (values[i].value / sum) * 100;
-
-    // sort with highest values first
-    std::sort(values.begin(), values.end(), lessthan);
-
-    // the largest have a slice each, and the rest share one called 'other'
-    const int maxslices=8;
-    Breakdown all;
-    for (int i=0; i<values.count() && i<maxslices; i++) {
-        all.slices << (values[i].category.trimmed() == "" ? "blank" : values[i].category);
-        all.percents << values[i].percentage;
-    }
-    if (values.count() >= maxslices) {
-        double sum=0;
-        for(int i=maxslices; i<values.count(); i++) sum += values[i].percentage;
-        all.slices << "other";
-        all.percents << sum;
-    }
-    all.values = values;
-    return all;
-}
-
-void
-DonutOverviewItem::setDateRange(DateRange dr)
-{
-    if (!metric) return; // avoid crashes when metric is not available
-
-    Specification spec;
-    spec.setDateRange(dr);
-    setFilter(this, spec);
-    shown = { breakdown(parent->context, spec) };
-    draw();
-}
-
-// one for each, with the same color for a category in all of them
-void
-DonutOverviewItem::setCompared(const QVector<TileSubject> &subjects)
-{
-    if (!metric) return;
-    shown.clear();
-    foreach (const TileSubject &s, subjects) {
-        shown << breakdown(s.context, s.specification());
-        shown.last().name = s.name;
-    }
-    draw();
-}
-
-void
-DonutOverviewItem::draw()
-{
-    // the colors go by the order they are first seen in
-    QStringList all;
-    int most = 0;
-    foreach (const Breakdown &b, shown) {
-        foreach (const QString &slice, b.slices) if (!all.contains(slice)) all << slice;
-        most = qMax(most, int(b.values.count()));
-    }
-    QMap<QString, QColor> colors;
-    double i=1;
-    QColor min=GColor(CPLOTMARKER);
-    QColor max=GCColor::invertColor(GColor(CCARDBACKGROUND));
-    bool found=false;
-    foreach(const QString &slice, all) {
-
-        // the largest value that isn't duff is red, so it stands out from the rest
-        if (!found && slice != "blank" && slice != "other") {
-            colors[slice] = QColor(Qt::darkRed);
-            found=true;
-            continue;
-        }
-
-        // gradient color
-        const double part = i++ / double(all.count());
-        colors[slice] = QColor(min.red() + (double(max.red()-min.red()) * part),
-                               min.green() + (double(max.green()-min.green()) * part),
-                               min.blue() + (double(max.blue()-min.blue()) * part));
-    }
-
-    charts->setCount(shown.count());
-    for (int n=0; n<shown.count(); n++) {
-        const Breakdown &b = shown[n];
-        ChartSpec spec;
-        spec.panel = b.name;
-        spec.theme.background = Qt::transparent; // drawn on the tile
-        spec.theme.text = textColor();
-        spec.theme.marker = QColor(150,150,150);
-        spec.theme.legend = most <= 5 && shown.count() == 1 ? parent->midfont : parent->tinyfont; // of the names
-        spec.legend = ChartSpec::Nowhere;
-
-        SeriesSpec pie;
-        pie.id = meta;
-        pie.type = SeriesSpec::Pie;
-        pie.data = Dataset::make({ Column::make(std::vector<double>(b.percents.constBegin(), b.percents.constEnd())) }, b.slices);
-        pie.x = pie.y = 0;
-        pie.change = SeriesSpec::Morph;
-        foreach (const QString &slice, b.slices) pie.colors << colors[slice];
-        spec.series << pie;
-        charts->scene(n)->setSpec(spec, parent->isVisible());
-    }
-    itemGeometryChanged();
-    chartHovered();
-    update();
-}
-
-void
-DonutOverviewItem::chartHovered()
-{
-    QString percent, slice;
-    QRectF where;
-    for (int n=0; n<charts->count() && n<shown.count(); n++) {
-        const Breakdown &b = shown[n];
-        const int i = charts->scene(n)->picked().sample;
-        if (i < 0 || i >= b.slices.count()) continue;
-        double sum=0;
-        foreach(double x, b.percents) sum += x;
-        percent = QString("%1%").arg(round(b.percents[i] / sum * 100));
-        slice = b.slices[i];
-        where = charts->scene(n)->plot();
-    }
-    if (percent == value && slice == valuename && where == valueAt) return;
-    value = percent;
-    valuename = slice;
-    valueAt = where;
-    update();
-}
-
-// the percentage of the time that was in each zone, for the activities that a specification passes
-QVector<double>
-ZoneOverviewItem::percentsFor(const Context *context, const Specification &spec) const
-{
-    QVector<double> percents(categories.count());
-    QVector<double> vals(10); // max 10 seems ok
-    vals.fill(0);
-
-    // aggregate sum and count etc
-    foreach(RideItem *item, context->athlete->rideCache->rides()) {
-
-        if (!spec.pass(item)) continue;
-
-        switch(series) {
-
-            //
-            // HEARTRATE
-            //
-            case RideFile::hr:
-            {
-                if (polarized) {
-                    for(int i=0; i<3; i++) {
-                        vals[i] += item->getForSymbol(timeInZonesHRPolarized[i]);
-                    }
-                } else if (context->athlete->hrZones(item->sport)) {
-
-                    int numhrzones;
-                    int hrrange = context->athlete->hrZones(item->sport)->whichRange(item->dateTime.date());
-
-                    if (hrrange > -1) {
-
-                        numhrzones = context->athlete->hrZones(item->sport)->numZones(hrrange);
-                        for(int i=0; i<categories.count() && i < numhrzones;i++) {
-                            vals[i] += item->getForSymbol(timeInZonesHR[i]);
-                        }
-                    }
-                }
-            }
-            break;
-
-            //
-            // POWER
-            //
-            default:
-            case RideFile::watts:
-            {
-                if (polarized) {
-                    for(int i=0; i<3; i++) {
-                        vals[i] += item->getForSymbol(timeInZonesPolarized[i]);
-                    }
-                } else if (context->athlete->zones(item->sport)) {
-
-                    int numzones;
-                    int range = context->athlete->zones(item->sport)->whichRange(item->dateTime.date());
-
-                    if (range > -1) {
-
-                        numzones = context->athlete->zones(item->sport)->numZones(range);
-                        for(int i=0; i<categories.count() && i < numzones;i++) {
-                            vals[i] += item->getForSymbol(timeInZones[i]);
-                        }
-                    }
-                }
-            }
-            break;
-
-            //
-            // PACE
-            //
-            case RideFile::kph:
-            {
-                if (polarized) {
-                    for(int i=0; i<3; i++) {
-                        vals[i] += item->getForSymbol(paceTimeInZonesPolarized[i]);
-                    }
-                } else if ((item->isRun || item->isSwim) && context->athlete->paceZones(item->isSwim)) {
-
-                    int numzones;
-                    int range = context->athlete->paceZones(item->isSwim)->whichRange(item->dateTime.date());
-
-                    if (range > -1) {
-
-                        numzones = context->athlete->paceZones(item->isSwim)->numZones(range);
-                        for(int i=0; i<categories.count() && i < numzones;i++) {
-                            vals[i] += item->getForSymbol(paceTimeInZones[i]);
-                        }
-                    }
-                }
-            }
-            break;
-
-            case RideFile::wbal:
-            {
-                for(int i=0; i<4; i++) {
-                    vals[i] += item->getForSymbol(timeInZonesWBAL[i]);
-                }
-            }
-            break;
-        }
-    }
-
-    // now convert to percentages
-    double sum=0;
-    for(int i=0; i<categories.count();i++) sum += vals[i];
-    for(int i=0; i<categories.count();i++) {
-        if (sum) percents[i] = round(vals[i]/sum * 100);
-    }
-    return percents;
-}
-
-// or for one of them
-QVector<double>
-ZoneOverviewItem::percentsFor(const Context *context, RideItem *item) const
-{
-    QVector<double> percents(categories.count());
-    auto setPercent = [&](int zone, double percent) { if (zone < percents.count()) percents[zone] = percent; };
-
-    switch(series) {
-
-    //
-    // HEARTRATE
-    //
-    case RideFile::hr:
-    {
-        if (polarized) {
-            // get total time in zones
-            double sum=0;
-            for(int i=0; i<3; i++) sum += round(item->getForSymbol(timeInZonesHRPolarized[i]));
-
-            // update as percent of total
-            for(int i=0; i<3; i++) {
-                double time =round(item->getForSymbol(timeInZonesHRPolarized[i]));
-                if (time > 0 && sum > 0) setPercent(i, round((time/sum) * 100));
-                else setPercent(i, 0);
-            }
-        } else if (context->athlete->hrZones(item->sport)) {
-
-            int numhrzones;
-            int hrrange = context->athlete->hrZones(item->sport)->whichRange(item->dateTime.date());
-
-            if (hrrange > -1) {
-
-                double sum=0;
-                numhrzones = context->athlete->hrZones(item->sport)->numZones(hrrange);
-                for(int i=0; i<categories.count() && i < numhrzones;i++) {
-                    sum += item->getForSymbol(timeInZonesHR[i]);
-                }
-
-                // update as percent of total
-                for(int i=0; i<categories.count(); i++) {
-                    double time =round(item->getForSymbol(timeInZonesHR[i]));
-                    if (time > 0 && sum > 0) setPercent(i, round((time/sum) * 100));
-                    else setPercent(i, 0);
-                }
-
-            } else {
-
-                for(int i=0; i<categories.count(); i++) setPercent(i, 0);
-            }
-
-        } else {
-
-            for(int i=0; i<categories.count(); i++) setPercent(i, 0);
-        }
-    }
-    break;
-
-    //
-    // POWER
-    //
-    default:
-    case RideFile::watts:
-    {
-        if (polarized) {
-            // get total time in zones
-            double sum=0;
-            for(int i=0; i<3; i++) sum += round(item->getForSymbol(timeInZonesPolarized[i]));
-
-            // update as percent of total
-            for(int i=0; i<3; i++) {
-                double time =round(item->getForSymbol(timeInZonesPolarized[i]));
-                if (time > 0 && sum > 0) setPercent(i, round((time/sum) * 100));
-                else setPercent(i, 0);
-            }
-        } else if (context->athlete->zones(item->sport)) {
-
-            int numzones;
-            int range = context->athlete->zones(item->sport)->whichRange(item->dateTime.date());
-
-            if (range > -1) {
-
-                double sum=0;
-                numzones = context->athlete->zones(item->sport)->numZones(range);
-                for(int i=0; i<categories.count() && i < numzones;i++) {
-                    sum += item->getForSymbol(timeInZones[i]);
-                }
-
-                // update as percent of total
-                for(int i=0; i<categories.count(); i++) {
-                    double time =round(item->getForSymbol(timeInZones[i]));
-                    if (time > 0 && sum > 0) setPercent(i, round((time/sum) * 100));
-                    else setPercent(i, 0);
-                }
-
-            } else {
-
-                for(int i=0; i<categories.count(); i++) setPercent(i, 0);
-            }
-
-        } else {
-
-            for(int i=0; i<categories.count(); i++) setPercent(i, 0);
-        }
-    }
-    break;
-
-    //
-    // PACE
-    //
-    case RideFile::kph:
-    {
-        if (polarized) {
-            // get total time in zones
-            double sum=0;
-            for(int i=0; i<3; i++) sum += round(item->getForSymbol(paceTimeInZonesPolarized[i]));
-
-            // update as percent of total
-            for(int i=0; i<3; i++) {
-                double time =round(item->getForSymbol(paceTimeInZonesPolarized[i]));
-                if (time > 0 && sum > 0) setPercent(i, round((time/sum) * 100));
-                else setPercent(i, 0);
-            }
-        } else if ((item->isRun || item->isSwim) && context->athlete->paceZones(item->isSwim)) {
-
-            int numzones;
-            int range = context->athlete->paceZones(item->isSwim)->whichRange(item->dateTime.date());
-
-            if (range > -1) {
-
-                double sum=0;
-                numzones = context->athlete->paceZones(item->isSwim)->numZones(range);
-                for(int i=0; i<categories.count() && i < numzones;i++) {
-                    sum += item->getForSymbol(paceTimeInZones[i]);
-                }
-
-                // update as percent of total
-                for(int i=0; i<categories.count(); i++) {
-                    double time =round(item->getForSymbol(paceTimeInZones[i]));
-                    if (time > 0 && sum > 0) setPercent(i, round((time/sum) * 100));
-                    else setPercent(i, 0);
-                }
-
-            } else {
-
-                for(int i=0; i<categories.count(); i++) setPercent(i, 0);
-            }
-
-        } else {
-
-            for(int i=0; i<categories.count(); i++) setPercent(i, 0);
-        }
-    }
-    break;
-
-    case RideFile::wbal:
-    {
-        // get total time in zones
-        double sum=0;
-        for(int i=0; i<4; i++) sum += round(item->getForSymbol(timeInZonesWBAL[i]));
-
-        // update as percent of total
-        for(int i=0; i<4; i++) {
-            double time =round(item->getForSymbol(timeInZonesWBAL[i]));
-            if (time > 0 && sum > 0) setPercent(i, round((time/sum) * 100));
-            else setPercent(i, 0);
-        }
-    }
-    break;
-
-    } // switch
-    return percents;
-}
-
-void
-ZoneOverviewItem::setDateRange(DateRange dr)
-{
-    Specification spec;
-    spec.setDateRange(dr);
-    setFilter(this, spec);
-    percents = percentsFor(parent->context, spec);
-    draw();
-}
-
-void
-ZoneOverviewItem::setData(RideItem *item)
-{
-    if (item == NULL || item->ride() == NULL) return;
-    percents = percentsFor(parent->context, item);
-    draw();
-}
-
-// a bar beside a bar for each
-void
-ZoneOverviewItem::setCompared(const QVector<TileSubject> &subjects)
-{
-    others.clear();
-    foreach (const TileSubject &s, subjects)
-        others << (parent->scope & OverviewScope::ANALYSIS ? percentsFor(s.context, s.ride) : percentsFor(s.context, s.specification()));
-    compareNames = subjects;
-    draw();
-}
-
 void
 RouteOverviewItem::setData(RideItem *item)
 {
@@ -2952,21 +2233,6 @@ IntervalOverviewItem::itemGeometryChanged() {
     bubble->setGeometry(20,20+(ROWHEIGHT*2), geom.width()-40, geom.height()-(40+(ROWHEIGHT*2)));
 }
 
-
-void
-ZoneOverviewItem::itemGeometryChanged() {
-
-    chartsAt = QRectF(20,20+(ROWHEIGHT*2), geometry().width()-40, geometry().height()-(40+(ROWHEIGHT*2)));
-    charts->share(QRectF(QPointF(0,0), chartsAt.size()), false);
-    if (comparing && valuesShown != valuesFit()) draw();
-}
-
-void
-DonutOverviewItem::itemGeometryChanged() {
-
-    chartsAt = QRectF(20,20+(ROWHEIGHT*2), geometry().width()-40, geometry().height()-(40+(ROWHEIGHT*2)));
-    charts->spread(QRectF(QPointF(0,0), chartsAt.size()));
-}
 
 void
 KPIOverviewItem::itemPaint(QPainter *painter) {
@@ -3933,20 +3199,6 @@ PMCOverviewItem::itemPaint(QPainter *painter) {
 // no custom painting for these guys, they contain widgets only
 void RouteOverviewItem::itemPaint(QPainter *painter) { if (comparing) paintSubjects(painter, compareNames, subjectsArea(), parent->smallfont, textColor()); }
 void IntervalOverviewItem::itemPaint(QPainter *painter) { if (comparing) paintSubjects(painter, compareNames, subjectsArea(), parent->smallfont, textColor()); }
-void ZoneOverviewItem::itemPaint(QPainter *painter) { if (comparing) paintSubjects(painter, compareNames, subjectsArea(), parent->smallfont, textColor()); }
-
-void DonutOverviewItem::itemPaint(QPainter *painter)
-{
-    if (comparing && shown.isEmpty()) return;
-    painter->setFont(shown.count() > 1 ? parent->midfont : parent->bigfont);
-    painter->setPen(GColor(CPLOTMARKER));
-    painter->drawText(valueAt.translated(chartsAt.topLeft()), Qt::AlignHCenter | Qt::AlignVCenter, value);
-    painter->setPen(QColor(100,100,100));
-    QFontMetrics fm(parent->midfont);
-    painter->setFont(parent->midfont);
-    painter->drawText(QRectF(0,ROWHEIGHT*2, geometry().width(), fm.ascent()+(ROWHEIGHT*2)), Qt::AlignHCenter | Qt::AlignTop, valuename);
-}
-
 
 //
 // OverviewItem Configuration Widget
@@ -3997,7 +3249,7 @@ OverviewItemConfig::OverviewItemConfig(ChartSpaceItem *item) : QWidget(NULL), it
 
     // single metric names
     if (item->type == OverviewItemType::TOPN || item->type == OverviewItemType::METRIC  ||
-        item->type == OverviewItemType::PMC || item->type == OverviewItemType::DONUT) {
+        item->type == OverviewItemType::PMC) {
 
         metric1 = new MetricSelect(this, item->parent->context, MetricSelect::Metric);
         layout->addRow(tr("Metric"), metric1);
@@ -4019,21 +3271,10 @@ OverviewItemConfig::OverviewItemConfig(ChartSpaceItem *item) : QWidget(NULL), it
         layout->addRow(tr("Bubble Size Metric"), metric3);
     }
 
-    if (item->type == OverviewItemType::META || item->type == OverviewItemType::DONUT) {
+    if (item->type == OverviewItemType::META) {
         meta1 = new MetricSelect(this, item->parent->context, MetricSelect::Meta);
         connect(meta1, SIGNAL(textChanged(QString)), this, SLOT(dataChanged()));
         layout->addRow(tr("Field Name"), meta1);
-    }
-
-    if (item->type == OverviewItemType::ZONE) {
-        series1 = new SeriesSelect(this, SeriesSelect::Zones);
-        connect(series1, SIGNAL(currentIndexChanged(int)), this, SLOT(dataChanged()));
-        layout->addRow(tr("Zone Series"), series1);
-
-        // polarized
-        cb1 = new QCheckBox(this);
-        layout->addRow(tr("Polarized"), cb1);
-        connect(cb1, SIGNAL(stateChanged(int)), this, SLOT(dataChanged()));
     }
 
     if (item->type == OverviewItemType::KPI) {
@@ -4137,7 +3378,7 @@ OverviewItemConfig::~OverviewItemConfig() {
 
     // single metric names
     if (item->type == OverviewItemType::TOPN || item->type == OverviewItemType::METRIC  ||
-        item->type == OverviewItemType::PMC || item->type == OverviewItemType::DONUT) delete metric1;
+        item->type == OverviewItemType::PMC) delete metric1;
 
     // metric1, metric2 and metric3
     if (item->type == OverviewItemType::INTERVAL || item->type == OverviewItemType::ACTIVITIES) {
@@ -4146,12 +3387,7 @@ OverviewItemConfig::~OverviewItemConfig() {
         delete metric3;
     }
 
-    if (item->type == OverviewItemType::META || item->type == OverviewItemType::DONUT)  delete meta1;
-
-    if (item->type == OverviewItemType::ZONE) {
-        delete series1;
-        delete cb1;
-    }
+    if (item->type == OverviewItemType::META)  delete meta1;
 
     if (item->type == OverviewItemType::KPI) {
 
@@ -4200,16 +3436,6 @@ OverviewItemConfig::setWidgets()
         }
         break;
 
-    case OverviewItemType::DONUT:
-        {
-            DonutOverviewItem *mi = dynamic_cast<DonutOverviewItem*>(item);
-            name->setText(mi->name);
-            metric1->setSymbol(mi->symbol);
-            meta1->setMeta(mi->meta);
-        }
-        break;
-
-
     case OverviewItemType::TOPN:
         {
             TopNOverviewItem *mi = dynamic_cast<TopNOverviewItem*>(item);
@@ -4223,15 +3449,6 @@ OverviewItemConfig::setWidgets()
             MetaOverviewItem *mi = dynamic_cast<MetaOverviewItem*>(item);
             name->setText(mi->name);
             meta1->setMeta(mi->symbol);
-        }
-        break;
-
-    case OverviewItemType::ZONE:
-        {
-            ZoneOverviewItem *mi = dynamic_cast<ZoneOverviewItem*>(item);
-            name->setText(mi->name);
-            series1->setSeries(mi->series);
-            cb1->setChecked(mi->polarized);
         }
         break;
 
@@ -4317,19 +3534,6 @@ OverviewItemConfig::dataChanged()
         }
         break;
 
-    case OverviewItemType::DONUT:
-        {
-            DonutOverviewItem *mi = dynamic_cast<DonutOverviewItem*>(item);
-            mi->name = name->text();
-            if (metric1->isValid()) {
-                mi->metric = metric1->rideMetric();
-                mi->symbol = metric1->rideMetric()->symbol();
-            }
-            if (meta1->isValid())  mi->meta = meta1->metaname();
-            mi->bgcolor = bgcolor->getColor().name();
-        }
-        break;
-
     case OverviewItemType::TOPN:
         {
             TopNOverviewItem *mi = dynamic_cast<TopNOverviewItem*>(item);
@@ -4348,16 +3552,6 @@ OverviewItemConfig::dataChanged()
             MetaOverviewItem *mi = dynamic_cast<MetaOverviewItem*>(item);
             mi->name = name->text();
             if (meta1->isValid()) mi->symbol = meta1->metaname();
-            mi->bgcolor = bgcolor->getColor().name();
-        }
-        break;
-
-    case OverviewItemType::ZONE:
-        {
-            ZoneOverviewItem *mi = dynamic_cast<ZoneOverviewItem*>(item);
-            mi->name = name->text();
-            if (series1->currentIndex() >= 0) mi->series = static_cast<RideFile::SeriesType>(series1->itemData(series1->currentIndex(), Qt::UserRole).toInt());
-            mi->polarized = cb1->isChecked();
             mi->bgcolor = bgcolor->getColor().name();
         }
         break;
