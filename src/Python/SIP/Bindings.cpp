@@ -951,10 +951,57 @@ Bindings::activityMetrics(bool compare) const
 
         // not compare, so just return a dict
         RideItem *item = python->contexts.value(threadid()).item;
+
+        // the activity being imported is not in the RideCache yet
+        RideFile *f = python->contexts.value(threadid()).rideFile;
+        if (item == NULL && f) return activityMetrics(f);
+
         if (item == NULL) item = const_cast<RideItem*>(context->currentRideItem());
 
         return activityMetrics(item);
     }
+}
+
+PyObject*
+Bindings::activityMetrics(RideFile* f) const
+{
+    ScriptContext scriptContext = python->contexts.value(threadid());
+    Context *context = scriptContext.context;
+    if (context == NULL || f == NULL) return NULL;
+
+    // a temporary RideItem, set up as RideItem::refresh() does,
+    // the RideFile stays with the caller
+    RideItem item(f, context, RideItem::Temporary);
+    item.dateTime = f->startTime();
+    item.metadata() = f->tags();
+    item.sport = f->sport();
+    item.isBike = f->isBike();
+    item.isRun = f->isRun();
+    item.isSwim = f->isSwim();
+    item.isXtrain = f->isXtrain();
+    item.isAero = f->isAero();
+    item.color = GlobalContext::context()->colorEngine->colorFor(f->getTag(GlobalContext::context()->rideMetadata->getColorField(), ""));
+    item.present = f->getTag("Data", "");
+    item.samples = f->dataPoints().count() > 0;
+    if (context->athlete->zones(item.sport)) item.zoneRange = context->athlete->zones(item.sport)->whichRange(item.dateTime.date());
+    if (context->athlete->hrZones(item.sport)) item.hrZoneRange = context->athlete->hrZones(item.sport)->whichRange(item.dateTime.date());
+    if (context->athlete->paceZones(item.isSwim)) item.paceZoneRange = context->athlete->paceZones(item.isSwim)->whichRange(item.dateTime.date());
+    item.getWeight();
+
+    const RideMetricFactory &factory = RideMetricFactory::instance();
+    QHash<QString,RideMetricPtr> computed = RideMetric::computeMetrics(&item, Specification(), factory.allMetrics());
+    item.metrics().fill(0, factory.metricCount());
+    QHashIterator<QString, RideMetricPtr> i(computed);
+    while (i.hasNext()) {
+        i.next();
+        double value = i.value()->value();
+        if (!std::isinf(value) && !std::isnan(value)) item.metrics()[i.value()->index()] = value;
+    }
+
+    // user metrics in Python run on this thread too and replace our context
+    python->contexts.insert(threadid(), scriptContext);
+
+    return activityMetrics(&item);
 }
 
 PyObject*

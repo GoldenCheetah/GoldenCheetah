@@ -139,6 +139,7 @@ class Bindings {
 
         // get a dict populated with metrics and metadata
         PyObject* activityMetrics(RideItem* item) const;
+        PyObject* activityMetrics(RideFile* f) const;
         PyObject* seasonMetrics(bool all, DateRange range, QString filter) const;
         PyObject* seasonIntervals(bool all, DateRange range, QString type) const;
 
