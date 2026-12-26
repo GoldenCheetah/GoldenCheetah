@@ -415,6 +415,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "histogram.h"
 #include "distribution.h"
 #include "zonetiles.h"
+#include "ltm.h"
 
 namespace {
 
@@ -641,6 +642,10 @@ void run(MainWindow *window, Context *context)
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("zones").hasMatch()) {
         results.chart = "zones";
         testZoneTiles(window, context, ride, results); // changes some of the rides
+    }
+    if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("ltm").hasMatch()) {
+        results.chart = "ltm";
+        testLTM(window, context, ride, results); // changes some of the rides
     }
     if (testing && QRegularExpression(only).match("bars").hasMatch()) {
         results.chart = "bars";

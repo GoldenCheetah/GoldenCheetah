@@ -58,8 +58,14 @@ Periods::Periods(Kind kind, QDate from, QDate to) : kind(kind), from(from), to(t
 int
 Periods::index(const QDateTime &when) const
 {
-    if (!count_ || when.date() < from || when.date() > to) return -1;
-    return kind == TimeOfDay ? when.time().hour() : group(kind, when.date()) - first;
+    return index(when.date(), when.time().hour());
+}
+
+int
+Periods::index(QDate date, int hour) const
+{
+    if (!count_ || date < from || date > to) return -1;
+    return kind == TimeOfDay ? hour : group(kind, date) - first;
 }
 
 QDate

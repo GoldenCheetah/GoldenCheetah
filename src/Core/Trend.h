@@ -23,6 +23,7 @@ class Periods {
 
         int count() const { return count_; }
         int index(const QDateTime &when) const;     // which one this is in, or -1
+        int index(QDate date, int hour = 0) const; // without a time zone to look up, for many of them
         QDate start(int index) const;               // its first day, which may be before the range starts
 
         // number the days, weeks, months or years, from any date, and back to the first day of one

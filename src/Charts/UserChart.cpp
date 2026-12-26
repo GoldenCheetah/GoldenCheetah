@@ -248,7 +248,7 @@ UserChart::refresh()
 
     // the activities the chart itself is limited to, once for all of its series
     const bool ofPage = chartinfo.pagefilter && perspective_ && perspective_->isFiltered();
-    if (rangemode && (ofPage || !SearchFilterBox::isNull(chartinfo.filter))) {
+    if (rangemode && (chartinfo.pagefilter || !SearchFilterBox::isNull(chartinfo.filter))) {
         for (Subject &subject : subjects) {
             FilterSet fs;
             if (subject.only) fs = *subject.only;

@@ -2350,6 +2350,9 @@ RideFileCache::getAllBestsFor(Context *context, RideFile::SeriesType series, int
     QDate earliest(1900,01,01);
     QVector<double> results;
 
+    // the same for all of them, and slow to ask for
+    const QString activities = context->athlete->home->activities().canonicalPath(), cache = context->athlete->home->cache().canonicalPath();
+
     // get a list of rides & iterate over them
     foreach(RideItem *ride, context->athlete->rideCache->rides()) {
 
@@ -2358,8 +2361,8 @@ RideFileCache::getAllBestsFor(Context *context, RideFile::SeriesType series, int
         // get the ride cache name
 
         // CPX ?
-        QFileInfo rideFileInfo(context->athlete->home->activities().canonicalPath() + "/" + ride->fileName);
-        QString cacheFileName(context->athlete->home->cache().canonicalPath() + "/" + rideFileInfo.baseName() + ".cpx");
+        QFileInfo rideFileInfo(activities + "/" + ride->fileName);
+        QString cacheFileName(cache + "/" + rideFileInfo.baseName() + ".cpx");
         RideFileCacheHeader head;
         QFile cacheFile(cacheFileName);
 

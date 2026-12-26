@@ -171,6 +171,7 @@ class Leaf {
 
 class UserChart;
 class RideFileCache;
+class PMCData;
 class GenericAnnotationInfo;
 class DataFilterRuntime {
 
@@ -199,6 +200,11 @@ public:
     // of a chart, which is a new one each time it is drawn, does that once
     std::shared_ptr<RideFileCache> rangeCache(Context *context, QDate from, QDate to);
     struct { std::shared_ptr<RideFileCache> cache; Context *context = NULL; QDate from, to; } lastRange;
+
+    // The PMC of the activities that pass a filter, kept in the same way
+    std::shared_ptr<PMCData> filteredPMC(Context *context, Leaf *expr, const FilterSet &filter);
+    struct FilteredPMC { std::shared_ptr<PMCData> data; Context *context; QString name; FilterSet filter; };
+    QList<FilteredPMC> filteredPMCs;
 
     // Lookup tables
     QMap<QString,QString> lookupMap;

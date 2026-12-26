@@ -832,7 +832,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M6** | Overview on `ChartPage` | QtCharts removed. **Earliest point to merge** | L | Signed off | 24 December 2026 |
 | **M6a** | Overview layout, handling and style | Tiles that are easy to place and resize, and look their best. **A prototype to play with comes first** | L | Signed off | 24 December 2026 |
 | **M7** | Parameters and `trend()`. Scatter, HrPw, PfPv, Histogram | First built-in charts retired for User Charts (4.5) | XL | Signed off | 25 December 2026 |
-| **M8** | LTM | Trends as User Charts, saved charts converted | XL | Not started | |
+| **M8** | LTM | Trends as User Charts, saved charts converted | XL | In progress | |
 | **M9** | Power Duration | Several simple charts instead of one with every option | L | Not started | |
 | **M10** | AllPlot, Aerolab, TreeMap, small charts | A decision for each: User Chart, port or drop. Then the work | XL | Not started | |
 | **M11** | Tabs, tiles, Train | qwt removed | L | Not started | |
@@ -918,11 +918,12 @@ If the number of parts changes, every title is renumbered in one go before the P
 **Breaks between sessions.** Work may stop at the end of a milestone, or at any other point, and continue in a new session with no memory
 of this one. Mark is asked at each milestone. Before stopping, everything is committed on the branch and the handover below is updated.
 
-> **Handover, 25 December 2026**
+> **Handover, 26 December 2026**
 >
 > - **Where we are:** M0 to M7 are signed off and squashed, M7 as a commit for each chart (11.2). See 11.4.
-> - **Next:** M8, LTM (4.5, and the table in 11.3). It needs "Add metric", labels on the highest few points, and a converter for `LTMSettings`. As in M7, the proof
->   comes first: the LTM charts we ship as plain User Charts, compared with the originals in the same build, for values and for speed. Then a commit for each part (11.2).
+> - **Now:** M8, LTM (4.5, and the table in 11.3). The proof of the values and their speed is done (11.4, M8): `ltmProgram()` in `unittests/Charts/baseline/ltm.h` makes a formula of any curve.
+>   Left to do: what is drawn on top (trend lines, labels on the highest few points, markers of seasons, events and today), "Add metric", the converter for `LTMSettings`, which can start
+>   from `ltmProgram()`, and what becomes of the list of charts in the sidebar. A commit for each part (11.2).
 >   Start with `Charts/ChartKinds.cpp`, where the kinds of chart are, `Charts/RetiredCharts.h`, which converts saved ones, and `Core/FormulaParameters.h`.
 > - **The old versions of the charts of M7 are gone**, in Part 17. What they gave for ChartTest is kept in `unittests/Charts/baseline/was.json`, for the tests to compare with.
 > - **Waiting on Mark:** still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
@@ -1065,7 +1066,7 @@ Changed by Mark, 23 December 2026. The first plan ported each chart to the engin
 | M7 | The missing drawing in 4.5 | Only what these four charts need. The rest comes with the chart that needs it |
 | M7 | Zone and Donut tiles | As pre-built User Charts (4.5) |
 | M7 | Scatter, HrPw, PfPv, Histogram | **The proof.** If they cannot match the originals in values and speed, stop and decide before LTM |
-| M8 | LTM | Close to done already, and the most used chart in the Trends layouts we ship. "Add metric", labels on the highest few points, and a converter for `LTMSettings` |
+| M8 | LTM | The most used chart in the Trends layouts we ship. It was thought to be close to done, but only 14 of the 47 curves in those are of a metric, see 11.4. "Add metric", labels on the highest few points, and a converter for `LTMSettings` |
 | M9 | Power Duration | Several charts (CP, CV, W/kg), each with few parameters. The test of whether parameters are enough |
 | M10 | AllPlot, with the Merge wizard | Decide first. It is a workspace for intervals and editing, not only a chart. If ported, **it is built on the series table (4.4), not line by line** |
 | M10 | Aerolab, TreeMap | Decide first. Aerolab is an interactive tool. TreeMap needs a new chart type, or could be dropped |
@@ -1994,6 +1995,47 @@ what is saved. A chart that is added now shows its settings beside it, which wer
 with `--only '^bars$'`. 408 files recorded from other charts are the same as in M6a, but for `Functions` and `Weekly bars`, whose axes now fit every bar. Not checked: the look on a real screen.
 
 **Not checked yet:** other settings of each chart, compare, and rides with gaps or not recorded every second.
+
+#### M8 results so far
+
+**The proof, 26 December 2026.** Every curve of every LTM chart in the repository, those we ship, those of `charts.xml` and those in `test/charts`, is worked out by LTM's own code and by a
+formula, by day, week and month. Then by week with a filter in the sidebar, and with a filter of its own on one curve of each type. 14 checks, with `--only '^ltm$'`. ChartTest is given runs, swims,
+measures, tests and pace zones in memory for it.
+
+| Curves | Of the 47 we ship | Same as LTM |
+|---|---|---|
+| Metric | 14 | All. 11 in the repository have no data to compare, most of them swim or run pace |
+| PMC and stress | 20 | All |
+| Formula | 6 | All but 4 without data. 3 in `test/charts` are of an older language, that LTM can't read either |
+| Estimate, best | 4 | All |
+| Measure | 3 | All but the last period, see below |
+| Banister, performance | 0 | All but the first period of Banister |
+
+What it took, none of which was there:
+
+- `pmc()` follows `activities()`, which it ignored without a word, and the filter of a chart that has one or follows its page. A chart that was saved before keeps its numbers.
+- `estimates()` has `ei` and `vo2max`, and `perkg` for those by weight.
+- `performances()` is new: the best test of a day or the best of a week, and whether to use those that are submaximal.
+- `banister()` has `shortload` and `longload`, which LTM calls NTE and PTE. `nte` and `pte` are those multiplied by what the fit found. It is brought up to date before it is read.
+
+**Differences, on purpose.** LTM averages a measure over all days of a period, with 0 for a day without one, so two measures of 46 in a week are shown as 13. That is kept. But after the last measure
+(or before the first ride, for Banister) a formula has no value rather than 0, so that one period differs.
+
+**Time** for all curves of a type, at the start and now, in ms:
+
+| | LTM | Formula before | Formula now |
+|---|---|---|---|
+| PMC and stress | 1.7 | 407 | 1.7 |
+| Metric | 8.3 | 2.0 | 2.2 |
+| Best | 42 | 62 | 27 |
+| Formula | 34 | 95 | 42 |
+| Measure | 0.5 | 8.8 | 0.5 |
+| Estimate | 0.2 | 3.3 | 1.6 |
+
+It was the time zone that was looked up for each value, a series that was looked up again for each day, and a vector that was copied to change one of its values, which got slower the longer it was.
+A formula is a quarter slower than in LTM, 0.2 ms a curve.
+
+**Not checked yet:** all that is drawn on top of the curves, grouping by year, all and time of day, activities that are planned, units that are not metric, and a real athlete with a long history.
 
 ### 11.5 If we stop early
 
