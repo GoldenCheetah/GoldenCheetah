@@ -951,10 +951,57 @@ Bindings::activityMetrics(bool compare) const
 
         // not compare, so just return a dict
         RideItem *item = python->contexts.value(threadid()).item;
+
+        // the activity being imported is not in the RideCache yet
+        RideFile *f = python->contexts.value(threadid()).rideFile;
+        if (item == NULL && f) return activityMetrics(f);
+
         if (item == NULL) item = const_cast<RideItem*>(context->currentRideItem());
 
         return activityMetrics(item);
     }
+}
+
+PyObject*
+Bindings::activityMetrics(RideFile* f) const
+{
+    ScriptContext scriptContext = python->contexts.value(threadid());
+    Context *context = scriptContext.context;
+    if (context == NULL || f == NULL) return NULL;
+
+    // a temporary RideItem, set up as RideItem::refresh() does,
+    // the RideFile stays with the caller
+    RideItem item(f, context, RideItem::Temporary);
+    item.dateTime = f->startTime();
+    item.metadata() = f->tags();
+    item.sport = f->sport();
+    item.isBike = f->isBike();
+    item.isRun = f->isRun();
+    item.isSwim = f->isSwim();
+    item.isXtrain = f->isXtrain();
+    item.isAero = f->isAero();
+    item.color = GlobalContext::context()->colorEngine->colorFor(f->getTag(GlobalContext::context()->rideMetadata->getColorField(), ""));
+    item.present = f->getTag("Data", "");
+    item.samples = f->dataPoints().count() > 0;
+    if (context->athlete->zones(item.sport)) item.zoneRange = context->athlete->zones(item.sport)->whichRange(item.dateTime.date());
+    if (context->athlete->hrZones(item.sport)) item.hrZoneRange = context->athlete->hrZones(item.sport)->whichRange(item.dateTime.date());
+    if (context->athlete->paceZones(item.isSwim)) item.paceZoneRange = context->athlete->paceZones(item.isSwim)->whichRange(item.dateTime.date());
+    item.getWeight();
+
+    const RideMetricFactory &factory = RideMetricFactory::instance();
+    QHash<QString,RideMetricPtr> computed = RideMetric::computeMetrics(&item, Specification(), factory.allMetrics());
+    item.metrics().fill(0, factory.metricCount());
+    QHashIterator<QString, RideMetricPtr> i(computed);
+    while (i.hasNext()) {
+        i.next();
+        double value = i.value()->value();
+        if (!std::isinf(value) && !std::isnan(value)) item.metrics()[i.value()->index()] = value;
+    }
+
+    // user metrics in Python run on this thread too and replace our context
+    python->contexts.insert(threadid(), scriptContext);
+
+    return activityMetrics(&item);
 }
 
 PyObject*
@@ -1674,6 +1721,49 @@ Bindings::postProcess(QString processor, PyObject *activity) const
     DataProcessor* dp = DataProcessorFactory::instance().getProcessor(processor);
     if (!dp) return false;
     return dp->postProcess(f, nullptr, "PYTHON");
+}
+
+bool
+Bindings::saveActivity(PyObject *activity) const
+{
+    ScriptContext scriptContext = python->contexts.value(threadid());
+    if (scriptContext.readOnly || scriptContext.requests == nullptr) return false;
+
+    // the activity being processed is saved by the operation that runs the script
+    RideItem *item = fromDateTime(activity);
+    if (item == nullptr || item == scriptContext.item) return false;
+
+    // saved on the GUI thread once the script has finished
+    if (!scriptContext.requests->save.contains(item)) scriptContext.requests->save.append(item);
+    return true;
+}
+
+bool
+Bindings::deleteActivity(PyObject *activity) const
+{
+    ScriptContext scriptContext = python->contexts.value(threadid());
+    if (scriptContext.readOnly || scriptContext.requests == nullptr) return false;
+
+    // an activity in the RideCache, deleted on the GUI thread once the script has finished
+    RideItem *item = fromDateTime(activity);
+    if (item) {
+        if (item == scriptContext.item) return false; // being processed
+        if (!scriptContext.requests->remove.contains(item)) scriptContext.requests->remove.append(item);
+        return true;
+    }
+
+    // the activity being imported is not in the RideCache yet, the import rejects it
+    RideFile *f = scriptContext.rideFile;
+    if (f == nullptr || scriptContext.item != nullptr) return false;
+    if (activity != NULL && activity != Py_None) {
+        if (PyDateTimeAPI == NULL) PyDateTime_IMPORT;
+        if (!PyDateTime_Check(activity)) return false;
+        QDateTime dateTime(QDate(PyDateTime_GET_YEAR(activity), PyDateTime_GET_MONTH(activity), PyDateTime_GET_DAY(activity)),
+                           QTime(PyDateTime_DATE_GET_HOUR(activity), PyDateTime_DATE_GET_MINUTE(activity), PyDateTime_DATE_GET_SECOND(activity)));
+        if (dateTime.toUTC() != f->startTime().toUTC()) return false;
+    }
+    scriptContext.requests->rejected = true;
+    return true;
 }
 
 bool

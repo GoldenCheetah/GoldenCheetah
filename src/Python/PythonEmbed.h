@@ -33,6 +33,17 @@ class PythonChart;
 class PythonEmbed;
 extern PythonEmbed *python;
 
+// What a Python Fix asks for with GC.saveActivity() and GC.deleteActivity(),
+// done by FixPyRunner on the GUI thread once the script has finished
+class ScriptRequests {
+    public:
+        ScriptRequests() : rejected(false) {}
+
+        QList<RideItem *> save;     // activities in the RideCache to save
+        QList<RideItem *> remove;   // activities in the RideCache to delete
+        bool rejected;              // the activity being imported must not be added
+};
+
 // Context for Python Scripts
 class ScriptContext {
     public:
@@ -40,17 +51,18 @@ class ScriptContext {
         ScriptContext(Context *context, RideItem *item=NULL, const QHash<QString,RideMetric*> *metrics=NULL,
                       Specification spec=Specification(), bool interactiveShell=false)
             : context(context), item(item), rideFile(NULL), metrics(metrics), spec(spec),
-              interactiveShell(interactiveShell), readOnly(true), editedRideFiles(NULL) {}
+              interactiveShell(interactiveShell), readOnly(true), editedRideFiles(NULL), requests(NULL) {}
 
         // read/write ctor
         ScriptContext(Context *context, RideFile *rideFile, RideItem *item, bool interactiveShell,
-                      bool readOnly, QList<RideFile *> *editedRideFiles)
+                      bool readOnly, QList<RideFile *> *editedRideFiles, ScriptRequests *requests=NULL)
             : context(context), item(item), rideFile(rideFile), metrics(NULL), spec(),
-              interactiveShell(interactiveShell), readOnly(readOnly), editedRideFiles(editedRideFiles) {}
+              interactiveShell(interactiveShell), readOnly(readOnly), editedRideFiles(editedRideFiles),
+              requests(requests) {}
 
         // default ctor
         ScriptContext() : context(NULL), item(NULL), rideFile(NULL), metrics(NULL), spec(),
-            interactiveShell(false), readOnly(true), editedRideFiles(NULL) {}
+            interactiveShell(false), readOnly(true), editedRideFiles(NULL), requests(NULL) {}
 
         Context *context;
         RideItem *item;
@@ -61,6 +73,7 @@ class ScriptContext {
 
         bool readOnly;
         QList<RideFile *> *editedRideFiles;
+        ScriptRequests *requests;   // NULL where activities cannot be saved or deleted
 };
 
 // a plain C++ class, no QObject stuff
