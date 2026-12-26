@@ -9,28 +9,14 @@
 #include <QJsonValue>
 #include <QWebEngineView>
 
-#ifndef AZUM_DEBUG
-#define AZUM_DEBUG false
-#endif
-#ifdef Q_CC_MSVC
-#define printd(fmt, ...) do {                                                \
-    if (AZUM_DEBUG) {                                 \
-        printf("[%s:%d %s] " fmt , __FILE__, __LINE__,        \
-               __FUNCTION__, __VA_ARGS__);                    \
-        fflush(stdout);                                       \
-    }                                                         \
-} while(0)
-#else
-#define printd(fmt, args...)                                            \
-    do {                                                                \
-        if (AZUM_DEBUG) {                                       \
-            printf("[%s:%d %s] " fmt , __FILE__, __LINE__,              \
-                   __FUNCTION__, ##args);                               \
-            fflush(stdout);                                             \
-        }                                                               \
-    } while(0)
-#endif
+Q_DECLARE_LOGGING_CATEGORY(gcAzum)
+Q_LOGGING_CATEGORY(gcAzum, "gc.azum")
 
+#ifdef Q_CC_MSVC
+#define printd(fmt, ...) qCDebug(gcAzum, fmt, __VA_ARGS__);
+#else
+#define printd(fmt, args...) qCDebug(gcAzum, fmt, ##args);
+#endif
 
 Azum::Azum(Context *context) : CloudService(context), context(context), root_(NULL)
 {
@@ -175,7 +161,6 @@ Azum::readdir(QString path, QStringList &errors, QDateTime from, QDateTime to)
     }
 
     QString token = getSetting(GC_AZUM_ACCESS_TOKEN, "").toString();
-    qDebug() << "token" << token;
     QString baseUrl = QString("%1/api/goldencheetah/athletes/%2/activities/?")
           .arg(getSetting(GC_AZUM_URL, "https://training.azum.com").toString())
           .arg(athleteId);
@@ -215,7 +200,6 @@ Azum::readdir(QString path, QStringList &errors, QDateTime from, QDateTime to)
                         continue;
                     }
                     QString export_name_extension = QFileInfo(export_name).suffix();
-                    qDebug() << "export_name_extension " << export_name_extension ;
                     CloudServiceEntry *add = newCloudServiceEntry();
 
                     add->id = QString("%1").arg(activity["id"].toString());
@@ -231,7 +215,6 @@ Azum::readdir(QString path, QStringList &errors, QDateTime from, QDateTime to)
                     sum+= parts[1].toInt() * 60 * 60 ; // H - hours
                     sum+= parts[2].toInt() * 60; // M - minutes
                     sum+= parts[3].toInt(); // S - seconds
-                    qDebug() << activity["timer_time"].toString() << " - " << sum;
                     add->duration = sum;
 
                     printd("item: %s %s %s %f %ld\n",
@@ -307,7 +290,6 @@ Azum::listAthletes()
     QString next = QString("%1/api/goldencheetah/athletes/")
           .arg(getSetting(GC_AZUM_URL, "https://training.azum.com").toString());
 
-    qDebug() << "token: " << token;
     do {
         // request using csrf token + session id
         QNetworkRequest request(next);
