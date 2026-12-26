@@ -126,14 +126,14 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | D8 | `performances()` goes through the tests as `tests()` does | Open |
 | D9 | `DataPicker` next to `MetricSelect`, which other tiles still use | Open |
 | D10 | `BubbleViz` draws its own scatter | Open: needs symbols sized by a value in the engine |
-| D11 | Whether a metric is a time is told by its unit, next to `RideMetric::isTime()` | Open: compare the two for every metric first |
-| D12 | Small: `ChartKindPicker` and `FlowLayout`, `acos(0-1)` and `const(pi)`, `barred()` twice, dashes in two shaders | Open |
+| D11 | Whether a metric is a time is told by its unit, next to `RideMetric::isTime()` | Fixed |
+| D12 | Small: `ChartKindPicker` and `FlowLayout`, `acos(0-1)` and `const(pi)`, `barred()` twice, dashes in two shaders | Open: `const(pi)` is used now. The others are not looked at yet |
 | D13 | `number()` in the engine and `Utils::removeDP()` | Leave: they differ for -0, and the engine is built on its own for its tests |
 | D14 | Moving averages by `cumsum()` and `smooth()` | Leave, or make `Utils::smooth_sma()` quicker: it averages the whole window for each point |
 | D16 | `trend()` with values, dates and a rule, next to `aggregate()` with `week()` and `month()` | Leave: `aggregate()` has no empty periods, weights or first day of the week |
 | D17 | Building the small charts of the two Train wizards | Leave: there are two, and they have little in common |
 | D18 | Undo on an Overview is a list of layouts, and not `QUndoStack` | Leave: a layout is small, and it is less code |
-| D19 | The loop over the last 30 days for a sparkline is in the RPE, Metric and Meta tiles. Older than this change | Open |
+| D19 | The loop over the last 30 days for a sparkline is in the RPE, Metric and Meta tiles. Older than this change | Fixed |
 | D20 | Both `ChartHost` and AthleteView connect by name, so AthleteView never takes its connection away. Older than this change | Fixed |
 | D15 | Ticks, thinning and hovering that qwt has | Leave: qwt goes at the end |
 
@@ -146,13 +146,13 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | A3 | A kind of chart is in five functions of `ChartKinds.cpp`, and its programs are text in the code. We ship other charts as files | Open |
 | A4 | Converting an old Scatter of pedal force depends on text that has to be the same in `RetiredCharts.h` and `ChartKinds.cpp` | Open, with A3 |
 | A5 | What a series is called is also what identifies it, against 4.2 | Open |
-| A6 | `ChartHost::compares()` is a list of window types, next to `GcWindow::isCompare()` | Open |
+| A6 | `ChartHost::compares()` is a list of window types, next to `GcWindow::isCompare()` | Leave: the list says what a type of chart can do. `isCompare()` says whether LTM, All Plot or CP is comparing now, and goes when they do |
 | A7 | `Periods` keeps a setting and writes it. It is the third first day of the week, after the Calendar's and that of a season | Open |
 | A8 | `RetiredCharts.h` has all its code in a header, and converts once for each property that is read | Open |
 | A9 | `ChartHost::theme()` belongs with the colours. The Train wizards include `ChartHost.h` for it | Open |
 | A10 | An axis can't be told how to write its values, as 4.2 asks, so pace and local formats can't be shown | Open |
 | A11 | The dialog that adds a chart knows about User Charts | Open |
-| A12 | `ARCHITECTURE.md` still says that saving properties is written four times | Open |
+| A12 | `ARCHITECTURE.md` still says that saving properties is written four times | Fixed |
 | A13 | There are fixes in the PR that are not about charts | Mark: they are commits of their own. Leave, or move to PRs of their own |
 | A14 | Nothing tells the user that the GPU failed, and there is no switch for QPainter, against 6.3 | Open |
 | A15 | No keyboard or accessibility in charts, against 7.4 | Open: say when in the plan |
@@ -170,7 +170,7 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | T6 | The filter of the sidebar is set by the test, and not through a chart | Open |
 | T7 | Nothing checks `trend()` with a filter on the page | Open |
 | T8 | ChartTest has one activity a day, all rides at 09:00, one year, no plan, no seasons, metric units and a sample each second | Open: a second athlete, as the first is what all else is compared with |
-| T9 | `--only '^ltm$'` without `--part` passes and checks nothing. Nothing runs all of them | Open |
+| T9 | `--only '^ltm$'` without `--part` passes and checks nothing. Nothing runs all of them | Fixed: it is refused. Nothing runs all of them is Open |
 | T10 | A quarter of the zone checks compare zeros, and the check of distributions allows a difference that counts never reach | Open |
 | T11 | `was.json` can't be made again, has nothing for Force/Velocity or Scatter, and only warns when something is missing | Open |
 | T12 | Compared bars and pies are checked as sorted values, so one in the wrong place passes | Open |
@@ -190,7 +190,7 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | T27 | r² and the standard error are never checked on data with noise. Goes further than T13 | Open |
 | T28 | Nothing checks that bests and a PMC of a filter are thrown away when an activity changes, or the form of the Bests tile | Fixed for bests and a PMC. The form of the Bests tile is gone, see V2 |
 | T29 | The checks of HrPw, Scatter and PfPv work out what is wanted by the new rules, so V49, V56 and V59 could not be seen | Open |
-| T17 | The prototype of the layout copies code that is gone, for a choice that is made | Open: delete it |
+| T17 | The prototype of the layout copies code that is gone, for a choice that is made | Fixed |
 
 ## 6. What nobody has read
 
@@ -286,3 +286,10 @@ In the order that it was done. `^name$` is a part of the baseline tests (`baseli
 | S22 | Those that nothing uses are let go. Ten things with seven series each still need as many while they are shown | `040736cca` | engine: 10 textures for 40 lines, and then 1 for 2 |
 | S26 | They are only listed when there is a filter | `f1a0580f6` | No check of its own |
 | S27 | Those with the same name and colour are found by them. The others are compared, unless there are more than 100,000 pairs | `f1a0580f6` | No check of its own |
+| D11 | Both places ask `RideMetric::isTime()`. The two only differed for Elapsed Time, whose unit is "secs", so a chart had it as a number | `9ada71119` | `^settings$`: takes the metrics that are times as times |
+| D12 | The programs of charts have `const(pi)` in place of `acos(0-1)` | `9ada71119` | `^pfpv$`, `^scatter$` |
+| D19 | `recent()` in `OverviewItems.cpp` is the loop for all three. What is in the sparkline has not changed | `9ada71119` | The Overview and Every tile pages of the full suite load. The points are not compared |
+| A6 | Nothing changed, for the reason above | | |
+| A12 | It says that `ChartProperty` does it, and not to write another | `9ada71119` | None |
+| T9 | `baseline.py` stops with an error when `zones`, `ltm` or `history` is asked for without `--part` | `9ada71119` | None |
+| T17 | Deleted. It can be had from `32798a55c`, as the plan says | `9ada71119` | None |
