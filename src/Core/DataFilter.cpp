@@ -4496,6 +4496,29 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             if (field == "units") {
 
                 // Units are fixed, except for pace where they depend on sport
+            // the time in each, of the activity or of those in the range
+            const auto times = [&](int count, bool polarized) {
+                QVector<const RideMetric*> metrics;
+                for (int n=0; n<count; n++) {
+                    const RideMetric *metric = RideMetricFactory::instance().rideMetric(metricprefix + (polarized ? QString(n+1, QChar('I')) : QString::number(n+1)));
+                    if (metric) metrics << metric;
+                }
+                if (d != DateRange()) return m->context->athlete->rideCache->aggregate(metrics, spec, true);
+                QVector<double> values;
+                for (const RideMetric *metric : metrics) values << m->getForSymbol(metric->symbol(), true);
+                return values;
+            };
+
+            // There may have been more zones earlier in the range than there are at the end of it,
+            // and the time in those counts too. They have no name or limits now
+            int named = nzones;
+            QVector<double> seconds;
+            if (field != "units" && field != "polarized" && field != "from" && (d != DateRange() || field == "seconds" || field == "time" || field == "percent")) {
+                seconds = times(series == "fatigue" || d == DateRange() ? nzones : 10, false);
+                if (d != DateRange() && series != "fatigue") while (seconds.count() > nzones && seconds.last() == 0) seconds.removeLast();
+                nzones = seconds.count();
+            }
+
                 if (series == "power") return Result(RideFile::unitName(RideFile::watts, nullptr));
                 else if (series == "hr") return Result(RideFile::unitName(RideFile::hr, nullptr));
                 else if (series == "pace") return Result(pacezones->paceUnits(metricpace));
@@ -4504,22 +4527,11 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             } else if (field == "seconds" || field == "polarized") {
 
                 // or in the three zones of a polarized model, which W'bal does not have
-                const bool three = field == "polarized";
-                if (three) nzones = series == "fatigue" ? 0 : 3;
-                for(int n=0; n<nzones; n++) {
-                    const QString name = metricprefix + (three ? QString(n+1, QChar('I')) : QString::number(n+1));
-                    numbers << (d==DateRange() ? m->getForSymbol(name, true) : m->context->athlete->rideCache->aggregate(RideMetricFactory::instance().rideMetric(name), spec, true));
-                }
+                numbers = field == "seconds" ? seconds : times(series == "fatigue" ? 0 : 3, true);
 
             } else if (field == "time" ) {
 
-                // time in zones and percent in zones use metrics
-                for(int n=0; n<nzones; n++) {
-                    QString name = QString("%1%2").arg(metricprefix).arg(n+1);
-                    double value = (d==DateRange()) ? m->getForSymbol(name, true)
-                                                    : m->context->athlete->rideCache->aggregate(RideMetricFactory::instance().rideMetric(name), spec, true);
-                    strings << time_to_string(value);
-                }
+                for (double value : seconds) strings << time_to_string(value);
 
             } else if (field == "percent") {
 
@@ -4527,19 +4539,18 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
                 double total = (d==DateRange()) ? m->getForSymbol(totalMetric, true)
                                                 : m->context->athlete->rideCache->aggregate(RideMetricFactory::instance().rideMetric(totalMetric), spec, true);
-                for(int n=0; n<nzones; n++) {
-                    QString name = QString("%1%2").arg(metricprefix).arg(n+1);
-                    double value = (d==DateRange()) ? m->getForSymbol(name, true)
-                                                    : m->context->athlete->rideCache->aggregate(RideMetricFactory::instance().rideMetric(name), spec, true);
-                    double percent = round(value/total * 100.0);
-                    strings << QString("%1").arg(percent);
-                }
+                for (double value : seconds) strings << QString("%1").arg(round(value/total * 100.0));
 
             } else {
 
                 // all other fields use zoneinfo
 
-                for(int n=0; range >=0 && n<nzones; n++) {
+                if (series != "fatigue") for(int n=0; n<nzones; n++) {
+
+                    if (n >= named) {
+                        strings << (field == "name" || field == "label" ? QString::number(n+1) : field == "color" ? zoneColor(n, nzones).name() : QString());
+                        continue;
+                    }
 
                     // placeholders for various zoneinfo calls
                     QString name, desc;
@@ -4561,7 +4572,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
                     else if (field == "label") {
                         const auto text = [&](double v) { return series == "pace" ? pacezones->kphToPaceString(v, metricpace) : QString::number(v); };
-                        strings << (n == nzones-1 ? QString("%1 %2+").arg(name, text(low)) : QString("%1 %2-%3").arg(name, text(low), text(high)));
+                        strings << (n == named-1 ? QString("%1 %2+").arg(name, text(low)) : QString("%1 %2-%3").arg(name, text(low), text(high)));
                     }
 
                     else if (field == "from") numbers << low / (of == RideFile::wattsKg ? (m->isOpen() && m->ride(false) ? m->ride(false)->getWeight() : m->getWeight()) : 1);
@@ -4571,7 +4582,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                         else strings << pacezones->kphToPaceString(low, metricpace);
 
                     } else if (field == "high") {
-                        if (n==nzones-1) strings << ""; // infinite, so make blank
+                        if (n==named-1) strings << ""; // infinite, so make blank
                         else {
                             if (series != "pace") strings << QString("%1").arg(high);
                             else strings << pacezones->kphToPaceString(high, metricpace);
@@ -6402,14 +6413,12 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 if (leaf->seriesType == RideFile::wbal) {
 
                     // there is one for each second
-                    const Zones *zones = m->context->athlete->zones(m->sport);
-                    const int range = zones ? zones->whichRange(m->dateTime.date()) : -1;
-                    const double wprime = range >= 0 ? zones->getWprime(range) : 22000;
                     const QVector<double> balance = m->ride()->wprimeData()->ydata();
                     const double from = s.secsStart(), to = s.secsEnd(); // -1 when it is all of it
                     for (int t=0; t<balance.count(); t++) {
                         if ((from >= 0 && t < from) || (to >= 0 && t > to)) continue;
                         add(secs ? t : wprime > 0 ? qBound(0.0, 100 - 100*balance[t]/wprime, 100.0) : 0);
+                    const double wprime = m->ride()->wprimeData()->WPRIME > 0 ? m->ride()->wprimeData()->WPRIME : 22000; // it may be set for the activity
                     }
                     return returning;
                 }

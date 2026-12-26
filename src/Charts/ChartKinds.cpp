@@ -749,8 +749,8 @@ ChartKind::make(bool rangemode) const
                                         (rangemode ? "" :
                                         "        if ($zeros = 0 and $of < 3 and length(secs) > 1) {\n"
                                         "            # they are in the first\n"
-                                        "            v <- $of = 1 ? dist(HEARTRATE, values) : ($of = 2 ? dist(SPEED, values) : dist(POWER, values));\n"
-                                        "            secs <- secs - c(sum(bool(v=0))*RECINTSECS, rep(0, length(secs)-1));\n"
+                                        "            none <- $of = 1 ? dist(HEARTRATE, data)[0] : ($of = 2 ? sum(bool(dist(SPEED, values)=0))*RECINTSECS : dist(POWER, data)[0]);\n"
+                                        "            secs <- secs - c(none, rep(0, length(secs)-1));\n"
                                         "        }\n") +
                                         "        all <- sum(secs);\n"
                                         "    }\n"

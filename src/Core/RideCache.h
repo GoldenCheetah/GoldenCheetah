@@ -65,6 +65,7 @@ class RideCache : public QObject
         // get an aggregate applying the passed spec
         // one value of a metric for all the activities that pass, by its own rule, and as text
         double aggregate(const RideMetric *metric, const Specification &spec, bool useMetricUnits);
+        QVector<double> aggregate(const QVector<const RideMetric*> &metrics, const Specification &spec, bool useMetricUnits); // in one pass
         QString getAggregate(QString name, Specification spec, bool useMetricUnits, bool nofmt=false);
 
         // get top n bests
