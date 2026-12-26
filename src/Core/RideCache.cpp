@@ -770,7 +770,7 @@ RideCache::refresh()
 double
 RideCache::aggregate(const RideMetric *metric, const Specification &spec, bool useMetricUnits)
 {
-    return aggregate(QVector<const RideMetric*>() << metric, spec, useMetricUnits)[0];
+    return metric ? aggregate(QVector<const RideMetric*>() << metric, spec, useMetricUnits)[0] : 0; // one of the user's may be gone
 }
 
 QVector<double>
@@ -1328,6 +1328,10 @@ RideCache::moveActivity
         rides_.remove(index, 1);
         model_->endRemove(index);
     }
+
+    // on the day it was, and on the one it is now
+    context->athlete->forgetBests(oldDateTime.date(), oldFileName);
+    context->athlete->forgetBests(newDateTime.date(), newFileName);
 
     item->setFileName((item->planned ? plannedDirectory : directory).canonicalPath(), newFileName);
 

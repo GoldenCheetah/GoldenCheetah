@@ -878,15 +878,7 @@ RideFileCache::refreshCache()
 
         // invalidate any incore cache of aggregate
         // that contains this ride in its date range
-        context->athlete->invalidateBests(QFileInfo(rideFileName).fileName());
-        QDate date = ride->startTime().date();
-        for (int i=0; i<context->athlete->cpxCache.count();) {
-            if (date >= context->athlete->cpxCache.at(i)->start &&
-                date <= context->athlete->cpxCache.at(i)->end) {
-                delete context->athlete->cpxCache.at(i);
-                context->athlete->cpxCache.removeAt(i);
-            } else i++;
-        }
+        context->athlete->forgetBests(ride->startTime().date(), QFileInfo(rideFileName).fileName());
 
 
     } else if (writeerror == false) {
@@ -1744,7 +1736,10 @@ RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filt
     active.addFilter(filter, files);
 
     // Oh lets get from the cache if we can. Those of one sport are not kept
+    int changes = 0;
     if (!rideItem) {
+        QMutexLocker locker(&context->athlete->bestsLock);
+        changes = context->athlete->bestsChanges;
         foreach(RideFileCache *p, context->athlete->cpxCache) {
             if (p->start == start && p->end == end && p->active == active) {
                 *this = *p;
@@ -1809,6 +1804,9 @@ RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filt
             // skip other sports if rideItem is given
             if (rideItem && (rideItem->sport != item->sport)) continue;
 
+            // and those that are planned, which have none
+            if (item->planned) continue;
+
             // get its cached values (will NOT! refresh if needed...)
             // the true means it will check only
             RideFileCache rideCache(context, context->athlete->home->activities().canonicalPath() + "/" + item->fileName, item->getWeight(), NULL, false, false);
@@ -1867,9 +1865,12 @@ RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filt
     // set the cursor back to normal
     context->mainWindow->setCursor(Qt::ArrowCursor);
 
-    // lets add to the cache for others to re-use -- but not if incomplete
-    if (incomplete == false && !rideItem) {
+    // Lets add to the cache for others to re-use. When one of them is refreshed it is thrown away, so it may
+    // be incomplete, but not if that was while it was worked out
+    if (!rideItem) {
 
+        QMutexLocker locker(&context->athlete->bestsLock);
+        if (changes != context->athlete->bestsChanges) return;
         if (context->athlete->cpxCache.count() > maxcache) {
             delete(context->athlete->cpxCache.at(0));
             context->athlete->cpxCache.removeAt(0);
@@ -2370,8 +2371,10 @@ RideFileCache::getAllBestsFor(Context *context, RideFile::SeriesType series, int
 
         double value = 0;
         bool known = false;
+        int changes;
         {
             QMutexLocker locker(&athlete->bestsLock);
+            changes = athlete->bestsChanges;
             const auto all = athlete->bests.constFind(want);
             if (all != athlete->bests.constEnd()) {
                 const auto one = all->constFind(ride->fileName);
@@ -2403,9 +2406,13 @@ RideFileCache::getAllBestsFor(Context *context, RideFile::SeriesType series, int
                 value = float(read / pow(10, decimalsFor(series)));
             }
 
+            // unless it was replaced while it was read
             QMutexLocker locker(&athlete->bestsLock);
-            athlete->bests[want].insert(ride->fileName, value);
-            athlete->bests[exists].insert(ride->fileName, 0);
+            if (changes == athlete->bestsChanges) {
+                if (athlete->bests.count() > 100 && !athlete->bests.contains(want)) athlete->bests.clear(); // a program may go through them all
+                athlete->bests[want].insert(ride->fileName, value);
+                athlete->bests[exists].insert(ride->fileName, 0);
+            }
         }
 
         results << (series == RideFile::none ? double(earliest.daysTo(ride->dateTime.date())) : value);

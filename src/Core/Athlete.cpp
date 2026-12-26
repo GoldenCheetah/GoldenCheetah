@@ -278,16 +278,19 @@ Athlete::removeCurrentRide()
 void
 Athlete::checkCPX(RideItem*ride)
 {
-    QList<RideFileCache*> newList;
+    forgetBests(ride->dateTime.date(), ride->fileName);
+}
 
-    foreach(RideFileCache *p, cpxCache) {
-        if (ride->dateTime.date() < p->start || ride->dateTime.date() > p->end)
-            newList.append(p);
-        else
-            delete p;
+void
+Athlete::forgetBests(QDate date, const QString &fileName)
+{
+    QMutexLocker locker(&bestsLock);
+    bestsChanges++;
+    for (int i=0; i<cpxCache.count();) {
+        if (date >= cpxCache[i]->start && date <= cpxCache[i]->end) delete cpxCache.takeAt(i);
+        else i++;
     }
-    cpxCache = newList;
-    invalidateBests(ride->fileName);
+    for (auto i = bests.begin(); i != bests.end(); ++i) i->remove(fileName);
 }
 
 void
@@ -595,13 +598,6 @@ Athlete::getPMCFor(Leaf *expr, DataFilterRuntime *df, const FilterSet &filter)
     filteredPMCs.prepend(FilteredPMC { name, filter, std::make_shared<PMCData>(context, Specification(DateRange(), filter), expr, df) });
     while (filteredPMCs.count() > 20) filteredPMCs.removeLast();
     return filteredPMCs[0].data;
-}
-
-void
-Athlete::invalidateBests(const QString &fileName)
-{
-    QMutexLocker locker(&bestsLock);
-    for (auto i = bests.begin(); i != bests.end(); ++i) i->remove(fileName);
 }
 
 PDEstimate

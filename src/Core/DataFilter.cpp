@@ -818,6 +818,10 @@ extern void DataFilter_clearString();
 
 // PARSER STATE VARIABLES
 QStringList DataFiltererrors;
+
+// The parser, what it returns and the errors are shared by all, and metrics of the user are parsed in threads.
+// To be held until what it returned and the errors have been used. A program may have another in it
+QRecursiveMutex DataFilterlock;
 extern int DataFilterparse();
 
 Leaf *DataFilterroot; // root node for parsed statement
@@ -3484,6 +3488,7 @@ DataFilter::DataFilter(QObject *parent, Context *context, QString formula, const
     // regardless of success or failure set signature
     setSignature(formula);
 
+    QMutexLocker locker(&DataFilterlock);
     DataFiltererrors.clear(); // clear out old errors
     DataFilter_setString(formula);
     DataFilterparse();
@@ -3607,6 +3612,7 @@ QStringList DataFilter::check(QString query, const FormulaParameters &shared)
     rt.isdynamic=false;
 
     // Parse from string
+    QMutexLocker locker(&DataFilterlock);
     DataFiltererrors.clear(); // clear out old errors
     DataFilter_setString(query);
     DataFilterparse();
@@ -3646,6 +3652,7 @@ QStringList DataFilter::parseFilter(Context *context, QString query, QStringList
     setSignature(query);
 
     //DataFilterdebug = 2; // no debug -- needs bison -t in src.pro
+    QMutexLocker locker(&DataFilterlock);
     DataFilterroot = NULL;
 
     // if something was left behind clear it up now
@@ -5596,11 +5603,14 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 Result w = eval(df, leaf->fparms[1],x, it, m, p, c, s, d);
                 Result n = leaf->fparms.count() > 4 ? eval(df, leaf->fparms[4],x, it, m, p, c, s, d) : Result(1);
                 const QVector<double> values = v.asNumeric(), days = w.asNumeric(), weights = n.asNumeric();
-                for (double day : days) until(earliest.addDays(day));
+                const auto isDay = [](double day) { return day >= 0 && day < 200000; }; // to the year 2447
+                for (double day : days) if (isDay(day)) until(earliest.addDays(day));
 
                 Periods periods(kind, from, to);
                 Trend trend(periods.count(), static_cast<RideMetric::MetricType>(Trend::rules().indexOf(*(leaf->fparms[3]->lvalue.n))), true);
                 for (int i=0; i<values.count() && i<days.count(); i++) {
+                    if (!isDay(days[i])) continue;
+
                     // a part of a day is its time. Not as a QDateTime, which looks up the time zone each time
                     const double day = floor(days[i]);
                     trend.add(periods.index(earliest.addDays(day), int((days[i]-day) * 86400) / 3600), values[i], weights.isEmpty() ? n.number() : i < weights.count() ? weights[i] : 1);
