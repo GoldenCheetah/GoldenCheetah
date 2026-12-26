@@ -541,9 +541,7 @@ ComparePane::clear()
     if (mode_ == interval) { // INTERVALS
 
         // wipe all away
-        foreach(CompareInterval ci, context->compareIntervals) {
-            delete ci.data;
-        }
+        const QList<CompareInterval> gone = context->compareIntervals;
         context->compareIntervals.clear();
 
         // refresh table
@@ -551,6 +549,13 @@ ComparePane::clear()
 
         // tell the charts
         context->notifyCompareIntervalsChanged();
+
+        // which use them until then
+        foreach(const CompareInterval &ci, gone) {
+            if (ci.rideItem) ci.rideItem->ride_ = NULL; // it is deleted here
+            delete ci.rideItem;
+            delete ci.data;
+        }
 
     } else {
 
