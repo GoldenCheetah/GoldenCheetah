@@ -2056,10 +2056,14 @@ Anything new uses what is in this table, or adds to it. It does not work the sam
 
 - A summary of a metric whose rule is the lowest value was never above 0, one of a standard deviation was a sum, and a missing value counted as -255 for all but the average temperature.
 - A tile of a metric that is a standard deviation or a mean square root had the average.
-- The form on a Bests tile was worked out from only the activities that are shown. It is now the athlete's on the day.
 - `bests()`, and `meanmax()` and `dist()` for dates, follow `activities()`.
 - `best()` and `tiz()` for an interval that is compared had those of its whole activity.
 - Weeks are marked on the day they start, when that is not Monday.
+- All that the formula of a KPI or a Table asks for follows the filter of the tile and of its page, but not `pmc()`. Before, `metrics()`, `bests()` and others took no notice of them.
+- When comparing, KPI, Metric and Bests tiles follow the filter of the page, as they do when not comparing.
+- `zones()` for dates has the time in all zones that there were in the range, not only in as many as there are at the end of it.
+- The W'bal distribution and histogram of an activity use the W' that is set for it, if there is one.
+- The PMC of an expression with brackets is its own, when one without them is there too.
 
 **Still written more than once:** `UserChart::groupBy()` (#4998) and `LTMPlot`, which goes when LTM does.
 
