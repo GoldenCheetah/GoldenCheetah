@@ -24,7 +24,7 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | V8 | When comparing, the KPI, Metric and Bests tiles leave out the filter of the page | Fixed |
 | V9 | Whether a function follows the filter of the page depends on which it is, in a chart saved without `pagefilter`: `trend()`, `breakdown()` and `activity {}` always do, `pmc()`, `metrics()`, `bests()` and `dist()` don't | Fixed |
 | V10 | `dist(WBAL, values)` takes W' from the zones, and not the one set for the activity. The old chart did too | Fixed |
-| V11 | `store()` and `fetch()` are kept by name only, so what is compared may read each other's. Suspected | Open: check, then fix |
+| V11 | `store()` and `fetch()` are kept by name only, so what is compared may read each other's. Suspected | Not a bug |
 | V12 | Zones for dates take the number of zones and the sport from the end of the range. The old tile used those of each activity | Fixed |
 | V13 | Zones without zeros, for an activity, takes a count of samples from a stored metric, so an edited activity can be out | Fixed |
 | V14 | A measure is in the units of the user in LTM, and metric in `measures()` | With LTM: the converter has to convert |
@@ -147,13 +147,13 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | A4 | Converting an old Scatter of pedal force depends on text that has to be the same in `RetiredCharts.h` and `ChartKinds.cpp` | Open, with A3 |
 | A5 | What a series is called is also what identifies it, against 4.2 | Open |
 | A6 | `ChartHost::compares()` is a list of window types, next to `GcWindow::isCompare()` | Leave: the list says what a type of chart can do. `isCompare()` says whether LTM, All Plot or CP is comparing now, and goes when they do |
-| A7 | `Periods` keeps a setting and writes it. It is the third first day of the week, after the Calendar's and that of a season | Open |
+| A7 | `Periods` keeps a setting and writes it. It is the third first day of the week, after the Calendar's and that of a season | Fixed. The Calendar and seasons keep theirs, as each is saved with its own |
 | A8 | `RetiredCharts.h` has all its code in a header, and converts once for each property that is read | Open |
-| A9 | `ChartHost::theme()` belongs with the colours. The Train wizards include `ChartHost.h` for it | Open |
+| A9 | `ChartHost::theme()` belongs with the colours. The Train wizards include `ChartHost.h` for it | Fixed |
 | A10 | An axis can't be told how to write its values, as 4.2 asks, so pace and local formats can't be shown | Open |
 | A11 | The dialog that adds a chart knows about User Charts | Open |
 | A12 | `ARCHITECTURE.md` still says that saving properties is written four times | Fixed |
-| A13 | There are fixes in the PR that are not about charts | Mark: they are commits of their own. Leave, or move to PRs of their own |
+| A13 | There are fixes in the PR that are not about charts | Decided by Mark, 26 December 2026: they stay in this PR, each as a commit of its own. They are not squashed with a milestone |
 | A14 | Nothing tells the user that the GPU failed, and there is no switch for QPainter, against 6.3 | Open |
 | A15 | No keyboard or accessibility in charts, against 7.4 | Open: say when in the plan |
 | A16 | The right edge of a tile no longer changes the width of its column, only the divider does. The comment in `ChartSpace.h` says that a tile of the athletes page can't be moved, and it can | Open: say so in the plan, and correct the comment |
@@ -293,3 +293,7 @@ In the order that it was done. `^name$` is a part of the baseline tests (`baseli
 | A12 | It says that `ChartProperty` does it, and not to write another | `9ada71119` | None |
 | T9 | `baseline.py` stops with an error when `zones`, `ltm` or `history` is asked for without `--part` | `9ada71119` | None |
 | T17 | Deleted. It can be had from `32798a55c`, as the plan says | `9ada71119` | None |
+| A13 | Nothing to change: they are commits of their own already, with plain titles | | |
+| V11 | Nothing to change: a chart works out one subject at a time, in the order of its series, so what each stores is there for its own `fetch()` | `935f5b7db` | *Two kept* in the compared pages: what is fetched is as when alone, and differs between them |
+| A7 | It is in `GlobalContext`, next to the units, and read when settings change. `Periods` only asks for it | `935f5b7db` | `^trend$`: weeks from Sunday |
+| A9 | `GCColor::chartTheme()`. The Train wizards no longer include `ChartHost.h` | `935f5b7db` | The full suite draws with it. None of its own |

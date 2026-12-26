@@ -907,6 +907,8 @@ If the number of parts changes, every title is renumbered in one go before the P
 - After squashing, the files must be identical to those that were signed off, apart from changes that came in from `master`.
 - A signed-off commit is not reopened. A later fix to it goes in the current milestone, and the message says so.
 - Working commits need not follow the title format, because they disappear in the squash.
+- Fixes to what `master` does already, which are not about charts, stay in this PR as commits of their own, with plain titles. They are
+  left out of the squash (Mark, 26 December 2026).
 - Until a chart's old code is deleted, a hidden setting switches between old and new. **The old code is deleted only after sign-off.**
 - Rebase on `master` at the end of every milestone. If `master` changed a chart, take its baseline again.
 - If a milestone fails its exit test, stop and decide. Do not carry the failure into the next one.
