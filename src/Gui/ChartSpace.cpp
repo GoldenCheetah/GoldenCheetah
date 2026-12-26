@@ -75,7 +75,7 @@ ChartSpace::ChartSpace(Context *context, OverviewScope scope, GcWindow *window) 
     connect(&scroll, &QTimer::timeout, this, &ChartSpace::scrollAtEdge);
 
     // once all widgets created we can connect the signals
-    connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
+    connect(context, &Context::configChanged, this, &ChartSpace::configChanged); // as AthleteView takes it away
 
     // set the widgets etc
     configChanged(CONFIG_APPEARANCE);
@@ -84,6 +84,16 @@ ChartSpace::ChartSpace(Context *context, OverviewScope scope, GcWindow *window) 
     configured=false;
     stale=true;
     currentRideItem=NULL;
+}
+
+// the tiles are not widgets, or the children of any
+ChartSpace::~ChartSpace()
+{
+    group->stop();
+    zoomchange->stop();
+    front = full = NULL;
+    qDeleteAll(items);
+    items.clear();
 }
 
 // add the item
@@ -141,7 +151,7 @@ ChartSpace::filters(const ChartSpaceItem *item, Context *athlete, FilterSet fs) 
         if (!pageFilters.contains(athlete)) pageFilters.insert(athlete, page->filterlist(DateRange(), false, QStringList(), athlete));
         fs.addFilter(true, pageFilters.value(athlete));
     }
-    fs.addFilter(item->datafilter != "", SearchFilterBox::matches(athlete, item->datafilter));
+    if (item->datafilter != "") fs.addFilter(true, SearchFilterBox::matches(athlete, item->datafilter));
     return fs;
 }
 
@@ -175,7 +185,7 @@ ChartSpace::tellOne(ChartSpaceItem *item)
 
     if (item->comparing) item->setCompared(subjects(item));
     else if (scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) item->setDateRange(currentDateRange);
-    else if (scope & OverviewScope::ANALYSIS && (currentRideItem || was)) item->setData(currentRideItem);
+    else if (scope & OverviewScope::ANALYSIS) item->setData(currentRideItem); // or none, so that it lets go of the one it had
     showsCompared |= item->comparing;
     item->update();
 }
@@ -646,9 +656,10 @@ ChartSpace::moveTiles(const TileGrid &g, bool animate, int except)
 {
     bool animated=false;
 
-    // prevent a memory leak
+    // this may be because it has just finished, and it is still saying so
+    group->disconnect(this);
     group->stop();
-    delete group;
+    group->deleteLater();
     group = new QParallelAnimationGroup(this);
 
     for (int i=0; i<items.count(); i++) {

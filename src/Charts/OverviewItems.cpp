@@ -1556,9 +1556,6 @@ void
 TopNOverviewItem::add(Context *context, const Specification &constspec, const TileSubject *subject)
 {
     Specification spec = constspec;
-    // pmc data
-    // the form of the athlete on the day, whatever is shown here
-    PMCData &stressdata = *context->athlete->getPMCFor("coggan_tss");
     foreach(RideItem *item, context->athlete->rideCache->rides()) {
 
         if (!spec.pass(item)) continue;
@@ -1566,13 +1563,10 @@ TopNOverviewItem::add(Context *context, const Specification &constspec, const Ti
         // get value and count
         double v = item->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
         QString value = item->getStringForSymbol(symbol, GlobalContext::context()->useMetricUnits);
-        int index = stressdata.indexOf(item->dateTime.date());
-        double tsb = 0;
-        if (index >= 0 && index < stressdata.sb().count()) tsb = stressdata.sb()[index];
 
         // add to the list
         QColor color = subject ? subject->color : (item->color.red() == 1 && item->color.green() == 1 && item->color.blue() == 1) ? GColor(CPLOTMARKER) : item->color;
-        ranked << topnentry(item->dateTime.date(), v, value, color, tsb, context == parent->context ? item : NULL); // others can't be gone to
+        ranked << topnentry(item->dateTime.date(), v, value, color, context == parent->context ? item : NULL); // others can't be gone to
 
         // biggest value?
         if (v > maxv) {
@@ -3897,9 +3891,21 @@ BubbleViz::setPoints(QList<BPointF> p, double minx, double maxx, double miny, do
     QVector<bool> available(oldpoints.count());
     available.fill(true);
 
-    // get all the scores
-    for(int newindex =0; newindex < points.count(); newindex++) {
-        for (int oldindex =0; oldindex < oldpoints.count(); oldindex++) {
+    // those of the same class and name are the best there can be
+    QMultiHash<QPair<QString, QRgb>, int> named;
+    for (int oldindex = oldpoints.count()-1; oldindex >= 0; oldindex--) named.insert({ oldpoints[oldindex].label, oldpoints[oldindex].fill.rgba() }, oldindex);
+    QVector<int> rest;
+    for (int newindex=0; newindex < points.count(); newindex++) {
+        const auto same = named.find({ points[newindex].label, points[newindex].fill.rgba() });
+        if (same == named.end()) { rest << newindex; continue; }
+        available[same.value()] = false;
+        matches[newindex] = oldpoints[same.value()];
+        named.erase(same);
+    }
+
+    // get all the scores of the others, unless there are so many that nobody could follow them
+    if (rest.count() * named.count() < 100000) for (int newindex : rest) {
+        for (int oldindex : named) {
             BubbleVizTuple add;
             add.newindex = newindex;
             add.oldindex = oldindex;

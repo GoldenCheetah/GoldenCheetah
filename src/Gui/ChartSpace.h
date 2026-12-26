@@ -178,6 +178,7 @@ class ChartSpace : public ChartPage
     public:
 
         ChartSpace(Context *context, OverviewScope scope, GcWindow *window);
+        ~ChartSpace();
 
         // current state for event processing
         enum State { NONE, DRAG, BOTTOM, SIDE, CORNER, DIVIDER } state;

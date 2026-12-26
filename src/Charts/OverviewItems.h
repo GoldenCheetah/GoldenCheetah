@@ -311,7 +311,7 @@ class MetricOverviewItem : public ChartSpaceItem
 
     protected:
 
-        RideItem* rideItem = nullptr;
+        QPointer<RideItem> rideItem; // which may be deleted
 };
 
 // top N uses this to hold details for date range
@@ -319,15 +319,14 @@ struct topnentry {
 
 public:
 
-    topnentry(QDate date, double v, QString value, QColor color, int tsb, RideItem *item) : date(date), v(v), value(value), color(color), tsb(tsb), item(item) {}
+    topnentry(QDate date, double v, QString value, QColor color, RideItem *item) : date(date), v(v), value(value), color(color), item(item) {}
     inline bool operator<(const topnentry &other) const { return (v > other.v); }
     inline bool operator>(const topnentry &other) const { return (v < other.v); }
     QDate date;
     double v; // for sorting
     QString value; // as should be shown
     QColor color; // ride color
-    int tsb; // on the day
-    RideItem *item;
+    QPointer<RideItem> item; // which may be deleted
 };
 
 class TopNOverviewItem : public ChartSpaceItem
@@ -381,7 +380,7 @@ class TopNOverviewItem : public ChartSpaceItem
         // interaction
         QRectF itemArea(int i) const;    // of the tile
         int itemAt(QPointF pos) const;   // or -1
-        RideItem *pressed = nullptr;     // what a click began on
+        QPointer<RideItem> pressed;      // what a click began on
         int over = -1;                   // what the mouse was over when we last looked
 
         OverviewItemConfig *configwidget;
@@ -430,7 +429,7 @@ class MetaOverviewItem : public ChartSpaceItem
 
     protected:
 
-        RideItem* rideItem = nullptr;
+        QPointer<RideItem> rideItem; // which may be deleted
 
 };
 
@@ -546,7 +545,7 @@ public:
     double xoff, yoff; // add to x,y,z when converting to string (used for dates)
     QColor fill;
     QString label;
-    RideItem *item;
+    QPointer<RideItem> item; // which may be deleted
 };
 
 
@@ -595,7 +594,7 @@ class BubbleViz : public PageItem
 
         // where is the cursor?
         bool hover;
-        RideItem *pressed = nullptr;    // what a click began on
+        QPointer<RideItem> pressed;     // what a click began on
         QPointF plotpos;
         QRectF plotArea() const;        // on the tile
         double bubbleArea() const;      // of one of average size
