@@ -11,6 +11,7 @@ class FixPyDataProcessor : public DataProcessor
 public:
     FixPyDataProcessor(FixPyScript *pyScript);
     bool postProcess(RideFile *rideFile, DataProcessorConfig *settings, QString op) override;
+    bool rejected() const override { return rejectedImport; }
     DataProcessorConfig *processorConfig(QWidget *parent, const RideFile* ride = NULL) const override;
     QString name() const override { return pyScript->name; }
     QString id() const override { return pyScript->name; }
@@ -19,6 +20,7 @@ public:
 
 private:
     FixPyScript *pyScript;
+    bool rejectedImport;
 };
 
 #endif // FIXPYDATAPROCESSOR_H

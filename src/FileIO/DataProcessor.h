@@ -81,6 +81,8 @@ class DataProcessor
         DataProcessor() {}
         virtual ~DataProcessor() {}
         virtual bool postProcess(RideFile *, DataProcessorConfig*settings=0, QString op="") = 0;
+        // true when the last postProcess() rejected the activity being imported
+        virtual bool rejected() const { return false; }
         virtual DataProcessorConfig *processorConfig(QWidget *parent, const RideFile* ride = NULL) const = 0;
         virtual QString name() const = 0; // Localized Name for user interface
         virtual QString id() const = 0; // Unique Id for internal handling
@@ -114,7 +116,10 @@ class DataProcessorFactory {
         DataProcessor* getProcessor(const QString &id) const;
         QMap<QString,DataProcessor*> getProcessors(bool coreProcessorsOnly = false) const;
         QList<DataProcessor*> getProcessorsSorted(bool coreProcessorsOnly = false) const;
-        bool autoProcess(RideFile *, QString mode, QString op); // run auto processes (after open rideFile)
+        bool autoProcess(RideFile *, QString mode, QString op, bool *rejected=nullptr); // run auto processes (after open rideFile)
+        // run the processors on an activity being imported; false when one of them rejected it,
+        // it is then kept in the backup folder as <fileName>.bak, like a deleted activity
+        bool importProcess(RideFile *, QString fileName);
         void setAutoProcessRule(bool b) { autoprocess = b; } // allows to switch autoprocess off (e.g. for Upgrades)
 };
 

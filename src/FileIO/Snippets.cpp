@@ -172,7 +172,7 @@ Snippets::postProcess(RideFile *ride, DataProcessorConfig *config=0, QString op=
 
         // calculate metrics - we need to do this ourselves as we are working
         // with ride data, not a rideitem, so we manufacture a rideitem too. sigh.
-        RideItem rideItem(ride, ride->context);
+        RideItem rideItem(ride, ride->context, RideItem::Temporary);
         const RideMetricFactory &factory = RideMetricFactory::instance();
         QHash<QString,RideMetricPtr> computed= RideMetric::computeMetrics(&rideItem, Specification(), factory.allMetrics());
 
@@ -247,10 +247,6 @@ Snippets::postProcess(RideFile *ride, DataProcessorConfig *config=0, QString op=
 
         // all done
         out << "\n\t}\n}\n";
-
-        // before rideitem goes out of scope set ride to NULL
-        // so it doesn't get deleted !
-        rideItem.setRide(NULL);
 
         // save the last journalid
         appsettings->setCValue(ride->context->athlete->cyclist,  GC_ATHLETE_SNIPPETID, journalid);

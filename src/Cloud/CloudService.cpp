@@ -15,6 +15,7 @@
 #include "Units.h"
 #include "DataProcessor.h"  // to run auto data processors
 #include "RideMetadata.h"   // for linked defaults processing
+#include "Utils.h"
 
 #include <QIcon>
 #include <QFileIconProvider>
@@ -1676,11 +1677,11 @@ CloudServiceSyncDialog::saveRide(RideFile *ride, QStringList &errors)
     // process linked defaults
     GlobalContext::context()->rideMetadata->setLinkedDefaults(ride);
 
-    // run the processor first... import
-    DataProcessorFactory::instance().autoProcess(ride, "Auto", "Import");
-    ride->recalculateDerivedSeries();
-    // now metrics have been calculated
-    DataProcessorFactory::instance().autoProcess(ride, "Save", "ADD");
+    // run the processors, they may reject it
+    if (!DataProcessorFactory::instance().importProcess(ride, targetnosuffix + ".json")) {
+        errors << tr("Rejected by a data processor");
+        return false;
+    }
 
     JsonFileReader reader;
     QFile file(filename);
@@ -1832,6 +1833,11 @@ CloudServiceAutoDownload::run()
                     foreach(QString name, rideFiles)
                         if (entry->name.startsWith(name))
                             got=true;
+
+                    // skip activities the user deleted (<name>.json.bak), don't download them again
+                    if (!got && Context::isValid(context)
+                        && Utils::activityInBackup(context->athlete->home->fileBackup().canonicalPath(), entry->name))
+                        got = true;
 
                     // we want it !
                     if (!got) {
@@ -1989,11 +1995,11 @@ CloudServiceAutoDownload::readComplete(QByteArray*data,QString name,QString)
     // process linked defaults
     GlobalContext::context()->rideMetadata->setLinkedDefaults(ride);
 
-    // run the processor first... import
-    DataProcessorFactory::instance().autoProcess(ride, "Auto", "Import");
-    ride->recalculateDerivedSeries();
-    // now metrics have been calculated
-    DataProcessorFactory::instance().autoProcess(ride, "Save", "ADD");
+    // run the processors, they may reject it
+    if (!DataProcessorFactory::instance().importProcess(ride, targetnosuffix + ".json")) {
+        delete ride;
+        return;
+    }
 
     JsonFileReader reader;
     QFile file(filename);
