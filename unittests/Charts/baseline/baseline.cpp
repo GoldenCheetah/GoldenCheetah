@@ -585,6 +585,30 @@ void run(MainWindow *window, Context *context)
                     addCourse(ride->ride(), 1);
                     addCourse(stress->ride(), 0.6);
                 }
+                if (v.view == 1) {
+                    compareIntervals(view, context, ride, stress);
+                    results.chart = "activities compared intervals";
+                    // a formula has the bests of an interval, not those of the ride it is from
+                    const CompareInterval &second = context->compareIntervals[1];
+                    const QVector<RideFilePoint*> &points = second.rideItem->ride()->dataPoints();
+                    double most = 0, sum = 0;
+                    for (int i=0; i<points.count(); i++) {
+                        sum += points[i]->watts - (i >= 60 ? points[i-60]->watts : 0);
+                        if (i >= 59) most = qMax(most, sum/60);
+                    }
+                    const auto of = [&](const QString &y) {
+                        DataFilter program(NULL, context, "{ " + y + "; }");
+                        return program.evaluate(second.rideItem, NULL).number();
+                    };
+                    const double best = of("best(POWER, 60)");
+                    double zones = 0;
+                    for (int z=1; z<=7; z++) zones += of(QString("tiz(POWER, %1)").arg(z));
+                    results.check("best() is of the interval", most > 0 && qAbs(best - most) <= 1, QString("%1 not %2, of %3 samples").arg(best).arg(most).arg(points.count()));
+                    results.check("tiz() is of the interval", qAbs(zones - points.count()) <= 2, QString("%1 not %2").arg(zones).arg(points.count()));
+                    context->notifyCompareIntervals(false); // or what is next is still comparing
+                    context->compareIntervals.clear();
+                    context->notifyCompareIntervalsChanged();
+                }
                 const QList<Compared> subjects = compareWhole(view, context, v.view == 0, ride, stress);
                 // one of them, or all with -1, or none with -2
                 auto tick = [&](int which) {
@@ -646,6 +670,10 @@ void run(MainWindow *window, Context *context)
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("ltm").hasMatch()) {
         results.chart = "ltm";
         testLTM(window, context, ride, results); // changes some of the rides
+    }
+    if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("history").hasMatch()) {
+        results.chart = "history";
+        timeHistory(window, context, ride, results);
     }
     if (testing && QRegularExpression(only).match("bars").hasMatch()) {
         results.chart = "bars";

@@ -579,6 +579,41 @@ inline void testKinds()
     looks(side, "bars");
     looks(percent, "percent bars");
 
+    // dates have a line where a week starts, on the day that it is told
+    for (const int weekstart : { 0, 6 }) {
+        ChartSpec weeks;
+        weeks.axes << AxisSpec { "date", "Date", AxisSpec::Date, false, false, QColor("#a0a0a0") } << AxisSpec { "y", "y", AxisSpec::Linear, true, false, QColor("#ffaa00") };
+        weeks.axes[0].weekstart = weekstart;
+        const double june = QDate(1900, 1, 1).daysTo(QDate(2026, 6, 24));
+        SeriesSpec s;
+        s.id = s.name = "s";
+        s.xaxis = "date";
+        s.yaxis = "y";
+        s.data = numbers({ { june, june + 10, june + 20, june + 30, june + 40 }, { 9, 1, std::nan(""), 3, 9 } }); // the ends are not selected below
+        s.x = 0;
+        s.y = 1;
+        weeks.series << s;
+        ChartScene dates;
+        show(dates, weeks);
+        int right = 0, wrong = 0;
+        for (const QString &w : words(drawn(dates))) if (const QDate d = QLocale::c().toDate(w, "dd MMM yy").addYears(100); d.isValid()) (d.dayOfWeek() == (weekstart ? 7 : 1) ? right : wrong)++;
+        check(right > 2 && !wrong, QString("dates: weeks start on day %1, %2 do and %3 don't").arg(weekstart).arg(right).arg(wrong));
+
+        // a value that is missing is left out of the statistics, and a line through two points is exact
+        const auto all = [&]() { const QRectF p = dates.plot(); dates.press(p.topLeft() + QPointF(1, 5)); dates.move(p.center()); dates.move(p.bottomRight() - QPointF(1, 5)); dates.release(p.bottomRight() - QPointF(1, 5)); };
+        all();
+        const auto k = dates.stats("s");
+        check(k.count == 2 && near(k.slope, 2 / 20.0, 1e-9) && near(k.r2, 1, 1e-9) && k.see == 0 && near(k.meany, 2, 1e-9), "statistics: what is missing is left out");
+        weeks.series[0].data = numbers({ { june, june, june }, { 1, 2, 3 } });
+        weeks.series[0].type = SeriesSpec::Scatter;
+        ChartScene same;
+        show(same, weeks);
+        const QRectF p = same.plot();
+        same.press(p.topLeft() + QPointF(1, 1)); same.move(p.center()); same.move(p.bottomRight() - QPointF(1, 1)); same.release(p.bottomRight() - QPointF(1, 1));
+        const auto none = same.stats("s");
+        check(none.count == 3 && none.slope == 0 && none.r2 == 0 && none.meany == 2, QString("statistics: no line when every x is the same, of %1").arg(none.count));
+    }
+
     // as on an Overview tile, with values above them and only one axis
     ChartSpec zones = barsSpec(ChartSpec::Grouped);
     zones.series.resize(1);

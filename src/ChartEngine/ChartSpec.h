@@ -38,6 +38,7 @@ struct AxisSpec
     bool shown = true;                      // or nothing is drawn of it, and no room left for it
     QString unit;                           // written after a value read from it
     double margin = 0.05;                   // left beyond the data by what fits it, as a part of the range
+    int weekstart = 0;                      // of dates: days after Monday that a week starts
 };
 
 struct SeriesSpec

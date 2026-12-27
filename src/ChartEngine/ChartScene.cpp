@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ChartScene.h"
 
+#include <QEasingCurve>
+#include <gsl/gsl_fit.h>
+#include <gsl/gsl_statistics.h>
+
 #include <QCoreApplication>
 #include <QDate>
 #include <QFontMetricsF>
@@ -91,15 +95,15 @@ bool Moving::advance(double ms)
 {
     if (now_ == to_) return false;
     at_ += ms;
-    const double t = ms_ > 0 ? std::min(1.0, at_ / ms_) : 1, left = 1 - t;
-    now_ = t >= 1 ? to_ : from_ + (to_ - from_) * (1 - left * left * left); // slows as it arrives
+    static const QEasingCurve easing(QEasingCurve::OutCubic); // slows as it arrives
+    const double t = ms_ > 0 ? std::min(1.0, at_ / ms_) : 1;
+    now_ = t >= 1 ? to_ : from_ + (to_ - from_) * easing.valueForProgress(t);
     return now_ != to_;
 }
 
 const SeriesSpec *ChartScene::series(const QString &id) const
 {
-    for (const SeriesSpec &s : spec_.series) if (s.id == id) return &s;
-    return nullptr;
+    return spec_.find(id);
 }
 
 const AxisSpec *ChartScene::xAxis() const
@@ -1044,31 +1048,46 @@ ChartScene::Stats ChartScene::measure(const SeriesSpec &s, Range rx, Range ry) c
     const Column &xc = *s.data->column(s.x), &yc = *s.data->column(s.y);
     auto [first, end] = visibleSamples(xc, x0, x1);
 
-    // about the first point, so that nothing is lost to rounding
-    double ox = 0, oy = 0, sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
-    for (int i = first; i < std::min(end, yc.count()); i++) {
+    end = std::min(end, yc.count());
+    const auto counts = [&](int i) {
         const double x = xc[i], y = yc[i];
-        if (!std::isfinite(x) || !std::isfinite(y) || x < x0 || x > x1 || y < y0 || y > y1) continue;
+        return std::isfinite(x) && std::isfinite(y) && x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    };
+    int from = -1, to = -1; // the first and the last that count
+    for (int i = first; i < end; i++) {
+        if (!counts(i)) continue;
+        const double x = xc[i], y = yc[i];
+        if (from < 0) from = i;
+        to = i;
         if (!out.count++) {
-            ox = x; oy = y;
             out.minx = out.maxx = x;
             out.miny = out.maxy = y;
         }
         out.minx = std::min(out.minx, x); out.maxx = std::max(out.maxx, x);
         out.miny = std::min(out.miny, y); out.maxy = std::max(out.maxy, y);
-        const double dx = x - ox, dy = y - oy;
-        sx += dx; sy += dy; sxx += dx * dx; sxy += dx * dy; syy += dy * dy;
     }
-    const double n = out.count;
     if (!out.count) return out;
-    out.meanx = ox + sx / n;
-    out.meany = oy + sy / n;
-    const double vx = sxx - sx * sx / n, vy = syy - sy * sy / n, vxy = sxy - sx * sy / n;
-    if (vx > 0) {
-        out.slope = vxy / vx;
-        out.intercept = out.meany - out.slope * out.meanx;
-        out.r2 = vy > 0 ? vxy * vxy / (vx * vy) : 0;
-        if (n > 2) out.see = std::sqrt(std::max(0.0, vy - out.slope * vxy) / (n - 2));
+
+    // They are used where they are, which is for each frame as a selection is dragged. Only when some
+    // in between don't count are those that do put together
+    const size_t n = out.count;
+    const double *xs = xc.values().data() + from, *ys = yc.values().data() + from;
+    std::vector<double> somex, somey;
+    if (to - from + 1 != out.count) {
+        for (int i = from; i <= to; i++) if (counts(i)) { somex.push_back(xc[i]); somey.push_back(yc[i]); }
+        xs = somex.data();
+        ys = somey.data();
+    }
+    out.meanx = gsl_stats_mean(xs, 1, n);
+    out.meany = gsl_stats_mean(ys, 1, n);
+    double intercept, slope, cov00, cov01, cov11, sumsq;
+    gsl_fit_linear(xs, 1, ys, 1, n, &intercept, &slope, &cov00, &cov01, &cov11, &sumsq);
+    if (n > 1 && std::isfinite(slope)) { // or every x is the same
+        const double tss = gsl_stats_tss(ys, 1, n);
+        out.slope = slope;
+        out.intercept = intercept;
+        out.r2 = tss > 0 ? 1 - sumsq / tss : 0;
+        if (n > 2) out.see = std::sqrt(sumsq / (n - 2));
     }
     return out;
 }
@@ -1137,9 +1156,10 @@ QVector<double> ChartScene::ticks(const AxisSpec &a, Range r) const
         if (r == Range { 0, 1 }) return out; // there are no dates
         const double days = r.span() / room;
         if (!(days < 1e5) || std::abs(r.from) > 1e6) return out;
-        if (days <= 14) { // the first of 1900 was a Monday, so weeks start on one
+        if (days <= 14) { // the first of 1900 was a Monday
             const double step = days <= 1 ? 1 : days <= 2 ? 2 : days <= 7 ? 7 : 14;
-            for (double v = std::ceil(r.from / step - 1e-9) * step; v <= r.to && out.size() < 100; v += step) out << v;
+            const double first = step < 7 ? 0 : a.weekstart;
+            for (double v = first + std::ceil((r.from - first) / step - 1e-9) * step; v <= r.to && out.size() < 100; v += step) out << v;
             return out;
         }
         const double months = days / 30.44;

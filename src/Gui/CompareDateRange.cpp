@@ -36,7 +36,9 @@ CompareDateRange::rideFileCache()
     }
 
     // create one and set        
-    return (cache = new RideFileCache(sourceContext, start, end, false, QStringList(), true));
+    // of the activities that are compared, not those that pass what is filtered now
+    const FilterSet only = specification.filterSet();
+    return (cache = new RideFileCache(sourceContext, start, end, false, QStringList(), true, NULL, &only));
 }
 
 CompareDateRange::~CompareDateRange()

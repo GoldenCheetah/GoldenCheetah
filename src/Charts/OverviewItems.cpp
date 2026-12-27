@@ -79,9 +79,7 @@ static void setFilter(ChartSpaceItem *item, Specification &spec)
     if (item->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) {
 
         // general filters
-        FilterSet fs;
-        fs.addFilter(item->parent->context->isfiltered, item->parent->context->filters);
-        fs.addFilter(item->parent->context->ishomefiltered, item->parent->context->homeFilters);
+        FilterSet fs = DataFilter::filtersOf(item->parent->context);
 
         // property gets set after chartspace is initialised, so when we start up its not
         // available, but comes later...
@@ -1571,7 +1569,8 @@ TopNOverviewItem::add(Context *context, const Specification &constspec, const Ti
 {
     Specification spec = constspec;
     // pmc data
-    PMCData stressdata(context, spec, "coggan_tss");
+    // the form of the athlete on the day, whatever is shown here
+    PMCData &stressdata = *context->athlete->getPMCFor("coggan_tss");
     foreach(RideItem *item, context->athlete->rideCache->rides()) {
 
         if (!spec.pass(item)) continue;

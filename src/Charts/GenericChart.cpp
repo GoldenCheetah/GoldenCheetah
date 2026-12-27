@@ -17,6 +17,7 @@
  */
 
 #include "GenericChart.h"
+#include "Trend.h"
 
 #include "Colors.h"
 #include "AbstractView.h"
@@ -285,7 +286,7 @@ static QVector<BandSpec> bands(const GenericSeriesInfo &series)
 
 // Everything we were told about these series and their axes, as a spec
 ChartSpec
-GenericChart::describe(const QList<GenericSeriesInfo> &all) const
+GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Handle> &shared) const
 {
     const bool bars = type == GC_CHART_BAR || type == GC_CHART_STACK || type == GC_CHART_PERCENT;
 
@@ -331,7 +332,6 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
         }
     }
 
-    QVector<Column::Handle> shared;
     foreach (const GenericSeriesInfo &info, all) {
 
         // standard colors are encoded 1,1,x - where x is the index into the colorset
@@ -447,6 +447,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all) const
             if (!axis.vertical && !axis.id.compare(QCoreApplication::translate("GenericPlot", "time"), Qt::CaseInsensitive)) axis.kind = AxisSpec::Time;
             break;
         }
+        axis.weekstart = Periods::firstDayOfWeek() - Qt::Monday;
         if (info.labelcolorstring != "") axis.labels = RGBColor(QColor(info.labelcolorstring));
         if (info.axiscolorstring != "") axis.color = RGBColor(QColor(info.axiscolorstring));
         if (!info.title.isEmpty()) {
@@ -499,7 +500,8 @@ GenericChart::finaliseChart()
 
     // one plot for each series if stacked, or otherwise for each x axis
     QList<ChartSpec> plots;
-    foreach (const QList<GenericSeriesInfo> &together, arrange()) plots << describe(together);
+    QVector<Column::Handle> shared; // the x values, which series on different plots have in common too
+    foreach (const QList<GenericSeriesInfo> &together, arrange()) plots << describe(together, shared);
 
     if (tile) {
         tile->setCount(plots.count());

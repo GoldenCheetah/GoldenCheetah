@@ -925,6 +925,8 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 >   Left to do: what is drawn on top (trend lines, labels on the highest few points, markers of seasons, events and today), "Add metric", the converter for `LTMSettings`, which can start
 >   from `ltmProgram()`, and what becomes of the list of charts in the sidebar. A commit for each part (11.2).
 >   Start with `Charts/ChartKinds.cpp`, where the kinds of chart are, `Charts/RetiredCharts.h`, which converts saved ones, and `Core/FormulaParameters.h`.
+> - **The whole change was reviewed on 26 December.** `doc/agents/CHARTING-REVIEW.md` has all that was found, what is fixed, and what is open. That is next, before the rest of M8,
+>   and the change is not finished while anything there is open. 11.4 (M8) has the table of where values come from.
 > - **The old versions of the charts of M7 are gone**, in Part 17. What they gave for ChartTest is kept in `unittests/Charts/baseline/was.json`, for the tests to compare with.
 > - **Waiting on Mark:** still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
 > - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
@@ -1999,7 +2001,8 @@ with `--only '^bars$'`. 408 files recorded from other charts are the same as in 
 #### M8 results so far
 
 **The proof, 26 December 2026.** Every curve of every LTM chart in the repository, those we ship, those of `charts.xml` and those in `test/charts`, is worked out by LTM's own code and by a
-formula, by day, week and month. Then by week with a filter in the sidebar, and with a filter of its own on one curve of each type. 14 checks, with `--only '^ltm$'`. ChartTest is given runs, swims,
+formula, by day, week and month. Then by week with a filter in the sidebar, and for a range that starts in the middle of a week. One curve of each type also has a filter of its own, and it is checked that
+LTM's values change with it. (The first version of this had a filter that every activity passed, which hid that `bests()` ignored it.) With `--part --only '^ltm$'`. ChartTest is given runs, swims,
 measures, tests and pace zones in memory for it.
 
 | Curves | Of the 47 we ship | Same as LTM |
@@ -2021,21 +2024,48 @@ What it took, none of which was there:
 **Differences, on purpose.** LTM averages a measure over all days of a period, with 0 for a day without one, so two measures of 46 in a week are shown as 13. That is kept. But after the last measure
 (or before the first ride, for Banister) a formula has no value rather than 0, so that one period differs.
 
-**Time** for all curves of a type, at the start and now, in ms:
+**Time** for a whole chart by week, everything that a chart does each time it is drawn, in ms. With 3,002 activities over ten years, `--part --only '^history$'` on an athlete made for it:
 
-| | LTM | Formula before | Formula now |
-|---|---|---|---|
-| PMC and stress | 1.7 | 407 | 1.7 |
-| Metric | 8.3 | 2.0 | 2.2 |
-| Best | 42 | 62 | 27 |
-| Formula | 34 | 95 | 42 |
-| Measure | 0.5 | 8.8 | 0.5 |
-| Estimate | 0.2 | 3.3 | 1.6 |
+| | LTM | User Chart | With a filter: LTM | User Chart |
+|---|---|---|---|---|
+| 3 curves of PMC | 0.5 | 0.3 | 1.2 | 0.7 |
+| 4 curves of bests, the first time | 111 | 108 | 67 | 1.9 |
+| and after that | 99 | 1.4 | 65 | 1.9 |
+| 5 metrics | 1.9 | 1.5 | 1.7 | 1.6 |
+| 2 formulas | 3.4 | 11.4 | 2.4 | 7.7 |
 
-It was the time zone that was looked up for each value, a series that was looked up again for each day, and a vector that was copied to change one of its values, which got slower the longer it was.
-A formula is a quarter slower than in LTM, 0.2 ms a curve.
+A formula takes about 2 us for each activity, and what LTM has around one takes less than that.
 
-**Not checked yet:** all that is drawn on top of the curves, grouping by year, all and time of day, activities that are planned, units that are not metric, and a real athlete with a long history.
+#### What a formula gets its values from
+
+Anything new uses what is in this table, or adds to it. It does not work the same out again.
+
+| Of | Comes from |
+|---|---|
+| A metric for many activities | `Trend` has the only rules to combine one. `RideCache::aggregate()` is one value for all that pass, and `getAggregate()` is that as text. Tiles, `trend()`, `breakdown()`, `aggmetrics()` and `zones()` use these |
+| `pmc()` | `Athlete::getPMCFor()`: one for a metric however it is asked for, and the last 20 of a metric and a filter |
+| `meanmax()`, `dist()` for dates | `Athlete::cpxCache`, by dates and filter |
+| `bests()` | `Athlete::bests`, what the .cpx file of each activity has, until that file is written again |
+| `best()`, `tiz()` | The .cpx file, or `RideItem::fileCache()` for an interval that is compared |
+| `estimates()`, `performances()`, `banister()` | `Athlete`'s estimates, `Estimator` and `Athlete::getBanisterFor()` |
+| `lr()`, trend lines, what is selected | `gsl_fit_linear()` |
+| What is filtered | `DataFilter::filtersOf()`, and `DataFilterRuntime::chartFilter()` with the page of the chart |
+| What a metric is called | `DataFilter::formulaNames()` |
+
+**Numbers that change** in charts, tiles and summaries that are there already:
+
+- A summary of a metric whose rule is the lowest value was never above 0, one of a standard deviation was a sum, and a missing value counted as -255 for all but the average temperature.
+- A tile of a metric that is a standard deviation or a mean square root had the average.
+- The form on a Bests tile was worked out from only the activities that are shown. It is now the athlete's on the day.
+- `bests()`, and `meanmax()` and `dist()` for dates, follow `activities()`.
+- `best()` and `tiz()` for an interval that is compared had those of its whole activity.
+- Weeks are marked on the day they start, when that is not Monday.
+
+**Still written more than once:** `UserChart::groupBy()` (#4998) and `LTMPlot`, which goes when LTM does.
+
+What the reviews found, and what is still to do about it, is in `doc/agents/CHARTING-REVIEW.md`.
+
+**Not checked yet:** all that is drawn on top of the curves, grouping by year, all and time of day, activities that are planned, units that are not metric (a measure is in those of the user in LTM, but `measures()` is always metric, so the converter has to convert), and a real athlete with a long history.
 
 ### 11.5 If we stop early
 

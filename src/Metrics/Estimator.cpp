@@ -353,7 +353,7 @@ Estimator::run()
 Performance Estimator::getPerformanceForDate(QDate date, QString sport)
 {
     // serial search is ok as low numberish - always takes first as should be no dupes
-    foreach(Performance p, performances) {
+    foreach(Performance p, allPerformances()) {
         if (p.when == date && p.sport == sport) return p;
     }
     return Performance(QDate(),0,0,0);

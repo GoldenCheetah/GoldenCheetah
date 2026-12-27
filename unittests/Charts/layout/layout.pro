@@ -13,6 +13,9 @@ CONFIG -= app_bundle
 TARGET = overview-prototype
 
 ENGINE = $$PWD/../../../src/ChartEngine
+include($$PWD/../../../src/gcconfig.pri) # for the GSL
+INCLUDEPATH += $${GSL_INCLUDES}
+LIBS += $${GSL_LIBS}
 INCLUDEPATH += $$ENGINE $$PWD/../engine $$PWD/../../../src/Gui
 DEFINES += SHIPPED=\\\"$$PWD/../../../src/Resources/charts/\\\"
 HEADERS += $$files($$ENGINE/*.h) $$files($$ENGINE/rhi/*.h) $$PWD/../../../src/Gui/TileGrid.h placing.h contents.h page.h checks.h

@@ -233,15 +233,8 @@ RCanvas::raster(unsigned int *pixels, int w, int h, double x, double y, double w
 {
     if (w < 1 || h < 1) return;
 
-    QImage image(w, h, QImage::Format_ARGB32);
-    for (int row=0; row<h; row++) {
-        QRgb *line = reinterpret_cast<QRgb*>(image.scanLine(row));
-        for (int col=0; col<w; col++) {
-            // R has red in the lowest byte
-            unsigned int c = pixels[row*w + col];
-            line[col] = qRgba(c & 255, (c>>8) & 255, (c>>16) & 255, (c>>24) & 255);
-        }
-    }
+    // R has red in the lowest byte
+    const QImage image(reinterpret_cast<const uchar*>(pixels), w, h, QImage::Format_RGBA8888);
 
     // x,y is the bottom left corner, and rotation is about it
     QGraphicsPixmapItem *g = new QGraphicsPixmapItem(QPixmap::fromImage(image));

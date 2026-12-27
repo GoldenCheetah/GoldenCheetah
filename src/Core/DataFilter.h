@@ -194,14 +194,12 @@ public:
     // The activities it may use, instead of those that pass the search box and sidebar now.
     // Set when it is run for something other than what is selected, see 9.4 of doc/agents/CHARTING.md
     std::optional<FilterSet> only;
+    bool ofPage = false; // those of its page are in there already
     FilterSet activityFilter(const Context *context) const;
+    FilterSet chartFilter(Context *context, DateRange range) const; // and those of the page of the chart
 
-    // The bests and distributions of a range of dates. With a filter every activity is read for them, so a program
-    // of a chart, which is a new one each time it is drawn, does that once
-    std::shared_ptr<RideFileCache> rangeCache(Context *context, QDate from, QDate to);
-    struct { std::shared_ptr<RideFileCache> cache; Context *context = NULL; QDate from, to; } lastRange;
-
-    // The PMC of the activities that pass a filter, kept in the same way
+    // The PMC of the activities that pass a filter. That of a metric is the athlete's, who keeps those too. An expression
+    // is part of this program, so what is worked out from one is kept as long as the program is
     std::shared_ptr<PMCData> filteredPMC(Context *context, Leaf *expr, const FilterSet &filter);
     struct FilteredPMC { std::shared_ptr<PMCData> data; Context *context; QString name; FilterSet filter; };
     QList<FilteredPMC> filteredPMCs;
@@ -269,6 +267,9 @@ class DataFilter : public QObject
         // A program always needs an activity, even when run for a range of dates: the one that is selected,
         // or the last in the range if none is, or the last there is. NULL when the athlete has none.
         static RideItem *activityFor(const Context *context, DateRange dr);
+        static FilterSet filtersOf(const Context *context); // what is filtered now, by the search box and the sidebar
+        static const RideMetric *metricNamed(const QString &name); // by its name in formulas, or NULL
+        static void formulaNames(QMap<QString,QString> &names, QMap<QString,bool> &numeric);
         QStringList getErrors() { return errors; };
         void colorSyntax(QTextDocument *content, int pos, bool dark = false);
 
