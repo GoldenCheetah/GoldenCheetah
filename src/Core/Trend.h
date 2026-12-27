@@ -17,7 +17,7 @@ class Periods {
 
     public:
 
-        enum Kind { Day, Week, Month, Year, All, TimeOfDay }; // as FormulaParameter::periods()
+        enum Kind { Day, Week, Month, Year, All, TimeOfDay }; // for their names see FormulaParameter::periods()
 
         Periods(Kind kind, QDate from, QDate to);
 
@@ -26,12 +26,10 @@ class Periods {
         int index(QDate date, int hour = 0) const; // without a time zone to look up, for many of them
         QDate start(int index) const;               // its first day, which may be before the range starts
 
-        // number the days, weeks, months or years, from any date, and back to the first day of one
+        // number the days, weeks, months or years, from any date, and back to the first day of one.
+        // Weeks start as GlobalContext says
         static long group(Kind kind, QDate date);
         static QDate groupStart(Kind kind, long group);
-
-        static Qt::DayOfWeek firstDayOfWeek();      // from preferences
-        static void setFirstDayOfWeek(Qt::DayOfWeek day);
 
     private:
 

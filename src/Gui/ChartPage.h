@@ -3,7 +3,7 @@
 #define _GC_ChartPage_h 1
 
 #include "ChartGroup.h"
-#include "Surface.h"
+#include "Canvas.h"
 
 #include <QElapsedTimer>
 #include <QImage>
@@ -157,9 +157,9 @@ class ChartPage : public QWidget, public ChartEngine::Surface
         Frame frame() override;
         void drawn() override;
         void paintTo(QPainter &p) override;
-        void showCanvas(bool on) override { canvas->setVisible(on); }
-        bool usesGpu() const { return gpu; }
-        bool animates() const { return gpu && animated; } // whether anything moves by itself
+        void showCanvas(bool on) override { canvas.widget()->setVisible(on); }
+        bool usesGpu() const { return canvas.usesGpu(); }
+        bool animates() const { return usesGpu() && animated; } // whether anything moves by itself
         int frames() const { return frames_; }
         int painted() const { return painted_; } // how many times a tile has been, since the start
 
@@ -234,11 +234,10 @@ class ChartPage : public QWidget, public ChartEngine::Surface
         void drawScenes(ChartEngine::DrawList &list, const PageItem *item, bool overlay) const;
         QPointF onCharts(const PageItem *item, QPointF page) const { return page - item->geom.topLeft() - item->chartsAt.topLeft(); }
         void setScrollbar();
-        void useCanvas(bool gpu);
 
         MainWindow *mainWindow;
-        QWidget *canvas = NULL;
-        bool gpu = true, animated = true;
+        ChartEngine::Canvas canvas;
+        bool animated = true;
         QRect view;                             // all but the scroll bar
         QColor background;
         QList<PageItem*> tiles;                 // the lowest first

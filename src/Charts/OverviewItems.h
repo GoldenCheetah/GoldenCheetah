@@ -311,7 +311,7 @@ class MetricOverviewItem : public ChartSpaceItem
 
     protected:
 
-        RideItem* rideItem = nullptr;
+        QPointer<RideItem> rideItem; // which may be deleted
 };
 
 // top N uses this to hold details for date range
@@ -319,15 +319,31 @@ struct topnentry {
 
 public:
 
-    topnentry(QDate date, double v, QString value, QColor color, int tsb, RideItem *item) : date(date), v(v), value(value), color(color), tsb(tsb), item(item) {}
+    topnentry(QDate date, double v, QString value, QColor color, RideItem *item) : date(date), v(v), value(value), color(color), item(item) {}
     inline bool operator<(const topnentry &other) const { return (v > other.v); }
     inline bool operator>(const topnentry &other) const { return (v < other.v); }
     QDate date;
     double v; // for sorting
     QString value; // as should be shown
     QColor color; // ride color
-    int tsb; // on the day
-    RideItem *item;
+    QPointer<RideItem> item; // which may be deleted
+};
+
+// the bars of the bests, which grow. The engine draws them, so that their tile is not painted again for each frame of it
+class BestsBars : public PageItem
+{
+    Q_OBJECT
+
+    public:
+        BestsBars(PageItem *over) : PageItem(over) {}
+
+        struct Bar { QRectF area; QColor color; };
+        QVector<Bar> bars;      // at their full length
+        double grown = 0;       // how much of that there is, up to 1
+
+    protected:
+        bool draws() const override { return true; }
+        void draw(ChartEngine::DrawList &) const override;
 };
 
 class TopNOverviewItem : public ChartSpaceItem
@@ -344,7 +360,7 @@ class TopNOverviewItem : public ChartSpaceItem
 
         // transition animation 0-100
         int getTransition() const {return transition;}
-        void setTransition(int x) { if (transition !=x) {transition=x; update();}}
+        void setTransition(int x) { if (transition !=x) {transition=x; bars->grown = x/100.0; bars->moved();}}
 
         bool mouse(const PageMouse &event) override;
         void itemPaint(QPainter *painter) override;
@@ -377,11 +393,12 @@ class TopNOverviewItem : public ChartSpaceItem
         // animation
         int transition = 0;
         QPropertyAnimation *animator;
+        BestsBars *bars;
 
         // interaction
         QRectF itemArea(int i) const;    // of the tile
         int itemAt(QPointF pos) const;   // or -1
-        RideItem *pressed = nullptr;     // what a click began on
+        QPointer<RideItem> pressed;      // what a click began on
         int over = -1;                   // what the mouse was over when we last looked
 
         OverviewItemConfig *configwidget;
@@ -430,7 +447,7 @@ class MetaOverviewItem : public ChartSpaceItem
 
     protected:
 
-        RideItem* rideItem = nullptr;
+        QPointer<RideItem> rideItem; // which may be deleted
 
 };
 
@@ -546,7 +563,7 @@ public:
     double xoff, yoff; // add to x,y,z when converting to string (used for dates)
     QColor fill;
     QString label;
-    RideItem *item;
+    QPointer<RideItem> item; // which may be deleted
 };
 
 
@@ -595,7 +612,7 @@ class BubbleViz : public PageItem
 
         // where is the cursor?
         bool hover;
-        RideItem *pressed = nullptr;    // what a click began on
+        QPointer<RideItem> pressed;     // what a click began on
         QPointF plotpos;
         QRectF plotArea() const;        // on the tile
         double bubbleArea() const;      // of one of average size

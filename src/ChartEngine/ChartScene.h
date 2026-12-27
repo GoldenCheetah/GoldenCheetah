@@ -67,6 +67,7 @@ public:
     bool press(QPointF at);
     Redraw release(QPointF at);
     Redraw hold();                      // the button has been down for a while, without moving
+    bool panning() const { return mouse_ == Panning; }
     Redraw leave();
     std::optional<Redraw> wheel(QPointF at, double steps, bool zoom); // nothing if it was not wanted
     Redraw doubleClick(QPointF at);

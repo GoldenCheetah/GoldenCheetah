@@ -3,6 +3,8 @@
 #ifndef _GC_FormulaParameters_h
 #define _GC_FormulaParameters_h 1
 
+#include "Trend.h"
+
 #include <QHash>
 #include <QList>
 #include <QString>
@@ -48,7 +50,8 @@ struct FormulaParameter {
     QVariant allowed(const QVariant &saved) const;
 
     static QStringList periods();           // the names there are, in order
-    static QString periodName(int index);   // and for the user
+    static QString periodName(const QString &id);       // one for the user
+    static Periods::Kind period(const QString &id);
 };
 
 struct FormulaParameters {

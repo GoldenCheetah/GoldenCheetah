@@ -3,7 +3,7 @@
 #define GC_ChartEngine_ChartView_h
 
 #include "ChartGroup.h"
-#include "Surface.h"
+#include "Canvas.h"
 
 #include <QElapsedTimer>
 #include <QWidget>
@@ -33,7 +33,7 @@ public:
 
     void setBackground(const QColor &c) { background_ = c; }
     void redraw(int what);              // a ChartScene::Redraw
-    Renderer renderer() const { return renderer_; }
+    Renderer renderer() const { return canvas_.usesGpu() ? Gpu : Painter; }
 
     // called before each frame with the time since the last, to move things. True if it has more to do
     std::function<bool(double)> beforeFrame;
@@ -50,7 +50,6 @@ public:
 
 signals:
     void clicked(ChartEngine::ChartScene *scene, QString series, int sample); // on a point
-    void rendererFailed(); // the GPU could not be used, so QPainter is used and nothing is animated
 
 protected:
     void resizeEvent(QResizeEvent *) override;
@@ -62,10 +61,9 @@ protected:
     void leaveEvent(QEvent *) override;
 
 private:
-    void use(Renderer renderer);
+    void canvasChanged();
 
-    Renderer renderer_ = Gpu;
-    QWidget *canvas_ = nullptr;
+    Canvas canvas_;
     ChartGroup charts_;
     DrawList base_, overlay_;
     quint64 revision_ = 0;

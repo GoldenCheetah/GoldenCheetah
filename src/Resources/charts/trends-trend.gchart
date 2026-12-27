@@ -1,0 +1,13 @@
+{
+	"CHART":{
+		"VERSION":"1",
+		"VIEW":"trends",
+		"TYPE":"45",
+		"KIND":{ "order":1, "picture":"Bars", "curves":"$group" },
+		"PROPERTIES":{
+			"title":"Trend ",
+			"settings":"{\n\"title\": \"Trend \",\n\"description\": \"Metrics over days, weeks or months \",\n\"type\": 1,\n\"animate\": false,\n\"intervalrefresh\": false,\n\"legendpos\": 2,\n\"stack\": false,\n\"orientation\": 2,\n\"kind\": \"trend\",\n\"parameters\": \"{:sl:n    parameters {:sl:n        $group <- period(:qu:Group by:qu:, week);:sl:n    }:sl:n}:sl:n \",\n\"pagefilter\": true,\n\"scale\": 1,\n\"SERIES\": [\n{\"name\": \"Distance \", \"group\": \" \", \"xname\": \"Date \", \"yname\": \"km \", \"program\": \"{:sl:n    parameters {:sl:n        $metric <- metric(:qu:Metric:qu:, Distance);:sl:n    }:sl:n:sl:n    x { trend(date, $group); }:sl:n    y { trend($metric, $group); }:sl:n}:sl:n \", \"nameis\": \"$metric \", \"yis\": \"$metric.unit \", \"colorfollows\": true, \"drawfollows\": true, \"skipzeros\": true, \"draw\": 3, \"line\": 1, \"symbol\": 1, \"size\": 3, \"color\": \"#4c93f0\", \"opacity\": 100, \"legend\": true, \"opengl\": true, \"datalabels\": false, \"fill\": false},\n{\"name\": \"Average Power \", \"group\": \" \", \"xname\": \"Date \", \"yname\": \"watts \", \"program\": \"{:sl:n    parameters {:sl:n        $metric <- metric(:qu:Metric:qu:, Distance);:sl:n    }:sl:n:sl:n    x { trend(date, $group); }:sl:n    y { trend($metric, $group); }:sl:n}:sl:n \", \"values\": {\"$metric\": \"Average_Power \"}, \"nameis\": \"$metric \", \"yis\": \"$metric.unit \", \"colorfollows\": true, \"drawfollows\": true, \"skipzeros\": true, \"draw\": 1, \"line\": 1, \"symbol\": 1, \"size\": 3, \"color\": \"#010112\", \"opacity\": 100, \"legend\": true, \"opengl\": true, \"datalabels\": false, \"fill\": false}\n]\n} ",
+			"__LAST__":"1"
+		}
+	}
+}

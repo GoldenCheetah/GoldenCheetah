@@ -314,6 +314,19 @@ void testLTM(MainWindow *window, Context *context, RideItem *ride, Results &resu
         return data.y.asNumeric();
     };
     const QVector<double> saved = pmcOf(false), says = pmcOf(true);
+    // and through a chart, that is what is on it
+    const auto drawn = [&](const QString &extra) {
+        UserChart shown(NULL, context, true);
+        shown.resize(400, 300);
+        shown.show();
+        shown.applySettings("{\"title\":\"T\",\"type\":1," + extra + "\"SERIES\":[{\"name\":\"A\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"{ x { pmc(TriScore, date); } y { pmc(TriScore, lts); } }\"}]}");
+        shown.setDateRange(range);
+        return (shown.*get(UserChartSeries())).value(0).yseries;
+    };
+    context->ishomefiltered = true;
+    context->homeFilters = some;
+    const QVector<double> before = drawn(""), after = drawn("\"pagefilter\":true,");
+    results.check("a chart that says it follows the sidebar does, and one that doesn't is as it was", before.count() && before == saved && after == says && before != after, QString("%1 and %2 days, last %3 and %4, wanted %5 and %6").arg(before.count()).arg(after.count()).arg(before.value(before.count()-1)).arg(after.value(after.count()-1)).arg(saved.value(saved.count()-1)).arg(says.value(says.count()-1)));
     context->ishomefiltered = false;
     results.check("pmc() follows the sidebar only where the chart says so", saved.count() && saved == pmcOf(false) && says.count() == saved.count() && says != saved);
     context->homeFilters.clear();
@@ -329,11 +342,15 @@ void testLTM(MainWindow *window, Context *context, RideItem *ride, Results &resu
     }
     const int kept = context->athlete->cpxCache.count();
     const QVector<double> once = range2("activities(\"Distance > 40\", meanmax(POWER))");
-    results.check("the bests of a filter are not worked out again", once.count() && context->athlete->cpxCache.count() == kept, QString::number(kept));
+    results.check("the bests of a filter are not worked out again", once.count() && kept > 0 && context->athlete->cpxCache.count() == kept, QString::number(kept));
     for (auto i = tallies.constBegin(); i != tallies.constEnd(); ++i)
-        results.check(QString("a formula gives what LTM does for every %1").arg(i.key()), i->same && i->wrong.isEmpty(),
+        results.check(QString("a formula gives what LTM does for every %1").arg(i.key()), i->same > 4*i->empty && i->wrong.isEmpty(),
                       QString("%1 same, %2 with nothing to compare, %3 neither can read, wrong: %4").arg(i->same).arg(i->empty).arg(i->neither).arg(i->wrong.join("; ")));
     results.check("a filter of its own changes what LTM has", split >= 12, QString::number(split));
+    // so that none of them goes without being noticed
+    int same = 0;
+    for (const Tally &tally : tallies) same += tally.same;
+    results.check("there are as many curves as there were", same >= 1050, QString::number(same));
     int plain = 0;
     for (const QString &type : tallies.keys()) if (!type.contains("+")) plain++;
     results.check("there are curves of every type", plain == types.count(), QStringList(tallies.keys()).join(" "));
@@ -444,9 +461,51 @@ void timeHistory(MainWindow *window, Context *context, RideItem *ride, Results &
             std::sort(now.begin(), now.end());
             const QString what = c.key() + (sidebar ? " of a filter" : "");
             fprintf(stderr, "HISTORY %d activities, %s: LTM %.1f ms (first %.1f), User Chart %.1f ms (first %.1f)\n", int(rides.count()), what.toUtf8().constData(), old[3], wasfirst, now[3], first);
-            // but a formula is more to run than what LTM has around one, about 2 us for each activity
-            const double most = c.key() == "formulas" ? 5*old[3] + 5 : 1.5*old[3] + 5;
+            // but a formula is more to run than what LTM has around one, about 2 us for each activity. It is still less than a frame
+            const double most = c.key() == "formulas" ? qMin(5*old[3] + 1, 16.0) : 1.5*old[3] + 1;
             results.check(QString("a chart of %1 takes %2 LTM does").arg(what, c.key() == "formulas" ? "at most a few times what" : "no longer than"), now[3] < most, QString("%1 and %2 ms").arg(now[3]).arg(old[3]));
+        }
+    }
+    // the filter of a page is asked of every activity each time that a chart on it is drawn, as a PMC needs those before the range
+    {
+        DataFilter filter(NULL, context, "Distance > 40 && isRide");
+        QVector<double> times;
+        int pass = 0;
+        for (int again=0; again<7; again++) {
+            QElapsedTimer timer;
+            timer.start();
+            pass = 0;
+            for (RideItem *item : rides) pass += filter.evaluate(item, NULL).number() != 0;
+            times << timer.nsecsElapsed() / 1e6;
+        }
+        std::sort(times.begin(), times.end());
+        fprintf(stderr, "HISTORY %d activities, a page filter: %.1f ms, %d pass\n", int(rides.count()), times[3], pass);
+        results.check("the filter of a page takes less than a frame", pass > 0 && pass < rides.count() && times[3] < 16.7, QString("%1 ms for %2 activities, %3 pass").arg(times[3]).arg(rides.count()).arg(pass));
+    }
+    // a page works its tiles out when it is told its dates, and not as each is added
+    {
+        OverviewWindow *shipped = NULL;
+        for (OverviewWindow *w : window->findChildren<OverviewWindow*>()) if (w->type() == GcWindowTypes::OverviewTrends && w->findChild<ChartSpace*>()->allItems().count() > 3) shipped = w;
+        if (!shipped) results.check("there is an Overview of dates", false);
+        else {
+            const QString saved = shipped->getConfiguration();
+            OverviewWindow page(context, OverviewScope::TRENDS);
+            page.resize(1200, 900);
+            page.show();
+            ChartSpace *space = page.findChild<ChartSpace*>();
+            QElapsedTimer timer;
+            timer.start();
+            page.setConfiguration(saved);
+            const double made = timer.nsecsElapsed() / 1e6;
+            QStringList early;
+            for (ChartSpaceItem *item : space->allItems()) if (!saysAlone(item).join("").isEmpty()) early << item->name;
+            timer.restart();
+            space->dateRangeChanged(range);
+            const double told = timer.nsecsElapsed() / 1e6;
+            QStringList after;
+            for (ChartSpaceItem *item : space->allItems()) if (!saysAlone(item).join("").isEmpty()) after << item->name;
+            fprintf(stderr, "HISTORY %d activities, a page of %d tiles: %.1f ms to make, %.1f ms for its dates\n", int(rides.count()), int(space->allItems().count()), made, told);
+            results.check("tiles are worked out when the page has its dates, and not before", early.isEmpty() && after.count() > 3, QString("%1 ms and %2 ms. Before: %3. After: %4").arg(made).arg(told).arg(early.join(", "), after.join(", ")));
         }
     }
     settings.bests = NULL;

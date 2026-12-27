@@ -12,11 +12,7 @@ namespace {
 void testScatter(Context *context, RideItem *ride, Results &results)
 {
     // opened as from a layout, and shown
-    const auto open = [&](const QList<QStringList> &saved) {
-        std::unique_ptr<GcChartWindow> chart(GcWindowRegistry::newGcWindow(static_cast<GcWinID>(15), context));
-        for (const QStringList &p : saved) ChartProperty::write(chart.get(), p[0], p[1], p[2]);
-        return chart;
-    };
+    const auto open = [&](const QList<QStringList> &saved) { return openSaved(context, 15, saved); };
     const auto old = [](int x, int y, bool ignore, bool frame = true, int trend = 0, int smoothing = 1) {
         const auto n = [](int v) { return QString::number(v); };
         return QList<QStringList> { { "title", "QString", "Old" }, { "xseries", "int", n(x) }, { "yseries", "int", n(y) }, { "ignore", "bool", n(ignore) }, { "grid", "bool", "1" },
@@ -44,10 +40,15 @@ void testScatter(Context *context, RideItem *ride, Results &results)
     }
     // it is not slow to open for having been converted
     const auto took = [&](std::function<void()> what) {
-        QElapsedTimer timer;
-        timer.start();
-        for (int i=0; i<5; i++) what();
-        return timer.nsecsElapsed() / 5e6;
+        QVector<double> times;
+        for (int i=0; i<7; i++) {
+            QElapsedTimer timer;
+            timer.start();
+            what();
+            times << timer.nsecsElapsed() / 1e6;
+        }
+        std::sort(times.begin(), times.end());
+        return times[3];
     };
     const double converted = took([&]() { open(old(0, 2, true)); }), user = took([&]() { std::unique_ptr<GcChartWindow>(GcWindowRegistry::newGcWindow(GcWindowTypes::UserAnalysis, context)); });
     {
@@ -115,6 +116,17 @@ void testScatter(Context *context, RideItem *ride, Results &results)
     draw(old(19, 11, false));
     points(gear, slope, false, x, y);
     check("gear ratio and slope, with zeros", 0, x, y);
+    {
+        // and as the old chart drew them
+        const QVector<double> sums = wasNumbers(was("scatter points")), some = wasNumbers(was("scatter every 100th")), marks = wasNumbers(was("scatter averages"));
+        const GenericSeriesInfo all = series(0), of = series(2);
+        QVector<double> is, middles;
+        for (int i=0; i<all.xseries.count(); i+=100) is << all.xseries[i] << all.yseries[i];
+        for (int i=0; i<of.xseries.count(); i++) middles << of.xseries[i] << of.yseries[i];
+        results.check("old and new, the points", sums.count() == 3 && all.xseries.count() == sums[0] && std::abs(std::accumulate(all.xseries.begin(), all.xseries.end(), 0.0) - sums[1]) < 0.01
+                                                 && std::abs(std::accumulate(all.yseries.begin(), all.yseries.end(), 0.0) - sums[2]) < 0.01 && worst(is, some) < 1e-5, QString("%1, off by %2").arg(all.xseries.count()).arg(worst(is, some)));
+        results.check("old and new, the average of each interval", worst(middles, marks) < 1e-4, QString("%1 and %2, off by %3").arg(middles.count()/2).arg(marks.count()/2).arg(worst(middles, marks)));
+    }
     x.clear(); y.clear();
     averages(gear, slope, false, x, y);
     check("the average of each interval", 2, x, y);
@@ -147,6 +159,20 @@ void testScatter(Context *context, RideItem *ride, Results &results)
     for (IntervalItem *i : two) i->selected = false;
     context->notifyIntervalSelected();
     settle(50);
+    {
+        // one with nothing to draw
+        IntervalItem *none = two.value(0);
+        QVector<double> kept;
+        for (RideFilePoint *p : ride->ride()->dataPoints()) { kept << p->watts; if (none && p->secs >= none->start && p->secs < none->stop) p->watts = 0; }
+        if (none) none->selected = true;
+        context->notifyIntervalSelected();
+        settle(50);
+        results.check("one that has no points adds none", none && series(1).xseries.isEmpty(), QString::number(series(1).xseries.count()));
+        if (none) none->selected = false;
+        for (int i=0; i<kept.count(); i++) ride->ride()->dataPoints()[i]->watts = kept[i];
+        context->notifyIntervalSelected();
+        settle(50);
+    }
     results.check("until none are", series(0).xseries.count() == px.count() && series(1).xseries.isEmpty());
 
     draw(old(0, 2, true, true, 1, 30));

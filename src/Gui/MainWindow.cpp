@@ -115,7 +115,6 @@ constexpr int ATHLETE_TAB_STACK = 1;
 QList<MainWindow *> mainwindows;
 extern ConfigDialog *configdialog_ptr;
 extern QString gl_version;
-extern double gl_major; // 1.x 2.x 3.x - we insist on 2.x or higher to enable OpenGL
 
 // constants for gui
 static int gl_toolheight=28;
@@ -409,7 +408,6 @@ MainWindow::MainWindow(const QDir &home)
 
     // OpenGL version number
     gl_version = QString::fromUtf8((char *)(ctx.functions()->glGetString(GL_VERSION)));
-    gl_major = Utils::number(gl_version);
 #endif
 
     /*----------------------------------------------------------------------

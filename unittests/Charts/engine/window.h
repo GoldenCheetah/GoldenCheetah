@@ -107,6 +107,7 @@ public:
     Window(const Rides &rides, ChartView::Renderer renderer) : rides(rides)
     {
         setWindowTitle(renderer == ChartView::Gpu ? "Chart engine" : "Chart engine, drawn by QPainter");
+        Canvas::setFailed([this]() { statusBar()->showMessage("The GPU could not be used. QPainter is drawing, and nothing is animated."); });
         QTabWidget *tabs = new QTabWidget;
         setCentralWidget(tabs);
         const QStringList names { "Ride", "Scatter", "Zones", "Shapes" };
@@ -114,7 +115,6 @@ public:
             ChartView *v = new ChartView(nullptr, renderer);
             v->setBackground(gl_ground);
             v->add()->setSpec(spec(i), false);
-            connect(v, &ChartView::rendererFailed, this, [this]() { statusBar()->showMessage("The GPU could not be used. QPainter is drawing, and nothing is animated."); });
             connect(v, &ChartView::clicked, this, [this](ChartScene *, const QString &series, int sample) { statusBar()->showMessage(QString("Clicked sample %1 of %2").arg(sample).arg(series), 3000); });
             tabs->addTab(v, names[i]);
             views << v;
@@ -223,18 +223,21 @@ inline int runScreen(const Rides &rides, const QString &only)
 
         // into another window, and back
         const qint64 sent = RhiRenderer::sampleBytesSent();
-        QMainWindow other;
-        open(other);
+        QMainWindow *other = new QMainWindow;
+        open(*other);
         const int before = v.frames();
-        other.setCentralWidget(&v);
+        other->setCentralWidget(&v);
         v.show();
         QTest::qWait(500);
         check(v.renderer() == ChartView::Gpu && v.frames() > before, QString("it survives moving to another window, which sent %1 KB again").arg((RhiRenderer::sampleBytesSent() - sent) / 1024));
         check(!v.grab().toImage().isNull(), "and can still be grabbed");
-        other.takeCentralWidget();
+        other->takeCentralWidget();
+        delete other;
+        const int left = v.frames();
+        open(v);
+        check(v.renderer() == ChartView::Gpu && v.frames() > left, "and outlives that window");
     }
     if (only.isEmpty() || only == "chart") {
-        check(true, "and outlives that window");
         // to a window that is already open, with nothing else on the GPU in it
         QMainWindow plain;
         open(plain);

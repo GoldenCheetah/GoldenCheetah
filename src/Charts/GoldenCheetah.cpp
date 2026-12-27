@@ -1067,6 +1067,19 @@ GcChartWindow::chartPropertiesFromString(QString contents) {
 
 
 
+QJsonObject
+GcChartWindow::shippedChart(const QString &source)
+{
+    QFile file(source);
+    QJsonObject chart;
+    if (file.open(QIODevice::ReadOnly)) chart = QJsonDocument::fromJson(file.readAll()).object()["CHART"].toObject();
+    if (chart["PROPERTIES"].toObject().isEmpty()) {
+        fprintf(stderr, "bad config: %s\n", source.toStdString().c_str());
+        return QJsonObject();
+    }
+    return chart;
+}
+
 #if GC_HAS_CLOUD_DB
 void
 GcChartWindow::exportChartToCloudDB()

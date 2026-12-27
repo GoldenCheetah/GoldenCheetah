@@ -14,6 +14,9 @@ CurveSamples curveSamples(const Curve &c, double pixelRatio, bool everything)
     double from = c.sx.invert(c.clip.left()), to = c.sx.invert(c.clip.right());
     if (from > to) std::swap(from, to);
     auto [first, end] = visibleSamples(*c.x, from, to);
+    // as many as all of its columns have
+    end = std::min(end, c.y->count());
+    if (c.low) end = std::min(end, c.low->count());
     out.first = first;
     out.count = std::max(0, end - first);
     if (everything || c.low || !c.x->ascending() || out.count < 2) return out;

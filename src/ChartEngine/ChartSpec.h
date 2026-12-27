@@ -24,7 +24,8 @@ struct Theme
 
 struct AxisSpec
 {
-    enum Kind { Linear, Time, Category, Date }; // Time is elapsed, in seconds. Date is days since 1 January 1900
+    // Time is elapsed, in seconds. Date is days since 1 January 1900. Minutes are written with their seconds, as a pace is
+    enum Kind { Linear, Time, Category, Date, Minutes };
     QString id, name;
     Kind kind = Linear;
     bool vertical = true, opposite = false; // opposite is the right hand side, or the top

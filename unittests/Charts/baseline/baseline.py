@@ -43,9 +43,13 @@ timed = ('activities-0-.*-(Overview|Ride|CP|QA|Power|Scatter|HrPw)$|'
          'activities-4-.*-(Seven_series|Scatter|Stacked_bars|User_Charts_on_Overview|Aerolab|Python_lines|R_lines)$|'
          'trends-0-.*-(Overview|PMC|Power|Workout)$|trends-1-.*-CP$|trends-4-|(activities|trends)-.*-Every_tile$')
 
-def check(athletes, temp):
+def maker(only):
+    """the program that makes the athlete, which is another for ^mixed$"""
+    return here/'mixed.py' if only == '^mixed$' else repo/'util/make_charttest_athlete.py'
+
+def check(athletes, temp, only):
     """the rides and zones must be the ones every other baseline was made from"""
-    subprocess.run([sys.executable, repo/'util/make_charttest_athlete.py', temp/'fresh'], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable, maker(only), temp/'fresh'], check=True, stdout=subprocess.DEVNULL)
     fresh, used = temp/'fresh/ChartTest', athletes/'ChartTest'
     names = lambda d: {str(f.relative_to(d)) for sub in ('activities', 'planned') for f in (d/sub).iterdir()} | {'config/power.zones', 'config/hr.zones'}
     wrong = names(fresh) ^ names(used) or [n for n in names(fresh) if (fresh/n).read_bytes() != (used/n).read_bytes()]
@@ -75,10 +79,10 @@ def record(athletes, results, only, times, test=False, made=None, part=False):
     results.mkdir(parents=True, exist_ok=True)
     athletes = athletes.resolve()
     if not (athletes/'ChartTest').exists():
-        subprocess.run([sys.executable, repo/'util/make_charttest_athlete.py', athletes], check=True)
+        subprocess.run([sys.executable, maker(only), athletes], check=True)
     with tempfile.TemporaryDirectory(prefix='gc-baseline-') as temp:
         temp = Path(temp).resolve()
-        if only != '^history$': check(athletes, temp) # which only takes times, of whatever athlete it is given
+        if only != '^history$': check(athletes, temp, only) # which only takes times, of whatever athlete it is given
         program = build(made.resolve() if made else temp)
         home = temp/'home'
         settings(home)
@@ -119,6 +123,18 @@ def record(athletes, results, only, times, test=False, made=None, part=False):
     if times: print('\n'.join(['chart\tclass\tdata\tselect\tredraw\thover\t(of which waiting for the GPU)\tzoom the page'] + lines))
     else: print(len(lines), 'charts recorded in', results)
 
+def missing(results, write):
+    """what checks.tsv has more of than was run, as a check that is skipped says nothing"""
+    listed, ran = here/'checks.tsv', {}
+    for log in (l for r in results for l in r.glob('**/log.txt')):
+        for line in log.read_text(errors='replace').splitlines():
+            if line.startswith(('pass\t', 'FAIL\t')): ran.setdefault(line.split('\t')[1], set()).add(line.split('\t')[2])
+    if write: listed.write_text(''.join(f'{c}\t{len(w)}\n' for c, w in sorted(ran.items())))
+    wanted = {c: int(n) for c, n in (l.split('\t') for l in listed.read_text().splitlines())}
+    fewer = [f'{c}: {len(ran.get(c, ()))} checks, and not {n}' for c, n in wanted.items() if len(ran.get(c, ())) < n]
+    print('\n'.join(fewer + [f'{sum(map(len, ran.values()))} different checks of {len(ran)} charts, {len(fewer)} with checks missing']))
+    return fewer
+
 def compare(old, new):
     names = lambda d: {l.split('\t')[0]: l.split('\t') for l in (d/'index.tsv').read_text().splitlines()}
     a, b = names(old), names(new)
@@ -144,7 +160,11 @@ p.add_argument('--test', action='store_true', help='check how charts answer the 
 p.add_argument('--build', type=Path, help='keep the program that does this here, and use it again. Several runs at once can share it once it is made')
 p.add_argument('--part', action='store_true', help='with --test, leave out the checks that are not of one chart, when several runs share the work')
 p.add_argument('--compare', type=Path, nargs=2, metavar=('OLD', 'NEW'))
+p.add_argument('--missing', type=Path, nargs='+', metavar='RESULTS', help='of every check there is, in several results, those that were not run')
+p.add_argument('--write', action='store_true', help='with --missing, take these as all there are, after adding some')
 args = p.parse_args()
+if args.missing: sys.exit(1 if missing(args.missing, args.write) else 0)
 if args.compare: sys.exit(1 if compare(*args.compare) else 0)
 if not args.results: p.error('say where to put the results')
+if args.test and not args.part and (args.only or '').strip('^$') in ('zones', 'ltm', 'mixed', 'history'): p.error(f'{args.only} is only checked with --part, as it changes the athlete, or needs one of its own')
 record(args.athletes, args.results, args.only, args.times, args.test, args.build, args.part)

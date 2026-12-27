@@ -570,14 +570,15 @@ Athlete::getPMCFor(Leaf *expr, DataFilterRuntime *df, int stsdays, int ltsdays)
     PMCData *returning = NULL;
 
     // if we don't already have one, create it
-    returning = pmcData.value(expr->signature(), NULL);
+    const QString name = df->signature(expr);
+    returning = pmcData.value(name, NULL);
     if (!returning) {
 
         // specification is blank and passes for all
         returning = new PMCData(context, Specification(), expr, df, stsdays, ltsdays);
 
         // add to our collection
-        pmcData.insert(expr->signature(), returning);
+        pmcData.insert(name, returning);
     }
 
     return returning;
@@ -586,7 +587,7 @@ Athlete::getPMCFor(Leaf *expr, DataFilterRuntime *df, int stsdays, int ltsdays)
 std::shared_ptr<PMCData>
 Athlete::getPMCFor(Leaf *expr, DataFilterRuntime *df, const FilterSet &filter)
 {
-    const QString name = expr->signature();
+    const QString name = df->signature(expr);
     for (int i=0; i<filteredPMCs.count(); i++) {
         if (filteredPMCs[i].name == name && filteredPMCs[i].filter == filter) {
             filteredPMCs.move(i, 0);

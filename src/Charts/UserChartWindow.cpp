@@ -67,8 +67,8 @@ UserChartWindow::UserChartWindow(Context *context, bool rangemode) : GcChartWind
     connect(chart, &UserChart::kindChanged, this, [this](const QString &from, const QString &to) {
         const QString is = title().trimmed();
         if (is == "" || is == tr("User Chart") || is == from) setTitle(to);
-        emit kindChanged(from, to);
     });
+    connect(settingsTool_, &UserChartSettings::choosingKind, this, &GcWindow::choosing);
 }
 
 void

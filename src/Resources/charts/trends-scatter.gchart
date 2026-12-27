@@ -1,0 +1,13 @@
+{
+	"CHART":{
+		"VERSION":"1",
+		"VIEW":"trends",
+		"TYPE":"45",
+		"KIND":{ "order":4, "picture":"Dots", "data":["$y","$x"] },
+		"PROPERTIES":{
+			"title":"Scatter ",
+			"settings":"{\n\"title\": \"Scatter \",\n\"description\": \"One metric against another \",\n\"type\": 2,\n\"animate\": false,\n\"intervalrefresh\": false,\n\"legendpos\": 2,\n\"stack\": false,\n\"orientation\": 2,\n\"kind\": \"scatter\",\n\"parameters\": \"{:sl:n    parameters {:sl:n        $y <- metric(:qu:Y axis:qu:, Average_Heart_Rate);:sl:n        $x <- metric(:qu:X axis:qu:, Average_Power);:sl:n        $ignore <- tick(:qu:Ignore zeros:qu:, 1);:sl:n    }:sl:n}:sl:n \",\n\"pagefilter\": true,\n\"scale\": 1,\n\"SERIES\": [\n{\"name\": \"Average Heart Rate v Average Power \", \"group\": \" \", \"xname\": \"Average Power (watts) \", \"yname\": \"Average Heart Rate (bpm) \", \"program\": \"{:sl:n    finalise {:sl:n        xx <- metrics($x)*conversion($x);:sl:n        yy <- metrics($y)*conversion($y);:sl:n        ok <- $ignore = 1 ? nonzero(bool(xx<>0)*bool(yy<>0)) : seq(0, length(xx)-1, 1);:sl:n    }:sl:n:sl:n    f { filename()[ok]; }:sl:n    x { xx[ok]; }:sl:n    y { yy[ok]; }:sl:n}:sl:n \", \"nameis\": \"$y v $x \", \"xis\": \"$x.counted \", \"yis\": \"$y.counted \", \"line\": 0, \"symbol\": 1, \"size\": 8, \"color\": \"#4c93f0\", \"opacity\": 100, \"legend\": true, \"opengl\": true, \"datalabels\": false, \"fill\": false}\n]\n} ",
+			"__LAST__":"1"
+		}
+	}
+}

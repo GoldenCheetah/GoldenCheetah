@@ -43,8 +43,6 @@
 #define SPACING 80
 #define ROWHEIGHT 80
 
-extern double gl_major;
-
 class ChartSpace;
 class ChartSpaceItemFactory;
 
@@ -94,6 +92,9 @@ class ChartSpaceItem : public PageItem
         virtual void displayTileEditMenu(const QPoint&) {};
 
         virtual QWidget *config()=0; // must supply a widget to configure
+
+        // it is new, and config() asks what it is to be. Until then it can't be added. Says so with choosing()
+        virtual bool isChoosing() const { return false; }
         virtual void configChanged(qint32) {}
 
         // turn off/on the config corner button
@@ -165,10 +166,13 @@ class ChartSpaceItem : public PageItem
         double raised() const override { return 3 * lift.now(); }
         bool advance(double ms) override;
 
+    signals:
+        void choosing(bool);
+
     private:
 
         void go(ChartEngine::Moving &what, double to, double ms);
-        ChartEngine::Moving lift, near, overConfig, overEdit; // the mouse is over it, and over its buttons
+        ChartEngine::Moving lift, hover, overConfig, overEdit; // the mouse is over it, and over its buttons
 };
 
 class ChartSpace : public ChartPage
@@ -178,6 +182,7 @@ class ChartSpace : public ChartPage
     public:
 
         ChartSpace(Context *context, OverviewScope scope, GcWindow *window);
+        ~ChartSpace();
 
         // current state for event processing
         enum State { NONE, DRAG, BOTTOM, SIDE, CORNER, DIVIDER } state;
@@ -207,11 +212,12 @@ class ChartSpace : public ChartPage
         const ChartHost *host() const;
         bool comparing() const;
         QVector<TileSubject> subjects(const ChartSpaceItem *item) const;
+        FilterSet filters(const ChartSpaceItem *item, Context *athlete, FilterSet fs) const;
 
         // Columns are as wide as what is saved with a layout, times this, so that they fill the page
         double columnStretch() const { return stretch; }
 
-        // Tiles are always as far up as they can go, and only their height can be changed. For
+        // Tiles are always as far up as they can go. They can be moved, but only their height can be changed. For
         // a page whose layout isn't saved
         void setClosedUp(bool x) { closedup = x; }
 
@@ -301,6 +307,8 @@ class ChartSpace : public ChartPage
 
         void tellOne(ChartSpaceItem *item);
         void tellAll();
+        bool telling = false;
+        mutable QHash<Context*, QStringList> pageFilters; // of each athlete, while telling
 
         // Where tiles are, as it is saved and as it is shown. They are in the order of items
         TileGrid grid() const;
@@ -348,7 +356,8 @@ class ChartSpace : public ChartPage
         void scrollAtEdge();
         Qt::CursorShape shape = Qt::ArrowCursor;
         void setShape(Qt::CursorShape);
-        mutable QHash<QRgb, std::shared_ptr<const QImage>> editIcons;
+        mutable QHash<QRgb, std::shared_ptr<const QImage>> editIcons; // all of one size
+        mutable int editSize = 0;
 
         bool stale;
         bool showsCompared = false;  // the tiles show what is being compared

@@ -97,6 +97,7 @@ PMCData::PMCData(Context *context, Specification spec, Leaf *expr, DataFilterRun
         // use an expression
         fromDataFilter = true;
         this->expr = expr->copy(); // the program it is from may go before this does
+        values = df->parametersOf(expr);
     }
 
     if (ltsDays < 0) {
@@ -293,6 +294,7 @@ void PMCData::refresh()
     };
 
     DataFilter* df = new DataFilter(this, context);
+    for (auto i = values.constBegin(); i != values.constEnd(); ++i) df->rt.symbols.insert(i.key(), Result(i.value()));
 
     const int todayIdx = start_.daysTo(QDate::currentDate());
     bool haveToday = false;

@@ -10,6 +10,7 @@
  */
 
 #define main goldencheetah_main
+#include "RideFileCache.h"
 #include "../../../src/Core/main.cpp"
 #undef main
 
@@ -408,14 +409,15 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "grouping.h"
 #include "bars.h"
 #include "settings.h"
+#include "was.h"
 #include "pfpv.h"
 #include "scatter.h"
-#include "was.h"
 #include "hrpw.h"
 #include "histogram.h"
 #include "distribution.h"
 #include "zonetiles.h"
 #include "ltm.h"
+#include "mixed.h"
 
 namespace {
 
@@ -584,6 +586,13 @@ void run(MainWindow *window, Context *context)
                 if (v.view == 1 && QRegularExpression(only).match("activities-compared-Every tile compared").hasMatch()) {
                     addCourse(ride->ride(), 1);
                     addCourse(stress->ride(), 0.6);
+                    // nor are they rated, and they have no notes
+                    const auto tag = [](RideItem *item, const QMap<QString, QString> &tags) {
+                        for (auto i = tags.begin(); i != tags.end(); ++i) item->ride()->setTag(i.key(), i.value());
+                        item->notifyRideMetadataChanged(); // as when they are edited
+                    };
+                    tag(ride, { { "RPE", "4" }, { "Notes", "Steady all the way" }, { "Workout Code", "E1" } });
+                    tag(stress, { { "RPE", "8" }, { "Notes", "Hard from the start" }, { "Workout Code", "M2" } });
                 }
                 if (v.view == 1) {
                     compareIntervals(view, context, ride, stress);
@@ -670,6 +679,10 @@ void run(MainWindow *window, Context *context)
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("ltm").hasMatch()) {
         results.chart = "ltm";
         testLTM(window, context, ride, results); // changes some of the rides
+    }
+    if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("mixed").hasMatch()) {
+        results.chart = "mixed";
+        testMixed(context, ride, results); // of an athlete of its own, see baseline.py
     }
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("history").hasMatch()) {
         results.chart = "history";

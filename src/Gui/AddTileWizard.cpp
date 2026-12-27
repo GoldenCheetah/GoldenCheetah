@@ -27,7 +27,6 @@
 #include <QRegExp>
 
 #include "OverviewItems.h"
-#include "UserChart.h"
 
 // WIZARD FLOW
 //
@@ -160,8 +159,8 @@ AddTileConfig::initializePage()
     main->addStretch();
     wizard->config->show();
 
-    if (UserChartSettings *settings = qobject_cast<UserChartSettings*>(wizard->config)) {
-        connect(settings, &UserChartSettings::choosingKind, this, &AddTileConfig::completeChanged);
+    if (wizard->item->isChoosing()) {
+        connect(wizard->item, &ChartSpaceItem::choosing, this, &AddTileConfig::completeChanged);
         wizard->resize(qMax(wizard->width(), int(660 *dpiXFactor)), qMax(wizard->height(), int(760 *dpiYFactor))); // or it is cut off
     }
 }
@@ -169,8 +168,7 @@ AddTileConfig::initializePage()
 bool
 AddTileConfig::isComplete() const
 {
-    const UserChartSettings *settings = qobject_cast<UserChartSettings*>(wizard->config);
-    return !settings || !settings->isBlank();
+    return !wizard->item || !wizard->item->isChoosing();
 }
 
 AddTileConfig::~AddTileConfig()

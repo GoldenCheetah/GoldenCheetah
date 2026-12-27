@@ -534,13 +534,13 @@ HEADERS += Charts/UserChartWindow.h Charts/RetiredCharts.h Charts/UserChartOverv
 
 SOURCES += Charts/UserChartWindow.cpp Charts/UserChartOverviewItem.cpp Charts/UserChart.cpp Charts/ChartOptions.cpp Charts/ChartKinds.cpp Charts/UserChartData.cpp \
            Charts/GenericChart.cpp \
-	   Charts/ChartHost.cpp Charts/ChartProperties.cpp Charts/ChartWidget.cpp
+	   Charts/ChartHost.cpp Charts/ChartProperties.cpp Charts/ChartWidget.cpp Charts/RetiredCharts.cpp
 
 # chart engine. The private headers are for drawing on the GPU, and are used only in ChartEngine/rhi
 QT += gui-private widgets-private
-HEADERS += ChartEngine/ChartSpec.h ChartEngine/Dataset.h ChartEngine/DrawList.h ChartEngine/ChartScene.h ChartEngine/ChartGroup.h ChartEngine/ChartView.h ChartEngine/Surface.h \
+HEADERS += ChartEngine/ChartSpec.h ChartEngine/Dataset.h ChartEngine/DrawList.h ChartEngine/ChartScene.h ChartEngine/ChartGroup.h ChartEngine/ChartView.h ChartEngine/Canvas.h ChartEngine/Surface.h \
            ChartEngine/PainterRenderer.h ChartEngine/rhi/RhiCanvas.h ChartEngine/rhi/RhiRenderer.h
-SOURCES += ChartEngine/Dataset.cpp ChartEngine/DrawList.cpp ChartEngine/ChartScene.cpp ChartEngine/ChartGroup.cpp ChartEngine/ChartView.cpp \
+SOURCES += ChartEngine/Dataset.cpp ChartEngine/DrawList.cpp ChartEngine/ChartScene.cpp ChartEngine/ChartGroup.cpp ChartEngine/ChartView.cpp ChartEngine/Canvas.cpp \
            ChartEngine/PainterRenderer.cpp ChartEngine/rhi/RhiCanvas.cpp ChartEngine/rhi/RhiRenderer.cpp
 RESOURCES += ChartEngine/rhi/shaders.qrc
 

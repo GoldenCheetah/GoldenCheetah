@@ -363,31 +363,8 @@ defaultsetup:
         default: break;
         }
 
-        QFile file(source);
-        if (file.open(QIODevice::ReadOnly)) {
-            config = file.readAll();
-            file.close();
-        }
-
-        QJsonDocument chart = QJsonDocument::fromJson(config.toUtf8());
-        if (chart.isEmpty() || chart.isNull()) {
-
-badconfig:
-            fprintf(stderr, "bad config: %s\n", source.toStdString().c_str());
-            return;
-        }
-
-        // root is "CHART"
-        QJsonObject gchartroot = chart.object();
-        if (!gchartroot.contains("CHART")) goto badconfig;
-        QJsonObject ochart = gchartroot["CHART"].toObject();
-
-        // CHART PROPERTIES
-        if (!ochart.contains("PROPERTIES")) goto badconfig;
-        QJsonObject properties = ochart["PROPERTIES"].toObject();
-
-        // set from the config property
-        if (!properties.contains("config")) goto badconfig;
+        const QJsonObject properties = GcChartWindow::shippedChart(source)["PROPERTIES"].toObject();
+        if (!properties.contains("config")) return;
         config = properties["config"].toString();
     }
 

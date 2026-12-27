@@ -15,6 +15,7 @@ class Surface
 public:
     virtual ~Surface() {}
 
+    // the overlay has no curves, as those of the base are kept in textures and it is drawn over them
     struct Frame { const DrawList &base; quint64 revision; const DrawList &overlay; QColor background; };
     virtual Frame frame() = 0;      // moves everything on, and says what to draw
     virtual void drawn() = 0;       // and asks for the next, if there is one
@@ -23,8 +24,6 @@ public:
     virtual void paintTo(QPainter &p) = 0;  // every sample, as lines and text
     virtual void showCanvas(bool on) = 0;   // off meanwhile
 };
-
-QWidget *newPainterCanvas(Surface *surface, QWidget *parent); // where the GPU cannot be used
 
 }
 #endif

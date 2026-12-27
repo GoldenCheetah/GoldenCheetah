@@ -49,6 +49,8 @@ UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, Q
 
     connect(nameEdit, SIGNAL(textEdited(QString)), this, SLOT(nameChanged()));
 
+    connect(chart->settingsTool(), &UserChartSettings::choosingKind, this, &ChartSpaceItem::choosing);
+
     // it is called what it is, until it is given a name
     connect(chart, &UserChart::kindChanged, this, [this](const QString &from, const QString &to) {
         const QString is = nameEdit->text().trimmed();
@@ -151,8 +153,7 @@ void
 UserChartOverviewItem::itemPaint(QPainter *painter)
 {
     const int type = chart->chartinfo.type;
-    const bool apart = type == GC_CHART_PIE || type == GC_CHART_STACK || type == GC_CHART_PERCENT;
-    if (comparing && chart->chartinfo.legendpos == ChartEngine::ChartSpec::Nowhere && !apart)
+    if (comparing && chart->chartinfo.legendpos == ChartEngine::ChartSpec::Nowhere && !GenericChart::apart(type))
         paintSubjects(painter, compareNames, subjectsArea(), parent->smallfont, textColor());
 }
 

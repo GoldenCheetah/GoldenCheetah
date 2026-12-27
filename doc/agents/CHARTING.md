@@ -200,7 +200,8 @@ This list is the union of what the current charts draw. It is the acceptance lis
 
 Three rules avoid known traps:
 
-- **Series are identified by id, never by name or colour.** The Generic model uses names, and `CurveColors` matches by colour [R].
+- **Series are identified by id, never by name or colour.** The Generic model uses names, and `CurveColors` matches by colour [R]. *As built:* the engine only looks at ids. `GenericChart` gives a series its name for one, as the name is
+  what R and Python scripts identify a curve by: the last with a name takes the place of the one before. A User Chart keeps the names of its series apart.
 - **Missing data is explicit.** Today zero means "no value" in several places [R].
 - **x values are stored as an offset from a double-precision origin.** GPU vertex data is 32-bit, which cannot hold a
   millisecond timestamp.
@@ -226,6 +227,7 @@ and closing or editing the ride would leave it dangling.
 | Copy | Why | Limit |
 |---|---|---|
 | Ride to columns | `RideFile` stores a list of pointers to points [V], so there is no column to refer to | Once per ride version, shared by every chart showing that ride |
+| Results of a program to columns | A formula, Python or R gives a `QVector`, and `samples()` in `GenericChart.cpp` makes columns of it | Once each time the chart is worked out, not for each frame. 0.5 ms for the typical ride with 7 series, and 1.0 ms for the stress ride with 10 (measured alone, 26 December) |
 | Columns to GPU memory, as 32-bit offsets | The GPU needs its own copy | Once per dataset and graphics device, not per chart or frame. The staging buffer is filled in place, handed to QRhi as a `QByteArray` and then released |
 | Thinned levels | They are new, smaller data. Each series keeps different samples, so it needs its own times too | Built once per dataset, when first needed. Keeping two points from every two saves nothing, so levels start at buckets of 4 |
 
@@ -337,6 +339,9 @@ its name on *Series* beside the formula, its colour behind *Edit* and its units 
   go in the menu that adds a chart, which offers those that suit the view. Choosing another gives a chart another kind, keeps the data that fits, says what it kept and can be undone. It warns before replacing a formula
   that was edited. *Built*, in `src/Charts/ChartKinds`, for charts and tiles. A new User Chart or tile shows only the pictures, and then the chart and its settings (Mark, 25 December).
   Afterwards they are always on the first tab, with the one it is marked, as behind a *Change* button they were not found. It is *Chart...* that adds one, first in the menu. The kinds can go in the menu when the built-in charts of the same names go. Only data the user chose is kept: what a kind begins with is not.
+- **Each kind is a file**, a User Chart exported from the program, in `src/Resources/charts`, as the default Overviews are. To make another: make it in the program, export it, add it to `application.qrc`, and give it a `KIND`:
+  its `order`, its `picture`, and where data that the user chose goes, which is `data` (parameters, in order), `curves` (one for each, grouped by this parameter) or `choice` with `of` (a choice that says which data series). Its id, name and
+  what it is about are the kind, title and description of the chart. `ChartKind::read()` reads one, and its words are in a list in `ChartKinds.cpp` for `lupdate`, see M14. Code that several of them share is in each of them.
 - **How it is drawn is something else:** line, bars or points belongs to each curve, and saved as `draw` of a series. *Built.* On a chart with bars, a line
   goes by the same places along the x axis as they do: those of all the series there, in order. Side by side, stacked or percent belongs to the chart.
 - **A fixed axis that ends where it starts, or before, fits the data at that end.** So 0 to 0 is from 0 to as far as there is something.
@@ -837,7 +842,8 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M10** | AllPlot, Aerolab, TreeMap, small charts | A decision for each: User Chart, port or drop. Then the work | XL | Not started | |
 | **M11** | Tabs, tiles, Train | qwt removed | L | Not started | |
 | **M12** | Python and R charts on the Overview | A script as an Overview tile | M | Not started | |
-| **M13** | Translation | Every word of a chart we ship in the language of the user, those in formulas too | M | Not started | |
+| **M13** | Design system | A modern design for all charts, from one set of colors, type, spacing and motion. **Starts from a prototype** | L | Not started | |
+| **M14** | Translation | Every word of a chart we ship in the language of the user, those in formulas too | M | Not started | |
 
 Status is one of: not started, in progress, ready for user testing, signed off. Sizes are relative. There are no dates.
 
@@ -848,10 +854,38 @@ Status is one of: not started, in progress, ready for user testing, signed off. 
 2. **Check.** Automated tests, and comparison with the M0 baselines, including redraw times (6.3).
 3. **User testing.** Mark gets a build, a checklist that uses the ChartTest athlete, and a list of what could not be checked.
 4. **Fix** what testing finds, within the same milestone.
-5. **Sign off.** Only Mark signs off. The status table and results (11.4) are updated.
-6. **Squash.** The working commits become **one commit**, rebased on `master`, then built and tested again. A milestone that deletes a
+5. **Review, fix, review**, as below, until a review of the fixes finds nothing that matters.
+6. **Sign off.** Only Mark signs off. The status table and results (11.4) are updated.
+7. **Squash.** The working commits become **one commit**, rebased on `master`, then built and tested again. A milestone that deletes a
    chart gets one for each chart, after any for what they share, and a last one that only removes the old. The result is tagged locally as `charting-m0`,
    `charting-m1` and so on. The next milestone does not start before that, except that M0 and M1 run together and are separated here.
+
+#### Review, fix, review
+
+Asked for by Mark, 28 December 2026, after the reviews of parts 1 to 17 found about 190 things, some of them in the fixes. From M8, every milestone has it, before it is squashed.
+
+1. **Review all of it.** Reviewers that did not write the code read every file that the milestone changed, and list those they did not read. Between them they look at values, speed, what was written again, how it fits together,
+   lifetimes and threads, and tests. A milestone with a commit for each chart can have a review for each, which is smaller and finds things sooner.
+2. **Write it all down**, in an inventory like `CHARTING-REVIEW.md`: a key, the finding, and its status. Each is looked up in the code before it counts. Suspected faults of memory are not put in public, but kept apart until they are confirmed.
+3. **Tell Mark** what was found and what is recommended, before any of it is changed.
+4. **Fix it.** Every item gets a row: what was done, where, and which check covers it, or that none does. What is not fixed gets a milestone or an issue.
+5. **Review the fixes**, by someone other than their author, and only those. Fix what that finds, and go on until one finds nothing that matters.
+6. **Then squash**, once. The inventory is up to date before that and not after it. After the push, look at GitHub Actions and AppVeyor to the end: Windows and Linux are only built there.
+
+**What to keep to while building.** Each of these went wrong at least once in parts 1 to 17:
+
+| | Rule | What happened |
+|---|---|---|
+| 1 | Look for it first, in this code base, Qt, GSL, the standard library and `contrib/`. Use it, or make one shared version and move the others to it | A linear fit was written with GSL linked, and rules to combine a metric were in six places that disagreed |
+| 2 | Use the values that are cached. The table *What a formula gets its values from* (11.4) says where they are, and is added to | `bests()` opened the file of every activity, twice for each curve (S2) |
+| 3 | What is kept has everything it depends on in its key: filter, dates, athlete, units, parameters. One function forgets it, and every way in calls that | V5, V74, V75, V76 |
+| 4 | What is kept for longer than its owner has a copy or a guarded pointer, and what another thread writes has a lock | V17, V18, V24 |
+| 5 | A check fails without its fix. Try it | V73 and V74 were in code that had a check |
+| 6 | Check what the user sees, through the chart and in the picture, with values that are negative, 0, missing, or one alone | V70, V73, V74 |
+| 7 | An input that can't work gives a message, and never a number that looks right | V76 |
+| 8 | Time it with a long history, against what it replaces. Work something out once for a chart, not for each curve, activity or frame | S28, S30 |
+| 9 | Numbers that change in charts that are saved are listed in 11.4, with why | V30 |
+| 10 | No names that Windows takes: `near`, `far`, `small`, `min`, `max`, `interface`. What is removed is looked for on every platform, inside `#ifdef` too | A24 |
 
 **The PR is therefore a short list of commits, reviewed in order.** Every one that is part of the plan is titled the same way:
 
@@ -877,17 +911,19 @@ Unify Charts: <description> Part x of y
 | 15 | Unify Charts: Histogram and Distribution Part 15 of 18 | M7 |
 | 16 | Unify Charts: Zone and Donut tiles Part 16 of 18 | M7 |
 | 17 | Unify Charts: Remove the old versions of M7's charts Part 17 of 18 | M7 |
+| none | Unify Charts: Review of parts 1 to 17 (1 of 2, 2 of 2) | Before the rest of M8. The inventory is `doc/agents/CHARTING-REVIEW.md` |
 | 18, 19 | Unify Charts: LTM / Remove old version | M8 |
 | 20, 21 | Unify Charts: Power Duration / Remove old version | M9 |
 | 22, 23 | Unify Charts: AllPlot, Aerolab and small charts / Remove old versions | M10 |
 | 24, 25 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
 | 26 | Unify Charts: Python and R charts on Overview | M12 |
-| 27 | Unify Charts: Translation | M13 |
+| 27 | Unify Charts: Design system | M13 |
+| 28 | Unify Charts: Translation | M14 |
 
 **From M7 there is a commit for each chart that is converted** (Mark, 25 December 2026), after those of what they share, and the old versions go in the last. So each can be reviewed, and
 reverted, on its own. Each has to build and pass the tests of its charts. M8 to M10 are done the same way, which adds to the parts above.
 
-M12 was added after Part 5, M6a after Part 6, M13 during M7, and a part for each chart, so there are now 27 parts. Titles keep "of 18" until they are all renumbered, as below.
+M12 was added after Part 5, M6a after Part 6, translation during M7, the design system during M8, and a part for each chart, so there are now 28 parts. Titles keep "of 18" until they are all renumbered, as below.
 
 **Fixes found on the way that are not part of the plan keep commits of their own**, so that the history shows them. They have plain titles
 with no part number, and go before the milestone they were found in. From M0:
@@ -907,26 +943,31 @@ If the number of parts changes, every title is renumbered in one go before the P
 - After squashing, the files must be identical to those that were signed off, apart from changes that came in from `master`.
 - A signed-off commit is not reopened. A later fix to it goes in the current milestone, and the message says so.
 - Working commits need not follow the title format, because they disappear in the squash.
+- Fixes to what `master` does already, which are not about charts, stay in this PR as commits of their own, with plain titles. They are
+  left out of the squash (Mark, 26 December 2026).
+  The line for `src/Resources` in `.gitignore` is in the review, as the files of the kinds need it.
 - Until a chart's old code is deleted, a hidden setting switches between old and new. **The old code is deleted only after sign-off.**
 - Rebase on `master` at the end of every milestone. If `master` changed a chart, take its baseline again.
 - If a milestone fails its exit test, stop and decide. Do not carry the failure into the next one.
-- The PR is finished when M12 is signed off, or at an agreed stopping point (11.5).
+- The PR is finished when the last milestone, M14, is signed off, or at an agreed stopping point (11.5).
 
 **ChartTest** is a throwaway athlete with synthetic rides: the typical 2-hour ride, the 5-hour stress ride, and 77 others over six months.
-`util/make_charttest_athlete.py` creates it, identically every time.
+`util/make_charttest_athlete.py` creates it, identically every time. `unittests/Charts/baseline/mixed.py` adds a winter to it for the checks of dates: runs, swims, two activities a day, other sample rates, some that are planned, and New Year.
 
 **Breaks between sessions.** Work may stop at the end of a milestone, or at any other point, and continue in a new session with no memory
 of this one. Mark is asked at each milestone. Before stopping, everything is committed on the branch and the handover below is updated.
 
-> **Handover, 26 December 2026**
+> **Handover, 28 December 2026**
 >
 > - **Where we are:** M0 to M7 are signed off and squashed, M7 as a commit for each chart (11.2). See 11.4.
 > - **Now:** M8, LTM (4.5, and the table in 11.3). The proof of the values and their speed is done (11.4, M8): `ltmProgram()` in `unittests/Charts/baseline/ltm.h` makes a formula of any curve.
 >   Left to do: what is drawn on top (trend lines, labels on the highest few points, markers of seasons, events and today), "Add metric", the converter for `LTMSettings`, which can start
->   from `ltmProgram()`, and what becomes of the list of charts in the sidebar. A commit for each part (11.2).
+>   from `ltmProgram()`. The charts of the sidebar are converted when they are opened, averages of a measure leave out days without one, and planned activities no longer count twice (all decided, 11.4). A commit for each part (11.2).
+>   **First, planned activities (V71, A22)**, while there is an LTM to compare with. Agree with Mark which rule of `PlanFilter`. Then the other items that the review left for M8: V14, V77, V78, S32, A21, T5 and T32 to T34.
+>   **M8 is reviewed, fixed and reviewed again before it is squashed**, and is built by the ten rules in 11.2, *Review, fix, review*.
 >   Start with `Charts/ChartKinds.cpp`, where the kinds of chart are, `Charts/RetiredCharts.h`, which converts saved ones, and `Core/FormulaParameters.h`.
-> - **The whole change was reviewed on 26 December.** `doc/agents/CHARTING-REVIEW.md` has all that was found, what is fixed, and what is open. That is next, before the rest of M8,
->   and the change is not finished while anything there is open. 11.4 (M8) has the table of where values come from.
+> - **Parts 1 to 17 were reviewed from 26 to 28 December, and that is closed.** `doc/agents/CHARTING-REVIEW.md` is the inventory: all that was found, what was done about each and what checks it, and what goes to M8, M9, M11 and M13.
+>   Add to it if the review is done again. 11.4 (M8) has the table of where values come from.
 > - **The old versions of the charts of M7 are gone**, in Part 17. What they gave for ChartTest is kept in `unittests/Charts/baseline/was.json`, for the tests to compare with.
 > - **Waiting on Mark:** still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
 > - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
@@ -1069,12 +1110,12 @@ Changed by Mark, 23 December 2026. The first plan ported each chart to the engin
 | M7 | Zone and Donut tiles | As pre-built User Charts (4.5) |
 | M7 | Scatter, HrPw, PfPv, Histogram | **The proof.** If they cannot match the originals in values and speed, stop and decide before LTM |
 | M8 | LTM | The most used chart in the Trends layouts we ship. It was thought to be close to done, but only 14 of the 47 curves in those are of a metric, see 11.4. "Add metric", labels on the highest few points, and a converter for `LTMSettings` |
-| M9 | Power Duration | Several charts (CP, CV, W/kg), each with few parameters. The test of whether parameters are enough |
+| M9 | Power Duration | Several charts (CP, CV, W/kg), each with few parameters. The test of whether parameters are enough. From the review: V79, bests of a compared range after an edit, and S34, how many durations are kept |
 | M10 | AllPlot, with the Merge wizard | Decide first. It is a workspace for intervals and editing, not only a chart. If ported, **it is built on the series table (4.4), not line by line** |
 | M10 | Aerolab, TreeMap | Decide first. Aerolab is an interactive tool. TreeMap needs a new chart type, or could be dropped |
 | M10 | SmallPlot, with the Map and Split wizard | Straight to the engine. Has to go before qwt can (M11) |
 
-*Exit for each:* data identical to M0 or the difference explained, images reviewed, compare works as declared in 9.3, no slower than the baseline, saved
+*Exit for each:* data identical to M0 or the difference explained, images reviewed, compare works as declared in 9.3, no slower than the baseline (for M8, but for curves of a formula of the user, see 11.4), reviewed as in 11.2, saved
 charts convert, and dropped options are listed. *User test:* each chart in normal and compare mode, and making and changing one without writing a formula.
 
 #### M11: tabs, tiles, Train, qwt removed
@@ -1089,7 +1130,16 @@ charts convert, and dropped options are listed. *User test:* each chart in norma
   `unittests/Core/splineCrash`. If W'bal values change at all, bump the metric schema version.
 - Delete `qwt/`.
 
-*Exit:* nothing links qwt, metric values are unchanged, and shipped perspectives load. *User test:* the whole app, including a Train session.
+- **Moved here from the review of 26 December** (Mark, 26 December 2026), as this rebuilds the code that they are in. The keys are those of `doc/agents/CHARTING-REVIEW.md`:
+  - D5: one loop that draws frames, where `ChartView` and `ChartPage` each have one
+  - D6: one way of waiting until a chart is seen, where `ChartHost`, `UserChart` and `ChartSpace` each have one
+  - D3: one type for what is compared, where there are three, and not made again for each tile
+  - A2: a User Chart on a tile without a hidden widget and its settings. Names, units and axes are worked out without them
+  - A15: the keyboard, and values for accessibility tools, as 7.4 asks
+  - S13 and S33: formulas that take less for each activity, about 2 us now, and a parser that is locked only while it parses (Mark, 28 December 2026: later in the plan)
+  - D10 and V72: the bubbles of the Activities tile are drawn by the engine, which needs symbols sized by a value, and their edges are as they were (Mark, 27 December 2026)
+
+*Exit:* nothing links qwt, metric values are unchanged, shipped perspectives load, and those from the review are closed there. *User test:* the whole app, including a Train session.
 
 #### M12: Python and R charts on the Overview
 
@@ -1104,12 +1154,28 @@ new feature, and qwt and QtCharts are gone without it.
 *Exit:* the same script gives the same chart in a window and on a tile, a tile that cannot be seen runs nothing, and the time to select a ride with
 several of them is recorded. *User test:* your own scripts on an Overview.
 
-#### M13: translation
+#### M13: design system
+
+Before translation, so that the room for longer words is checked once, with the type and spacing that stay (Mark, 26 December 2026). Until then converted charts look as they did, so that a difference from the old chart is a fault and not a choice. By now one engine draws
+every chart, so the design is applied in one place. Mark has begun a prototype, to be ready when we get here.
+
+- **What it sets:** colors for light and dark, those of series and zones, type, line widths, spacing, axes and grid, legend, hover, selection, and how things move.
+- **Where it goes:** `ChartEngine::Theme`, filled by `GCColor::chartTheme()`. A chart, a kind of chart or a tile has no color or size of its own that belongs in there. What has one now is
+  listed first.
+- **To agree from the prototype, before any code:** whether it is for charts only or for the tiles and windows around them too, what becomes of the themes and colors that the user can
+  set today, and whether a color saved with a chart is kept. I would keep those that the user chose, and change only the defaults.
+- **From the review:** D9, one way to pick a metric in the settings of tiles, where there are `DataPicker` and `MetricSelect` (Mark, 27 December 2026).
+- The prototype is judged with real rides, on a small tile as well as a large chart, in light and dark, and for those who can't tell all colors apart.
+
+*Exit:* every shipped chart and tile takes its look from the theme, text and series can be read in light and dark, saved charts keep the colors that were chosen for them, and frames take no
+longer than before. The recorded images are taken again, as all of them change. *User test:* your own layouts.
+
+#### M14: translation
 
 Added by Mark, 25 December 2026. The charts we ship were C++, where every word went through `tr()`. They are now programs, with words in them as string literals: the labels of `parameters { }`,
 the choices, what `annotate()` writes, and the names of series and axes.
 
-**Now:** `ChartKinds` puts the words in with `tr()` when a chart is made. So a new one is right, but its words are then saved with it: it stays in that language when the user changes theirs, or
+**Now:** the charts we ship are files, and `ChartKind::read()` puts the translation in for every word in quotes that has one. The words are listed in `ChartKinds.cpp`, as `lupdate` reads no other file. So a new one is right, but its words are then saved with it: it stays in that language when the user changes theirs, or
 gives the chart to someone else. The formulas in the layouts we ship are XML, and are not translated at all. `Perspective::translateChartTitles` does the titles, from a list in the code.
 
 - **Proposed: `tr("Smooth")` in the formula language.** The program is saved with the English, and the word is looked up when it runs or its controls are made. A user's own text has no `tr()`, so it is never changed.
@@ -1792,7 +1858,7 @@ It does not when comparing.
 
 **As built in the application:**
 
-- **Placing:** `Gui/TileGrid`, which the prototype now uses too. The bottom edge, right edge and corner of a tile set its size, and the gap between two columns their widths. Esc puts a drag back, and
+- **Placing:** `Gui/TileGrid`. The bottom edge, right edge and corner of a tile set its size, and the gap between two columns their widths. Esc puts a drag back, and
   Undo Move and Tidy Tiles are in the chart's menu. A new tile goes to the top left.
 - **Tiles that touch are a stack** (Mark, 24 December 2026, after trying it). Those that rest on a tile follow its bottom edge down and up, and the same when its width changes. They close up when it is
   removed. One with a gap above it stays, until the edge gets to it. A wide tile goes up only as far as those above it in its other columns allow. A tile that is moved away does leave a gap. It is meant to: a tile stays where it is put, and the rest stays too. If in use Mark nearly always tidies after a move, look at it again. A gap that
@@ -1828,7 +1894,7 @@ those of M5. Overview pages differ, as they should, and *Tracker* is one. In win
 
 **Tried by Mark** on the real screen, with real rides. **Not checked:** the page with QPainter in place of the GPU, other than as it is exported. The athlete view with more than one card.
 
-**The prototype**, 24 December 2026, is `unittests/Charts/layout/`, a program of its own on the chart engine. `main.cpp` says how to run it. It opens the two shipped Overviews, or any
+**The prototype**, 24 December 2026, was `unittests/Charts/layout/`, a program of its own on the chart engine. It is deleted, as the choice was made, and is still in `32798a55c`. It opened the two shipped Overviews, or any
 exported `.gchart` of one, with made up contents. Nothing in `src/` is changed. These can be switched at any time:
 
 - **Tiles:** *as now*, copied from `ChartSpace`. *Stay where they are put*, on a grid that may have gaps, where what is in the way goes down. *Close up*, the same, but tiles then go up to fill gaps.
@@ -2036,6 +2102,12 @@ What it took, none of which was there:
 
 A formula takes about 2 us for each activity, and what LTM has around one takes less than that.
 
+**Decided for the rest of M8** (Mark, 27 December 2026):
+
+- **Charts saved in the sidebar** (`charts.xml`): the list stays, and each is converted when it is opened.
+- **Curves of a formula of the user** may take up to 5 times what LTM does, and no more than 16 ms for a chart with a long history (Mark, 28 December 2026). All others are to be no slower. Making formulas quicker is moved to M11.
+- **The average of a measure** leaves out days without one. LTM counts them as 0. This replaces "That is kept" above, and goes in "Numbers that change" when it is done.
+
 #### What a formula gets its values from
 
 Anything new uses what is in this table, or adds to it. It does not work the same out again.
@@ -2043,29 +2115,51 @@ Anything new uses what is in this table, or adds to it. It does not work the sam
 | Of | Comes from |
 |---|---|
 | A metric for many activities | `Trend` has the only rules to combine one. `RideCache::aggregate()` is one value for all that pass, and `getAggregate()` is that as text. Tiles, `trend()`, `breakdown()`, `aggmetrics()` and `zones()` use these |
-| `pmc()` | `Athlete::getPMCFor()`: one for a metric however it is asked for, and the last 20 of a metric and a filter |
+| `pmc()`, `lts()` and the like | `Athlete::getPMCFor()`: one for a metric however it is asked for, and the last 20 of a metric and a filter. One of an expression has the values of its parameters in the name it is kept by, and can't use a variable or function of its program |
 | `meanmax()`, `dist()` for dates | `Athlete::cpxCache`, by dates and filter |
 | `bests()` | `Athlete::bests`, what the .cpx file of each activity has, until that file is written again |
 | `best()`, `tiz()` | The .cpx file, or `RideItem::fileCache()` for an interval that is compared |
 | `estimates()`, `performances()`, `banister()` | `Athlete`'s estimates, `Estimator` and `Athlete::getBanisterFor()` |
 | `lr()`, trend lines, what is selected | `gsl_fit_linear()` |
-| What is filtered | `DataFilter::filtersOf()`, and `DataFilterRuntime::chartFilter()` with the page of the chart |
+| What is filtered | `DataFilterRuntime::activityFilter()`. That is `only`, which `UserChart::refresh()` sets once for all curves of a chart that has a filter or follows its page, and `ChartSpace::filters()` for a tile. Without it, it is `DataFilter::filtersOf()` |
+| What is kept while a program runs | `DataFilterRuntime`, and `begin()` forgets it. Whatever runs a program calls that first |
 | What a metric is called | `DataFilter::formulaNames()` |
 
 **Numbers that change** in charts, tiles and summaries that are there already:
 
 - A summary of a metric whose rule is the lowest value was never above 0, one of a standard deviation was a sum, and a missing value counted as -255 for all but the average temperature.
 - A tile of a metric that is a standard deviation or a mean square root had the average.
-- The form on a Bests tile was worked out from only the activities that are shown. It is now the athlete's on the day.
 - `bests()`, and `meanmax()` and `dist()` for dates, follow `activities()`.
 - `best()` and `tiz()` for an interval that is compared had those of its whole activity.
 - Weeks are marked on the day they start, when that is not Monday.
+- All that the formula of a KPI or a Table asks for follows the filter of the tile and of its page, but not `pmc()`. Before, `metrics()`, `bests()` and others took no notice of them.
+- When comparing, KPI, Metric and Bests tiles follow the filter of the page, as they do when not comparing.
+- `zones()` for dates has the time in all zones that there were in the range, not only in as many as there are at the end of it.
+- The W'bal distribution and histogram of an activity use the W' that is set for it, if there is one.
+- The PMC of an expression with brackets is its own, when one without them is there too.
+- `zones(..., time)` and `zones(..., percent)` for dates follow `activities()`, and `zones()` goes by the sport of the activities that are left.
+- `pmc()` inside of `activities()` is of those activities.
+- `pmc()`, `lts()`, `sts()`, `sb()` and `rr()` of an expression with a variable or a function of the program are refused with a message. Before, what they did not know was left out.
+- When comparing, one that is left by itself has the limits of its own zones in the labels.
+- Dates of "this month" with some prior have all of that month. They ended on the last day of this one, so from February 1 prior ended on 28 January.
+- HrPw averages the samples of the seconds before each, so none from before a stop that was not recorded. The old one had an average for each second of the stop too.
+- Scatter leaves out the points of a selected interval where either value is 0, when zeros are ignored, and not only where both are. It no longer leaves out a balance of 100%.
+- PfPv leaves points over 2500 N, which it doesn't draw, out of the percentages too. The average cadence is not cut to a whole number for each sample, and CP is that of the activity, if one is set for it.
+- A histogram of speed in zones, for an activity that is not a run or a swim, has the time at each speed by 5, whatever the width of its bins was.
+- A Metric tile leaves out a value that is missing, as a summary does.
+- When comparing, a histogram in zones leaves out the time at zero if it does when not comparing. The old one always had it in the first zone.
+- When comparing, the percentages in the corners of PfPv are of each subject, and not of all of them together. A Distribution uses the filter that each range was saved with.
+
+**Looks that change** a little, and were not in a list before: a Route tile draws a ride of less than 250 samples, fits the line in the tile, and has it as thick whatever its shape is. A slice of a Breakdown for no name is
+called "(blank)", and names that only differ by a space are one. HrPw has no strip of the whole ride under it, which was on for one from the menu. Comparing PfPv has the curves of CP and the most power for each subject, in its color.
+
+**Activities that are planned** count as those that are done do, in `trend()`, tiles, summaries and LTM, and always did (`PlanFilterType::IncludeAll`). One that was planned and then done counts twice. **To be fixed in M8** (Mark, 27 December 2026), in a commit of its own with a plain title, with `PlanFilter`, which the calendar has already. Still to agree: which of its rules, and whether a forecast such as the PMC keeps those that are to come.
 
 **Still written more than once:** `UserChart::groupBy()` (#4998) and `LTMPlot`, which goes when LTM does.
 
-What the reviews found, and what is still to do about it, is in `doc/agents/CHARTING-REVIEW.md`.
+What the reviews found, what was done about each, and what is left for M8, M9, M11 and M13, is in `doc/agents/CHARTING-REVIEW.md`.
 
-**Not checked yet:** all that is drawn on top of the curves, grouping by year, all and time of day, activities that are planned, units that are not metric (a measure is in those of the user in LTM, but `measures()` is always metric, so the converter has to convert), and a real athlete with a long history.
+**Not checked yet:** all that is drawn on top of the curves, units that are not metric in LTM (a measure is in those of the user in LTM, but `measures()` is always metric, so the converter has to convert), and a real athlete with a long history.
 
 ### 11.5 If we stop early
 

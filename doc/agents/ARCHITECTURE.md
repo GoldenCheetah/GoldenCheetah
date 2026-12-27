@@ -420,8 +420,6 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
 - `unittests/Charts/engine` is a program to try, test and time the new chart engine
   (`src/ChartEngine/`), apart from the application. It is built by hand, and is not
   part of the unit test build.
-- `unittests/Charts/layout` is a prototype of the Overview, to choose how tiles are placed and look (see `CHARTING.md`
-  §11.4, M6a). It is built by hand too.
 - There are no unit tests for Metrics or FileIO; `test/` holds data files only.
 - `util/check_unsafe_connects.py` flags `connect(sender, signal, [lambda])`
   without a context object. `util/check_unsafe_tree_child.py` flags
@@ -469,8 +467,8 @@ not bug reports.
 - **Four rendering stacks and two JSON stacks** (vendored MVJSON and
   `QJsonDocument`, plus hand-built JSON strings with two escaping helpers in
   Overview/User Chart). Chart settings nest JSON inside XML attributes.
-- **Serialisation logic for USER properties is duplicated** in four places
-  (perspective save, layout parse, chart import, `.gchart` export).
+- **USER properties are saved and read by `ChartProperty`** (`Charts/ChartProperties.cpp`), for layouts, chart import and
+  `.gchart` files. Don't write another.
 - **Qt5 compatibility APIs** (`QXmlSimpleReader`, `QXmlDefaultHandler`,
   `QRegExp`) remain throughout, hence the `core5compat` dependency.
 - **CI only proves the app builds (and starts, on macOS).** Verify behavioural

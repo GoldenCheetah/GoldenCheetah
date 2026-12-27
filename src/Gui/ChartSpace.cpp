@@ -22,6 +22,7 @@
 #include "Athlete.h"
 #include "RideCache.h"
 #include "DataFilter.h"
+#include "Perspective.h"
 #include "SearchFilterBox.h"
 #include "Colors.h"
 
@@ -74,7 +75,7 @@ ChartSpace::ChartSpace(Context *context, OverviewScope scope, GcWindow *window) 
     connect(&scroll, &QTimer::timeout, this, &ChartSpace::scrollAtEdge);
 
     // once all widgets created we can connect the signals
-    connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
+    connect(context, &Context::configChanged, this, &ChartSpace::configChanged); // as AthleteView takes it away
 
     // set the widgets etc
     configChanged(CONFIG_APPEARANCE);
@@ -83,6 +84,16 @@ ChartSpace::ChartSpace(Context *context, OverviewScope scope, GcWindow *window) 
     configured=false;
     stale=true;
     currentRideItem=NULL;
+}
+
+// the tiles are not widgets, or the children of any
+ChartSpace::~ChartSpace()
+{
+    group->stop();
+    zoomchange->stop();
+    front = full = NULL;
+    qDeleteAll(items);
+    items.clear();
 }
 
 // add the item
@@ -95,7 +106,7 @@ ChartSpace::addItem(int order, int column, int span, int deep, ChartSpaceItem *i
     item->deep = deep;
     forgetChanges();
     items.append(item);
-    tell(item);
+    if (!stale) tell(item); // or with all the others, when the page is told what it is of
 }
 
 const ChartHost *
@@ -121,12 +132,27 @@ ChartSpace::subjects(const ChartSpaceItem *item) const
         if (dates) {
             subject.range = DateRange(s.from, s.to, s.label);
             subject.ride = DataFilter::activityFor(s.athlete, subject.range);
-            subject.only = Specification(s.specification).filterSet();
-            subject.only.addFilter(item->datafilter != "", SearchFilterBox::matches(s.athlete, item->datafilter));
+            subject.only = filters(item, s.athlete, Specification(s.specification).filterSet());
         }
         if (subject.ride || dates) list << subject;
     }
     return list;
+}
+
+// which activities a tile is limited to: those that pass already, and then the filters of the page and its own.
+// They are of all dates, as a formula may ask for others
+FilterSet
+ChartSpace::filters(const ChartSpaceItem *item, Context *athlete, FilterSet fs) const
+{
+    // it is set after the page is made, so may not be there yet
+    Perspective *page = window->myPerspective;
+    if (page && page->isFiltered()) {
+        if (!telling) pageFilters.clear();
+        if (!pageFilters.contains(athlete)) pageFilters.insert(athlete, page->filterlist(DateRange(), false, QStringList(), athlete));
+        fs.addFilter(true, pageFilters.value(athlete));
+    }
+    if (item->datafilter != "") fs.addFilter(true, SearchFilterBox::matches(athlete, item->datafilter));
+    return fs;
 }
 
 void
@@ -142,7 +168,10 @@ ChartSpace::tellAll()
 {
     const bool was = showsCompared;
     showsCompared = comparing();
+    pageFilters.clear();
+    telling = true; // the page leaves out the same for all of them
     foreach (ChartSpaceItem *item, items) tellOne(item);
+    telling = false;
     if (was || showsCompared) updateGeometry(); // they may be taller, or no longer
 }
 
@@ -156,7 +185,7 @@ ChartSpace::tellOne(ChartSpaceItem *item)
 
     if (item->comparing) item->setCompared(subjects(item));
     else if (scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) item->setDateRange(currentDateRange);
-    else if (scope & OverviewScope::ANALYSIS && (currentRideItem || was)) item->setData(currentRideItem);
+    else if (scope & OverviewScope::ANALYSIS) item->setData(currentRideItem); // or none, so that it lets go of the one it had
     showsCompared |= item->comparing;
     item->update();
 }
@@ -308,7 +337,7 @@ bool
 ChartSpaceItem::advance(double ms)
 {
     bool more = false;
-    for (Moving *m : { &lift, &near, &overConfig, &overEdit }) more |= m->advance(ms);
+    for (Moving *m : { &lift, &hover, &overConfig, &overEdit }) more |= m->advance(ms);
     return more;
 }
 
@@ -326,7 +355,7 @@ ChartSpaceItem::mouse(const PageMouse &event)
     const bool here = event.type != PageMouse::Leave;
     incorner = here && inCorner();
     inedit = here && inEdit();
-    go(near, here, 150);
+    go(hover, here, 150);
     go(overConfig, incorner, 100);
     go(overEdit, inedit, 100);
     return false;
@@ -349,14 +378,14 @@ ChartSpaceItem::drawBelow(DrawList &list, const QRectF &at) const
     // a dark page needs a darker one to be seen
     const int dark = GCColor::luminance(GColor(COVERVIEWBACKGROUND)) < 127 ? 190 : 70;
     const double up = lift.now();
-    if (up < 1) list.push_back(card(at.translated(0, 1.5), QColor(0, 0, 0, dark), (1 - up) * 0.55 * (1 + 0.5 * near.now()), 6));
+    if (up < 1) list.push_back(card(at.translated(0, 1.5), QColor(0, 0, 0, dark), (1 - up) * 0.55 * (1 + 0.5 * hover.now()), 6));
     if (up > 0) list.push_back(card(at.translated(0, 12), QColor(0, 0, 0, qMin(255, dark * 2)), up * 0.8, 22));
 }
 
 void
 ChartSpaceItem::drawAbove(DrawList &list, const QRectF &at) const
 {
-    const double shown = near.now() * (1 - lift.now()), zoom = parent->zoom();
+    const double shown = hover.now() * (1 - lift.now()), zoom = parent->zoom();
     if (shown <= 0) return;
     auto fill = [&](Shape::Kind kind, QPointF middle, double size, double opacity) {
         QColor color = textColor();
@@ -609,8 +638,7 @@ ChartSpace::updateGeometry(bool animate)
         g.fromOrder();
         g.makeRoom();
     } else {
-        foreach (int i, added) g.tiles[i].row = 1000000; // until its turn comes
-        foreach (int i, added) g.insert(i);
+        g.insert(added);
         if (!added.isEmpty()) g.toOrder();
     }
     if (closedup) { g.closeUp(); g.closeColumns(); }
@@ -627,9 +655,10 @@ ChartSpace::moveTiles(const TileGrid &g, bool animate, int except)
 {
     bool animated=false;
 
-    // prevent a memory leak
+    // this may be because it has just finished, and it is still saying so
+    group->disconnect(this);
     group->stop();
-    delete group;
+    group->deleteLater();
     group = new QParallelAnimationGroup(this);
 
     for (int i=0; i<items.count(); i++) {
@@ -801,9 +830,10 @@ ChartSpace::drawBetween(DrawList &list) const
 std::shared_ptr<const QImage>
 ChartSpace::editIcon(const QColor &color) const
 {
+    const int size = qMax(16, int(std::ceil(ROWHEIGHT * 0.8 * zoom() * devicePixelRatioF())));
+    if (size != editSize) { editIcons.clear(); editSize = size; }
     std::shared_ptr<const QImage> &icon = editIcons[color.rgb()];
     if (!icon) {
-        const int size = qMax(16, int(std::ceil(ROWHEIGHT * 0.8 * zoom() * devicePixelRatioF())));
         icon = std::make_shared<const QImage>(colouredIconFromPNG(":images/tile-edit.png", color).pixmap(QSize(size, size), 1.0).toImage().convertToFormat(QImage::Format_RGBA8888_Premultiplied));
     }
     return icon;
@@ -1070,7 +1100,9 @@ ChartSpace::newColumn(TileGrid &g)
     const bool first = x < SPACING && used < g.columns.count(), last = x > right && shown < g.columns.count();
     if (!first && !last) return false;
 
+    GridTile was = held.before.tiles[held.item];
     if (first) {
+        was.column++;
         for (GridTile &t : g.tiles) t.column++;
         g.columns.removeLast();
         g.columns.insert(0, 1200);
@@ -1079,7 +1111,7 @@ ChartSpace::newColumn(TileGrid &g)
     t.column = first ? 0 : shown;
     t.span = 1;
     t.row = g.rowFor(held.item, (items[held.item]->geometry().top() - SPACING) / ROWHEIGHT);
-    g.makeRoom(held.item);
+    g.resized(held.item, was); // those below where it was go up, as in dragged()
     if (closedup) g.closeUp(held.item);
     land(g, QRectF(first ? 20 : right + 20, SPACING + t.row * ROWHEIGHT, SPACING - 40, t.deep * ROWHEIGHT));
     return true;

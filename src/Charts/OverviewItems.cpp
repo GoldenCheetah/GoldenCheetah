@@ -75,22 +75,8 @@ using namespace ChartEngine;
 
 static void setFilter(ChartSpaceItem *item, Specification &spec)
 {
-    // trends view filter
-    if (item->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) {
-
-        // general filters
-        FilterSet fs = DataFilter::filtersOf(item->parent->context);
-
-        // property gets set after chartspace is initialised, so when we start up its not
-        // available, but comes later...
-        if (item->parent->window->myPerspective != NULL)
-            fs.addFilter(item->parent->window->myPerspective->isFiltered(), item->parent->window->myPerspective->filterlist(item->parent->myDateRange));
-
-        // local filter
-        fs.addFilter(item->datafilter != "", SearchFilterBox::matches(item->parent->context, item->datafilter));
-        spec.setFilterSet(fs);
-    }
-    return;
+    if (item->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN))
+        spec.setFilterSet(item->parent->filters(item, item->parent->context, DataFilter::filtersOf(item->parent->context)));
 }
 
 RPEOverviewItem::RPEOverviewItem(ChartSpace *parent, QString name) : ChartSpaceItem(parent, name)
@@ -666,6 +652,7 @@ TopNOverviewItem::TopNOverviewItem(ChartSpace *parent, QString name, QString sym
     this->type = OverviewItemType::TOPN;
     this->symbol = symbol;
 
+    bars = new BestsBars(this);
     animator=new QPropertyAnimation(this, "transition");
 
     configwidget = new OverviewItemConfig(this);
@@ -851,7 +838,8 @@ KPIOverviewItem::setDateRange(DateRange dr)
     Specification spec;
     spec.setDateRange(dr);
     setFilter(this, spec);
-    setValue(evaluate(parent->context, NULL, spec, dr));
+    const FilterSet only = spec.filterSet();
+    setValue(evaluate(parent->context, NULL, spec, dr, &only));
 }
 
 void
@@ -1226,8 +1214,33 @@ DataOverviewItem::setDateRange(DateRange dr)
     Specification spec;
     spec.setDateRange(dr);
     setFilter(this, spec);
-    setTable(evaluate(parent->context, ride, spec, dr));
+    const FilterSet only = spec.filterSet();
+    setTable(evaluate(parent->context, ride, spec, dr, &only));
     postProcess();
+}
+
+// What a sparkline has for the days before an activity, of those of the same sport that have a value. Returns their average
+static double
+recent(RideItem *item, QList<QPointF> &points, double &min, double &max, std::function<double(RideItem *)> value)
+{
+    const QVector<RideItem*> &rides = item->context->athlete->rideCache->rides();
+    double sum = 0;
+    int count = 0;
+    for (int i = rides.indexOf(item) - 1; i >= 0; i--) {
+        RideItem *prior = rides[i];
+        const qint64 old = prior->dateTime.daysTo(item->dateTime);
+        if (old > SPARKDAYS) break;
+        if (prior->sport != item->sport) continue;
+
+        const double v = value(prior);
+        if (!v || !std::isfinite(v)) continue;
+        sum += v;
+        count++;
+        points << QPointF(SPARKDAYS-old, v);
+        min = std::min(min, v);
+        max = std::max(max, v);
+    }
+    return count ? sum / count : 0;
 }
 
 void
@@ -1245,44 +1258,9 @@ RPEOverviewItem::setData(RideItem *item)
     if (std::isinf(v) || std::isnan(v)) v=0;
     points << QPointF(SPARKDAYS, value.toDouble());
 
-    // set the chart values with the last 10 rides
-    int index = parent->context->athlete->rideCache->rides().indexOf(item);
-
-    int offset = 1;
-    double min = v;
-    double max = v;
-    double sum=0, count=0, avg = 0;
-    while(index-offset >=0) { // ultimately go no further back than first ever ride
-
-        // get value from items before me
-        RideItem *prior = parent->context->athlete->rideCache->rides().at(index-offset);
-
-        // are we still in range ?
-        const qint64 old = prior->dateTime.daysTo(item->dateTime);
-        if (old > SPARKDAYS) break;
-
-        // only activities with matching sport
-        if (prior->sport == item->sport) {
-
-           double v = prior->getText("RPE", "0").toDouble();
-           if (std::isinf(v) || std::isnan(v)) v=0;
-
-           // new no zero value
-            if (v) {
-                sum += v;
-                count++;
-
-                points<<QPointF(SPARKDAYS-old, v);
-                if (v < min) min = v;
-                if (v > max) max = v;
-            }
-        }
-
-        offset++;
-    }
-
-    if (count) avg = sum / count;
-    else avg = 0;
+    // and those of the days before it
+    double min = v, max = v;
+    const double avg = recent(item, points, min, max, [&](RideItem *prior) -> double { return prior->getText("RPE", "0").toDouble(); });
 
     // which way up should the arrow be?
     up = v > avg ? true : false;
@@ -1337,44 +1315,9 @@ MetricOverviewItem::setData(RideItem *item)
 
     points << QPointF(SPARKDAYS, v);
 
-    // set the chart values with the last 10 rides
-    int index = parent->context->athlete->rideCache->rides().indexOf(item);
-
-    int offset = 1;
-    double min = v;
-    double max = v;
-    double sum=0, count=0, avg = 0;
-    while(index-offset >=0) { // ultimately go no further back than first ever ride
-
-        // get value from items before me
-        RideItem *prior = parent->context->athlete->rideCache->rides().at(index-offset);
-
-        // are we still in range ?
-        const qint64 old = prior->dateTime.daysTo(item->dateTime);
-        if (old > SPARKDAYS) break;
-
-        // only activities with matching sport
-        if (prior->sport == item->sport) {
-
-            double v = prior->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
-            if (std::isinf(v) || std::isnan(v)) v=0;
-
-            // new no zero value
-            if (v) {
-                sum += v;
-                count++;
-
-                points<<QPointF(SPARKDAYS-old, v);
-                if (v < min) min = v;
-                if (v > max) max = v;
-            }
-        }
-
-        offset++;
-    }
-
-    if (count) avg = sum / count;
-    else avg = 0;
+    // and those of the days before it
+    double min = v, max = v;
+    const double avg = recent(item, points, min, max, [&](RideItem *prior) -> double { return prior->getForSymbol(symbol, GlobalContext::context()->useMetricUnits); });
 
     // which way up should the arrow be?
     up = v > avg ? true : false;
@@ -1394,7 +1337,7 @@ MetricOverviewItem::setData(RideItem *item)
     int alltime=0; // all time
     int career=0; // Career
     bool first=true;
-    index = parent->context->athlete->rideCache->rides().count()-1;
+    int index = parent->context->athlete->rideCache->rides().count()-1;
     v = item->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
     while(index >=0) { // ultimately go no further back than first ever ride
 
@@ -1568,9 +1511,6 @@ void
 TopNOverviewItem::add(Context *context, const Specification &constspec, const TileSubject *subject)
 {
     Specification spec = constspec;
-    // pmc data
-    // the form of the athlete on the day, whatever is shown here
-    PMCData &stressdata = *context->athlete->getPMCFor("coggan_tss");
     foreach(RideItem *item, context->athlete->rideCache->rides()) {
 
         if (!spec.pass(item)) continue;
@@ -1578,13 +1518,10 @@ TopNOverviewItem::add(Context *context, const Specification &constspec, const Ti
         // get value and count
         double v = item->getForSymbol(symbol, GlobalContext::context()->useMetricUnits);
         QString value = item->getStringForSymbol(symbol, GlobalContext::context()->useMetricUnits);
-        int index = stressdata.indexOf(item->dateTime.date());
-        double tsb = 0;
-        if (index >= 0 && index < stressdata.sb().count()) tsb = stressdata.sb()[index];
 
         // add to the list
         QColor color = subject ? subject->color : (item->color.red() == 1 && item->color.green() == 1 && item->color.blue() == 1) ? GColor(CPLOTMARKER) : item->color;
-        ranked << topnentry(item->dateTime.date(), v, value, color, tsb, context == parent->context ? item : NULL); // others can't be gone to
+        ranked << topnentry(item->dateTime.date(), v, value, color, context == parent->context ? item : NULL); // others can't be gone to
 
         // biggest value?
         if (v > maxv) {
@@ -1682,47 +1619,9 @@ MetaOverviewItem::setData(RideItem *item)
         if (std::isinf(v) || std::isnan(v)) v=0;
         points << QPointF(SPARKDAYS, v);
 
-        // set the chart values with the last 10 rides
-        int index = parent->context->athlete->rideCache->rides().indexOf(item);
-
-        int offset = 1;
-        double min = v;
-        double max = v;
-        double sum=0, count=0, avg = 0;
-        while(index-offset >=0) { // ultimately go no further back than first ever ride
-
-            // get value from items before me
-            RideItem *prior = parent->context->athlete->rideCache->rides().at(index-offset);
-
-            // are we still in range ?
-            const qint64 old = prior->dateTime.daysTo(item->dateTime);
-            if (old > SPARKDAYS) break;
-
-            // only activities with matching sport
-            if (prior->sport == item->sport) {
-
-                double v;
-
-                if (fieldtype == GcFieldType::FIELD_DOUBLE)  v = prior->getText(symbol, "").toDouble();
-                else v = prior->getText(symbol, "").toInt();
-
-                if (std::isinf(v) || std::isnan(v)) v=0;
-
-                // new no zero value
-                if (v) {
-                    sum += v;
-                    count++;
-
-                    points<<QPointF(SPARKDAYS-old, v);
-                    if (v < min) min = v;
-                    if (v > max) max = v;
-                }
-            }
-            offset++;
-        }
-
-        if (count) avg = sum / count;
-        else avg = 0;
+        // and those of the days before it
+        double min = v, max = v;
+        const double avg = recent(item, points, min, max, [&](RideItem *prior) -> double { return fieldtype == GcFieldType::FIELD_DOUBLE ? prior->getText(symbol, "").toDouble() : prior->getText(symbol, "").toInt(); });
 
         // which way up should the arrow be?
         up = v > avg ? true : false;
@@ -1901,13 +1800,12 @@ IntervalOverviewItem::setActivities(const QList<QList<BPointF>> &all)
         lowest(some, lowx, lowy);
         if (comparing && xdate) lowx = 0; // the first days are as good as any
         foreach (const BPointF &p, some) {
-            if (p.x < lowx || p.y < lowy) continue;
-            points << p;
             if (first || lowx<minx) minx=lowx;
             if (first || lowy<miny) miny=lowy;
             if (first || p.x>maxx) maxx=p.x;
             if (first || p.y>maxy) maxy=p.y;
             first = false;
+            if (p.x >= lowx && p.y >= lowy) points << p; // but the scale is of them all
         }
     }
     maxx=ceil(maxx);
@@ -2830,6 +2728,17 @@ TopNOverviewItem::mouse(const PageMouse &event)
 }
 
 void
+BestsBars::draw(DrawList &list) const
+{
+    foreach (const Bar &bar, bars) {
+        // 0 width is invisible, always at least 5. One of a negative value goes to the left
+        const double width = bar.area.width() * grown;
+        const QRectF area = QRectF(bar.area.topLeft(), QSizeF(width == 0 ? 5 : width, bar.area.height())).normalized();
+        list.push_back(Shape { Shape::Rect, area.topLeft(), area.bottomRight(), bar.color, QColor(), 0, {} });
+    }
+}
+
+void
 TopNOverviewItem::itemPaint(QPainter *painter) {
 
     if (comparing) paintSubjects(painter, compareNames, subjectsArea(), parent->smallfont, textColor());
@@ -2879,7 +2788,11 @@ TopNOverviewItem::itemPaint(QPainter *painter) {
     // text color
     QColor cnormal = (GCColor::luminance(GColor(CCARDBACKGROUND)) < 127) ? QColor(200,200,200) : QColor(70,70,70);
 
+    // from the lowest to the highest, which are the same when all are 0
+    const double range = maxv > minv ? maxv - minv : 1;
+
     // PAINT
+    bars->bars.clear();
     const int under = itemAt(parent->pointer() - geometry().topLeft());
     for (int i=0; i<maxrows && i<ranked.count(); i++) {
 
@@ -2899,14 +2812,11 @@ TopNOverviewItem::itemPaint(QPainter *painter) {
         painter->drawText(paintarea.topLeft()+numrect.topRight()+QPointF(margins*2, margins+(i*rowheight)+fm.ascent()), datestring);
 
         // bar width bearing in mind range might start at -ve value
-        double width = (ranked[i].v / (maxv-minv)) * barrect.width() * (double(transition)/100.00);
-
-        // 0 width is invisible, always at least 5
-        if (width == 0) width = 5;
+        double width = (ranked[i].v / range) * barrect.width();
 
         // push rect across to account for 0 being in middle of bar when -ve values
         // NOTE: minv must NEV£R be > 0 !
-        double offset = (barrect.width() / (maxv-minv)) * fabs(minv);
+        double offset = (barrect.width() / range) * fabs(minv);
 
         // rectangles for full and this value
         QRectF fullbar(paintarea.left()+numrect.width()+daterect.width()+(margins*3), paintarea.top()+margins+(i*rowheight)+fm.ascent()-35, barrect.width(), barrect.height());
@@ -2915,8 +2825,7 @@ TopNOverviewItem::itemPaint(QPainter *painter) {
         // draw rects
         QBrush brush(QColor(100,100,100,100));
         painter->fillRect(fullbar, brush);
-        QBrush markerbrush(ranked[i].color);
-        painter->fillRect(bar, markerbrush);
+        bars->bars << BestsBars::Bar { bar, ranked[i].color };
 
         // value
         painter->drawText(paintarea.topLeft()+QPointF(numrect.width()+daterect.width()+fullbar.width()+(margins*4),0)+QPointF(margins, margins+(i*rowheight)+fm.ascent()), ranked[i].value);
@@ -3909,9 +3818,21 @@ BubbleViz::setPoints(QList<BPointF> p, double minx, double maxx, double miny, do
     QVector<bool> available(oldpoints.count());
     available.fill(true);
 
-    // get all the scores
-    for(int newindex =0; newindex < points.count(); newindex++) {
-        for (int oldindex =0; oldindex < oldpoints.count(); oldindex++) {
+    // those of the same class and name are the best there can be
+    QMultiHash<QPair<QString, QRgb>, int> named;
+    for (int oldindex = oldpoints.count()-1; oldindex >= 0; oldindex--) named.insert({ oldpoints[oldindex].label, oldpoints[oldindex].fill.rgba() }, oldindex);
+    QVector<int> rest;
+    for (int newindex=0; newindex < points.count(); newindex++) {
+        const auto same = named.find({ points[newindex].label, points[newindex].fill.rgba() });
+        if (same == named.end()) { rest << newindex; continue; }
+        available[same.value()] = false;
+        matches[newindex] = oldpoints[same.value()];
+        named.erase(same);
+    }
+
+    // get all the scores of the others, unless there are so many that nobody could follow them
+    if (rest.count() * named.count() < 100000) for (int newindex : rest) {
+        for (int oldindex : named) {
             BubbleVizTuple add;
             add.newindex = newindex;
             add.oldindex = oldindex;
@@ -3962,7 +3883,7 @@ BubbleViz::draw(DrawList &list) const
 
     const QRectF plotarea = plotArea();
     const QColor grey(150,150,150);
-    const QFont small = parent->parent->smallfont, title = parent->parent->titlefont;
+    const QFont font = parent->parent->smallfont, title = parent->parent->titlefont;
     const bool many = parent->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN);
 
     // scale values to plot area
@@ -4026,12 +3947,12 @@ BubbleViz::draw(DrawList &list) const
     auto xname = [&](double x) { return days ? tr("Day %1").arg(round(x)+1) : xm ? xm->toString(round(x+xoff)) : QString("%1").arg(round(x+xoff)); };
 
     const double xbase = plotarea.bottom() + 20 + ROWHEIGHT, yright = plotarea.left() - 20;
-    const double digits = QFontMetricsF(small).capHeight() / 2;
-    write(xname(minx), small, grey, QPointF(left, xbase), Qt::AlignHCenter);
-    write(xname(maxx), small, grey, QPointF(right, xbase), Qt::AlignHCenter);
-    list.push_back(Text { xlabel, small, grey, QPointF((left + plotarea.right()) / 2, xbase + ROWHEIGHT/2), Qt::AlignCenter });
-    write(QString("%1").arg(round(maxy+yoff)), small, grey, QPointF(yright, high + digits), Qt::AlignRight);
-    write(QString("%1").arg(round(miny+yoff)), small, grey, QPointF(yright, low + digits), Qt::AlignRight);
+    const double digits = QFontMetricsF(font).capHeight() / 2;
+    write(xname(minx), font, grey, QPointF(left, xbase), Qt::AlignHCenter);
+    write(xname(maxx), font, grey, QPointF(right, xbase), Qt::AlignHCenter);
+    list.push_back(Text { xlabel, font, grey, QPointF((left + plotarea.right()) / 2, xbase + ROWHEIGHT/2), Qt::AlignCenter });
+    write(QString("%1").arg(round(maxy+yoff)), font, grey, QPointF(yright, high + digits), Qt::AlignRight);
+    write(QString("%1").arg(round(miny+yoff)), font, grey, QPointF(yright, low + digits), Qt::AlignRight);
 
     // hover point?
     const int under = nearest();

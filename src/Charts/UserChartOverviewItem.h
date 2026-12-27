@@ -43,6 +43,7 @@ class UserChartOverviewItem : public ChartSpaceItem
         void seen() override;
         QColor color() override;
         QWidget *config()  override { return chart->settingsTool(); }
+        bool isChoosing() const override { return chart->settingsTool()->isBlank(); }
 
         // create a blank one, which asks what kind of chart it is
         static ChartSpaceItem *create(ChartSpace *parent) {

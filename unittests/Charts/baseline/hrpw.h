@@ -9,11 +9,7 @@ namespace {
 
 void testHrPw(Context *context, RideItem *ride, Results &results)
 {
-    const auto open = [&](const QList<QStringList> &saved) {
-        std::unique_ptr<GcChartWindow> chart(GcWindowRegistry::newGcWindow(static_cast<GcWinID>(20), context));
-        for (const QStringList &p : saved) ChartProperty::write(chart.get(), p[0], p[1], p[2]);
-        return chart;
-    };
+    const auto open = [&](const QList<QStringList> &saved) { return openSaved(context, 20, saved); };
     const auto old = [](const char *shade, const char *join) {
         return QList<QStringList> { { "title", "QString", "Old" }, { "shadeZones", "bool", shade }, { "joinLine", "int", join }, { "fullplot", "int", "0" } };
     };
@@ -71,6 +67,19 @@ void testHrPw(Context *context, RideItem *ride, Results &results)
         results.check("and its line", off < 0.05, QString::number(off));
 
         const GenericSeriesInfo dots = series(3);
+        // each point that the old one drew is there, in the same order. It drew the last of each color again with the next
+        const QVector<double> points = wasNumbers(was("hrpw points"));
+        int found = 0, wanted = 0, at = 0;
+        for (int i=0; i+1<points.count(); i+=2) {
+            if (i && points[i] == points[i-2] && points[i+1] == points[i-1]) continue;
+            wanted++;
+            int next = at;
+            while (next < dots.xseries.count() && (std::abs(dots.xseries[next] - points[i]) > 1e-5 || std::abs(dots.yseries[next] - points[i+1]) > 1e-5)) next++;
+            if (next == dots.xseries.count()) continue;
+            found++;
+            at = next + 1;
+        }
+        results.check("the points are the same", wanted > 600 && found == wanted && dots.xseries.count() < wanted + 40, QString("%1 of %2, and now %3").arg(found).arg(wanted).arg(dots.xseries.count()));
         results.check("in as many colors", QSet<double>(dots.pointcolors.begin(), dots.pointcolors.end()).count() == 36, QString::number(QSet<double>(dots.pointcolors.begin(), dots.pointcolors.end()).count()));
     }
     {
@@ -131,13 +140,54 @@ void testHrPw(Context *context, RideItem *ride, Results &results)
         for (int i=60; i<p.count(); i++) {
             double w = 0, h = 0;
             for (int j=i-60; j<=i; j++) { w += p[j]->watts; h += p[j]->hr; }
-            if (h/61 >= 50 && w/61 < 500) { x << w/61; y << h/61; }
+            if (h/61 >= 50 && w/61 >= 50 && w/61 < 500) { x << w/61; y << h/61; }
         }
         double most = 0;
         const GenericSeriesInfo dots = series(3);
         // the last ends where the original did, so allow for one
         for (int i=0; i<dots.xseries.count(); i++) most = qMax(most, qMax(std::abs(dots.xseries[i] - x.value(i*10)), std::abs(dots.yseries[i] - y.value(i*10))));
         results.check("smooth by a minute, as from the ride", dots.xseries.count() > 100 && std::abs(dots.xseries.count() - x.count()/10) <= 1 && most < 1e-6, QString("%1 of %2, off by %3").arg(dots.xseries.count()).arg(x.count()/10).arg(most));
+    }
+
+    {
+        QElapsedTimer timer;
+        timer.start();
+        for (int i=0; i<10; i++) { chart->setStale(); chart->refresh(); }
+        const double each = timer.nsecsElapsed() / 1e7;
+        results.check("it is drawn in little time", each < 20, QString("%1 ms, of %2 samples").arg(each).arg(ride->ride()->dataPoints().count()));
+    }
+
+    // with a time of no power, and a stop that was not recorded
+    {
+        const QVector<RideFilePoint*> &p = ride->ride()->dataPoints();
+        QVector<double> watts, secs, hr;
+        for (const RideFilePoint *one : p) { watts << one->watts; secs << one->secs; hr << one->hr; }
+        for (int i=0; i<p.count(); i++) {
+            if (i >= 600 && i < 1200) p[i]->watts = 0;
+            if (i >= 2000) p[i]->secs += 1200;
+        }
+        draw(old("0", "0"), { { "$delay", 30 }, { "$smooth", 60 }, { "$by", 0 } });
+        QVector<double> x, y;
+        int coasting = 0;
+        for (int i=0; i<p.count(); i++) {
+            if (p[i]->secs < 60) continue;
+            double w = 0, h = 0;
+            int n = 0;
+            for (int j=i; j>=0 && p[j]->secs >= p[i]->secs - 60; j--) { w += p[j]->watts; h += p[j]->hr; n++; }
+            if (h/n >= 50 && w/n < 50) coasting++;
+            if (h/n >= 50 && w/n >= 50 && w/n < 500) { x << w/n; y << h/n; }
+        }
+        double most = 0;
+        const GenericSeriesInfo dots = series(3);
+        for (int i=0; i<dots.xseries.count(); i++) most = qMax(most, qMax(std::abs(dots.xseries[i] - x.value(i*10)), std::abs(dots.yseries[i] - y.value(i*10))));
+        results.check("nothing under 50 watts, and nothing from before a gap", coasting > 400 && dots.xseries.count() > 100 && std::abs(dots.xseries.count() - x.count()/10) <= 1 && most < 1e-6,
+                      QString("%1 of %2, %3 left out, off by %4").arg(dots.xseries.count()).arg(x.count()/10).arg(coasting).arg(most));
+
+        // heart rate that goes down as power goes up has no delay, and its R is below zero
+        for (int i=0; i<p.count(); i++) { p[i]->secs = secs[i]; p[i]->watts = 200 + 100*std::sin(i/200.0); p[i]->hr = 200 - p[i]->watts/4; }
+        draw(old("0", "0"), { { "$by", 0 } });
+        results.check("a line that goes down", said().contains("R -1 ") && said().contains(" 0 s"), said());
+        for (int i=0; i<p.count(); i++) { p[i]->watts = watts[i]; p[i]->secs = secs[i]; p[i]->hr = hr[i]; }
     }
 
     // a ride without heart rate has nothing, and no errors

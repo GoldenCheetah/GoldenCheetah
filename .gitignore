@@ -38,6 +38,7 @@ lib/
 bin/
 plugins/
 resources/
+!/src/Resources/
 src/debug/
 src/release/
 doc/doxygen/latex

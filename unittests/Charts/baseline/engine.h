@@ -64,6 +64,13 @@ struct EngineMouse
     }
 };
 
+// until nothing moves. A frame moves things on by at most 0.1 s, so on a busy computer it takes longer
+void still(const ChartEngine::ChartScene &s)
+{
+    settle(400);
+    for (int i=0; i<500 && s.moving(); i++) settle(10);
+}
+
 void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, Context *context, QWidget *window)
 {
     using namespace ChartEngine;
@@ -83,10 +90,10 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
         results.check("the legend clears when the pointer moves off", values() == 0);
         if (!pie) {
             mouse.click(s.legendRect(first.id).center());
-            settle(400);
+            still(s);
             const bool hid = s.hidden(first.id) && s.opacity(first.id) == 0;
             mouse.click(s.legendRect(first.id).center());
-            settle(400);
+            still(s);
             results.check("click a legend entry to hide a series, and again to show it", hid && s.opacity(first.id) == 1);
         }
         return;
@@ -180,20 +187,20 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
     for (const AxisSpec &a : s.spec().axes) {
         if (!a.vertical) continue;
         mouse.move(s.axisRect(a.id).center());
-        settle(400);
+        still(s);
         for (const SeriesSpec &c : s.spec().series) if (s.opacity(c.id) != (c.yaxis == a.id ? 1 : 0)) isolated = false;
         mouse.move(at(0.5, 0.5));
-        settle(400);
+        still(s);
         for (const SeriesSpec &c : s.spec().series) if (s.opacity(c.id) != 1) isolated = false;
     }
     results.check("hover over an axis shows only its series, until the pointer leaves", isolated, QString("%1 axes").arg(axes));
 
     if (first.legend) { // it may have none
         mouse.click(s.legendRect(first.id).center());
-        settle(400);
+        still(s);
         const bool hid = s.hidden(first.id) && s.opacity(first.id) == 0;
         mouse.click(s.legendRect(first.id).center());
-        settle(400);
+        still(s);
         results.check("click a legend entry to hide a series, and again to show it", hid && s.opacity(first.id) == 1, first.id);
     }
 
@@ -216,6 +223,7 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
             found += QString("%1: %2 of %3, y %4 to %5 of %6 to %7. ").arg(c.id).arg(k.count).arg(n).arg(k.miny).arg(k.maxy).arg(min).arg(max);
             // one on the very edge may be counted by one and not by the other
             some |= n > 0; // a rectangle may have none of one series in it
+            if (k.count != n && k.count && n && qAbs(k.meany - sum/n) > (qMax(max, k.maxy) - qMin(min, k.miny)) / qMin(double(n), double(k.count)) + 1e-6) ok = false;
             if (qAbs(k.count - n) > 1 || (n && (k.count == n && (k.miny != min || k.maxy != max || qAbs(k.meany - sum/n) > 1e-6 * qMax(1.0, qAbs(sum/n)))))) ok = false;
         }
         return ok && (some || first.data->column(0)->count() < 10); // so few that none may be in it
@@ -263,7 +271,7 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
     results.check("no samples are copied, or sent to the GPU again", Column::created() == made && RhiRenderer::sampleBytesSent() == sent,
                   QString("%1 columns, %2 bytes").arg(Column::created() - made).arg(RhiRenderer::sampleBytesSent() - sent));
     mouse.leave();
-    settle(400);
+    still(s);
     const int frames = engine.frames();
     settle(300);
     results.check("nothing is drawn while nothing changes", engine.frames() == frames);
@@ -465,11 +473,12 @@ void testTiles(GcChartWindow *chart, const QList<Engine> &all)
     {
         const double zoom = space->zoom();
         QVector<double> times;
-        for (int i=0; i<21; i++) { times << busy(window, [&]() { space->setZoom(zoom * (1 - 0.005 * (i + 1))); }); settle(1); }
+        int sizes = 0;
+        for (int i=0; i<21; i++) { const double was = space->zoom(); times << busy(window, [&]() { space->setZoom(zoom * (1 - 0.005 * (i + 1))); }); sizes += space->zoom() < was; settle(1); }
         std::sort(times.begin(), times.end());
         space->setZoom(zoom);
         settle(100);
-        results.check("the page can be zoomed", space->zoom() == zoom, QString("%1 ms a frame, with %2 charts").arg(times[10], 0, 'f', 1).arg(all.count()));
+        results.check("the page can be zoomed", sizes == 21 && space->zoom() == zoom, QString("%1 ms a frame, with %2 charts").arg(times[10], 0, 'f', 1).arg(all.count()));
     }
 
     // moving and resizing tiles

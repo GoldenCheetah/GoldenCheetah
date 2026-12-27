@@ -223,6 +223,7 @@ class PMCData : public QObject {
 
         bool fromDataFilter = false;
         Leaf *expr = nullptr;
+        QMap<QString, double> values; // of the parameters in it
 
         // parameters
         QString metricName_;

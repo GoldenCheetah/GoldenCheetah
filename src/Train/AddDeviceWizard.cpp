@@ -26,7 +26,6 @@
 
 #include "RealtimeController.h" // for power trainer definitions
 #include "MultiRegressionizer.h"
-#include "ChartHost.h"
 #include "ChartView.h"
 
 #ifdef Q_CC_MSVC
@@ -1337,7 +1336,7 @@ AddVirtualPower::drawConfig() {
 
     using namespace ChartEngine;
     ChartSpec spec;
-    spec.theme = ChartHost::theme(palette().color(QPalette::Window), 1);
+    spec.theme = GCColor::chartTheme(palette().color(QPalette::Window), 1);
     spec.legend = ChartSpec::Nowhere;
     AxisSpec x, y;
     x.id = "x"; x.vertical = false;

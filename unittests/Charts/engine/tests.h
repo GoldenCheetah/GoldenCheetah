@@ -126,6 +126,44 @@ inline void testThinning(const Rides &rides)
     check(gaps, "and so does a gap");
 }
 
+// what the renderers take from whatever makes the lists
+inline void testColumns()
+{
+    Offscreen gpu;
+    gpu.size(QSize(200, 100), 1);
+    const Scale across { 0, 1, 0 }, down { 0, 1, 0 };
+    const QRectF all(0, 0, 200, 100);
+
+    // a point of a column that is made where another was. The base stays, as when the mouse moves
+    const DrawList base { Shape { Shape::Line, QPointF(0, 90), QPointF(200, 90), Qt::black, QColor(), 1, {} } }; // or it is made again each time
+    gpu.draw(base, {}, Qt::white);
+    std::vector<const Column*> seen;
+    int again = 0, wrong = 0;
+    for (int i = 0; i < 200 && again < 5; i++) {
+        const double at = 10 + i % 18 * 10; // the first is not moved, as what is sent is relative to it
+        Points p { Column::make({ 0, at }), Column::make({ 50, 50 }), {}, across, down, all };
+        p.size = 8;
+        p.color = Qt::black;
+        again += std::count(seen.begin(), seen.end(), p.x.get()) > 0;
+        seen.push_back(p.x.get());
+        QImage image;
+        gpu.draw(base, { p }, Qt::white, false, &image);
+        wrong += qGray(image.pixel(int(at), 50)) > 50;
+    }
+    check(again > 0 && !wrong, QString("a column made where one was before it is drawn with its own values: %1 were, %2 wrong").arg(again).arg(wrong));
+
+    Curve c;
+    c.x = Column::make({ 0, 50, 100, 150, 200 });
+    c.y = Column::make({ 10, 20, 10 });
+    c.sx = across;
+    c.sy = down;
+    c.clip = all;
+    c.color = Qt::black;
+    check(curveSamples(c, 1).count == 3, "a curve has as many samples as the shortest of its columns");
+    c.low = Column::make({ 50, 50 });
+    check(curveSamples(c, 1).count == 2, "and so does a band");
+}
+
 inline void testCopies(const Rides &rides)
 {
     Offscreen gpu;
@@ -415,6 +453,36 @@ inline void testPictures()
     QImage after;
     gpu.draw(under, {}, gl_ground, false, &after);
     check(gpu.renderer->counters().pictures == 1 && after.pixelColor(10, 10) == QColor(Qt::red), QString("those that followed the mouse are let go: %1 held").arg(gpu.renderer->counters().pictures));
+
+    // many lines over each other need more room than a few do
+    const auto lines = [&](int many) {
+        ChartSpec c;
+        c.theme = darkTheme();
+        c.legend = ChartSpec::Nowhere;
+        c.axes << AxisSpec { "x", "x", AxisSpec::Linear, false, false, QColor("#a0a0a0") } << AxisSpec { "y", "y", AxisSpec::Linear, true, false, QColor("#a0a0a0") };
+        for (int i = 0; i < many; i++) {
+            SeriesSpec s;
+            s.id = s.name = QString::number(i);
+            s.xaxis = "x";
+            s.yaxis = "y";
+            s.x = 0;
+            s.y = 1;
+            s.color = QColor::fromHsv(i * 5, 255, 255);
+            s.data = numbers({ { 0, 1, 2 }, { double(i), 40.0 - i, double(i) } });
+            c.series << s;
+        }
+        ChartScene s;
+        s.setRect(QRectF(0, 0, 300, 90));
+        s.setSpec(c, false);
+        return drawn(s);
+    };
+    gpu.draw(lines(40), {}, gl_ground, true);
+    const int most = gpu.renderer->counters().textures;
+    QImage few;
+    const DrawList two = lines(2);
+    gpu.draw(two, {}, gl_ground, true, &few);
+    const Difference same = difference(gpu.reference(two, gl_ground), few, gl_ground);
+    check(most >= 10 && gpu.renderer->counters().textures == 1 && same.visible < 6, QString("%1 textures for 40 lines, and then %2 for 2, %3% differ").arg(most).arg(gpu.renderer->counters().textures).arg(same.visible, 0, 'f', 2));
 }
 
 inline void testMouse(const Rides &rides)
@@ -579,6 +647,25 @@ inline void testKinds()
     looks(side, "bars");
     looks(percent, "percent bars");
 
+    // however many there are, each can be seen and some have their names
+    for (int many : { 400, 3000 }) {
+        ChartSpec lots = barsSpec(ChartSpec::Grouped);
+        lots.series.resize(1);
+        lots.legend = ChartSpec::Nowhere;
+        lots.series[0].data = numbers({ std::vector<double>(size_t(many), 10.0) });
+        lots.axes[0].categories.clear();
+        for (int i = 0; i < many; i++) lots.axes[0].categories << QString::number(i);
+        ChartScene thin;
+        show(thin, lots);
+        int seen = 0, bad = 0;
+        double last = -1;
+        for (const auto &item : drawn(thin)) {
+            if (const Shape *s = std::get_if<Shape>(&item)) if (s->kind == Shape::Rect && s->color == lots.series[0].color) { seen++; bad += s->b.x() - s->a.x() < 0.999; }
+            if (const Text *t = std::get_if<Text>(&item)) { bool number; const int n = t->text.toInt(&number); if (number && t->align & Qt::AlignTop) last = std::max(last, double(n)); }
+        }
+        check(seen == many && !bad && last > 0.9 * many, QString("%1 bars: %2 are drawn, %3 are too narrow, and the last name is %4").arg(many).arg(seen).arg(bad).arg(last));
+    }
+
     // dates have a line where a week starts, on the day that it is told
     for (const int weekstart : { 0, 6 }) {
         ChartSpec weeks;
@@ -612,6 +699,17 @@ inline void testKinds()
         same.press(p.topLeft() + QPointF(1, 1)); same.move(p.center()); same.move(p.bottomRight() - QPointF(1, 1)); same.release(p.bottomRight() - QPointF(1, 1));
         const auto none = same.stats("s");
         check(none.count == 3 && none.slope == 0 && none.r2 == 0 && none.meany == 2, QString("statistics: no line when every x is the same, of %1").arg(none.count));
+
+        // with points that are not on the line: the first of Anscombe's four, and what is published for it
+        weeks.axes[0].kind = AxisSpec::Linear;
+        weeks.series[0].data = numbers({ { 10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5 }, { 8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68 } });
+        ChartScene spread;
+        show(spread, weeks);
+        const QRectF q = spread.plot();
+        spread.press(q.topLeft() + QPointF(1, 1)); spread.move(q.center()); spread.move(q.bottomRight() - QPointF(1, 1)); spread.release(q.bottomRight() - QPointF(1, 1));
+        const auto fit = spread.stats("s");
+        check(fit.count == 11 && near(fit.slope, 0.500091, 1e-6) && near(fit.intercept, 3.000091, 1e-6) && near(fit.r2, 0.666542, 1e-6) && near(fit.see, 1.236603, 1e-6),
+              QString("statistics: with noise, slope %1, intercept %2, r² %3 and see %4 of %5").arg(fit.slope).arg(fit.intercept).arg(fit.r2).arg(fit.see).arg(fit.count));
     }
 
     // as on an Overview tile, with values above them and only one axis
@@ -744,6 +842,17 @@ inline void testKinds()
         clear &= s->a.x() >= inside_.left() - 0.01 && s->b.x() <= inside_.right() + 0.01 && s->a.x() < s->b.x();
     }
     check(bands == 2 && clear && words(stepped).contains("Low") && words(stepped).contains("High") && !words(stepped).contains("Beyond"), QString("bands: %1 are drawn, as far as the axis goes, and one beyond it is not").arg(bands));
+
+    // minutes are written with their seconds, and marked at whole ones
+    ChartSpec pace = markedSpec();
+    for (AxisSpec &axis : pace.axes) if (axis.vertical) { axis.kind = AxisSpec::Minutes; axis.from = 4; axis.to = 6; }
+    ChartScene paced;
+    show(paced, pace);
+    const QStringList times = words(drawn(paced));
+    check(times.contains("04:30") && times.contains("05:00") && !times.contains("5"), "a pace is written as minutes and seconds: " + times.join(", "));
+    for (AxisSpec &axis : pace.axes) if (axis.vertical) { axis.from = 50; axis.to = 100; }
+    show(paced, pace);
+    check(words(drawn(paced)).contains("1:20:00"), "and with hours when there are any: " + words(drawn(paced)).join(", "));
 
     // a name that is wider than its axis
     ChartSpec thin = markedSpec();
@@ -885,14 +994,28 @@ inline void testWidget(const Rides &rides)
     QTest::mouseRelease(&v, Qt::LeftButton, {}, p.toPoint());
 
     // there is no GPU to be had without a screen, so this is what happens on a machine that has none
-    ChartView none;
+    int told = 0;
+    Canvas::setFailed([&]() { told++; });
+    ChartView none, other;
     none.resize(600, 300);
-    bool told = false;
-    QObject::connect(&none, &ChartView::rendererFailed, &none, [&]() { told = true; });
+    other.resize(600, 300);
+    other.add()->setSpec(rideSpec(rides.typical), false);
+    other.show();
     none.add()->setSpec(rideSpec(rides.typical), false);
     none.show();
     QTest::qWait(300);
-    check(told && none.renderer() == ChartView::Painter && none.frames() > 0, "without a GPU it says so, and QPainter draws instead");
+    check(none.renderer() == ChartView::Painter && none.frames() > 0 && other.renderer() == ChartView::Painter && other.frames() > 0, "without a GPU QPainter draws instead");
+    check(told == 1, "and it says so once, however many charts there are");
+    Canvas::setFailed([&]() { told++; });
+    Canvas::setGpu(false);
+    ChartView off;
+    off.resize(600, 300);
+    off.add()->setSpec(rideSpec(rides.typical), false);
+    off.show();
+    QTest::qWait(300);
+    check(told == 1 && off.renderer() == ChartView::Painter && off.frames() > 0, "with the GPU turned off QPainter draws from the start, and nothing is said");
+    Canvas::setGpu(true);
+    Canvas::setFailed(nullptr);
     const QImage seen = none.grab().toImage();
     QSet<QRgb> colours;
     for (int x = 0; x < seen.width(); x += 2) for (int y = 0; y < seen.height(); y += 2) colours << seen.pixel(x, y);
@@ -1005,7 +1128,8 @@ inline void testCompared()
 inline int runTests(const Rides &rides, const QString &only)
 {
     const QVector<QPair<QString, std::function<void()>>> tests {
-        { "text", []() { testText(); } }, { "thinning", [&]() { testThinning(rides); } }, { "copies", [&]() { testCopies(rides); } },
+        { "text", []() { testText(); } }, { "thinning", [&]() { testThinning(rides); } }, { "copies", [&]() { testColumns();
+    testCopies(rides); } },
         { "shapes", []() { testShapes(); } }, { "pictures", []() { testPictures(); } }, { "colors", []() { testPointColors(); } }, { "clips", [&]() { testClips(rides); } }, { "placed", [&]() { testPlaced(rides); } }, { "kinds", []() { testKinds(); } }, { "mouse", [&]() { testMouse(rides); } }, { "transitions", [&]() { testTransitions(rides); } },
         { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } }, { "compared", []() { testCompared(); } } };
     for (const auto &t : tests) if (only.isEmpty() || t.first == only) t.second();

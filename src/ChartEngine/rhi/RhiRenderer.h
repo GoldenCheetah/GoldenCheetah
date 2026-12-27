@@ -25,6 +25,7 @@ struct GpuCounters
     qint64 sampleBytes = 0;     // of samples sent to the GPU
     qint64 textBytes = 0;       // of text sent to it
     qint64 pictureBytes = 0;    // of pictures sent to it
+    int textures = 0;           // for lines, each as large as the view
     int pictures = 0;           // that it holds
     int passes = 0, draws = 0;  // in the last frame
 };

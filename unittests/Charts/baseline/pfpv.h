@@ -14,11 +14,7 @@ namespace {
 // the chart it was, as it was saved, becomes a User Chart
 void testRetiredPfPv(Context *context, Results &results)
 {
-    const auto open = [&](int id, const QList<QStringList> &saved) {
-        GcChartWindow *chart = GcWindowRegistry::newGcWindow(static_cast<GcWinID>(id), context);
-        for (const QStringList &p : saved) ChartProperty::write(chart, p[0], p[1], p[2]);
-        return std::unique_ptr<GcChartWindow>(chart);
-    };
+    const auto open = [&](int id, const QList<QStringList> &saved) { return openSaved(context, id, saved); };
     const auto values = [](GcChartWindow *chart) {
         const QJsonObject all = QJsonDocument::fromJson(chart->property("settings").toString().toUtf8()).object(), v = all["values"].toObject();
         return QString("%1 by %2 others %3").arg(all["kind"].toString().trimmed()).arg(v["$by"].toDouble(1)).arg(v["$others"].toDouble(1));

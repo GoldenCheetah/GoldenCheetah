@@ -41,6 +41,7 @@ class UserChartWindow : public GcChartWindow {
         QString settings() const { return chart->settings(); }
         void applySettings(QString x) { chart->applySettings(x); }
         bool isCompare() const override { return chart->comparing(); }
+        bool isChoosing() const override { return settingsTool_->isBlank(); }
         QString readColor() const { return chart->chartinfo.bgcolor.name(); }
 
     public slots:
@@ -50,10 +51,6 @@ class UserChartWindow : public GcChartWindow {
 
         // redraw, see ChartHost::Change
         void refresh(int what);
-
-    signals:
-
-        void kindChanged(QString from, QString to);
 
     protected:
 

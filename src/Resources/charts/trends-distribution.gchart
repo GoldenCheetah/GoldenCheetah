@@ -1,0 +1,13 @@
+{
+	"CHART":{
+		"VERSION":"1",
+		"VIEW":"trends",
+		"TYPE":"45",
+		"KIND":{ "order":3, "picture":"Spread", "data":["$x"] },
+		"PROPERTIES":{
+			"title":"Distribution ",
+			"settings":"{\n\"title\": \"Distribution \",\n\"description\": \"Activities by the value of a metric \",\n\"type\": 1,\n\"animate\": false,\n\"intervalrefresh\": false,\n\"legendpos\": 2,\n\"stack\": false,\n\"orientation\": 2,\n\"kind\": \"distribution\",\n\"parameters\": \"{:sl:n    parameters {:sl:n        $x     <- metric(:qu:Activities by:qu:, Average_Power);:sl:n        $y     <- metric(:qu:Total of:qu:, Duration);:sl:n        $bin   <- number(:qu:Bin width:qu:, 10, 0.01, 1000);:sl:n        $zeros <- tick(:qu:Include zeros:qu:, 0);:sl:n    }:sl:n}:sl:n \",\n\"pagefilter\": true,\n\"scale\": 1,\n\"SERIES\": [\n{\"name\": \"Duration \", \"group\": \" \", \"xname\": \"Average Power (watts) \", \"yname\": \"Duration (minutes) \", \"program\": \"{:sl:n    finalise {:sl:n        # one for each activity, without those that have no temperature:sl:n        v <- metrics($x)*conversion($x);:sl:n        w <- metrics($y)*conversion($y);:sl:n        some <- length(v) > 0;:sl:n        ok <- some ? nonzero(bool(v<>0-255)*bool(round(v)<>0-427)*($zeros+bool(v<>0))) : c();:sl:n        any <- length(ok) > 0;:sl:n        if (any) {:sl:n            at <- floor(v[ok]:sl:\/$bin+1:sl:\/1000000);:sl:n            from <- min(at);:sl:n            edges <- seq(from, max(at)+1, 1);:sl:n            # each in the middle of its bin, and one that adds nothing as it takes two:sl:n            total <- bin(c(at, from)+1:sl:\/2, edges, c(w[ok], 0));:sl:n        }:sl:n    }:sl:n:sl:n    x { any ? edges*$bin : c(); }:sl:n    y { any ? total : c(); }:sl:n}:sl:n \", \"nameis\": \"$y \", \"xis\": \"$x.counted \", \"yis\": \"$y.counted \", \"draw\": 7, \"line\": 1, \"symbol\": 0, \"size\": 1, \"color\": \"#010112\", \"opacity\": 100, \"legend\": true, \"opengl\": true, \"datalabels\": false, \"fill\": true}\n]\n} ",
+			"__LAST__":"1"
+		}
+	}
+}

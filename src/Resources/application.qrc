@@ -2,6 +2,17 @@
     <qresource prefix="/">
         <file>charts/overview-analysis.gchart</file>
         <file>charts/overview-trends.gchart</file>
+        <file>charts/analysis-histogram.gchart</file>
+        <file>charts/analysis-hrpw.gchart</file>
+        <file>charts/analysis-pfpv.gchart</file>
+        <file>charts/analysis-scatter.gchart</file>
+        <file>charts/analysis-zones.gchart</file>
+        <file>charts/trends-breakdown.gchart</file>
+        <file>charts/trends-distribution.gchart</file>
+        <file>charts/trends-histogram.gchart</file>
+        <file>charts/trends-scatter.gchart</file>
+        <file>charts/trends-trend.gchart</file>
+        <file>charts/trends-zones.gchart</file>
         <file>webservice/httpserver.ini</file>
         <file>sidebar/apps.png</file>
         <file>sidebar/assess.png</file>

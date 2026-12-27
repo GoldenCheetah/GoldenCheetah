@@ -3,7 +3,6 @@
 #include "Colors.h"
 #include "MainWindow.h"
 #include "PainterRenderer.h"
-#include "rhi/RhiCanvas.h"
 
 #include <QMouseEvent>
 #include <QPainter>
@@ -110,7 +109,7 @@ PageItem::paintAll(QPainter *painter)
 //
 // The page
 //
-ChartPage::ChartPage(MainWindow *mainWindow, QWidget *parent) : QWidget(parent), mainWindow(mainWindow)
+ChartPage::ChartPage(MainWindow *mainWindow, QWidget *parent) : QWidget(parent), canvas(this, this, [this]() { setAnimates(animated); redraw(); }), mainWindow(mainWindow)
 {
     setMouseTracking(true);
     setFocusPolicy(Qt::StrongFocus);
@@ -124,27 +123,13 @@ ChartPage::ChartPage(MainWindow *mainWindow, QWidget *parent) : QWidget(parent),
     scroller->setEasingCurve(QEasingCurve::Linear);
     connect(scroller, &QPropertyAnimation::finished, this, [this]() { scrolling = false; setScrollbar(); viewChanged(); });
 
-    useCanvas(true);
+    canvas.use(true);
 }
 
 ChartPage::~ChartPage()
 {
     // they may outlive this, but not by much
     foreach (PageItem *item, tiles) item->page = NULL;
-}
-
-void
-ChartPage::useCanvas(bool on)
-{
-    gpu = on;
-    if (canvas) canvas->deleteLater();
-    canvas = on ? newRhiCanvas(this, this, [this]() { if (gpu) useCanvas(false); }) : newPainterCanvas(this, this); // it may fail more than once
-    canvas->setAttribute(Qt::WA_TransparentForMouseEvents);
-    canvas->setGeometry(view);
-    canvas->lower();
-    canvas->show();
-    foreach (PageItem *item, tiles) if (item->charts) item->charts->setAnimated(animates());
-    redraw();
 }
 
 void
@@ -271,7 +256,7 @@ ChartPage::resizeEvent(QResizeEvent *)
     const int bar = scrollbar->sizeHint().width();
     view = QRect(0, 0, qMax(1, width() - bar), qMax(1, height()));
     scrollbar->setGeometry(view.width(), 0, bar, height());
-    canvas->setGeometry(view);
+    canvas.widget()->setGeometry(view);
     setScrollbar();
     redraw();
     viewChanged();
@@ -285,7 +270,7 @@ ChartPage::redraw(int what)
 {
     if (what == ChartScene::Nothing) return;
     dirty |= what;
-    canvas->update();
+    canvas.widget()->update();
 }
 
 void
@@ -420,7 +405,7 @@ ChartPage::frame()
 void
 ChartPage::drawn()
 {
-    if (more || dirty) canvas->update();
+    if (more || dirty) canvas.widget()->update();
 }
 
 void

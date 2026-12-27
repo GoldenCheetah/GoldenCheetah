@@ -192,6 +192,7 @@ UserMetric::isRelevantForRide(const RideItem *item) const
 {
     if (item->context && root) {
         if (frelevant) {
+            rt->begin();
             Result res = root->eval(rt, frelevant, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL);
             return res.number();
         } else
@@ -216,6 +217,7 @@ UserMetric::compute(RideItem *item, Specification spec, const QHash<QString,Ride
 
     // clear rt indexes
     rt->indexes.clear();
+    rt->begin();
 
     // if there are no precomputed metrics then just use the values for the rideitem
     // this is a specific use case when testing a user metric in preferences

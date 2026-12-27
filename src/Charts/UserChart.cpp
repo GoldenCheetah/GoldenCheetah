@@ -222,7 +222,7 @@ UserChart::refresh()
     if (!shown()) { stale=missed=true; return; }
 
     // those selected, unless it has dates of its own, which are not the same every day
-    if (rangemode) dr = chartinfo.dates.range(selected, QDate::currentDate(), Periods::firstDayOfWeek());
+    if (rangemode) dr = chartinfo.dates.range(selected, QDate::currentDate(), GlobalContext::context()->firstDayOfWeek);
 
     // it may have been deleted since the dates were chosen
     if (rangemode) ride = DataFilter::activityFor(context, dr);
@@ -251,7 +251,7 @@ UserChart::refresh()
     if (rangemode && (chartinfo.pagefilter || !SearchFilterBox::isNull(chartinfo.filter))) {
         for (Subject &subject : subjects) {
             FilterSet fs = subject.only ? *subject.only : DataFilter::filtersOf(context);
-            fs.addFilter(!SearchFilterBox::isNull(chartinfo.filter), SearchFilterBox::matches(subject.context, chartinfo.filter));
+            if (!SearchFilterBox::isNull(chartinfo.filter)) fs.addFilter(true, SearchFilterBox::matches(subject.context, chartinfo.filter));
             if (ofPage) fs.addFilter(true, perspective_->filterlist(DateRange(), false, QStringList(), subject.context)); // of all dates, which a PMC needs
             subject.only = &filters.emplace_back(fs);
         }
@@ -275,6 +275,7 @@ UserChart::refresh()
     chart->initialiseChart(chartinfo.title, kind(), chartinfo.animate, chartinfo.legendpos, chartinfo.stack, chartinfo.orientation, chartinfo.scale);
 
     compared_ = comparing();
+    zoneLabels.clear();
     if (subjects.count() == 1) draw(subjects[0]);
     else draw(subjects);
 
@@ -298,7 +299,9 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject)
     UserChartData *ucd = static_cast<UserChartData*>(series.user1);
     // NOTE: specification is blank so doesn't honor perspective or filters, use activity {} in program for that (!!)
     if (subject.only) ucd->rt->only = *subject.only;
-    ucd->rt->ofPage = rangemode && chartinfo.pagefilter && perspective_ && perspective_->isFiltered();
+    if (compared_) ucd->rt->zoneLabels = &zoneLabels;
+    if (rangemode && !chartinfo.pagefilter && ucd->factivity && perspective_ && perspective_->isFiltered())
+        ucd->page = FilterSet(true, perspective_->filterlist(subject.range, false, QStringList(), subject.context));
     ucd->compute(subject.ride, Specification(), subject.range);
     series.xseries = ucd->x.asNumeric();
     series.yseries = ucd->y.asNumeric();
@@ -338,8 +341,8 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject)
 
     // groupByDate uses pass by reference and will update what is passed
     // we update the ucd result as its used elsewhere
-    if (xgroupby > 0) Utils::groupByDate(xgroupby, series.aggregateby, series.xseries, series.yseries, barred(kind()));
-    if (ygroupby > 0) Utils::groupByDate(ygroupby, series.aggregateby, series.yseries, series.xseries, barred(kind()));
+    if (xgroupby > 0) Utils::groupByDate(xgroupby, series.aggregateby, series.xseries, series.yseries, GenericChart::barred(kind()));
+    if (ygroupby > 0) Utils::groupByDate(ygroupby, series.aggregateby, series.yseries, series.xseries, GenericChart::barred(kind()));
 
     // this is a bit of a hack, but later processing references ucd->x and y, so we
     // update them since they have been smoothed/aggregated.
@@ -370,21 +373,39 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject)
             }
         }
         series.colors.clear();
-        QColor min=RGBColor(QColor(series.color));
-        QColor max=GCColor::invertColor(RGBColor(chartinfo.bgcolor));
         for(int i=0; i<series.labels.count(); i++) {
             const double own = series.pointcolors.value(i, -1); // less than 0 if it has none
             if (own >= 0) {
                 series.colors << QColor(QRgb(own)).name();
                 continue;
             }
-            QColor color = QColor(min.red() + (double(max.red()-min.red()) * (i/double(series.labels.count()))),
-                          min.green() + (double(max.green()-min.green()) * (i/double(series.labels.count()))),
-                          min.blue() + (double(max.blue()-min.blue()) * (i/double(series.labels.count()))));
-
-            series.colors << color.name();
+            series.colors << sliceColor(series, i, series.labels.count());
         }
     }
+}
+
+// each slice of a pie, from the colour of the series to that of text
+QString
+UserChart::sliceColor(const GenericSeriesInfo &series, int i, int count) const
+{
+    const QColor low = RGBColor(QColor(series.color)), high = GCColor::invertColor(RGBColor(chartinfo.bgcolor));
+    const double part = i / double(count);
+    return QColor(low.red() + (high.red()-low.red()) * part, low.green() + (high.green()-low.green()) * part, low.blue() + (high.blue()-low.blue()) * part).name();
+}
+
+// Each value of a series goes to a place along the axis, of which there are so many. What none goes to is empty: nothing
+// is not the same as zero, unless it is a part of something
+void
+UserChart::place(GenericSeriesInfo &series, const QVector<int> &at, int count, bool part)
+{
+    QVector<double> y(count, part ? 0.0 : std::numeric_limits<double>::quiet_NaN());
+    QVector<QString> from(series.fseries.isEmpty() ? 0 : count);
+    for (int i=0; i<at.count(); i++) {
+        y[at[i]] = series.yseries[i];
+        if (i < series.fseries.count()) from[at[i]] = series.fseries[i];
+    }
+    series.yseries = y;
+    series.fseries = from;
 }
 
 // names for the x values of a series, along the axis of a bar chart
@@ -457,9 +478,9 @@ UserChart::lineUp(QList<GenericSeriesInfo> &all) const
 {
     QHash<QString, QStringList> named;
     QStringList axes;
-    if (!barred(kind())) return named;
+    if (!GenericChart::barred(kind())) return named;
     foreach (const GenericSeriesInfo &series, all)
-        if (!barred(series.draw) && !axes.contains(series.xname)) axes << series.xname;
+        if (!GenericChart::barred(series.draw) && !axes.contains(series.xname)) axes << series.xname;
 
     foreach (const QString &name, axes) {
         const int ax = GenericAxisInfo::findAxis(axisinfo, name);
@@ -496,20 +517,10 @@ UserChart::lineUp(QList<GenericSeriesInfo> &all) const
         for (int i=0; i<all.count(); i++) {
             GenericSeriesInfo &series = all[i];
             if (series.xname != name) continue;
-            if (!barred(series.draw)) {
-                series.xseries.resize(at[i].count());
-                for (int k=0; k<at[i].count(); k++) series.xseries[k] = number[at[i][k]];
-                continue;
-            }
-            // nothing is not the same as zero, unless it is a part of something
-            QVector<double> y(places.count(), kind() == GC_CHART_BAR ? std::numeric_limits<double>::quiet_NaN() : 0.0);
-            QVector<QString> from(series.fseries.isEmpty() ? 0 : places.count());
-            for (int k=0; k<at[i].count(); k++) {
-                y[number[at[i][k]]] = series.yseries[k];
-                if (k < series.fseries.count()) from[number[at[i][k]]] = series.fseries[k];
-            }
-            series.yseries = y;
-            series.fseries = from;
+            QVector<int> here;
+            for (const Place &place : at[i]) here << number[place];
+            if (GenericChart::barred(series.draw)) place(series, here, places.count(), kind() != GC_CHART_BAR);
+            else series.xseries = QVector<double>(here.cbegin(), here.cend());
         }
     }
     return named;
@@ -519,7 +530,7 @@ UserChart::lineUp(QList<GenericSeriesInfo> &all) const
 void
 UserChart::skipZeros(GenericSeriesInfo &series)
 {
-    if (!series.skipzeros || barred(series.draw)) return;
+    if (!series.skipzeros || GenericChart::barred(series.draw)) return;
     int n = 0;
     for (int i=0; i<series.yseries.count() && i<series.xseries.count(); i++) {
         if (series.yseries[i] == 0) continue;
@@ -539,7 +550,7 @@ int
 UserChart::drawnAs(const GenericSeriesInfo &series) const
 {
     if (series.draw == 0 || chartinfo.type == GC_CHART_PIE) return chartinfo.type;
-    return series.draw == GC_CHART_BAR && barred(chartinfo.type) ? chartinfo.type : series.draw; // stacked, or not
+    return series.draw == GC_CHART_BAR && GenericChart::barred(chartinfo.type) ? chartinfo.type : series.draw; // stacked, or not
 }
 
 // the type of the chart once each series has had its say
@@ -548,8 +559,8 @@ UserChart::kind() const
 {
     if (chartinfo.type == GC_CHART_PIE || seriesinfo.isEmpty()) return chartinfo.type;
     bool any = false;
-    foreach (const GenericSeriesInfo &series, seriesinfo) any |= barred(drawnAs(series));
-    return any == barred(chartinfo.type) ? chartinfo.type : any ? GC_CHART_BAR : GC_CHART_LINE;
+    foreach (const GenericSeriesInfo &series, seriesinfo) any |= GenericChart::barred(drawnAs(series));
+    return any == GenericChart::barred(chartinfo.type) ? chartinfo.type : any ? GC_CHART_BAR : GC_CHART_LINE;
 }
 
 // one ride, or one range of dates
@@ -592,7 +603,7 @@ UserChart::draw(const Subject &subject)
         // on a user chart the series sets the categories for a bar chart
         // find the first series for this axis and set the categories
         // to the x series values.
-        if ((barred(kind())) && axis.orientation == Qt::Horizontal) {
+        if ((GenericChart::barred(kind())) && axis.orientation == Qt::Horizontal) {
             // find the first series for axis.name
             foreach(GenericSeriesInfo s, seriesinfo) {
                 if (s.xname == axis.name && s.user1) {
@@ -616,7 +627,7 @@ void
 UserChart::draw(const QVector<Subject> &subjects)
 {
     const int kind = this->kind();
-    const bool bars = barred(kind);
+    const bool bars = GenericChart::barred(kind);
     const bool pie = chartinfo.type == GC_CHART_PIE;
     const QDate epoch(1900,1,1);
 
@@ -630,6 +641,7 @@ UserChart::draw(const QVector<Subject> &subjects)
     QHash<QString, QString> marked; // the slices with a color of their own, as the first subject that has any gives them
     // A program may refer to curves before it, so it is one subject at a time
     QList<GenericSeriesInfo> all;
+    QSet<int> used; // a series that has nothing for any of them is left out
     foreach (const Subject &subject, subjects) {
         for (int i=0; i<seriesinfo.count(); i++) seriesinfo[i].xseries = seriesinfo[i].yseries = QVector<double>(); // of the one before
         const int first = all.count();
@@ -637,6 +649,7 @@ UserChart::draw(const QVector<Subject> &subjects)
             compute(seriesinfo[i], subject);
 
             GenericSeriesInfo series = seriesinfo[i];
+            if (!series.yseries.isEmpty() || !series.annotations.isEmpty()) used << i;
             series.user1 = NULL;
             series.subject = subject.id;
             series.who = subject.name;
@@ -727,31 +740,21 @@ UserChart::draw(const QVector<Subject> &subjects)
             int n = 0;
             for (GenericSeriesInfo &series : all) {
                 if (series.xname != axis) continue;
-                const QVector<int> &here = at[n++];
-                // nothing is not the same as zero, unless it is a part of something
-                const bool bar = pie || barred(series.draw);
-                QVector<double> y(count, kind == GC_CHART_BAR || !bar ? std::numeric_limits<double>::quiet_NaN() : 0.0);
-                QVector<QString> from(series.fseries.isEmpty() ? 0 : count);
+                QVector<int> &here = at[n++];
+                for (int &x : here) x -= least;
+                const bool bar = pie || GenericChart::barred(series.draw);
                 QStringList labels, colors;
                 for (int i=0; i<count; i++) labels << (dates ? QString(" ") : names[i]); // one that is empty is said to be blank
-                for (int i=0; i<here.count(); i++) {
-                    y[here[i] - least] = series.yseries[i];
-                    if (i < series.fseries.count()) from[here[i] - least] = series.fseries[i];
-                    if (dates) labels[here[i] - least] = series.labels.value(i);
-                }
+                if (dates) for (int i=0; i<here.count(); i++) labels[here[i]] = series.labels.value(i);
+                place(series, here, count, bar && kind != GC_CHART_BAR);
                 if (pie) {
-                    const QColor low = RGBColor(QColor(series.color)), high = GCColor::invertColor(RGBColor(chartinfo.bgcolor));
-                    for (int i=0; i<count; i++) {
-                        if (marked.contains(names[i])) { colors << marked[names[i]]; continue; }
-                        const double part = i / double(count);
-                        colors << QColor(low.red() + (high.red()-low.red()) * part, low.green() + (high.green()-low.green()) * part, low.blue() + (high.blue()-low.blue()) * part).name();
-                    }
+                    for (int i=0; i<count; i++) colors << (marked.contains(names[i]) ? marked[names[i]] : sliceColor(series, i, count));
                     series.colors = colors;
                 }
-                series.yseries = y;
-                series.fseries = from;
                 series.labels = labels;
                 if (!bar) { // a line goes from one to the next there is
+                    const QVector<double> y = series.yseries;
+                    const QVector<QString> from = series.fseries;
                     series.xseries.clear();
                     series.yseries.clear();
                     series.fseries.clear();
@@ -771,17 +774,17 @@ UserChart::draw(const QVector<Subject> &subjects)
     if (kind == GC_CHART_STACK) {
         QMap<QString, QVector<double>> stacks;
         foreach (const GenericSeriesInfo &series, all) {
-            if (!barred(series.draw)) continue;
+            if (!GenericChart::barred(series.draw)) continue;
             QVector<double> &sum = stacks[QString("%1/%2/%3").arg(series.subject, series.xname, chartinfo.stack ? series.name : QString())];
             if (sum.count() < series.yseries.count()) sum.resize(series.yseries.count());
             for (int i=0; i<series.yseries.count(); i++) if (series.yseries[i] > 0) sum[i] += series.yseries[i];
         }
         double highest = 0;
         foreach (const QVector<double> &sum, stacks) foreach (double y, sum) highest = qMax(highest, y);
-        foreach (const GenericSeriesInfo &series, all) if (barred(series.draw)) totals[series.yname] = highest;
+        foreach (const GenericSeriesInfo &series, all) if (GenericChart::barred(series.draw)) totals[series.yname] = highest;
     }
 
-    foreach (const GenericSeriesInfo &series, all) chart->addCurve(series);
+    for (int i=0; i<all.count(); i++) if (used.isEmpty() || used.contains(i % seriesinfo.count())) chart->addCurve(all[i]);
 
     foreach (GenericAxisInfo axis, axisinfo) {
 
@@ -1017,7 +1020,7 @@ UserChart::settings() const
 }
 
 void
-UserChart::applySettings(QString x)
+UserChart::read(const QString &x, GenericChartInfo &chartinfo, QList<GenericSeriesInfo> &seriesinfo, QList<GenericAxisInfo> &axisinfo)
 {
     // parse into a JSON
     QJsonDocument doc = QJsonDocument::fromJson(x.toUtf8());
@@ -1044,11 +1047,7 @@ UserChart::applySettings(QString x)
     chartinfo.filter = Utils::jsonunprotect2(obj["filter"].toString());
     chartinfo.pagefilter = obj["pagefilter"].toBool();
 
-    // array of series, but userchartdata needs to be deleted
-    foreach(GenericSeriesInfo series, seriesinfo)
-        if (series.user1 != NULL)
-            delete static_cast<UserChartData*>(series.user1);
-
+    // array of series
     seriesinfo.clear();
     for(const QJsonValue &it : obj["SERIES"].toArray()) {
 
@@ -1110,8 +1109,8 @@ UserChart::applySettings(QString x)
         add.log = axis["log"].toBool();
         add.minorgrid = axis["minorgrid"].toBool();
         add.majorgrid = axis["majorgrid"].toBool();
-        add.labelcolor = QColor(axis["labelcolor"].toString());
-        add.axiscolor = QColor(axis["axiscolor"].toString());
+        if (axis.contains("labelcolor")) add.labelcolor = QColor(axis["labelcolor"].toString());
+        if (axis.contains("axiscolor")) add.axiscolor = QColor(axis["axiscolor"].toString());
         if (axis.contains("smooth")) add.smooth = axis["smooth"].toDouble();
         else add.smooth = 0;
         if (axis.contains("groupby")) add.groupby = static_cast<GenericAxisInfo::AxisGroupBy>(axis["groupby"].toInt());
@@ -1119,6 +1118,17 @@ UserChart::applySettings(QString x)
 
         axisinfo.append(add);
     }
+}
+
+void
+UserChart::applySettings(QString x)
+{
+    // userchartdata needs to be deleted
+    foreach(GenericSeriesInfo series, seriesinfo)
+        if (series.user1 != NULL)
+            delete static_cast<UserChartData*>(series.user1);
+
+    read(x, chartinfo, seriesinfo, axisinfo);
 
     // update configuration widgets to reflect new settings loaded
     settingsTool_->setSaid(QString());
@@ -1139,8 +1149,8 @@ UserChart::setKind(const QString &id)
     const ChartMade now { chartinfo.type, chartinfo.parameters, chartinfo.values, seriesinfo, axisinfo };
     const QString before = settings();
 
-    ChartMade made = kind.make(rangemode);
-    const QStringList kept = empty ? QStringList() : kind.use(made, ChartKind::chosen(was, now, rangemode), rangemode);
+    ChartMade made = kind.make();
+    const QStringList kept = empty ? QStringList() : kind.use(made, was.chosen(now));
 
     foreach(const GenericSeriesInfo &series, seriesinfo) if (series.user1 != NULL) delete static_cast<UserChartData*>(series.user1);
     chartinfo.kind = kind.id;
@@ -1196,6 +1206,7 @@ UserChart::become(const QString &id, const QHash<QString, QVariant> &values, con
     chartinfo.values = values;
     if (look.type) chartinfo.type = look.type;
     if (look.plain) chartinfo.legendpos = ChartEngine::ChartSpec::Nowhere;
+    settingsTool_->refreshChartInfo(); // or the next change to any of it puts back what there was
     if (look.color != "" && seriesinfo.count()) {
         seriesinfo[0].color = look.color;
         seriesinfo[0].colorfollows = false;
@@ -1540,7 +1551,7 @@ UserChartSettings::updateChartInfo()
     chartinfo.legendpos = legpos->itemData(legpos->currentIndex()).toInt();
     chartinfo.stack = stack->isChecked();
     chartinfo.orientation = orientation->itemData(orientation->currentIndex()).toInt();
-    chartinfo.scale = 1 + ((scale->value() - 1) * 0.5);
+    if (scale->value() != int(1 + (chartinfo.scale-1)*2)) chartinfo.scale = 1 + ((scale->value() - 1) * 0.5); // it may be between two of them
     chartinfo.intervalrefresh = intervalrefresh->isChecked();
     chartinfo.bgcolor = bgcolor->getColor().name();
 
@@ -1686,6 +1697,7 @@ void
 UserChartSettings::deleteSeries(int index)
 {
     if (index < 0 || index >= seriesinfo.count()) return;
+    delete static_cast<UserChartData*>(seriesinfo[index].user1);
     seriesinfo.removeAt(index);
     refreshSeriesTab();
     emit chartConfigChanged();
@@ -1753,8 +1765,7 @@ UserChartSettings::refreshOptionsTab()
         emit choosingKind(blank);
     }
     kinds->setCurrent(chartinfo.kind.isNull() ? QString("") : chartinfo.kind);
-    warning->setVisible(ChartKind::written(ChartKind::find(chartinfo.kind, rangemode),
-                                           ChartMade { chartinfo.type, chartinfo.parameters, chartinfo.values, seriesinfo, axisinfo }, rangemode));
+    warning->setVisible(ChartKind::find(chartinfo.kind, rangemode).written(ChartMade { chartinfo.type, chartinfo.parameters, chartinfo.values, seriesinfo, axisinfo }));
     options->setHidden(declared.isEmpty());
     nothing->setHidden(own || !declared.isEmpty());
 }
@@ -1938,7 +1949,9 @@ UserChartSettings::refreshAxesTab()
             if (series.yis != "") { // or it would be in seconds
                 const FormulaParameters own { FormulaParameters::in(series.string1), series.values };
                 const FormulaParameter *of = ChartNames::subject(own);
-                if (of && ChartNames::isTime(of->kind, of->allowed(series.values.value(of->name)).toString())) found.type = GenericAxisInfo::TIME;
+                const QString what = of ? of->allowed(series.values.value(of->name)).toString() : QString();
+                if (of && ChartNames::isTime(of->kind, what)) found.type = GenericAxisInfo::TIME;
+                if (of && ChartNames::isMinutes(of->kind, what)) found.type = GenericAxisInfo::MINUTES;
             }
             // one on each side
             int vertical = 0;
@@ -2374,6 +2387,7 @@ EditUserAxisDialog::EditUserAxisDialog(Context *context, GenericAxisInfo &info)
     axistype = new QComboBox();
     for(int i=0; i< GenericAxisInfo::LAST; i++)
         axistype->addItem(GenericAxisInfo::axisTypeDescription(static_cast<GenericAxisInfo::AxisInfoType>(i)), i);
+    axistype->addItem(GenericAxisInfo::axisTypeDescription(GenericAxisInfo::MINUTES), GenericAxisInfo::MINUTES);
     QHBoxLayout *zz=new QHBoxLayout();
     zz->addWidget(axistype);
     zz->addStretch();
@@ -2461,7 +2475,7 @@ EditUserAxisDialog::setWidgets()
     // set widgets shown/hidden on the basis of controlling config
 
     // first- axistype determines the use of smoothing or groupby
-    switch(axistype->currentIndex()) {
+    switch(axistype->currentData().toInt()) {
         case GenericAxisInfo::DATERANGE:
             log->hide();
             groupby->setVisible(hadGroups);

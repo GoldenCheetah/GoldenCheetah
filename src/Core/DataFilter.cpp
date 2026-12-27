@@ -65,7 +65,6 @@ QMutex pythonMutex;
 #include "PaceZones.h"
 #include "HrZones.h"
 #include "UserChart.h"
-#include "Perspective.h"
 #include "Trend.h"
 
 #include "DataFilter_yacc.h"
@@ -1559,9 +1558,9 @@ Leaf::toString()
                     }
         }
         break;
+
     case Leaf::Index :
     case Leaf::Select : return lvalue.l->toString() + "[" + fparms[0]->toString() + "]"; break;
-
 
     case Leaf::Compound : //qDebug()<<"comp:"<<op;
         {
@@ -1799,6 +1798,79 @@ bool Leaf::isNumber(DataFilterRuntime *df, Leaf *leaf)
 
     }
 }
+
+void
+Leaf::visit(const std::function<void(Leaf*)> &f)
+{
+    const auto below = [&f](Leaf *leaf) { if (leaf) leaf->visit(f); };
+    f(this);
+
+    switch (type) {
+    case Leaf::Logical :
+    case Leaf::Operation :
+    case Leaf::BinaryOperation :
+        below(lvalue.l);
+        if (type != Leaf::Logical || op) below(rvalue.l);
+        break;
+    case Leaf::UnaryOperation :
+        below(lvalue.l);
+        break;
+    case Leaf::Function :
+    case Leaf::Select :
+    case Leaf::Index :
+        if (type == Leaf::Function) below(series);
+        below(lvalue.l);
+        for (Leaf *p : fparms) below(p);
+        break;
+    case Leaf::Conditional :
+        below(cond.l);
+        below(lvalue.l);
+        below(rvalue.l);
+        break;
+    case Leaf::Compound :
+        for (Leaf *p : *lvalue.b) below(p);
+        break;
+    default:
+        break;
+    }
+}
+
+QMap<QString, double>
+DataFilterRuntime::parametersOf(Leaf *expr) const
+{
+    QMap<QString, double> used;
+    expr->visit([&](Leaf *leaf) {
+        if (leaf->type != Leaf::Symbol || !leaf->lvalue.n->startsWith('$')) return;
+        const auto value = symbols.constFind(*leaf->lvalue.n);
+        if (value != symbols.constEnd()) used.insert(value.key(), Result(value.value()).number());
+    });
+    return used;
+}
+
+QString
+DataFilterRuntime::signature(Leaf *expr) const
+{
+    QString returning = expr->signature();
+    if (!returning.contains('$')) return returning;
+    const QMap<QString, double> used = parametersOf(expr);
+    for (auto i = used.constBegin(); i != used.constEnd(); ++i) returning += QString(" %1=%2").arg(i.key(), QString::number(i.value(), 'g', 17));
+    return returning;
+}
+
+// a variable or function of the program, or blank. A metric is that metric, whatever else has its name
+QString
+DataFilterRuntime::outside(Leaf *expr) const
+{
+    QString found;
+    expr->visit([&](Leaf *leaf) {
+        if (leaf->type == Leaf::Symbol) {
+            const QString &name = *leaf->lvalue.n;
+            if (!name.startsWith('$') && symbols.contains(name) && !lookupMap.contains(name)) found = name;
+        } else if (leaf->type == Leaf::Function && leaf->function != "count" && functions.contains(leaf->function)) found = leaf->function;
+    });
+    return found;
+}
+
 Leaf *Leaf::copy() const
 {
     const auto of = [](const Leaf *leaf) { return leaf ? leaf->copy() : NULL; };
@@ -1836,7 +1908,6 @@ Leaf *Leaf::copy() const
     }
     return returning;
 }
-
 
 void Leaf::clear(Leaf *leaf)
 {
@@ -3061,6 +3132,11 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
 
                         // expression good?
                         validateFilter(context, df, leaf->fparms[0]);
+                        const QString own = df->outside(leaf->fparms[0]);
+                        if (own != "") {
+                            leaf->inerror = true;
+                            DataFiltererrors << QString(tr("%1() can't use '%2', only metrics, fields and parameters, as it is worked out apart from the program").arg(leaf->function, own));
+                        }
 
                         QString symbol=*(leaf->fparms[1]->lvalue.n);
                         if (!pmcValidSymbols.exactMatch(symbol)) {
@@ -3088,6 +3164,11 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
 
                         // expression good?
                         validateFilter(context, df, leaf->fparms[0]);
+                        const QString own = df->outside(leaf->fparms[0]);
+                        if (own != "") {
+                            leaf->inerror = true;
+                            DataFiltererrors << QString(tr("%1() can't use '%2', only metrics, fields and parameters, as it is worked out apart from the program").arg(leaf->function, own));
+                        }
 
                         if (leaf->fparms.count() >= 2) {
                             QString type=*(leaf->fparms[1]->lvalue.n);
@@ -3521,8 +3602,7 @@ Result DataFilter::evaluate(RideItem *item, RideFilePoint *p)
     if (!item || !treeRoot || errors.count())
         return Result(0);
 
-    // reset stack
-    rt.stack = 0;
+    rt.begin();
 
     Result res(0);
 
@@ -3545,14 +3625,6 @@ Result DataFilter::evaluate(RideItem *item, RideFilePoint *p)
 FilterSet DataFilterRuntime::activityFilter(const Context *context) const
 {
     return only ? *only : DataFilter::filtersOf(context);
-}
-
-FilterSet DataFilterRuntime::chartFilter(Context *context, DateRange range) const
-{
-    FilterSet fs = activityFilter(context);
-    if (!ofPage && chart && chart->myPerspective && chart->myPerspective->isFiltered())
-        fs.addFilter(true, chart->myPerspective->filterlist(range, false, QStringList(), context));
-    return fs;
 }
 
 FilterSet DataFilter::filtersOf(const Context *context)
@@ -3581,6 +3653,7 @@ Result DataFilter::evaluate(Specification spec, DateRange dr)
     // we must always have a ride since context is used
     RideItem *ride = activityFor(context, dr);
     if (ride == NULL || !treeRoot || errors.count()) return Result(0);
+    rt.begin();
 
     Result res(0);
 
@@ -3602,9 +3675,6 @@ Result DataFilter::evaluate(Specification spec, DateRange dr)
 
 Result DataFilter::evaluate(DateRange dr, QString filter)
 {
-    // reset stack
-    rt.stack = 0;
-
     Specification spec;
     spec.setDateRange(dr);
     if (filter != "")  spec.addMatches(SearchFilterBox::matches(context, filter));
@@ -3703,6 +3773,7 @@ QStringList DataFilter::parseFilter(Context *context, QString query, QStringList
 
         // clear current filter list
         filenames.clear();
+        rt.begin();
 
         // get all fields...
         foreach(RideItem *item, context->athlete->rideCache->rides()) {
@@ -3729,6 +3800,7 @@ DataFilter::dynamicParse()
 
         // clear current filter list
         filenames.clear();
+        rt.begin();
 
         // get all fields...
         foreach(RideItem *item, context->athlete->rideCache->rides()) {
@@ -4227,7 +4299,11 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             spec.addMatches(filters);
 
             // now evaluate- but using an updated specification
-            return  eval(df, leaf->fparms[1],x, it, m, p, c, spec, d);
+            const FilterSet was = df->chosen;
+            df->chosen.addFilter(true, filters);
+            const Result returning = eval(df, leaf->fparms[1],x, it, m, p, c, spec, d);
+            df->chosen = was;
+            return returning;
         }
 
         if (leaf->function == "daterange") {
@@ -4512,6 +4588,35 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             }
 
+            // the time in each, of the activity or of those in the range
+            const auto times = [&](int count, bool polarized) {
+                QVector<const RideMetric*> metrics;
+                for (int n=0; n<count; n++) {
+                    const RideMetric *metric = RideMetricFactory::instance().rideMetric(metricprefix + (polarized ? QString(n+1, QChar('I')) : QString::number(n+1)));
+                    if (metric) metrics << metric;
+                }
+                if (d != DateRange()) return m->context->athlete->rideCache->aggregate(metrics, spec, true);
+                QVector<double> values;
+                for (const RideMetric *metric : metrics) values << m->getForSymbol(metric->symbol(), true);
+                return values;
+            };
+
+            // There may have been more zones earlier in the range than there are at the end of it,
+            // and the time in those counts too. They have no name or limits now
+            int named = nzones;
+            QVector<double> seconds;
+            if (field != "units" && field != "polarized" && field != "from" && (d != DateRange() || field == "seconds" || field == "time" || field == "percent")) {
+                const auto known = std::find_if(df->zoneTimes.constBegin(), df->zoneTimes.constEnd(), [&](const DataFilterRuntime::ZoneTimes &t) {
+                    return t.prefix == metricprefix && t.range == d && t.filters == spec.filterSet(); });
+                if (d != DateRange() && known != df->zoneTimes.constEnd()) seconds = known->seconds;
+                else {
+                    seconds = times(series == "fatigue" || d == DateRange() ? nzones : 10, false);
+                    if (d != DateRange()) df->zoneTimes << DataFilterRuntime::ZoneTimes { metricprefix, spec.filterSet(), d, seconds };
+                }
+                if (d != DateRange() && series != "fatigue") while (seconds.count() > nzones && seconds.last() == 0) seconds.removeLast();
+                nzones = seconds.count();
+            }
+
             if (field == "units") {
 
                 // Units are fixed, except for pace where they depend on sport
@@ -4523,22 +4628,11 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             } else if (field == "seconds" || field == "polarized") {
 
                 // or in the three zones of a polarized model, which W'bal does not have
-                const bool three = field == "polarized";
-                if (three) nzones = series == "fatigue" ? 0 : 3;
-                for(int n=0; n<nzones; n++) {
-                    const QString name = metricprefix + (three ? QString(n+1, QChar('I')) : QString::number(n+1));
-                    numbers << (d==DateRange() ? m->getForSymbol(name, true) : m->context->athlete->rideCache->aggregate(RideMetricFactory::instance().rideMetric(name), spec, true));
-                }
+                numbers = field == "seconds" ? seconds : times(series == "fatigue" ? 0 : 3, true);
 
             } else if (field == "time" ) {
 
-                // time in zones and percent in zones use metrics
-                for(int n=0; n<nzones; n++) {
-                    QString name = QString("%1%2").arg(metricprefix).arg(n+1);
-                    double value = (d==DateRange()) ? m->getForSymbol(name, true)
-                                                    : m->context->athlete->rideCache->aggregate(RideMetricFactory::instance().rideMetric(name), spec, true);
-                    strings << time_to_string(value);
-                }
+                for (double value : seconds) strings << time_to_string(value);
 
             } else if (field == "percent") {
 
@@ -4546,19 +4640,18 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
                 double total = (d==DateRange()) ? m->getForSymbol(totalMetric, true)
                                                 : m->context->athlete->rideCache->aggregate(RideMetricFactory::instance().rideMetric(totalMetric), spec, true);
-                for(int n=0; n<nzones; n++) {
-                    QString name = QString("%1%2").arg(metricprefix).arg(n+1);
-                    double value = (d==DateRange()) ? m->getForSymbol(name, true)
-                                                    : m->context->athlete->rideCache->aggregate(RideMetricFactory::instance().rideMetric(name), spec, true);
-                    double percent = round(value/total * 100.0);
-                    strings << QString("%1").arg(percent);
-                }
+                for (double value : seconds) strings << QString("%1").arg(round(value/total * 100.0));
 
             } else {
 
                 // all other fields use zoneinfo
 
-                for(int n=0; range >=0 && n<nzones; n++) {
+                if (series != "fatigue") for(int n=0; n<nzones; n++) {
+
+                    if (n >= named) {
+                        strings << (field == "name" || field == "label" ? QString::number(n+1) : field == "color" ? zoneColor(n, nzones).name() : QString());
+                        continue;
+                    }
 
                     // placeholders for various zoneinfo calls
                     QString name, desc;
@@ -4576,11 +4669,11 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
                     else if (field == "description") strings << desc;
 
-                    else if (field == "color") strings << zoneColor(n, nzones).name();
+                    else if (field == "color") strings << zoneColor(n, named).name();
 
                     else if (field == "label") {
                         const auto text = [&](double v) { return series == "pace" ? pacezones->kphToPaceString(v, metricpace) : QString::number(v); };
-                        strings << (n == nzones-1 ? QString("%1 %2+").arg(name, text(low)) : QString("%1 %2-%3").arg(name, text(low), text(high)));
+                        strings << (n == named-1 ? QString("%1 %2+").arg(name, text(low)) : QString("%1 %2-%3").arg(name, text(low), text(high)));
                     }
 
                     else if (field == "from") numbers << low / (of == RideFile::wattsKg ? (m->isOpen() && m->ride(false) ? m->ride(false)->getWeight() : m->getWeight()) : 1);
@@ -4590,7 +4683,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                         else strings << pacezones->kphToPaceString(low, metricpace);
 
                     } else if (field == "high") {
-                        if (n==nzones-1) strings << ""; // infinite, so make blank
+                        if (n==named-1) strings << ""; // infinite, so make blank
                         else {
                             if (series != "pace") strings << QString("%1").arg(high);
                             else strings << pacezones->kphToPaceString(high, metricpace);
@@ -4598,6 +4691,15 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     }
                 }
 
+            }
+
+            // those that are compared are beside each other, whatever the limits of each are
+            if (field == "label" && df->zoneLabels) {
+                QStringList &shared = (*df->zoneLabels)[series];
+                for (int n=0; n<strings.count(); n++) {
+                    if (n < shared.count()) strings[n] = shared[n];
+                    else shared << strings[n];
+                }
             }
 
             // returning what was collected
@@ -5460,7 +5562,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
         if (leaf->function == "conversion") {
             if (leaf->seriesType == RideFile::none) {
                 const RideMetric *metric = RideMetricFactory::instance().rideMetric(df->lookupMap.value(*(leaf->fparms[0]->lvalue.n), ""));
-                return Result(metric && (metric->units(true) == "seconds" || metric->units(true) == RideMetric::tr("seconds")) ? 1/60.0 : 1);
+                return Result(metric && metric->isTime() ? 1/60.0 : 1);
             }
             if (GlobalContext::context()->useMetricUnits) return Result(1);
             switch (leaf->seriesType) {
@@ -5549,8 +5651,9 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             const RideMetric *metric = RideMetricFactory::instance().rideMetric(symbol);
             if (metric == NULL) return names ? Result(order) : Result(values); // it is no more, like a metric of the user's that was removed
 
-            FilterSet fs = df->chartFilter(m->context, d);
-            Specification spec;
+            Specification spec = s;
+            FilterSet fs = spec.filterSet();
+            fs.addFilters(df->activityFilter(m->context));
             spec.setFilterSet(fs);
             spec.setDateRange(d);
 
@@ -5579,7 +5682,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             const bool own = leaf->fparms.count() > 2;
             const QDate earliest(1900,01,01);
-            const Periods::Kind kind = static_cast<Periods::Kind>(FormulaParameter::periods().indexOf(*(leaf->fparms[own ? 2 : 1]->lvalue.n)));
+            const Periods::Kind kind = FormulaParameter::period(*(leaf->fparms[own ? 2 : 1]->lvalue.n));
 
             // where the range has no end, it is as far as there is something
             QDate from = d.from, to = d.to;
@@ -5615,9 +5718,9 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 return result(trend.values());
             }
 
-            // what the chart is of, which may be on a perspective that leaves some out
-            FilterSet fs = df->chartFilter(m->context, d);
-            Specification spec;
+            Specification spec = s;
+            FilterSet fs = spec.filterSet();
+            fs.addFilters(df->activityFilter(m->context));
             spec.setFilterSet(fs);
             spec.setDateRange(d);
 
@@ -6424,10 +6527,8 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 if (leaf->seriesType == RideFile::wbal) {
 
                     // there is one for each second
-                    const Zones *zones = m->context->athlete->zones(m->sport);
-                    const int range = zones ? zones->whichRange(m->dateTime.date()) : -1;
-                    const double wprime = range >= 0 ? zones->getWprime(range) : 22000;
                     const QVector<double> balance = m->ride()->wprimeData()->ydata();
+                    const double wprime = m->ride()->wprimeData()->WPRIME > 0 ? m->ride()->wprimeData()->WPRIME : 22000; // it may be set for the activity
                     const double from = s.secsStart(), to = s.secsEnd(); // -1 when it is all of it
                     for (int t=0; t<balance.count(); t++) {
                         if ((from >= 0 && t < from) || (to >= 0 && t > to)) continue;
@@ -7262,9 +7363,9 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             // Only of the activities that pass activities(), and of those of the chart if it says which. If it doesn't, it is one
             // that was saved when this took no notice of the sidebar, and its numbers stay as they were.
             // The dates are the same whichever activities those are
-            Specification spec = s;
-            FilterSet fs = spec.filterSet();
-            if (df->only) fs.addFilters(*df->only);
+            // and a tile has the form of the athlete, whatever is left out there
+            FilterSet fs = df->chosen;
+            if (df->only && df->chart) fs.addFilters(*df->only);
             std::shared_ptr<PMCData> filtered;
             if (fs.count() && series != "date") filtered = m->context->athlete->getPMCFor(leaf->fparms[0], df, fs);
             PMCData *pmcData = filtered ? filtered.get() : m->context->athlete->getPMCFor(leaf->fparms[0], df); // use default days

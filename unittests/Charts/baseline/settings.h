@@ -46,6 +46,14 @@ void inWindow(const std::function<void()> &control, const std::function<void(Edi
 void testSettings(Context *context, Results &results)
 {
     const auto json = [](QString s) { return s.replace("\"", ":qu:"); };
+    {
+        QStringList differ;
+        for (const QString &symbol : RideMetricFactory::instance().allMetrics()) {
+            const RideMetric *metric = RideMetricFactory::instance().rideMetric(symbol);
+            if (ChartNames::isTime(FormulaParameter::Metric, metric->internalName().replace(" ", "_")) != metric->isTime()) differ << symbol;
+        }
+        results.check("a chart takes the metrics that are times as times", differ.isEmpty(), differ.join(", "));
+    }
     UserChart chart(NULL, context, true);
     chart.resize(500, 400);
     chart.show();
@@ -140,6 +148,8 @@ void testSettings(Context *context, Results &results)
         titled<QPushButton>(d, "OK")->click();
     });
     results.check("a time is shown as one", axis("Time") == GenericAxisInfo::TIME, QString::number(axis("Time")));
+    results.check("a pace is in minutes and seconds", ChartNames::isMinutes(FormulaParameter::Metric, "Pace") && !ChartNames::isMinutes(FormulaParameter::Metric, "Average_Power")
+                                                       && !ChartNames::isMinutes(FormulaParameter::Series, "POWER"));
 
     emit all->duplicated(0);
     results.check("two of the same have two names", count() == 3 && series(2).name == "Duration (2)", series(2).name);
@@ -173,9 +183,30 @@ void testSettings(Context *context, Results &results)
     results.check("a chart whose series have no options lists them with the formulas", curves->isHidden() && !all->isHidden());
 }
 
+// says what it was asked for
+class Marked : public QTranslator
+{
+    public:
+        QString translate(const char *context, const char *text, const char *, int) const override { return !strcmp(context, "ChartKind") ? QString("~%1").arg(text) : QString(); }
+        bool isEmpty() const override { return false; }
+};
+
 // the kinds of chart, chosen from pictures
 void testKinds(Context *context, RideItem *ride, Results &results)
 {
+    // what they say is translated as they are read, and nothing else of their programs is
+    {
+        Marked marked;
+        QCoreApplication::installTranslator(&marked);
+        const ChartKind kind = ChartKind::read(":/charts/trends-breakdown.gchart"), scatter = ChartKind::read(":/charts/analysis-scatter.gchart");
+        QCoreApplication::removeTranslator(&marked);
+        const ChartMade made = kind.make();
+        results.check("the words of a kind of chart are translated", kind.name == "~Breakdown" && kind.about.startsWith("~") && made.parameters.contains("metric(\"~Metric\", Duration)")
+                                                                     && made.series[0].string1.contains("\"~other\"") && scatter.make().series[0].nameis == "~$y v $x", made.parameters);
+        QString plain = made.series[0].string1;
+        results.check("and the rest is as it was", plain.replace("~", "") == ChartKind::read(":/charts/trends-breakdown.gchart").make().series[0].string1 && made.series[0].nameis.endsWith("$metric"), made.series[0].nameis);
+        results.check("a file that is not a kind of chart isn't one", ChartKind::read(":/charts/overview-trends.gchart").id == "" && ChartKind::read(":/charts/none.gchart").id == "");
+    }
     const DateRange season(QDate(2026,6,22), QDate(2026,12,31), "Season");
     for (bool rangemode : { false, true }) {
         const QString view = rangemode ? "trends" : "activities";
@@ -236,9 +267,8 @@ void testKinds(Context *context, RideItem *ride, Results &results)
             const QString saved = chart.settings();
             chart.applySettings(saved);
             check(name + " is the same once read back", chart.settings() == saved);
-            const ChartMade made = ChartKind::find(id, rangemode).make(rangemode);
-            check(name + " has no formula of the user's", !ChartKind::written(ChartKind::find(id, rangemode), made, rangemode)
-                                                          && ChartKind::chosen(ChartKind::find(id, rangemode), made, rangemode).isEmpty());
+            const ChartKind kind = ChartKind::find(id, rangemode);
+            check(name + " has no formula of the user's", !kind.written(kind.make()) && kind.chosen(kind.make()).isEmpty());
         }
 
         // from one to another, with what was chosen

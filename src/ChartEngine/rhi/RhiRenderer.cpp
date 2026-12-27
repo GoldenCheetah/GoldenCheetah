@@ -63,7 +63,11 @@ public:
     {
         const Key key { column.get(), bucket == 1 ? nullptr : order.get(), bucket };
         auto found = buffers_.find(key);
-        if (found != buffers_.end()) return found->second.buffer.get();
+        if (found != buffers_.end()) {
+            // a column may be where one that is gone was
+            if (!found->second.owner.expired() && (bucket == 1 || !found->second.order.expired())) return found->second.buffer.get();
+            buffers_.erase(found);
+        }
 
         std::span<const double> values = column->values();
         std::span<const uint32_t> keep;
@@ -284,12 +288,12 @@ qint64 RhiRenderer::lengths(Layer &l, const Curve &c, const CurveSamples &some)
     const qint64 at = l.lengths.size();
     l.lengths.resize(at + some.count * qint64(sizeof(float)));
     float *to = reinterpret_cast<float*>(l.lengths.data() + at);
-    double far = 0, lastx = std::nan(""), lasty = lastx;
+    double gone = 0, lastx = std::nan(""), lasty = lastx;
     for (int i = 0; i < some.first + some.count; i++) {
         const int from = some.bucket > 1 ? int(keep[size_t(i)]) : i;
         const double x = (*c.x)[from] * kx, y = (*c.y)[from] * ky, step = std::hypot(x - lastx, y - lasty);
-        if (std::isfinite(step)) far = std::fmod(far + step, period);
-        if (i >= some.first) to[i - some.first] = float(far);
+        if (std::isfinite(step)) gone = std::fmod(gone + step, period);
+        if (i >= some.first) to[i - some.first] = float(gone);
         lastx = x;
         lasty = y;
     }
@@ -342,6 +346,7 @@ bool RhiRenderer::compile(Layer &l, const DrawList &list, QRhiResourceUpdateBatc
 
     for (const auto &item : list) {
         if (auto c = std::get_if<Curve>(&item)) {
+            if (&l == &overlay_) { qWarning("chart engine: a curve in the overlay is not drawn"); continue; } // see Surface::Frame
             const CurveSamples some = curveSamples(*c, k);
             const QRect where = pixels(c->clip).intersected(clip);
             if (some.count < 2 || where.isEmpty() || c->opacity <= 0) continue;
@@ -578,10 +583,24 @@ void RhiRenderer::render(QRhiCommandBuffer *cb, QRhiRenderTarget *target, double
             side_ *= 2;
             atlas_->setPixelSize(QSize(side_, side_));
             atlas_->create();
-        } else if (again) { qWarning("chart engine: too much text"); break; }
+        } else if (again) { // what was not finished can't be drawn
+            qWarning("chart engine: too much text");
+            for (Layer *l : { &base_, &overlay_ }) { l->steps.clear(); l->covers.clear(); }
+            break;
+        }
         emptyAtlas();
         changed = true;
         fits = compile(base_, base, updates) && compile(overlay_, overlay, updates);
+    }
+    // each is as large as the view, so those that nothing uses now are let go. One or two may be needed again soon
+    if (changed) {
+        size_t needed = 1;
+        for (const Layer *l : { &base_, &overlay_ }) for (const Cover &c : l->covers) needed = std::max(needed, size_t(c.texture) + 1);
+        if (coverage_.size() > needed + 2) {
+            for (Layer *l : { &base_, &overlay_ }) if (l->paint.size() > needed) l->paint.resize(needed);
+            coverage_.resize(needed);
+        }
+        counters_.textures = int(coverage_.size());
     }
     if (changed) upload(base_, updates);
     upload(overlay_, updates);

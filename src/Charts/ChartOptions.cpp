@@ -6,6 +6,7 @@
 #include "Colors.h"
 #include "Context.h"
 #include "GenericChart.h"
+#include "PaceZones.h"
 #include "RideFile.h"
 #include "RideMetadata.h"
 #include "RideMetric.h"
@@ -48,7 +49,16 @@ ChartNames::isTime(FormulaParameter::Kind kind, const QString &value)
 {
     if (kind == FormulaParameter::Series) return value == "SECS";
     const RideMetric *metric = DataFilter::metricNamed(value);
-    return metric && (metric->units(true) == "seconds" || metric->units(true) == RideMetric::tr("seconds"));
+    return metric && metric->isTime();
+}
+
+bool
+ChartNames::isMinutes(FormulaParameter::Kind kind, const QString &value)
+{
+    const RideMetric *metric = kind == FormulaParameter::Metric ? DataFilter::metricNamed(value) : NULL;
+    if (!metric) return false;
+    const QString units = metric->units(true);
+    return units == "minutes" || units == RideMetric::tr("minutes") || PaceZones::isPaceUnit(units);
 }
 
 bool
@@ -124,7 +134,7 @@ ChartNames::resolve(const QString &text, const FormulaParameters &own, const For
             break;
         }
         case FormulaParameter::Field: out += title(p->kind, value.toString()); break;
-        case FormulaParameter::Period: out += FormulaParameter::periodName(FormulaParameter::periods().indexOf(value.toString())); break;
+        case FormulaParameter::Period: out += FormulaParameter::periodName(value.toString()); break;
         case FormulaParameter::Choice: out += p->choices.value(value.toInt()); break;
         default: out += QString::number(value.toDouble()); break;
         }
@@ -307,7 +317,7 @@ ChartOptions::reason(const FormulaParameter &p) const
     switch (other->kind) {
     case FormulaParameter::Tick:   return (is.toDouble() != 0 ? tr("Not with \"%1\"") : tr("Only with \"%1\"")).arg(other->label);
     case FormulaParameter::Choice: return tr("Not for %1").arg(other->choices.value(is.toInt()));
-    case FormulaParameter::Period: return tr("Not for %1").arg(FormulaParameter::periodName(FormulaParameter::periods().indexOf(is.toString())));
+    case FormulaParameter::Period: return tr("Not for %1").arg(FormulaParameter::periodName(is.toString()));
     case FormulaParameter::Number: return tr("Not for %1").arg(is.toString());
     default:                       return tr("Not for %1").arg(ChartNames::title(other->kind, is.toString()));
     }
@@ -377,7 +387,7 @@ ChartOptions::control(const FormulaParameter &p, bool open)
     // there are only a few of the rest
     QComboBox *combo = new QComboBox(controls);
     if (p.kind == FormulaParameter::Period) {
-        for (int i=0; i<FormulaParameter::periods().count(); i++) combo->addItem(FormulaParameter::periodName(i), FormulaParameter::periods().at(i));
+        for (const QString &id : FormulaParameter::periods()) combo->addItem(FormulaParameter::periodName(id), id);
     } else {
         for (int i=0; i<p.choices.count(); i++) combo->addItem(p.choices[i], double(i));
     }

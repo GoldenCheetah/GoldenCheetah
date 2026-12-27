@@ -1326,13 +1326,10 @@ GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **h
         layout->setStretch(1, 50);
     }
 
-    // a new user chart is called what kind it is, until it is given a name
-    if (UserChartWindow *user = qobject_cast<UserChartWindow*>(win)) {
-        connect(user, &UserChartWindow::kindChanged, this, [this](const QString &from, const QString &to) {
-            const QString is = title->text().trimmed();
-            if (is == "" || is == GcWindowRegistry::title(this->type).trimmed() || is == from) title->setText(to);
-        });
-    }
+    // it may have a name of its own, until it is given one
+    connect(win, &GcWindow::titleChanged, this, [this](const QString &name) {
+        if (!title->isModified() || title->text().trimmed().isEmpty()) title->setText(name);
+    });
 
     // settings passed as we're editing LTM chart sidebar
     // bit of a hack, but good enough for now.
@@ -1368,17 +1365,15 @@ GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **h
     connect(ok, SIGNAL(clicked()), this, SLOT(okClicked()));
     connect(cancel, SIGNAL(clicked()), this, SLOT(cancelClicked()));
 
-    // the first page is only the kinds of chart
-    if (UserChartSettings *settings = qobject_cast<UserChartSettings*>(win->controls())) {
-        const auto choosing = [this](bool on) {
-            title->setHidden(on);
-            win->setHidden(on);
-            ok->setHidden(on);
-            layout->setStretch(0, on ? 0 : 100);
-        };
-        connect(settings, &UserChartSettings::choosingKind, this, choosing);
-        choosing(settings->isBlank());
-    }
+    // the first page may only ask what it is to be
+    const auto choosing = [this](bool on) {
+        title->setHidden(on);
+        win->setHidden(on);
+        ok->setHidden(on);
+        layout->setStretch(0, on ? 0 : 100);
+    };
+    connect(win, &GcWindow::choosing, this, choosing);
+    if (win->isChoosing()) choosing(true);
 
     hide();
 }

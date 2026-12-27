@@ -64,6 +64,56 @@ inline int runTimes(const Rides &rides)
         row("Scatter", data, large, [&](int i) { return scatterSpec(made[size_t(i)]); });
     }
 
+    // what is worked out again for each frame, one thing at a time, of the longest ride there is and of many bars
+    printf("\nwhat a frame has to work out\tcpu\tdone\n");
+    auto frame = [&](const char *name, const ChartSpec &spec, bool all, std::function<void(ChartScene &, int)> change) {
+        gpu.size(large, 2);
+        ChartScene s;
+        s.setAnimated(false);
+        s.setRect(QRectF(QPointF(0, 0), large));
+        s.setSpec(spec, false);
+        DrawList first;
+        s.draw(first);
+        change(s, -1);
+        const Timing t = measure(gpu, { &s }, [&](int i) { change(s, i); return all; });
+        printf("%s\t%.2f\t%.2f%s\n", name, t.cpu, t.done, s.selecting() ? qPrintable(QString("\t%1 selected").arg(s.stats(spec.series[0].id).count)) : "");
+        fflush(stdout);
+    };
+    // wider with each frame, up to nearly all of it
+    auto drag = [&](ChartScene &s, int i) {
+        const QRectF p = s.plot();
+        if (i < 0) s.press(p.topLeft() + QPointF(p.width() * 0.05, 5));
+        s.move(QPointF(p.left() + p.width() * (0.5 + 0.02 * std::max(0, i)), p.center().y()));
+    };
+    auto redraw = [](ChartScene &s, int) { s.advance(16); };
+    ChartSpec dashed = rideSpec(rides.stress, 7);
+    for (SeriesSpec &s : dashed.series) s.line = Qt::DashLine;
+    auto bars = [&](int series, int each, ChartSpec::Bars kind) {
+        ChartSpec c = barsSpec(kind);
+        const SeriesSpec like = c.series[0];
+        c.series.clear();
+        for (AxisSpec &a : c.axes) a.categories.clear();
+        for (int i = 0; i < series; i++) {
+            SeriesSpec s = like;
+            s.id = s.name = QString("b%1").arg(i);
+            s.values = true;
+            s.data = numbers({ std::vector<double>(size_t(each), 5.0 + i) });
+            c.series << s;
+        }
+        return c;
+    };
+    ChartSpec pie = pieSpec();
+    pie.series[0].data = numbers({ std::vector<double>(200, 1.0) });
+    frame("seven lines, redrawn", rideSpec(rides.stress, 7), true, redraw);
+    frame("seven dashed lines, redrawn", dashed, true, redraw);
+    frame("a selection of seven lines, dragged", rideSpec(rides.stress, 7), false, drag);
+    frame("a selection of a scatter, dragged", scatterSpec(rides.stress), false, drag);
+    frame("520 bars with their values", bars(1, 520, ChartSpec::Grouped), true, redraw);
+    frame("10 stacked for each of 520 weeks", bars(10, 520, ChartSpec::Stacked), true, redraw);
+    frame("a pie of 200", pie, true, redraw);
+    pie.series[0].data = numbers({ std::vector<double>(10, 1.0) });
+    frame("a pie of 10", pie, true, redraw);
+
     // a page of charts on one surface, all animating at once
     printf("\npage on one surface, 1530 x 863, every chart zooming\tcpu\tdone\tworst done\n");
     for (int n : { 1, 10, 20, 35 }) {

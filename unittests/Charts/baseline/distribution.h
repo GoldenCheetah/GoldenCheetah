@@ -12,11 +12,7 @@ void testDistribution(Context *context, RideItem *ride, Results &results)
     typedef QMap<int, double> Bins;
     typedef QList<QStringList> Saved;
     const DateRange all(QDate(2000,1,1), QDate(2100,1,1), "All");
-    const auto open = [&](const Saved &saved) {
-        std::unique_ptr<GcChartWindow> chart(GcWindowRegistry::newGcWindow(static_cast<GcWinID>(34), context));
-        for (const QStringList &p : saved) ChartProperty::write(chart.get(), p[0], p[1], p[2]);
-        return chart;
-    };
+    const auto open = [&](const Saved &saved) { return openSaved(context, 34, saved); };
     const auto n = [](double v) { return QString::number(v); };
     const auto data = [&](int series, double bin, bool percent = false, bool zeros = false, bool zoned = false, bool log = false) {
         return Saved { { "title", "QString", "Old" }, { "series", "int", n(series) }, { "percent", "int", n(percent) }, { "logY", "bool", n(log) }, { "zeroes", "bool", n(zeros) }, { "shade", "bool", "1" },
@@ -106,8 +102,8 @@ void testDistribution(Context *context, RideItem *ride, Results &results)
         // each is cut to a second there, and it may not have the last
         Bins shown = now;
         if (now.count() > 1 && now.lastKey() > (before.isEmpty() ? 0 : before.lastKey())) shown.remove(now.lastKey());
-        const double steps = one.bin / types[one.which].second; // the old one counted in these
-        results.check(qPrintable(QString("old and new, %1").arg(one.what)), before.count() > 3 ? apart(before, shown) < (one.percent ? 0.02 : steps/60 + 1e-3) : now.count() == before.count(),
+        results.check(qPrintable(QString("old and new, %1").arg(one.what)), before.count() > 3 && apart(before, shown) < (one.percent ? 1e-4 : 1.01/60), // a second
+                     
                       QString("%1 and %2 bins, off by %3 of %4").arg(before.count()).arg(now.count()).arg(apart(before, shown)).arg(total(now)));
         chart->grab().save(out.filePath(QString("distribution-%1.png").arg(RideFile::symbolForSeries(types[one.which].first))));
     }
@@ -120,7 +116,21 @@ void testDistribution(Context *context, RideItem *ride, Results &results)
         for (int i=0; i<series().yseries.count(); i++) if (series().yseries[i] > 0) now.insert(i, series().yseries[i]);
         for (double v : before) show << n(v);
         for (double v : now) show << "now " + n(v);
-        results.check(qPrintable(QString("the time in zones of %1").arg(one.what)), before.count() > 1 && apart(before, now) < qMax(0.06, 0.002*total(now)), show.join(" "));
+        results.check(qPrintable(QString("the time in zones of %1").arg(one.what)), before.count() > 1 && apart(before, now) < 0.0501, show.join(" "));
+    }
+
+    {
+        // in three zones, the time at zero is in the first, unless it is left out
+        QVector<double> first;
+        double none = 0;
+        for (RideItem *item : context->athlete->rideCache->rides()) none += item->planned ? 0 : item->fileCache()->distributionArray(RideFile::watts).value(0) / 60;
+        for (bool zeros : { true, false }) {
+            QList<QStringList> saved = data(0, 1, false, zeros, true);
+            saved << QStringList { "cpZoned", "bool", "1" };
+            draw(saved, all);
+            first << series().yseries.value(0);
+        }
+        results.check("polarized, without zeros", none > 1 && std::abs(first[0] - first[1] - none) < 0.002*first[0] + 0.1, QString("%1 and %2, of %3 at zero").arg(first[0]).arg(first[1]).arg(none));
     }
 
     {
@@ -217,7 +227,7 @@ void testDistribution(Context *context, RideItem *ride, Results &results)
         timer.start();
         for (int i=0; i<20; i++) { chart->setStale(); chart->refresh(); }
         const double took = timer.nsecsElapsed() / 2e7;
-        results.check("it is quick", took < 50, QString("%1 ms, of %2 activities").arg(took).arg(rides));
+        results.check("it is quick", took < 5, QString("%1 ms, of %2 activities").arg(took).arg(rides));
     }
 }
 

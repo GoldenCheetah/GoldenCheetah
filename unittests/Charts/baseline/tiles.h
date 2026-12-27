@@ -673,6 +673,26 @@ void testPage(QString name, GcChartWindow *chart, Context *context)
                       QString("column %1 order %2, above order %3").arg(first->column).arg(first->order).arg(second->order));
         results.check("no tile is on top of another", apart());
 
+        // beyond the last column it gets one of its own, and those that were below it go up
+        {
+            const QString then = config();
+            ChartSpaceItem *below = NULL;
+            foreach (ChartSpaceItem *item, space->allItems())
+                if (item != first && item->column == first->column && item->span == 1 && item->row == first->row + first->deep + 1) below = item;
+            const int row = first->row;
+            int used = 0;
+            double right = 0;
+            foreach (ChartSpaceItem *item, space->allItems()) { used = qMax(used, item->column + item->span); right = qMax(right, item->geometry().right()); }
+            const QPointF held = mouse.at(first, 0.3, 0) + QPointF(0, 8), beyond(space->toView(QPointF(right + SPACING * 0.9, 0)).x(), held.y());
+            mouse.drag(held, beyond);
+            settle(600);
+            results.check("a tile dragged beyond the last column has a new one, and those below it go up", first->column == used && first->span == 1 && below && below->row == row && apart(),
+                          QString("column %1 of %2, the one below at row %3, was %4").arg(first->column).arg(used).arg(below ? below->row : -1).arg(row));
+            space->undo();
+            settle(600);
+            results.check("and undo puts them back", config() == then);
+        }
+
         // held at the bottom, the page scrolls until it is let go of, and takes the tile with it
         {
             const QPointF held = mouse.at(first, 0.3, 0) + QPointF(0, 8), low(held.x(), space->viewSize().height() - 10);
@@ -829,7 +849,7 @@ QStringList saysAlone(ChartSpaceItem *item)
     case OverviewItemType::DATATABLE: foreach (const QString &v, static_cast<DataOverviewItem*>(item)->values) says << v; break;
     case OverviewItemType::ROUTE: foreach (const Routeline::Track &t, static_cast<RouteOverviewItem*>(item)->routeline->*get(RouteTracks())) for (int i=0; i<t.x->count(); i++) says << num((*t.x)[i]) + num((*t.y)[i]); break;
     case OverviewItemType::ACTIVITIES: foreach (const BPointF &p, static_cast<IntervalOverviewItem*>(item)->bubble->*get(BubblePoints())) says << num(p.x + p.xoff) + " " + num(p.y) + " " + num(p.z); break;
-    case OverviewItemType::USERCHART: foreach (const SeriesSpec &s, item->charts->scene()->spec().series) says << valuesOf(item->charts->scene(), s); break;
+    case OverviewItemType::USERCHART: if (item->charts && item->charts->count()) foreach (const SeriesSpec &s, item->charts->scene()->spec().series) says << valuesOf(item->charts->scene(), s); break;
     }
     return says;
 }
@@ -905,7 +925,7 @@ void testComparedTiles(Perspective *page, Context *context, bool dates, const QL
     look("alone");
 
     auto check = [&](const QString &what, const QList<int> &which) {
-        QStringList wrong;
+        QStringList wrong, nothing;
         foreach (ChartSpaceItem *item, space->allItems()) {
             if (item->type == OverviewItemType::INTERVAL) {
                 // a bubble for each, as an interval has none of its own
@@ -922,6 +942,7 @@ void testComparedTiles(Perspective *page, Context *context, bool dates, const QL
                 if (item->type == OverviewItemType::DATATABLE && !dates && was != is && is.join("").isEmpty()) continue; // of intervals, which an interval has none of
                 // the user chart is checked in full in a window. One of one looks as it does when selected
                 if (item->type == OverviewItemType::USERCHART && which.count() == 1) is = saysAlone(item);
+                if (is.join("").isEmpty() && was.join("").isEmpty()) nothing << label(item) + " of " + subjects[which[i]].name;
                 is.sort();
                 was.sort();
                 // by date, a tile leaves out the first tenth of the days when it isn't comparing
@@ -929,7 +950,7 @@ void testComparedTiles(Perspective *page, Context *context, bool dates, const QL
                 if (is != was) wrong << QString("%1 of %2: %3 and not %4").arg(label(item), subjects[which[i]].name, is.join(","), was.join(",")).left(200);
             }
         }
-        results.check(what, wrong.isEmpty(), wrong.join("; "));
+        results.check(what, wrong.isEmpty() && nothing.isEmpty(), wrong.join("; ") + (nothing.isEmpty() ? "" : " nothing to compare in " + nothing.join(", ")));
     };
 
     QList<int> all;

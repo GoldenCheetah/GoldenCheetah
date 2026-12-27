@@ -167,9 +167,19 @@ private slots:
     void insertsByOrder()
     {
         TileGrid g { QVector<int>(10, 1200), { { 0, 0, 1, 5, 0 }, { 0, 6, 1, 5, 1 }, { 0, -1, 1, 7, 0 } } };
-        g.insert(2);
+        g.insert({ 2 });
         QCOMPARE(g.tiles[2].row, 0);
         QCOMPARE(g.tiles[0].row, 8);
+        QCOMPARE(g.tiles[1].row, 14);
+    }
+
+    void insertsSeveral()
+    {
+        // the later one first in the list
+        TileGrid g { QVector<int>(10, 1200), { { 0, 0, 1, 5, 0 }, { 0, -1, 1, 7, 2 }, { 0, -1, 1, 7, 1 } } };
+        g.insert({ 1, 2 });
+        QCOMPARE(g.tiles[0].row, 0);
+        QCOMPARE(g.tiles[2].row, 6);
         QCOMPARE(g.tiles[1].row, 14);
     }
 

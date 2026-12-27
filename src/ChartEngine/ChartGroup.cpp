@@ -10,7 +10,7 @@ ChartGroup::ChartGroup(QObject *parent) : QObject(parent)
     connect(&hold_, &QTimer::timeout, this, [this]() {
         if (!pressed_) return;
         tell(pressed_->hold());
-        emit holding(true);
+        if (pressed_->panning()) emit holding(true); // and not on a legend
     });
 }
 

@@ -19,17 +19,35 @@ extern void DataFilter_clearString();
 
 static QString tr(const char *text) { return QCoreApplication::translate("FormulaParameter", text); }
 
+// what each is called in a formula, and to the user
+static const struct { Periods::Kind kind; const char *id, *name; } gl_periods[] = {
+    { Periods::Day,       "day",       QT_TRANSLATE_NOOP("FormulaParameter", "Day") },
+    { Periods::Week,      "week",      QT_TRANSLATE_NOOP("FormulaParameter", "Week") },
+    { Periods::Month,     "month",     QT_TRANSLATE_NOOP("FormulaParameter", "Month") },
+    { Periods::Year,      "year",      QT_TRANSLATE_NOOP("FormulaParameter", "Year") },
+    { Periods::All,       "all",       QT_TRANSLATE_NOOP("FormulaParameter", "All") },
+    { Periods::TimeOfDay, "timeofday", QT_TRANSLATE_NOOP("FormulaParameter", "Time of day") } };
+
 QStringList
 FormulaParameter::periods()
 {
-    return { "day", "week", "month", "year", "all", "timeofday" };
+    QStringList ids;
+    for (const auto &p : gl_periods) ids << p.id;
+    return ids;
 }
 
 QString
-FormulaParameter::periodName(int index)
+FormulaParameter::periodName(const QString &id)
 {
-    const QStringList names { tr("Day"), tr("Week"), tr("Month"), tr("Year"), tr("All"), tr("Time of day") };
-    return names.value(index);
+    for (const auto &p : gl_periods) if (id == p.id) return tr(p.name);
+    return QString();
+}
+
+Periods::Kind
+FormulaParameter::period(const QString &id)
+{
+    for (const auto &p : gl_periods) if (id == p.id) return p.kind;
+    return Periods::Day;
 }
 
 QVariant
@@ -219,46 +237,6 @@ FormulaParameters::in(const QString &program, QStringList *errors)
     return found;
 }
 
-// every leaf there is below one
-static void
-visit(Leaf *leaf, const std::function<void(Leaf*)> &f)
-{
-    if (!leaf) return;
-    f(leaf);
-
-    switch (leaf->type) {
-    case Leaf::Logical:
-    case Leaf::Operation:
-    case Leaf::BinaryOperation:
-        visit(leaf->lvalue.l, f);
-        if (leaf->type != Leaf::Logical || leaf->op) visit(leaf->rvalue.l, f);
-        break;
-    case Leaf::UnaryOperation:
-        visit(leaf->lvalue.l, f);
-        break;
-    case Leaf::Function:
-        visit(leaf->series, f);
-        visit(leaf->lvalue.l, f);
-        for (Leaf *p : leaf->fparms) visit(p, f);
-        break;
-    case Leaf::Select:
-    case Leaf::Index:
-        visit(leaf->lvalue.l, f);
-        for (Leaf *p : leaf->fparms) visit(p, f);
-        break;
-    case Leaf::Conditional:
-        visit(leaf->cond.l, f);
-        visit(leaf->lvalue.l, f);
-        visit(leaf->rvalue.l, f);
-        break;
-    case Leaf::Compound:
-        for (Leaf *p : *leaf->lvalue.b) visit(p, f);
-        break;
-    default:
-        break;
-    }
-}
-
 void
 FormulaParameters::resolve(Leaf *root, DataFilterRuntime *rt, const FormulaParameters &shared,
                            const QHash<QString, QVariant> &values, QStringList &errors)
@@ -268,7 +246,7 @@ FormulaParameters::resolve(Leaf *root, DataFilterRuntime *rt, const FormulaParam
     own.values = values;
     if (own.declared.isEmpty() && shared.declared.isEmpty()) return;
 
-    visit(root, [&](Leaf *leaf) {
+    root->visit([&](Leaf *leaf) {
 
         // they are set by the user, not the program
         if (leaf->type == Leaf::Operation && leaf->op == ASSIGN) {

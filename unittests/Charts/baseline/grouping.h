@@ -9,6 +9,8 @@
 #include "Trend.h"
 #include "UserChartData.h"
 
+#include <numeric>
+
 typedef void (LTMPlot::*LTMData)(Context *, LTMSettings *, MetricDetail, QVector<double>&, QVector<double>&, int&, bool);
 READER(LTMPlotData, LTMData, &LTMPlot::createMetricData)
 READER(LTMPlotSettings, LTMSettings *LTMPlot::*, &LTMPlot::settings)
@@ -80,7 +82,10 @@ void testTrend(QWidget *window, Context *context, RideItem *ride, Results &resul
                 QVector<double> got = run("trend(" + name + ", " + period.name + ");", range);
                 const double hours = metric->units(true) == "seconds" ? 3600 : 1;
                 QVector<double> want(got.count(), 0);
-                for (int i=0; i<=n && i<x.count(); i++) if (x[i] >= 0 && x[i] < want.count()) want[int(x[i])] = y[i] * hours;
+                for (int i=0; i<=n && i<x.count(); i++) {
+                    if (x[i] >= 0 && x[i] < want.count()) want[int(x[i])] = y[i] * hours;
+                    else if (y[i]) differ << QString("%1 has no period %2, which is %3").arg(name).arg(x[i]).arg(y[i] * hours);
+                }
                 compared++;
                 // a tile, a summary and zones() have what a chart does for the same activities
                 if (period.ltm == LTM_ALL) {
@@ -109,9 +114,9 @@ void testTrend(QWidget *window, Context *context, RideItem *ride, Results &resul
     results.check("weeks without a gap", weeks.count() == 27 && weeks[1] - weeks[0] == 7 && weeks[0] == QDate(1900,1,1).daysTo(range.from), text(weeks).left(100));
     results.check("as many values as dates", run("trend(Distance, month);", range).count() == run("trend(date, month);", range).count());
 
-    const Qt::DayOfWeek first = Periods::firstDayOfWeek();
+    const Qt::DayOfWeek first = GlobalContext::context()->firstDayOfWeek;
     results.check("a week starts on Monday unless it is changed", first == Qt::Monday);
-    Periods::setFirstDayOfWeek(Qt::Sunday);
+    GlobalContext::context()->firstDayOfWeek = Qt::Sunday;
     const QVector<double> sundays = run("trend(date, week);", range), distance = run("trend(Distance, week);", range), days = run("trend(Distance, day);", range);
     results.check("weeks from Sunday", sundays.count() == 27 && QDate(1900,1,1).addDays(sundays[0]) == QDate(2026,6,21), text(sundays).left(60));
     double week = 0;
@@ -119,7 +124,33 @@ void testTrend(QWidget *window, Context *context, RideItem *ride, Results &resul
     results.check("and what is in them", qAbs(distance[1] - week) < 1e-9 && week > 0, QString("%1 not %2").arg(distance[1]).arg(week));
     UserChart chart(NULL, context, true);
     results.check("an axis grouped by week starts them there too", chart.dateForGroup(GenericAxisInfo::WEEK, chart.groupForDate(GenericAxisInfo::WEEK, QDate(2026,6,24))) == QDate(2026,6,21));
-    Periods::setFirstDayOfWeek(first);
+    GlobalContext::context()->firstDayOfWeek = first;
+
+    // the parts of it, by themselves
+    {
+        const QDate from(2025,12,31), to(2027,1,1); // a Wednesday, to a Friday
+        const auto of = [&](Periods::Kind kind) { return Periods(kind, from, to); };
+        results.check("how many periods there are", of(Periods::Day).count() == 367 && of(Periods::Week).count() == 53 && of(Periods::Month).count() == 14 && of(Periods::Year).count() == 3 && of(Periods::All).count() == 1 && of(Periods::TimeOfDay).count() == 24);
+        results.check("none before the first or after the last", of(Periods::Week).index(from.addDays(-1)) == -1 && of(Periods::Week).index(to.addDays(1)) == -1 && of(Periods::Week).index(to) == 52);
+        results.check("a week and a month may start before the range", of(Periods::Week).start(0) == QDate(2025,12,29) && of(Periods::Month).start(0) == QDate(2025,12,1) && of(Periods::Year).start(2) == QDate(2027,1,1));
+        results.check("New Year is not the start of a week", of(Periods::Week).index(QDate(2026,1,4)) == 0 && of(Periods::Week).index(QDate(2026,1,5)) == 1);
+        results.check("dates the wrong way round have none", Periods(Periods::Day, to, from).count() == 0 && Periods(Periods::Day, QDate(), to).count() == 0 && Periods(Periods::Day, to, from).index(from) == -1);
+
+        const double nan = std::nan("");
+        const auto put = [&](RideMetric::MetricType rule, bool zeros, const QList<QPair<double, double>> &all) {
+            Trend trend(2, rule, zeros);
+            for (const auto &one : all) trend.add(1, one.first, one.second);
+            trend.add(-1, 100);
+            trend.add(2, 100);
+            return trend.values();
+        };
+        const QList<QPair<double, double>> some { { 100, 3600 }, { 0, 1800 }, { 200, 7200 }, { RideFile::NA, 3600 } };
+        const auto close = [](double a, double b) { return std::abs(a-b) < 1e-9; };
+        results.check("an average is by time, with zeros or without", close(put(RideMetric::Average, false, some)[1], (100*3600 + 200*7200) / 10800.0) && close(put(RideMetric::Average, true, some)[1], (100*3600 + 200*7200) / 12600.0));
+        results.check("the lowest is not the zero it starts with", put(RideMetric::Low, false, some)[1] == 100 && put(RideMetric::Low, true, some)[1] == 0 && put(RideMetric::Peak, false, { { -5, 1 }, { -9, 1 } })[1] == -5);
+        results.check("a sum, and a mean square root", put(RideMetric::Total, false, some)[1] == 300 && close(put(RideMetric::MeanSquareRoot, false, { { 30, 1 }, { 40, 1 } })[1], std::sqrt(1250.0)));
+        results.check("one that is not a number is nothing", put(RideMetric::Total, false, { { nan, 1 }, { 5, 1 } })[1] == 5 && put(RideMetric::Total, false, some)[0] == 0);
+    }
 
     const QString own = "trend(c(10,20,30), daterange(start)+c(0,1,15), week, %1);";
     const DateRange four(QDate(2026,6,22), QDate(2026,7,19));
@@ -249,6 +280,7 @@ void testFilter(Context *context, Results &results)
 
     chart.applySettings(settings.arg(""));
     chart.setDateRange(all);
+    const double all_km = std::accumulate(far.constBegin(), far.constEnd(), 0.0);
     const double power = one(3);
     results.check("without a filter it has them all", y(0).count() == far.count() && one(2) == far.count() && power > 0, shown());
     results.check("and saves none", !chart.settings().contains("filter\""));
@@ -280,6 +312,7 @@ void testFilter(Context *context, Results &results)
     results.check("which is saved", chart.settings().contains("pagefilter"));
     chart.applySettings(settings.arg(""));
     results.check("but not for a chart saved without it", y(0).count() == far.count(), shown());
+    results.check("where only activity {} does, as it always did", one(2) == longOnes && std::abs(one(1) - all_km) < 0.01, shown() + QString(", %1 wanted").arg(longOnes));
     UserChart made(NULL, context, true);
     made.become("trend", {});
     results.check("a new one has it", made.settings().contains("pagefilter"));
@@ -312,6 +345,44 @@ void testFilter(Context *context, Results &results)
         for (int i=0; i<20; i++) { chart.setStale(); chart.refresh(); }
         results.check("and takes little time", with < 5 + 2 * timer.nsecsElapsed() / 2e7, QString("%1 ms, and %2 without, of %3 activities").arg(with).arg(timer.nsecsElapsed() / 2e7).arg(far.count()));
     }
+    // which is why it is parsed each time that it is run
+    {
+        QElapsedTimer timer;
+        const QString some = "{ finalise { a <- metrics(Distance); b <- a*2; any <- length(a) > 0; if (any) { c1 <- cumsum(b); } } x { metrics(date); } y { any ? c1 : c(); } }";
+        timer.start();
+        for (int i=0; i<100; i++) DataFilter parsed(NULL, context, some);
+        results.check("parsing one takes little time", timer.nsecsElapsed() < 2e8, QString("%1 ms").arg(timer.nsecsElapsed() / 1e8));
+    }
+    // The PMC of an expression outlives the program that asked for it, and brackets make it another one
+    {
+        const auto form = [&](const QString &of) {
+            chart.applySettings(QString("{\"title\":\"T\",\"type\":1,\"SERIES\":[{\"name\":\"A\",\"xname\":\"x\",\"yname\":\"y\",\"program\":\"{ x { pmc(%1,date); } y { pmc(%1,stress); } }\"}]}").arg(of));
+            chart.setDateRange(all); // which adding an activity changes to those selected
+            const QVector<double> v = y(0);
+            return std::accumulate(v.constBegin(), v.constEnd(), 0.0);
+        };
+        const double apart = form("Distance+Distance*2"), together = form("(Distance+Distance)*2");
+        results.check("a PMC of an expression is of that one", apart > 0 && std::abs(together / apart - 4.0/3) < 0.001, QString("%1 and %2").arg(apart).arg(together));
+        form("Distance"); // the programs of those are gone
+        emit context->rideAdded(context->athlete->rideCache->rides()[0]);
+        const double again = form("Distance+Distance*2");
+        results.check("and is worked out again when its program is gone", std::abs(again - apart) < 0.001 * apart, QString("%1 and %2").arg(apart, 0, 'f', 6).arg(again, 0, 'f', 6));
+    }
+
+    // what was read from the files of activities is forgotten when one of them changes, and nothing else is
+    {
+        Athlete *athlete = context->athlete;
+        const RideItem *item = athlete->rideCache->rides()[0];
+        const QDate day = item->dateTime.date(), other = day.addDays(-4000);
+        const auto kept = [&](QDate date) { int n = 0; for (const RideFileCache *c : athlete->cpxCache) n += c->start == date && c->end == date; return n; };
+        RideFileCache one(context, day, day), another(context, other, other);
+        athlete->bests[{ -1, -1 }] = { { item->fileName, 1 }, { "another", 2 } };
+        const bool before = kept(day) == 1 && kept(other) == 1;
+        athlete->forgetBests(day, item->fileName);
+        results.check("bests are forgotten when an activity changes", before && kept(day) == 0 && kept(other) == 1 && athlete->bests[{ -1, -1 }].keys() == QStringList("another"), QString("%1 and %2").arg(kept(day)).arg(kept(other)));
+        athlete->bests.remove({ -1, -1 });
+    }
+
     UserChart ride(NULL, context, false);
     results.check("a chart of an activity has none", ride.settingsTool()->findChild<SearchFilterBox*>() == NULL);
 }

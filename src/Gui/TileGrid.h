@@ -39,8 +39,8 @@ struct TileGrid
     void resized(int which, const GridTile &was);
     void remove(int which);
 
-    // The row for a new one, that comes after those in its column with a lower order
-    void insert(int added);
+    // The rows for new ones, each after those in its column with a lower order
+    void insert(QVector<int> added);
 
     // tiles go up as far as they can without passing another, and columns with nothing in them go
     void closeUp(int moved = -1);

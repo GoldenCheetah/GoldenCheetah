@@ -61,9 +61,10 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
 
     // clear rt indexes
     rt->indexes.clear();
+    rt->begin();
 
     // clear previous data
-    relevant=x=y=z=d=t=Result(0);
+    relevant=x=y=z=d=t=f=Result(0);
 
     // always init first
     if (finit) root->eval(rt, finit, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
@@ -78,7 +79,8 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
     if (rangemode) {
         if (factivity) {
 
-            const FilterSet fs = rt->chartFilter(context, dr);
+            FilterSet fs = rt->activityFilter(context);
+            fs.addFilters(page);
             spec.setFilterSet(fs);
 
             // loop through rides for daterange

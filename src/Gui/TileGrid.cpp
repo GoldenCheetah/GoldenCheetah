@@ -159,13 +159,18 @@ TileGrid::remove(int which)
 }
 
 void
-TileGrid::insert(int added)
+TileGrid::insert(QVector<int> added)
 {
-    GridTile &t = tiles[added];
-    t.row = 0;
-    for (int i=0; i<tiles.count(); i++)
-        if (i != added && tiles[i].column == t.column && tiles[i].order < t.order) t.row = std::max(t.row, tiles[i].below());
-    makeRoom(added);
+    // the lowest first, so that none goes after one that has no place yet
+    std::stable_sort(added.begin(), added.end(), [&](int l, int r) { return tiles[l].order < tiles[r].order; });
+    for (int i : added) tiles[i].row = 1000000; // until its turn comes
+    for (int one : added) {
+        GridTile &t = tiles[one];
+        t.row = 0;
+        for (int i=0; i<tiles.count(); i++)
+            if (i != one && tiles[i].column == t.column && tiles[i].order < t.order) t.row = std::max(t.row, tiles[i].below());
+        makeRoom(one);
+    }
 }
 
 void

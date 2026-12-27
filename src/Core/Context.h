@@ -94,6 +94,9 @@ class GlobalContext : public QObject
         // metric units
         bool useMetricUnits;
 
+        // for weeks on charts
+        Qt::DayOfWeek firstDayOfWeek;
+
     public slots:
         void readConfig(qint32);
         void userMetricsConfigChanged();

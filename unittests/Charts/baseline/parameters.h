@@ -54,6 +54,15 @@ void testParameters(Context *context, RideItem *ride, Results &results)
     same("a choice there is no longer", run(with("$c <- choice(\"Show\", 1, \"Time\", \"Percent\");", "$c + 1;"), Values { { "$c", 7 } }), "2");
     same("a parameter is not the variable of that name", run("{ parameters { " + n + " } init { n <- 3; } y { c($n, n); } }"), QString::number(0.05, 'g', 17) + " 3");
 
+    // the first of Anscombe's four, and what is published for it. The engine is checked with the same
+    {
+        const QStringList is = run("{ y { lr(c(10,8,13,9,11,14,6,4,12,7,5), c(8.04,6.95,7.58,8.81,8.33,9.96,7.24,4.26,10.84,4.82,5.68)); } }").split(" ");
+        const double want[] = { 0.500091, 3.000091, 0.666542, 1.236603 };
+        bool ok = is.count() == 4;
+        for (int i=0; ok && i<4; i++) ok = qAbs(is[i].toDouble() - want[i]) < 1e-6;
+        results.check("lr() of points that are not on a line", ok, is.join(" "));
+    }
+
     FormulaParameters shared;
     shared.declared = FormulaParameters::in("{ parameters { " + s + n + " } }");
     shared.values = { { "$s", "HEARTRATE" } };

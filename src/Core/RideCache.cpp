@@ -772,10 +772,20 @@ RideCache::refresh()
 double
 RideCache::aggregate(const RideMetric *metric, const Specification &spec, bool useMetricUnits)
 {
-    if (metric == nullptr) return 0; // one of the user's may be gone
-    Trend all(1, metric->type(), metric->aggregateZero());
-    foreach (RideItem *item, rides()) if (spec.pass(item)) all.add(0, item, metric, useMetricUnits);
-    return all.values()[0];
+    return metric ? aggregate(QVector<const RideMetric*>() << metric, spec, useMetricUnits)[0] : 0; // one of the user's may be gone
+}
+
+QVector<double>
+RideCache::aggregate(const QVector<const RideMetric*> &metrics, const Specification &spec, bool useMetricUnits)
+{
+    QVector<Trend> all;
+    for (const RideMetric *metric : metrics) all << Trend(1, metric->type(), metric->aggregateZero());
+    foreach (RideItem *item, rides())
+        if (spec.pass(item)) for (int i=0; i<metrics.count(); i++) all[i].add(0, item, metrics[i], useMetricUnits);
+
+    QVector<double> values;
+    for (const Trend &one : all) values << one.values()[0];
+    return values;
 }
 
 QString

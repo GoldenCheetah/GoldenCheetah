@@ -1,0 +1,13 @@
+{
+	"CHART":{
+		"VERSION":"1",
+		"VIEW":"trends",
+		"TYPE":"45",
+		"KIND":{ "order":2, "picture":"Steps", "data":["$series"] },
+		"PROPERTIES":{
+			"title":"Histogram ",
+			"settings":"{\n\"title\": \"Histogram \",\n\"description\": \"Time spent at each value \",\n\"type\": 1,\n\"animate\": false,\n\"intervalrefresh\": false,\n\"legendpos\": 2,\n\"stack\": false,\n\"orientation\": 2,\n\"kind\": \"histogram\",\n\"parameters\": \"{:sl:n    parameters {:sl:n        $series <- series(:qu:Data:qu:, POWER);:sl:n        $bin    <- number(:qu:Bin width:qu:, 10, 0.01, 1000);:sl:n        $show   <- choice(:qu:Show:qu:, 0, :qu:Minutes:qu:, :qu:Percent:qu:);:sl:n        $zeros  <- tick(:qu:Include zeros:qu:, 0);:sl:n        $shade  <- tick(:qu:Shade zones:qu:, 1);:sl:n        needs($shade, $series, POWER, WATTSKG, APOWER, HEARTRATE, SPEED, WBAL);:sl:n    }:sl:n}:sl:n \",\n\"pagefilter\": true,\n\"scale\": 1,\n\"SERIES\": [\n{\"name\": \"Power \", \"group\": \" \", \"xname\": \"Power (watts) \", \"yname\": \"Minutes \", \"program\": \"{:sl:n    finalise {:sl:n        # seconds at each value there can be, and how far apart those are:sl:n        got <- dist($series, data);:sl:n        got <- $zeros = 1 ? got : c(0, tail(got, length(got)-1));:sl:n        has <- nonzero(got);:sl:n        any <- length(has) > 0;:sl:n        if (any) {:sl:n            unit <- dist($series, step)*conversion($series);:sl:n            width <- max($bin, unit);:sl:n            from <- floor(round(min(has)*unit:sl:\/width*1000000):sl:\/1000000);:sl:n            n <- floor(round(max(has)*unit:sl:\/width*1000000):sl:\/1000000)-from+1;:sl:n            edges <- seq(from, from+n, 1);:sl:n:sl:n            # what there is below each edge, so that all of it is in one bin:sl:n            sofar <- c(0, cumsum(got));:sl:n            most <- length(got);:sl:n            at <- round(edges*width:sl:\/unit);:sl:n            at <- at*bool(at<most) + most*bool(at>=most);:sl:n            below <- sofar[at];:sl:n            time <- c(tail(below, n) - head(below, n), 0);:sl:n            time <- $show = 1 ? 100*time:sl:\/sum(time) : time:sl:\/60;:sl:n            unit <- width;:sl:n        }:sl:n        # the zones it has, if any:sl:n        if ($shade = 1) { annotate(vbands, zones($series, name), color(zones($series, color)), zones($series, from)*conversion($series)); }:sl:n    }:sl:n:sl:n    x { any ? edges*unit : c(); }:sl:n    y { any ? time : c(); }:sl:n}:sl:n \", \"nameis\": \"$series \", \"xis\": \"$series.counted \", \"yis\": \"$show \", \"colorfollows\": true, \"draw\": 7, \"line\": 1, \"symbol\": 0, \"size\": 1, \"color\": \"#ffaa00\", \"opacity\": 100, \"legend\": true, \"opengl\": true, \"datalabels\": false, \"fill\": true}\n]\n} ",
+			"__LAST__":"1"
+		}
+	}
+}

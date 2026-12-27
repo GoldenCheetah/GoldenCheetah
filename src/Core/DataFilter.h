@@ -34,6 +34,7 @@
 #include "Specification.h"
 
 #include <gsl/gsl_randist.h>
+#include <functional>
 #include <optional>
 
 class Context;
@@ -138,6 +139,7 @@ class Leaf {
         void validateFilter(Context *context, DataFilterRuntime *, Leaf*); // validate
         bool isNumber(DataFilterRuntime *df, Leaf *leaf);
         void findSymbols(QStringList &symbols); // when working with formulas
+        void visit(const std::function<void(Leaf*)> &); // this one, and every one there is below it
         void clear(Leaf*);
         Leaf *copy() const; // and all that is in it, for whoever needs it for longer than its program is there
         QString toString(); // return as string
@@ -195,10 +197,20 @@ public:
     // The activities it may use, instead of those that pass the search box and sidebar now.
     // Set when it is run for something other than what is selected, see 9.4 of doc/agents/CHARTING.md
     std::optional<FilterSet> only;
-    bool ofPage = false; // those of its page are in there already
     FilterSet activityFilter(const Context *context) const;
-    FilterSet chartFilter(Context *context, DateRange range) const; // and those of the page of the chart
+    FilterSet chosen; // by activities(), while what is in it is worked out
 
+    // The time in each zone of the activities in a range, as each thing that zones() is asked for needs it.
+    // Only for as long as a program runs
+    struct ZoneTimes { QString prefix; FilterSet filters; DateRange range; QVector<double> seconds; };
+    QList<ZoneTimes> zoneTimes;
+
+    // what each zone is called with its limits, by the first of those that are compared, or they would have a place each
+    QHash<QString, QStringList> *zoneLabels = nullptr;
+
+    // Whatever runs a program does this first, or it has what was kept the last time. Not for the indexes
+    // below, which are where the last sample was found when it is run for one after another
+    void begin() { stack = 0; zoneTimes.clear(); }
 
     // Lookup tables
     QMap<QString,QString> lookupMap;
@@ -209,6 +221,12 @@ public:
 
     // user defined symbols
     QHash<QString, Result> symbols;
+
+    // The parameters that an expression uses and what they are, for one that is kept when its program is gone,
+    // and what to keep it by. It can't use anything else that belongs to the program, which is what outside() finds
+    QMap<QString, double> parametersOf(Leaf *expr) const;
+    QString signature(Leaf *expr) const;
+    QString outside(Leaf *expr) const;
 
     // user defined functions
     QHash<QString, Leaf*> functions;

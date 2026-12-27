@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ChartView.h"
 #include "PainterRenderer.h"
-#include "rhi/RhiCanvas.h"
 
 #include <QMouseEvent>
 #include <QPainter>
@@ -10,56 +9,19 @@
 
 namespace ChartEngine {
 
-namespace {
-
-class PainterCanvas : public QWidget
-{
-public:
-    PainterCanvas(Surface *surface, QWidget *parent) : QWidget(parent), surface_(surface) {}
-
-protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        const Surface::Frame f = surface_->frame();
-        QPainter p(this);
-        p.fillRect(rect(), f.background);
-        paint(p, f.base, devicePixelRatioF());
-        paint(p, f.overlay, devicePixelRatioF());
-        surface_->drawn();
-    }
-
-private:
-    Surface *surface_;
-};
-
-}
-
-QWidget *newPainterCanvas(Surface *surface, QWidget *parent) { return new PainterCanvas(surface, parent); }
-
-ChartView::ChartView(QWidget *parent, Renderer renderer) : QWidget(parent)
+ChartView::ChartView(QWidget *parent, Renderer renderer) : QWidget(parent), canvas_(this, this, [this]() { canvasChanged(); })
 {
     setMouseTracking(true);
     connect(&charts_, &ChartGroup::changed, this, &ChartView::redraw);
     connect(&charts_, &ChartGroup::clicked, this, &ChartView::clicked);
     connect(&charts_, &ChartGroup::holding, this, [this](bool on) { if (on) setCursor(Qt::ClosedHandCursor); else unsetCursor(); });
-    use(renderer);
+    canvas_.use(renderer == Gpu);
+    canvasChanged();
 }
 
-void ChartView::use(Renderer renderer)
+void ChartView::canvasChanged()
 {
-    renderer_ = renderer;
-    if (canvas_) canvas_->deleteLater();
-    auto failed = [this]() {
-        if (renderer_ == Painter) return; // it may say so more than once
-        use(Painter);
-        emit rendererFailed();
-    };
-    canvas_ = renderer == Gpu ? newRhiCanvas(this, this, failed) : newPainterCanvas(this, this);
-    canvas_->setAttribute(Qt::WA_TransparentForMouseEvents);
-    canvas_->setGeometry(rect());
-    canvas_->lower(); // below any widgets that share the page
-    canvas_->show();
-    charts_.setAnimated(renderer != Painter);
+    charts_.setAnimated(canvas_.usesGpu());
     redraw(ChartScene::Everything);
 }
 
@@ -74,7 +36,7 @@ void ChartView::redraw(int what)
 {
     if (what == ChartScene::Nothing) return;
     dirty_ |= what;
-    canvas_->update();
+    canvas_.widget()->update();
 }
 
 ChartView::Frame ChartView::frame()
@@ -102,7 +64,7 @@ ChartView::Frame ChartView::frame()
     return { base_, revision_, overlay_, background_ };
 }
 
-void ChartView::drawn() { if (more_) canvas_->update(); }
+void ChartView::drawn() { if (more_) canvas_.widget()->update(); }
 
 void ChartView::saveSvg(const QString &file)
 {
@@ -125,11 +87,11 @@ void ChartView::paintTo(QPainter &p)
     p.restore();
 }
 
-void ChartView::showCanvas(bool on) { canvas_->setVisible(on); }
+void ChartView::showCanvas(bool on) { canvas_.widget()->setVisible(on); }
 
 void ChartView::resizeEvent(QResizeEvent *)
 {
-    canvas_->setGeometry(rect());
+    canvas_.widget()->setGeometry(rect());
     if (charts_.count() == 1 && !placed_) charts_.scene()->setRect(QRectF(rect()));
     redraw(ChartScene::Everything);
 }

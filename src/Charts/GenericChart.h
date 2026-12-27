@@ -93,7 +93,8 @@ class GenericSeriesInfo {
             user1(NULL), user2(NULL), user3(NULL), user4(NULL),
             line(static_cast<int>(Qt::PenStyle::SolidLine)),
             symbol(0), size(2.00), //XXX todo
-            color("red"), opacity(100.0), opengl(true), legend(true), datalabels(false), fill(false)
+            color("red"), opacity(100.0), opengl(true), legend(true), datalabels(false), fill(false),
+            aggregateby(RideMetric::Average)
         {}
 
         // available for use (e.g. UserChartSettings)
@@ -190,7 +191,8 @@ class GenericAxisInfo {
                             DATERANGE=1,                  // Date
                             TIME=2,                       // Duration, Time
                             CATEGORY=3,                   // labelled with categories
-                            LAST=3                        // maintain as list grows
+                            LAST=3,                       // of those above to choose from, which are the first three
+                            MINUTES=4                     // written with their seconds, as a pace is
                           };
         typedef enum axisinfoType AxisInfoType;
 
@@ -211,6 +213,7 @@ class GenericAxisInfo {
             case DATERANGE: return (QObject::tr("Date")); break;
             case TIME: return (QObject::tr("Time")); break;
             case CATEGORY: return (QObject::tr("Category")); break;
+            case MINUTES: return (QObject::tr("Minutes and seconds")); break;
             }
         }
 
@@ -292,6 +295,12 @@ class GenericChart : public QWidget {
     Q_OBJECT
 
     public:
+
+        // has bars, of one type of chart or another
+        static bool barred(int type) { return type == GC_CHART_BAR || type == GC_CHART_STACK || type == GC_CHART_PERCENT; }
+
+        // can't be drawn on top of each other, so when comparing there is a plot for each subject
+        static bool apart(int type) { return type == GC_CHART_PIE || type == GC_CHART_STACK || type == GC_CHART_PERCENT; }
 
         GenericChart(QWidget *parent, Context *context);
 

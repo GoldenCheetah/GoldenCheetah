@@ -10,12 +10,26 @@
 
 namespace {
 
-struct Drawn { ChartEngine::SeriesSpec::Type type; std::vector<double> x, y; QStringList origins; };
+struct Drawn { ChartEngine::SeriesSpec::Type type; std::vector<double> x, y; QStringList origins, bars; };
 
 std::vector<double> valuesOf(const ChartEngine::Dataset::Handle &data, int column)
 {
     const auto v = data->column(column)->values();
     return std::vector<double>(v.begin(), v.end());
+}
+
+// the bars or slices there are, each by what is written at its place. They are moved when compared, so in no order
+QStringList barsOf(const ChartEngine::ChartSpec &spec, const ChartEngine::SeriesSpec &s)
+{
+    const std::vector<double> y = valuesOf(s.data, s.y);
+    const ChartEngine::AxisSpec *axis = spec.axis(s.xaxis);
+    QStringList list;
+    for (int i=0; i<int(y.size()); i++) {
+        if (!std::isfinite(y[i]) || y[i] == 0) continue;
+        list << QString("%1 is %2").arg(i < s.data->keys().count() ? s.data->keys()[i] : axis ? axis->categories.value(i) : QString()).arg(y[i], 0, 'g', 10);
+    }
+    list.sort();
+    return list;
 }
 
 // what each series has, by its name
@@ -24,7 +38,7 @@ QMap<QString, Drawn> seriesOf(GcChartWindow *chart)
     using namespace ChartEngine;
     QMap<QString, Drawn> all;
     foreach (const Engine &e, engines(chart)) for (int i=0; i<e.count(); i++) for (const SeriesSpec &s : e.scene(i)->spec().series)
-        all[s.name] = Drawn { s.type, valuesOf(s.data, s.x), valuesOf(s.data, s.y), s.data->origins() };
+        all[s.name] = Drawn { s.type, valuesOf(s.data, s.x), valuesOf(s.data, s.y), s.data->origins(), s.type == SeriesSpec::Bar || s.type == SeriesSpec::Pie ? barsOf(e.scene(i)->spec(), s) : QStringList() };
     return all;
 }
 
@@ -39,14 +53,6 @@ QString textOf(GcChartWindow *chart)
 bool same(const std::vector<double> &a, const std::vector<double> &b, double by)
 {
     return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [&](double p, double q) { return (std::isnan(p) && std::isnan(q)) || qAbs(p - q) <= by; });
-}
-// bars have been moved, so only the values that are there can be compared
-std::vector<double> some(const std::vector<double> &all)
-{
-    std::vector<double> list;
-    for (double v : all) if (std::isfinite(v) && v != 0) list.push_back(v);
-    std::sort(list.begin(), list.end());
-    return list;
 }
 
 struct Compared { QString name; QVariant select; QDate start; }; // how to select it when not comparing
@@ -88,6 +94,11 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
             images << picture(chart, steady);
         }
 
+        if (alone[0].contains("Kept")) {
+            const std::vector<double> a = alone[0]["Kept"].y, b = alone[1]["Kept"].y;
+            results.check("each keeps something of its own", a.size() == 2 && b.size() == 2 && a[0] > 0 && b[0] > 0 && a[0] != b[0], a.empty() || b.empty() ? "" : QString("%1 and %2").arg(a[0]).arg(b[0]));
+        }
+
         // one: exactly what it is when selected
         pick(subjects[1]);
         tickOnly(0);
@@ -98,6 +109,12 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
         if (!averages) {
             results.check("a comparison of one is what it is when selected, to the byte", textOf(chart) == texts[0]);
             results.check("and to the pixel", picture(chart, steady) == images[0]);
+        } else {
+            const QMap<QString, Drawn> is = seriesOf(chart);
+            QStringList differ;
+            for (auto i = alone[0].constBegin(); i != alone[0].constEnd(); ++i)
+                if (i.key() != "Interval averages" && !(same(is[i.key()].y, i->y, 0) && same(is[i.key()].x, i->x, 0) && is[i.key()].bars == i->bars)) differ << i.key();
+            results.check("a comparison of one is what it is when selected, but for the averages", differ.isEmpty() && alone[0].count() > 1, differ.join(", "));
         }
 
         compare(false);
@@ -126,7 +143,11 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
                 const Drawn &was = alone[k][s.name];
                 const std::vector<double> x = valuesOf(s.data, s.x), y = valuesOf(s.data, s.y);
                 bool ok;
-                if (s.type == SeriesSpec::Bar || pie) ok = same(some(y), some(was.y), 1e-9);
+                if (s.type == SeriesSpec::Bar || pie) {
+                    const QStringList is = barsOf(spec, s);
+                    ok = is == was.bars && !is.isEmpty();
+                    if (!ok) which << QString("[%1] and not [%2]").arg(is.join(", "), was.bars.join(", ")).left(400);
+                }
                 else {
                     ok = same(y, was.y, 0) && s.data->origins() == was.origins;
                     if (s.dates < 0) ok = ok && same(x, was.x, 0);
@@ -142,7 +163,11 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
                 if (!ok) { wrong++; which << s.id; }
             }
         }
-        results.check("each subject has the values it has when selected", !wrong && found == alone[0].count() * subjects.count(), QString("%1 of %2. %3").arg(found - wrong).arg(alone[0].count() * subjects.count()).arg(which.join(", ")));
+        // one that has nothing for any of them is not there, and has no place in the legend
+        QSet<QString> drawn;
+        for (const auto &one : alone) for (auto i = one.constBegin(); i != one.constEnd(); ++i) if (!(averages && i.key() == "Interval averages") && (!i->y.empty() || !i->bars.isEmpty())) drawn << i.key();
+        const int wanted = drawn.count() * subjects.count();
+        results.check("each subject has the values it has when selected", !wrong && found >= wanted && found <= alone[0].count() * subjects.count() && wanted, QString("%1 of %2. %3").arg(found - wrong).arg(wanted).arg(which.join(", ")));
         const bool overlaid = !views().scene()->spec().series[0].subject.isEmpty();
         results.check(overlaid ? "with a color for each" : "with a chart for each", overlaid ? colours.count() == subjects.count() : !views().scene()->spec().panel.isEmpty() && views().count() >= subjects.count());
 

@@ -18,32 +18,46 @@ struct ChartMade
     bool intervals = false;             // drawn again when others are selected
 };
 
-// The kinds of chart a User Chart can start as. See "The settings of a chart" in 4.5 of doc/agents/CHARTING.md
+// The kinds of chart a User Chart can start as. Each is a User Chart in Resources/charts, exported from the program, with a "KIND"
+// that says the rest. See "The settings of a chart" in 4.5 of doc/agents/CHARTING.md
 struct ChartKind
 {
     enum Picture { Bars, Steps, Dots, Fit, Ring, Code, Quadrants, Spread, Shares };
 
     QString id;                         // saved with the chart, so never change one
     QString name, about;
-    Picture picture;
+    Picture picture = Bars;
+    bool rangemode = false;
 
+    static void initialize(); // reads those we ship, once the translator is installed
     static QList<ChartKind> all(bool rangemode);
     static ChartKind find(const QString &id, bool rangemode); // one without an id is a formula of your own
+    static ChartKind read(const QString &source);
 
-    ChartMade make(bool rangemode) const;
+    ChartMade make() const;
 
     // The metrics and data series chosen by the user, which are not those it has to begin with
-    static QStringList chosen(const ChartKind &kind, const ChartMade &now, bool rangemode);
+    QStringList chosen(const ChartMade &now) const;
 
     // Use what of these fits, and say what that is
-    QStringList use(ChartMade &made, const QStringList &data, bool rangemode) const;
+    QStringList use(ChartMade &made, const QStringList &from) const;
 
     // has any formula been written, or changed?
-    static bool written(const ChartKind &kind, const ChartMade &now, bool rangemode);
+    bool written(const ChartMade &now) const;
 
     // a curve, and what it is of
     static GenericSeriesInfo curve(bool rangemode, const QString &of, const QString &period, const QStringList &taken);
     static QString program(bool rangemode); // to start a formula from
+
+    private:
+        int order = 0;
+        ChartMade made;
+
+        // Where data that the user chose goes: these parameters, in order, or curves that are grouped by this one, or a choice
+        // that is of one of some data series
+        QStringList data;
+        QString curves, choice;
+        QStringList of;
 };
 
 // One of them, with its picture

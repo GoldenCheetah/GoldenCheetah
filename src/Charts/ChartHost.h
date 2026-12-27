@@ -78,9 +78,6 @@ class ChartHost : public QObject
         // is this chart to show what is in the compare pane?
         bool comparing(bool dates) const;
 
-        // colors and fonts, looked up once each time the configuration changes
-        static ChartEngine::Theme theme(QColor background, double scale);
-
         // Charts that show the same thing whether or not compare is on have a notice that says so
         enum Compares { Never, IgnoresIntervals, IgnoresDates, Itself };
         static Compares compares(int type);

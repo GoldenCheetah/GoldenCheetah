@@ -80,8 +80,8 @@ GenericChart::configChanged(qint32)
     palette.setBrush(QPalette::Window, QBrush(bgcolor));
     setPalette(palette); // propagates to children
 
-    engine->setTheme(ChartHost::theme(bgcolor, scale));
-    for (int i=0; tile && i<tile->count(); i++) tile->scene(i)->setTheme(ChartHost::theme(bgcolor, scale));
+    engine->setTheme(GCColor::chartTheme(bgcolor, scale));
+    for (int i=0; tile && i<tile->count(); i++) tile->scene(i)->setTheme(GCColor::chartTheme(bgcolor, scale));
     setUpdatesEnabled(true);
 }
 
@@ -167,10 +167,7 @@ GenericChart::configureAxis(QString name, bool visible, int align, double min, d
 }
 
 // is it drawn as bars, on a chart that has them?
-static bool barred(const GenericSeriesInfo &series) { return series.draw != GC_CHART_LINE && series.draw != GC_CHART_SCATTER && series.draw != GC_CHART_STEPS; }
-
-// can't be drawn on top of each other, so when comparing there is a plot for each subject
-static bool apart(int type) { return type == GC_CHART_PIE || type == GC_CHART_STACK || type == GC_CHART_PERCENT; }
+static bool isBar(const GenericSeriesInfo &series) { return series.draw != GC_CHART_LINE && series.draw != GC_CHART_SCATTER && series.draw != GC_CHART_STEPS; }
 
 // If we stack we have a plot for each series, otherwise for each x axis. When comparing, colors
 // say whose a series is, so those that do not share a y axis have plots of their own, as do bars
@@ -203,8 +200,16 @@ static Dataset::Handle samples(const GenericSeriesInfo &series, bool onlyy, cons
     Column::Handle x;
     for (const Column::Handle &c : shared)
         if (c->count() == count && std::equal(c->values().begin(), c->values().end(), series.xseries.constBegin())) { x = c; break; }
-    if (!x) shared << (x = column(series.xseries, count));
-    std::vector<Column::Handle> columns { x, column(series.yseries, count) };
+    // one that is nowhere along x is missing. It takes the place of the one before, so they stay in order
+    QVector<double> ys = series.yseries;
+    if (!x) {
+        QVector<double> xs = series.xseries; // which is only copied if there is one
+        for (int i=0; i<count; i++) if (!std::isfinite(xs.at(i))) xs[i] = i ? xs.at(i-1) : 0;
+        x = column(xs, count);
+        shared << x;
+    }
+    for (int i=0; i<count; i++) if (!std::isfinite(series.xseries[i])) ys[i] = std::numeric_limits<double>::quiet_NaN();
+    std::vector<Column::Handle> columns { x, column(ys, count) };
     if (series.dates.count() >= count && !series.dates.isEmpty()) columns.push_back(column(series.dates, count));
     else if (series.pointcolors.count() == count && count) columns.push_back(column(series.pointcolors, count)); // not when comparing, see describe()
     return Dataset::make(std::move(columns), keys, series.fseries);
@@ -288,11 +293,11 @@ static QVector<BandSpec> bands(const GenericSeriesInfo &series)
 ChartSpec
 GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Handle> &shared) const
 {
-    const bool bars = type == GC_CHART_BAR || type == GC_CHART_STACK || type == GC_CHART_PERCENT;
+    const bool bars = barred(type);
 
     ChartSpec spec;
     spec.title = title;
-    spec.theme = ChartHost::theme(bgcolor, scale);
+    spec.theme = GCColor::chartTheme(bgcolor, scale);
     spec.scale = scale;
     spec.animate = animate;
     spec.legend = legendpos < 0 || legendpos > 4 ? ChartSpec::Nowhere : static_cast<ChartSpec::Legend>(legendpos);
@@ -370,10 +375,10 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
         series.width = int(info.size * scale); // whole pixels
         series.size = info.size * scale;
         series.legend = info.legend;
-        series.values = info.datalabels && (info.barlabels || !(bars && barred(info)));
+        series.values = info.datalabels && (info.barlabels || !(bars && isBar(info)));
 
         QStringList keys;
-        const bool bar = bars && barred(info);
+        const bool bar = bars && isBar(info);
         if (bar) {
             series.type = SeriesSpec::Bar;
         } else if (type == GC_CHART_PIE) {
@@ -432,14 +437,15 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
 
         // -1 if not passed, for all of these
         axis.zero = false;
-        if (info.minx != -1) axis.from = info.minx;
-        if (info.maxx != -1) axis.to = info.maxx;
+        if (info.minx != -1 && std::isfinite(info.minx)) axis.from = info.minx;
+        if (info.maxx != -1 && std::isfinite(info.maxx)) axis.to = info.maxx;
         if (axis.vertical && (info.align == 1 || info.align == 3)) axis.opposite = info.align == 3;
         if (!axis.vertical && (info.align == 0 || info.align == 2)) axis.opposite = info.align == 2;
         switch (static_cast<int>(info.type)) {
         case GenericAxisInfo::CONTINUOUS: axis.kind = AxisSpec::Linear; break;
         case GenericAxisInfo::DATERANGE: axis.kind = AxisSpec::Date; break;
         case GenericAxisInfo::TIME: axis.kind = AxisSpec::Time; break;
+        case GenericAxisInfo::MINUTES: axis.kind = AxisSpec::Minutes; break;
         case GenericAxisInfo::CATEGORY: axis.kind = AxisSpec::Category; break;
         default:
             // infer x-axis type from name, helps a little...
@@ -447,7 +453,10 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
             if (!axis.vertical && !axis.id.compare(QCoreApplication::translate("GenericPlot", "time"), Qt::CaseInsensitive)) axis.kind = AxisSpec::Time;
             break;
         }
-        axis.weekstart = Periods::firstDayOfWeek() - Qt::Monday;
+        // bars are along names, and up a number or a time, whatever a script says
+        if (bars && !axis.vertical) axis.kind = AxisSpec::Category;
+        else if (bars && (spec.bars == ChartSpec::Percent || (axis.kind != AxisSpec::Time && axis.kind != AxisSpec::Minutes))) axis.kind = AxisSpec::Linear;
+        axis.weekstart = GlobalContext::context()->firstDayOfWeek - Qt::Monday;
         if (info.labelcolorstring != "") axis.labels = RGBColor(QColor(info.labelcolorstring));
         if (info.axiscolorstring != "") axis.color = RGBColor(QColor(info.axiscolorstring));
         if (!info.title.isEmpty()) {
