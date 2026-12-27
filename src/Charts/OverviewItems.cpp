@@ -2271,7 +2271,7 @@ DataOverviewItem::layoutTable() const
     double hmargin = ROWHEIGHT, content = 0;
     foreach(double width, columnWidths) content += width;
     layout.hspace = geometry().width() - (content + hmargin + hmargin);
-    layout.hspace = (layout.hspace > 0) ? layout.hspace / (columnWidths.count()-1) : hmargin; // minimum space
+    layout.hspace = (layout.hspace > 0) ? layout.hspace / qMax(1, int(columnWidths.count()) - 1) : hmargin; // minimum space
 
     layout.heading = layout.data = layout.area;
     layout.heading.setHeight(layout.lineheight*2);
@@ -2606,7 +2606,7 @@ DataOverviewItem::itemPaint(QPainter *painter) {
                 // lets use the heat color, but with a little translucency
                 QColor brushcolor = Utils::heatcolor(heatvalue);
                 brushcolor.setAlpha(127);
-                painter->fillRect(xoffset,yoffset-(lineheight*0.8), columnWidths[i]+(hspace/2), lineheight, QBrush(brushcolor));
+                painter->fillRect(xoffset,yoffset-(lineheight*0.8), bound.width(), lineheight, QBrush(brushcolor));
             }
 
             painter->drawText(xoffset, yoffset, values[i]);
