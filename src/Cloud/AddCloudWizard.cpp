@@ -880,10 +880,11 @@ AddFinish::initializePage()
     }
     QString syncstartup = wizard->cloudService->getSetting(wizard->cloudService->syncOnStartupSettingName(), "").toString();
     const bool syncOnStartup = (syncstartup == "true");
-    if (!syncstartup.isEmpty())
+    const int capabilities = wizard->cloudService->capabilities();
+    if ((capabilities & CloudService::Download) && !syncstartup.isEmpty())
         layout->addRow(tr("Sync on start"), new QLabel(syncOnStartup ? tr("Yes") : tr("No")));
     QString syncimport = wizard->cloudService->getSetting(wizard->cloudService->syncOnImportSettingName(), "").toString();
-    if (!syncimport.isEmpty())
+    if ((capabilities & CloudService::Upload) && !syncimport.isEmpty())
         layout->addRow(tr("Sync on import"), new QLabel(syncimport == "true" ? tr("Yes") : tr("No")));
     if (wizard->cloudService->type() & CloudService::Measures) {
         QString noAutosync = "<span style='font-weight: 200;'> &middot; " + tr("no autosync") + "</span>";
