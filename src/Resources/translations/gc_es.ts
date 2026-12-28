@@ -562,7 +562,7 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="293"/>
         <source>Password</source>
-        <translation>Clave</translation>
+        <translation>Contraseña</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="295"/>
@@ -696,7 +696,7 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="222"/>
         <source>Your consent is needed</source>
-        <translation>En necesario su consentimiento</translation>
+        <translation>Es necesario su consentimiento</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="232"/>
@@ -785,7 +785,7 @@ Puede que sea necesario deshabilitarlo de forma manual.</translation>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="855"/>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="878"/>
         <source>Password</source>
-        <translation>Clave</translation>
+        <translation>Contraseña</translation>
     </message>
     <message>
         <location filename="../../Cloud/AddCloudWizard.cpp" line="856"/>
@@ -868,13 +868,13 @@ On Linux and Apple computers you will need to extract it from the VR Software CD
 Please take care to ensure that the file is the latest version of the Firmware file.
 
 If you choose to copy to library the file will be copied into the GoldenCheetah library, otherwise we will reference it. </source>
-        <translation>Los rodillos Tacs Fortius requieren un archivo de firmwar que es provisto por Tacs BV. Este archivo tiene restricciones para ser distribuido con GoldenCheetah.
+        <translation>Los rodillos Tacx Fortius requieren un archivo de firmware que es provisto por Tacx BV. Este archivo tiene restricciones para ser distribuido con GoldenCheetah.
 
 En Windows típicamente está instalado en c:\windows\system32 y se llama &apos;FortiusSWPID1942Renum.hex&apos;.
 
-En Linux y computadoras Apple es necesario extraerlo desde el CD. El archivo se encuenra en  &apos;data2.cab&apos;, que es un archivo InstallShield y se puede leer con la herramienta &apos;unshield&apos;.
+En Linux y computadoras Apple es necesario extraerlo desde el CD. El archivo se encuentra en  &apos;data2.cab&apos;, que es un archivo InstallShield y se puede leer con la herramienta &apos;unshield&apos;.
 
-Por favor asegúrese que el archivo es la última versión del firmware disponible.
+Por favor asegúrese de que el archivo es la última versión del firmware disponible.
 
 Si usted elige copiar a la biblioteca el archivo será copiado a la biblioteca de GoldenCheetah; en caso contrario será utilizado desde su ubicación original. </translation>
     </message>
@@ -928,8 +928,8 @@ On later TTS cds it is in support\drivers_usb_interface\32
 Place a copy of this file somewhere on this PC and reference it above.
 
 If you choose to copy to library the file will be copied into the GoldenCheetah library, otherwise we will reference it in place. </source>
-        <translation>Los rodillos Tacx Imagic requieren la carga de un archivo de firmware. Este firmware está incluido dentro del controlador de dispositivo I-magic.sys, el cual es provisto por Tacs BV. Este archivo tiene restricciones para ser distribuido con GoldenCheetah.
-En sistemas Windows con Tacx Fortius/Imagic instaladado típicamente se puede encontrar en c:\windows\system32.
+        <translation>Los rodillos Tacx Imagic requieren la carga de un archivo de firmware. Este firmware está incluido dentro del controlador de dispositivo I-magic.sys, el cual es provisto por Tacx BV. Este archivo tiene restricciones para ser distribuido con GoldenCheetah.
+En sistemas Windows con Tacx Fortius/Imagic instalado típicamente se puede encontrar en c:\windows\system32.
 
 Alternativamente se lo puede extraer del CD con el software Tacx
 En CDs antiguos reside en el directorio FortiusInstall\Support\driver_imagic.
@@ -1048,7 +1048,7 @@ Si usted elige copiar a la biblioteca el archivo será copiado a la biblioteca d
     <message>
         <location filename="../../Gui/AddIntervalDialog.cpp" line="145"/>
         <source> mins</source>
-        <translation> m</translation>
+        <translation> min</translation>
     </message>
     <message>
         <location filename="../../Gui/AddIntervalDialog.cpp" line="154"/>
@@ -1119,7 +1119,7 @@ Si usted elige copiar a la biblioteca el archivo será copiado a la biblioteca d
     <message>
         <location filename="../../Gui/AddIntervalDialog.cpp" line="630"/>
         <source>Climb #%1 (%2m)</source>
-        <translation>Escalada #%1 (%2m)</translation>
+        <translation>Subida #%1 (%2m)</translation>
     </message>
     <message>
         <location filename="../../Gui/AddIntervalDialog.cpp" line="665"/>
@@ -1213,7 +1213,7 @@ Si usted elige copiar a la biblioteca el archivo será copiado a la biblioteca d
     <message>
         <location filename="../../Train/AddDeviceWizard.cpp" line="970"/>
         <source>Search for and pair of BTLE sensors.</source>
-        <translation>Buscando y enlazando sensores Bluetooth de baja energía (BTLE).</translation>
+        <translation>Buscar y emparejar sensores Bluetooth de baja energía (BTLE).</translation>
     </message>
     <message>
         <location filename="../../Train/AddDeviceWizard.cpp" line="1003"/>
@@ -1521,7 +1521,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Train/AddDeviceWizard.cpp" line="1351"/>
         <source>Max Order: %1</source>
-        <translation>Orden: %1</translation>
+        <translation>Orden máximo: %1</translation>
     </message>
     <message>
         <location filename="../../Train/AddDeviceWizard.cpp" line="1360"/>
@@ -1560,7 +1560,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Train/AddDeviceWizard.cpp" line="1416"/>
         <source>Stride Length (cm)</source>
-        <translation>Largo del paso (cm)</translation>
+        <translation>Longitud de zancada (cm)</translation>
     </message>
     <message>
         <location filename="../../Train/AddDeviceWizard.cpp" line="1417"/>
@@ -1575,12 +1575,12 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Train/AddDeviceWizard.cpp" line="1458"/>
         <source>Max Polynomial Order:</source>
-        <translation>Orden del polinomio:</translation>
+        <translation>Orden máximo del polinomio:</translation>
     </message>
     <message>
         <location filename="../../Train/AddDeviceWizard.cpp" line="1465"/>
         <source>Max Order for polynomial fit</source>
-        <translation>Orden del polinomio de ajuste</translation>
+        <translation>Orden máximo del polinomio de ajuste</translation>
     </message>
     <message>
         <location filename="../../Train/AddDeviceWizard.cpp" line="1468"/>
@@ -1636,7 +1636,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Metrics/AerobicDecoupling.cpp" line="56"/>
         <source>Aerobic Decoupling</source>
-        <translation>Desacople aeróbico</translation>
+        <translation>Desacoplamiento aeróbico</translation>
     </message>
     <message>
         <location filename="../../Metrics/AerobicDecoupling.cpp" line="58"/>
@@ -1845,12 +1845,12 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AgendaWindow.cpp" line="408"/>
         <source>no dates</source>
-        <translation>no hay fechas</translation>
+        <translation>ninguna fecha</translation>
     </message>
     <message>
         <location filename="../../Charts/AgendaWindow.cpp" line="419"/>
         <source>Agenda Basics</source>
-        <translation>Intervalo temporal</translation>
+        <translation>Configuración básica de la agenda</translation>
     </message>
     <message>
         <location filename="../../Charts/AgendaWindow.cpp" line="420"/>
@@ -1938,7 +1938,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AgendaWindow.cpp" line="576"/>
         <source>Unnamed %1</source>
-        <translation>Sin nombre %1</translation>
+        <translation>%1 sin nombre</translation>
     </message>
     <message>
         <location filename="../../Charts/AgendaWindow.cpp" line="578"/>
@@ -2054,7 +2054,7 @@ Presione siguiente para continuar
         <location filename="../../Charts/AllPlot.cpp" line="2839"/>
         <location filename="../../Charts/AllPlot.cpp" line="4530"/>
         <source>W&apos; Balance (kJ)</source>
-        <translation>Balance de W&apos; (kJ)</translation>
+        <translation>W&apos; restante (kJ)</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="2885"/>
@@ -2091,7 +2091,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="3240"/>
         <source>** Minimum CP=%1 **</source>
-        <translation>** PC mínima=%1 **</translation>
+        <translation>** PC/CP mínima=%1 **</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="3242"/>
@@ -2101,12 +2101,12 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="3247"/>
         <source>Tau=%1, CP=%2, W&apos;=%3, %4 match &gt;2kJ (%5 kJ) %6</source>
-        <translation>Tau=%1, PC=%2, W&apos;=%3, %4 cartucho &gt;2kJ (%5 kJ) %6</translation>
+        <translation>Tau=%1, PC/CP=%2, W&apos;=%3, %4 cartucho &gt;2kJ (%5 kJ) %6</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="3250"/>
         <source>Tau=%1, CP=%2, W&apos;=%3, %4 matches &gt;2kJ (%5 kJ) %6</source>
-        <translation>Tau=%1, PC=%2, W&apos;=%3, %4 cartuchos &gt;2kJ (%5 kJ) %6</translation>
+        <translation>Tau=%1, PC/CP=%2, W&apos;=%3, %4 cartuchos &gt;2kJ (%5 kJ) %6</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="3736"/>
@@ -2368,14 +2368,14 @@ Presione siguiente para continuar
         <location filename="../../Charts/AllPlot.cpp" line="4697"/>
         <location filename="../../Charts/AllPlot.cpp" line="4700"/>
         <source>Left Pedal Smoothness</source>
-        <translation>Fluidez del pedaleo (izquierda)</translation>
+        <translation>Fluidez de la pedalada (izquierda)</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="3980"/>
         <location filename="../../Charts/AllPlot.cpp" line="4706"/>
         <location filename="../../Charts/AllPlot.cpp" line="4709"/>
         <source>Right Pedal Smoothness</source>
-        <translation>Fluidez del pedaleo (derecha)</translation>
+        <translation>Fluidez de la pedalada (derecha)</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="3988"/>
@@ -2412,12 +2412,12 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="4782"/>
         <source>Left Balance</source>
-        <translation>Balance izquierda</translation>
+        <translation>Balance de pedaleo (pierna izquierda)</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="4784"/>
         <source>Right Balance</source>
-        <translation>Balance derecha</translation>
+        <translation>Balance de pedaleo (pierna derecha)</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="2710"/>
@@ -2472,7 +2472,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="3025"/>
         <source>ftLb</source>
-        <translation>lb/ft</translation>
+        <translation>lb·ft</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="3074"/>
@@ -2635,12 +2635,12 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="419"/>
         <source>Left Balance</source>
-        <translation>Balance izquierda</translation>
+        <translation>Balance de pedaleo (pierna izquierda)</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="423"/>
         <source>Right Balance</source>
-        <translation>Balance derecha</translation>
+        <translation>Balance de pedaleo (pierna derecha)</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="427"/>
@@ -2655,12 +2655,12 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="435"/>
         <source>Left Pedal Smoothness</source>
-        <translation>Fluidez del pedaleo (izquierda)</translation>
+        <translation>Fluidez de la pedalada (izquierda)</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="439"/>
         <source>Right Pedal Smoothness</source>
-        <translation>Fluidez del pedaleo (derecha)</translation>
+        <translation>Fluidez de la pedalada (derecha)</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="443"/>
@@ -2675,7 +2675,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="451"/>
         <source>Left Pedal Power Phase</source>
-        <translation>Ángulo barrido en la pedalada derecha</translation>
+        <translation>Ángulo barrido en la pedalada izquierda</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="454"/>
@@ -2695,7 +2695,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="463"/>
         <source>W&apos; Balance (kJ)</source>
-        <translation>Balance de W&apos; (kJ)</translation>
+        <translation>W&apos; restante (kJ)</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlot.cpp" line="467"/>
@@ -2735,7 +2735,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AllPlotWindow.cpp" line="204"/>
         <source>View</source>
-        <translation>Ver</translation>
+        <translation>Vista</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlotWindow.cpp" line="206"/>
@@ -2770,7 +2770,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AllPlotWindow.cpp" line="235"/>
         <source>Hover intervals</source>
-        <translation>Sobrevolar intervalos</translation>
+        <translation>Resaltar intervalos al pasar el ratón</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlotWindow.cpp" line="243"/>
@@ -3045,7 +3045,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/AllPlotWindow.cpp" line="402"/>
         <source>W&apos; balance</source>
-        <translation>Balance de W&apos;(J)</translation>
+        <translation>Balance de W&apos;</translation>
     </message>
     <message>
         <location filename="../../Charts/AllPlotWindow.cpp" line="416"/>
@@ -3174,7 +3174,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Gui/AnalysisSidebar.cpp" line="480"/>
         <source>Scroll to current Activity</source>
-        <translation>Desplazarse a la siguiente actividad</translation>
+        <translation>Desplazarse a la actividad actual</translation>
     </message>
     <message>
         <location filename="../../Gui/AnalysisSidebar.cpp" line="487"/>
@@ -3239,7 +3239,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Gui/AnalysisSidebar.cpp" line="875"/>
         <source>Are you sure you want to delete selected interval?</source>
-        <translation>¿Está seguro de querer eliminar los intervalos seleccionados?</translation>
+        <translation>¿Está seguro de querer eliminar el intervalo seleccionado?</translation>
     </message>
     <message>
         <location filename="../../Gui/AnalysisSidebar.cpp" line="876"/>
@@ -3353,7 +3353,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="568"/>
         <source>Speed Inconsistent with Distance/Time, stopping at 10 examples</source>
-        <translation>Velocidad inconsistente con distanica/tiempo (se para el cálculo tras 10 muestras)</translation>
+        <translation>Velocidad inconsistente con distancia/tiempo (se para el cálculo tras 10 muestras)</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="579"/>
@@ -3588,12 +3588,12 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Core/Athlete.cpp" line="325"/>
         <source>CP History</source>
-        <translation>Histórico de PC</translation>
+        <translation>Histórico de PC/CP</translation>
     </message>
     <message>
         <location filename="../../Core/Athlete.cpp" line="326"/>
         <source>CP Analysis</source>
-        <translation>Análisis de PC</translation>
+        <translation>Análisis de PC/CP</translation>
     </message>
     <message>
         <location filename="../../Core/Athlete.cpp" line="327"/>
@@ -3712,7 +3712,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Metrics/BasicRideMetrics.cpp" line="700"/>
         <source>Athlete bones in kg or lbs from body measurements</source>
-        <translation>Masa ósea del atleta en kg o lb</translation>
+        <translation>Masa ósea del atleta en kg o lb a partir de las medidas corporales</translation>
     </message>
 </context>
 <context>
@@ -4467,7 +4467,7 @@ Presione siguiente para continuar
         <location filename="../../Metrics/RunMetrics.cpp" line="49"/>
         <location filename="../../Metrics/RunMetrics.cpp" line="50"/>
         <source>spm</source>
-        <translation>ppm</translation>
+        <translation>pasos/min</translation>
     </message>
     <message>
         <location filename="../../Metrics/RunMetrics.cpp" line="52"/>
@@ -4594,7 +4594,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Metrics/RunMetrics.cpp" line="589"/>
         <source>Average Step Length</source>
-        <translation>Longitud de paso promedio</translation>
+        <translation>Longitud media de paso</translation>
     </message>
     <message>
         <location filename="../../Metrics/RunMetrics.cpp" line="590"/>
@@ -4614,7 +4614,7 @@ Presione siguiente para continuar
         <location filename="../../Metrics/RunMetrics.cpp" line="410"/>
         <location filename="../../Metrics/RunMetrics.cpp" line="416"/>
         <source>Average Stride Length</source>
-        <translation>Longitud de paso promedio</translation>
+        <translation>Longitud media de zancada</translation>
     </message>
     <message>
         <location filename="../../Metrics/RunMetrics.cpp" line="411"/>
@@ -4655,7 +4655,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Metrics/BasicRideMetrics.cpp" line="1207"/>
         <source>Average tHb</source>
-        <translation>tHg media</translation>
+        <translation>tHb media</translation>
     </message>
     <message>
         <location filename="../../Metrics/BasicRideMetrics.cpp" line="1208"/>
@@ -4712,7 +4712,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Train/BT40Controller.cpp" line="239"/>
         <source>Bluetooth scan finished</source>
-        <translation>Finalizó la búsqueda de sensores bluetooth</translation>
+        <translation>Finalizó la búsqueda de sensores Bluetooth</translation>
     </message>
 </context>
 <context>
@@ -4741,7 +4741,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Train/BT40Device.cpp" line="690"/>
         <source>InRide Spindown Updated: </source>
-        <translation></translation>
+        <translation>Calibración Spindown de InRide actualizada: </translation>
     </message>
     <message>
         <location filename="../../Train/BT40Device.cpp" line="743"/>
@@ -4781,27 +4781,27 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Train/BT40Device.cpp" line="1087"/>
         <source>Kurt_InRide: STARTING CALIBRATION:</source>
-        <translation></translation>
+        <translation>Kurt_InRide: INICIANDO CALIBRACIÓN:</translation>
     </message>
     <message>
         <location filename="../../Train/BT40Device.cpp" line="1100"/>
         <source>Kurt_SmartControl: STARTING CALIBRATION</source>
-        <translation></translation>
+        <translation>Kurt_SmartControl: INICIANDO CALIBRACIÓN</translation>
     </message>
     <message>
         <location filename="../../Train/BT40Device.cpp" line="1140"/>
         <source>Kurt_InRide: STOPPING CALIBRATION, systemID:</source>
-        <translation></translation>
+        <translation>Kurt_InRide: DETENIENDO CALIBRACIÓN, systemID:</translation>
     </message>
     <message>
         <location filename="../../Train/BT40Device.cpp" line="1153"/>
         <source>Kurt_SmartControl: STOPPING CALIBRATION</source>
-        <translation></translation>
+        <translation>Kurt_SmartControl: DETENIENDO CALIBRACIÓN</translation>
     </message>
     <message>
         <location filename="../../Train/BT40Device.cpp" line="1250"/>
         <source>Kurt_SmartControl: set_mode_erg </source>
-        <translation></translation>
+        <translation>Kurt_SmartControl: set_mode_erg </translation>
     </message>
     <message>
         <location filename="../../Train/BT40Device.cpp" line="1255"/>
@@ -4816,7 +4816,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Train/BT40Device.cpp" line="1283"/>
         <source>Kurt_SmartControl: set_mode_fluid </source>
-        <translation></translation>
+        <translation>Kurt_SmartControl: set_mode_fluid </translation>
     </message>
     <message>
         <location filename="../../Train/BT40Device.cpp" line="1290"/>
@@ -4854,7 +4854,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="602"/>
         <source>every</source>
-        <translation>siempre</translation>
+        <translation>cada</translation>
     </message>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="603"/>
@@ -4874,7 +4874,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="609"/>
         <source>Auto Backup Folder</source>
-        <translation>Carpeta de autoresguardo</translation>
+        <translation>Carpeta de autorresguardo</translation>
     </message>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="610"/>
@@ -4988,7 +4988,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Gui/BatchProcessingDialog.cpp" line="242"/>
         <source>Delete All Selected Activities</source>
-        <translation>Eliminar todos los archivos seleccionados</translation>
+        <translation>Eliminar todas las actividades seleccionadas</translation>
     </message>
     <message>
         <location filename="../../Gui/BatchProcessingDialog.cpp" line="253"/>
@@ -5046,7 +5046,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Gui/BatchProcessingDialog.cpp" line="458"/>
         <source>Processing failed due date format error...</source>
-        <translation>Fallo debido a un error de formato...</translation>
+        <translation>Fallo debido a un error en el formato de fecha...</translation>
     </message>
     <message>
         <location filename="../../Gui/BatchProcessingDialog.cpp" line="462"/>
@@ -5152,7 +5152,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Gui/BatchProcessingDialog.cpp" line="680"/>
         <source>Are you sure you want to delete all selected activities?</source>
-        <translation>¿Está seguro de que quiere elimitar todas las actividades seleccionadas?</translation>
+        <translation>¿Está seguro de que quiere eliminar todas las actividades seleccionadas?</translation>
     </message>
     <message>
         <location filename="../../Gui/BatchProcessingDialog.cpp" line="577"/>
@@ -5168,7 +5168,7 @@ Presione siguiente para continuar
     <message>
         <location filename="../../Gui/BatchProcessingDialog.cpp" line="474"/>
         <source>%1 successful, %2 failed or skipped.</source>
-        <translation>%1 con éxito, %2 fallos u omitidos.</translation>
+        <translation>%1 con éxito, %2 fallidas u omitidas.</translation>
     </message>
     <message>
         <location filename="../../Gui/BatchProcessingDialog.cpp" line="705"/>
@@ -5715,7 +5715,7 @@ Comencemos la configuración.</translation>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1000"/>
         <source>Below CP Work</source>
-        <translation>Trabajo por debajo de PC</translation>
+        <translation>Trabajo por debajo de PC/CP</translation>
     </message>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1002"/>
@@ -5751,7 +5751,7 @@ Comencemos la configuración.</translation>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="1160"/>
         <source>Changed power estimates are available</source>
-        <translation>Estimaciones de potencia disponibles</translation>
+        <translation>Hay nuevas estimaciones de potencia disponibles</translation>
     </message>
     <message>
         <source>Add</source>
@@ -5952,7 +5952,7 @@ Comencemos la configuración.</translation>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="2129"/>
         <source>The proposed value for AeTP is a very rough estimate, assuming %1 % of CP. Usually it is determined by a&lt;ul&gt;&lt;li&gt;Metabolic test&lt;/li&gt;&lt;li&gt;Lactate ramp test&lt;/li&gt;&lt;li&gt;Run / Cycling ‘conversational’ test&lt;/li&gt;&lt;li&gt;Run Decoupling test&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>El valor propuesto para umbral aeróbico de potencia (AeTP) es una estimación grosera calculado como el %1 % de la potencia crítica (CP). Normalmente se estima con un&lt;ul&gt;&lt;li&gt;Test metabólico (metabolic test)&lt;/li&gt;&lt;li&gt;Test de lactato en rampa (lactate ramp test)&lt;/li&gt;&lt;li&gt;Test de carrera/ciclismo &apos;conversacional&apos; (run/cycling ‘conversational’ test)&lt;/li&gt;&lt;li&gt;Test de desacople en carrera (run decoupling test)&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation>El valor propuesto para umbral aeróbico de potencia (AeTP) es una estimación aproximada, calculada como el %1 % de la potencia crítica (CP). Normalmente se estima con un&lt;ul&gt;&lt;li&gt;Test metabólico (metabolic test)&lt;/li&gt;&lt;li&gt;Test de lactato en rampa (lactate ramp test)&lt;/li&gt;&lt;li&gt;Test de carrera/ciclismo &apos;conversacional&apos; (run/cycling ‘conversational’ test)&lt;/li&gt;&lt;li&gt;Test de desacople en carrera (run decoupling test)&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="2131"/>
@@ -5962,17 +5962,17 @@ Comencemos la configuración.</translation>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="2134"/>
         <source>Your selected model does not deliver values for&lt;ul&gt;&lt;li&gt;FTP, using CP instead&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>El modelo selecionado no proporciona valores de &lt;ul&gt;&lt;li&gt;FTP (se usa la potencia crítica -CP- en su lugar)&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation>El modelo seleccionado no proporciona valores de &lt;ul&gt;&lt;li&gt;FTP (se usa la potencia crítica -CP- en su lugar)&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="2136"/>
         <source>Your selected model does not deliver values for PMax, using default value of %1 W instead</source>
-        <translation>El modelo selecionado no proporciona valores de Pmáx (se usa el valor %1 W)</translation>
+        <translation>El modelo seleccionado no proporciona valores de Pmáx (se usa el valor %1 W)</translation>
     </message>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="2138"/>
         <source>Your selected model does not deliver values for&lt;ul&gt;&lt;li&gt;FTP, using CP instead&lt;/li&gt;&lt;li&gt;PMax, assuming a default of %1 W&lt;/li&gt;&lt;/ul&gt;</source>
-        <translation>El modelo selecionado no proporciona valores de &lt;ul&gt;&lt;li&gt;FTP (se usa la potencia crítica -CP- en su lugar)&lt;/li&gt;&lt;li&gt;Pmáx (se usa el valor %1 W)&lt;/li&gt;&lt;/ul&gt;</translation>
+        <translation>El modelo seleccionado no proporciona valores de &lt;ul&gt;&lt;li&gt;FTP (se usa la potencia crítica -CP- en su lugar)&lt;/li&gt;&lt;li&gt;Pmáx (se usa el valor %1 W)&lt;/li&gt;&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="2142"/>
@@ -6069,7 +6069,7 @@ Comencemos la configuración.</translation>
     <message>
         <location filename="../../Charts/CPPlot.cpp" line="205"/>
         <source>Veloclinic Plot</source>
-        <translation>Gráfico veloclinic</translation>
+        <translation>Gráfico Veloclinic</translation>
     </message>
     <message>
         <location filename="../../Charts/CPPlot.cpp" line="206"/>
@@ -6258,7 +6258,7 @@ Comencemos la configuración.</translation>
         <location filename="../../Charts/CPPlot.cpp" line="755"/>
         <location filename="../../Charts/CPPlot.cpp" line="791"/>
         <source>CP</source>
-        <translation>PC</translation>
+        <translation>PC/CP</translation>
     </message>
     <message>
         <location filename="../../Charts/CPPlot.cpp" line="756"/>
@@ -6348,7 +6348,7 @@ Comencemos la configuración.</translation>
     <message>
         <location filename="../../Charts/CPPlot.cpp" line="1967"/>
         <source>Power Index</source>
-        <translation>Power index</translation>
+        <translation>Índice de potencia</translation>
     </message>
     <message>
         <location filename="../../Charts/CPPlot.cpp" line="2154"/>
@@ -6370,7 +6370,7 @@ Comencemos la configuración.</translation>
         <location filename="../../Charts/CPPlot.cpp" line="1877"/>
         <source>ddd MMM d, yyyy hh:mm</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>ddd MMM d, yyyy hh:mm</translation>
     </message>
     <message>
         <location filename="../../Charts/CPPlot.cpp" line="1280"/>
@@ -6382,7 +6382,8 @@ Comencemos la configuración.</translation>
         <source>
 ddd, dd MMM yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>
+ddd, dd MMM yyyy</translation>
     </message>
     <message>
         <location filename="../../Charts/CPPlot.cpp" line="672"/>
@@ -6409,7 +6410,7 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Charts/CPPlot.cpp" line="2175"/>
         <source>%1 Power Index</source>
-        <translation>%1 Power index</translation>
+        <translation>%1 índice de potencia</translation>
     </message>
     <message>
         <location filename="../../Charts/CPPlot.cpp" line="3189"/>
@@ -6460,7 +6461,7 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Metrics/WattsPerKilogram.cpp" line="115"/>
         <source>60 min Peak Power relative to Athlete Weight.</source>
-        <translation>Potencia relativa al peso del atleta máxima en 60 min.</translation>
+        <translation>Potencia máxima relativa al peso del atleta en 60 min.</translation>
     </message>
 </context>
 <context>
@@ -6532,12 +6533,12 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="3174"/>
         <source>Short</source>
-        <translation>Corto</translation>
+        <translation>Abreviatura</translation>
     </message>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="3175"/>
         <source>Long</source>
-        <translation>Largo</translation>
+        <translation>Descripción</translation>
     </message>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="3176"/>
@@ -6677,7 +6678,7 @@ ddd, dd MMM yyyy</source>
         <location filename="../../Gui/Calendar.cpp" line="2541"/>
         <source>Week %1 (%2 - %3)</source>
         <translatorcomment>Semana %1 (%2 - %3)</translatorcomment>
-        <translation></translation>
+        <translation>Semana %1 (%2 - %3)</translation>
     </message>
 </context>
 <context>
@@ -6766,17 +6767,17 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Gui/Calendar.cpp" line="326"/>
         <source>Sync %1 to &apos;%2&apos;</source>
-        <translation>Sincronizar %1 a &apos;%2&apos;</translation>
+        <translation>Sincronizar %1 con &apos;%2&apos;</translation>
     </message>
     <message>
         <location filename="../../Gui/Calendar.cpp" line="329"/>
         <source>Sync season to &apos;%1&apos;</source>
-        <translation>Sincronizar temporada a &apos;%1&apos;</translation>
+        <translation>Sincronizar temporada con &apos;%1&apos;</translation>
     </message>
     <message>
         <location filename="../../Gui/Calendar.cpp" line="331"/>
         <source>Sync phase to &apos;%1&apos;</source>
-        <translation>Sincronizar fase a &apos;%1&apos;</translation>
+        <translation>Sincronizar fase con &apos;%1&apos;</translation>
     </message>
     <message>
         <source>Export schedule</source>
@@ -7071,7 +7072,7 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="545"/>
         <source>Camp</source>
-        <translation>Competición</translation>
+        <translation>Concentración</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="573"/>
@@ -7101,7 +7102,7 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="595"/>
         <source>Actual: %1</source>
-        <translation>Actual: %1</translation>
+        <translation>Realizada: %1</translation>
     </message>
     <message>
         <location filename="../../Core/CalendarSync.cpp" line="608"/>
@@ -7164,7 +7165,7 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="42"/>
         <source>Season %1</source>
-        <translation>Tenporada %1</translation>
+        <translation>Temporada %1</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="44"/>
@@ -7189,7 +7190,7 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="70"/>
         <source>Syncing only affects your CalDAV calendar - no data in GoldenCheetah is changed or deleted.</source>
-        <translation>La sincronización sólo afecta al calendario CalDAV, ningún otro dato en GoldenCheetah se ha cambiado ni eliminado.</translation>
+        <translation>La sincronización sólo afecta a su calendario CalDAV: no se modifica ni elimina ningún dato en GoldenCheetah.</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="76"/>
@@ -7209,7 +7210,7 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="80"/>
         <source>Sync strategy</source>
-        <translation>Sincronizar estrategia</translation>
+        <translation>Estrategia de sincronización</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="81"/>
@@ -7254,7 +7255,7 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="101"/>
         <source>Failures</source>
-        <translation>Incumplimientos</translation>
+        <translation>Fallos</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="101"/>
@@ -7290,7 +7291,7 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="201"/>
         <source>Remove all synced entries</source>
-        <translation>Eliminar todas las actividades sincronizadas</translation>
+        <translation>Eliminar todas las entradas sincronizadas</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="237"/>
@@ -7343,7 +7344,7 @@ ddd, dd MMM yyyy</source>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="383"/>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="402"/>
         <source>Sync Technical</source>
-        <translation>Sincronización técnica</translation>
+        <translation>Sincronización: error técnico</translation>
     </message>
     <message>
         <location filename="../../Gui/CalendarSyncDialog.cpp" line="395"/>
@@ -7436,12 +7437,12 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="960"/>
         <source>Calendar Basics</source>
-        <translation>Intervalo temporal</translation>
+        <translation>Configuración básica del calendario</translation>
     </message>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="961"/>
         <source>Startup View</source>
-        <translation>Modo de vista</translation>
+        <translation>Vista al inicio</translation>
     </message>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="962"/>
@@ -7456,12 +7457,12 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="965"/>
         <source>Default Times</source>
-        <translation>Horas</translation>
+        <translation>Horas por defecto</translation>
     </message>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="966"/>
         <source>New Measure Time</source>
-        <translation>Nueva medida de tiempo</translation>
+        <translation>Hora de las nuevas mediciones</translation>
     </message>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="967"/>
@@ -7476,7 +7477,7 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="970"/>
         <source>Summary Options</source>
-        <translation>Resumen de opciones</translation>
+        <translation>Opciones de resumen</translation>
     </message>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="971"/>
@@ -7537,12 +7538,12 @@ ddd, dd MMM yyyy</source>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="1427"/>
         <source>Unnamed %1</source>
-        <translation>Sin nombre %1</translation>
+        <translation>%1 sin nombre</translation>
     </message>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="1429"/>
         <source>&lt;unknown&gt;</source>
-        <translation>&lt;desconocidoZ</translation>
+        <translation>&lt;desconocido&gt;</translation>
     </message>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="1591"/>
@@ -7592,7 +7593,7 @@ ddd, dd MMM yyyy</source>
         <location filename="../../Charts/CalendarWindow.cpp" line="1890"/>
         <location filename="../../Charts/CalendarWindow.cpp" line="1895"/>
         <source>Paste failed: %1</source>
-        <translation>Fallo al pegar %1</translation>
+        <translation>Fallo al pegar: %1</translation>
     </message>
     <message>
         <source>Unable to save</source>
@@ -7709,7 +7710,7 @@ Are you sure?</source>
     <message>
         <location filename="../../Cloud/CloudDBCommon.cpp" line="56"/>
         <source>&lt;center&gt;&lt;b&gt;What is GoldenCheetah CloudDB&lt;/b&gt;&lt;br&gt;You have requested a function with shares or retrieves GoldenCheetah configuration artifacts like chart definitions, worksouts, custom metrics,... in a cloud based data storage extension which is running on Google App Engine in a data center of variable location as provided by Google and/or choosen by the GoldenCheetah team.&lt;br&gt;&lt;center&gt;&lt;b&gt;License and Privacy Rules for Sharing Artifacts&lt;/b&gt;&lt;br&gt;By sharing an artifact to CloudDB you agree to provide it under &lt;a href=&quot;http://creativecommons.org/licenses/by/4.0/&quot; target=&quot;_blank&quot;&gt;Creative Common License 4.0&lt;/a&gt;. When sharing you are asked to enter a &apos;Nickname&apos; and an &apos;Email-Address&apos; which are stored together with a unique identifier (which is automatically created for your athlete) in the CloudDB. This data is only used to support the CloudDB service and will not be disclosed or shared for other purposes (e.g. advertisement).&lt;br&gt;&lt;center&gt;&lt;b&gt;License and Rules for Importing Artifacts&lt;/b&gt;&lt;br&gt;By importing an artifact from CloudDB you accept the license agreement &lt;a href=&quot;http://creativecommons.org/licenses/by/4.0/&quot; target=&quot;_blank&quot;&gt;Creative Common License 4.0&lt;/a&gt;. Any artifcats are provided as-is without warranty of any kind, either expressed or implied, including, but not limited to, the implied warrenty of fitness for a particular purpose. The entire risk related to the quality of the artifact is with you. There is no liability regarding damages to your data trough the use of any of the artifacts and there will be no quality check/ensurance by the GoldenCheetah team for the provided artifacts.&lt;br&gt;&lt;center&gt;&lt;b&gt;CloudDB Service Availability Disclaimer&lt;/b&gt;&lt;br&gt;The service is provisioned free-of-charge to the users of GoldenCheetah. There is no guarantee nor service level agreement on the 7x24 availabiliy of CloudDB services. The GoldenCheetah team has the right to delete artifacts from the CloudDB at any time and without prior notice to the providing user (e.g. due to quality issues, or due to limitations in storage capacity). The GoldenCheetah team has the right to suspend or stop the complete service or parts of the service at any time and without prior notice to the users.&lt;br&gt;&lt;center&gt;&lt;b&gt;CloudDB Service Rules&lt;/b&gt;&lt;br&gt;The use of the service is exclusively granted to GoldenCheetah users - and the only permitted way to access any of the artifacts is through the GoldenCheetah application. Any attempt to access CloudDB data directly is forbidden and will either be blocked or may even end in suspending or stopping the service in general.&lt;br&gt;&lt;center&gt;&lt;b&gt;Accept or Reject&lt;/b&gt;&lt;br&gt;By pressing &apos;Accept the rules and conditions of CloudDB&apos; you confirm that you have read and fully understood the above text and you agree to follow all of these. This decision is recorded so that you will not asked again when using CloudDB related functions. &lt;br&gt;&lt;br&gt;If you are not sure you can choose &apos;Reject and don&apos;t use CloudDB&apos;. In this case this agreement request will appear again whenever you request to use a CloudDB related function in GoldenCheetah.&lt;br&gt;&lt;center&gt;&lt;b&gt;CloudDB Source Code&lt;/b&gt;&lt;br&gt;The source code of CloudDB is published under &apos;GNU AFFERO GENERAL PUBLIC LICENSE Version 3&apos; here: &lt;a href= &quot;https://github.com/GoldenCheetah/CloudDB&quot; target=&quot;_blank&quot;&gt;CloudDB Repository&lt;/a&gt;&lt;br&gt;&lt;br&gt;</source>
-        <translation>&lt;center&gt;&lt;b&gt;GoldenCheetah CloudDB&lt;/b&gt;&lt;br&gt;CloudDB permite compartir elementos de configuración de GoldenCheetah tales como gráficos, entrenamientos, métricas personalizadas, etc. en una base de datos compartida que utiliza Google App Engine en centros de datos de diferentes ubicaciones provistas por Google y/o elegidas por el equipo de GoldenCheetah.&lt;br&gt;&lt;center&gt;&lt;b&gt;Licencia y privacidad de elementos compartidos&lt;/b&gt;&lt;br&gt;Al compartir un elemento en CloudDB usted acuerda ofrecer el mismo bajo la &lt;a href=&quot;http://creativecommons.org/licenses/by/4.0/&quot; target=&quot;_blank&quot;&gt;licencia Creative Common 4.0&lt;/a&gt;. Al compartir se le solicitará ingresar un nombre de usuario y una dirección de correo electrónico, los cuales serán almacenados junto con un identificador único (que será generado automáticamente para su atleta) en la CloudDB. Estos datos sólo se utilizan para dar soporte al servicio CloudDB y no serán publicados o utilizados para otros propósitos (publicidad, por ejemplo).&lt;br&gt;&lt;center&gt;&lt;b&gt;Licencia y reglas para importar elementos&lt;/b&gt;&lt;br&gt;Al importar un elemento descargado de CloudDB usted acepta el acuerdo de licencia &lt;a href=&quot;http://creativecommons.org/licenses/by/4.0/&quot; target=&quot;_blank&quot;&gt;Creative Common 4.0&lt;/a&gt;. Todos los elementos ofrecidos se proveen sin garantía de ningún tipo, ni expresa ni implícita, incluyendo pero no limitada a, la garantía de adecuación para cualquier propósito. El riesgo sobre la calidad de los elementos descargados es de su exclusiva responsabilidad. No hay ninguna responsabilidad en cuanto a daños a los datos a través del uso de cualquiera de los elementos descargados y no existe ninguna verificación de calidad o aseguramiento por parte del equipo de GoldenCheetah por los elementos proporcionados.&lt;br&gt;&lt;center&gt;&lt;b&gt;Descargo sobre la disponibilidad del servicio CloudDB&lt;/b&gt;&lt;br&gt;El servicio se ofrece libre de costo a los usuarios de GoldenCheetah. No hay ninguna garantía o acuerdo de nivel de servicio sobre la disponibilidad 7x24 de los servicios CloudDB. El equipo de GoldenCheetah se reserva el derecho a eliminar elementos de CloudDB en cualquier momento y sin notificación previa al proveedor (por ejemplo, debido a problemas de calidad o limitaciones en la capacidad de almacenamiento). El equipo de GoldenCheetah se reserva el derecho de suspender o detener completamente el servicio parcialmente o en su totalidad en cualquier momento y sin necesidad de notificación previa a los usuarios.&lt;br&gt;&lt;center&gt;&lt;b&gt;Reglas del servicio CloudDB&lt;/b&gt;&lt;br&gt;El uso del servicio se otorga exclusivamente a los usuarios de GoldenCheetah y el único modo permitido de acceso a los elementos es mediante la aplicación GoldenCheetah. Cualquier intento de acceder a los datos de CloudDB de manera directa está prohibido y será bloqueado o puede conducir a la suspensión o detención del servicio en general.&lt;br&gt;&lt;center&gt;&lt;b&gt;Aceptar o rechazar&lt;/b&gt;&lt;br&gt;Al presionar &apos;Aceptar las reglas y condiciones de CloudDB&apos; usted confirma que ha leído y entiende completamente el texto anterior y acuerda su cumplimiento. Esta decisión será registrada de manera que no se le vuelva a consultar cada vez que utilize funciones relacionadas con CloudDB. &lt;br&gt;&lt;br&gt;Si usted no está seguro puede presionar &apos;Rechazar y no usar CloudDB&apos;, en cuyo caso esta solicitud de acuerdo volverá a aparecer cada vez que usted intente utilizar una función relacionada con CloudDB en GoldenCheetah.&lt;br&gt;&lt;center&gt;&lt;b&gt;Código fuente de CloudDB&lt;/b&gt;&lt;br&gt;El código fuente de CloudDB se publica bajo la Licencia Pública General GNU AFFERO, versión 3 en el: &lt;a href= &quot;https://github.com/GoldenCheetah/CloudDB&quot; target=&quot;_blank&quot;&gt;repositorio CloudDB&lt;/a&gt;&lt;br&gt;&lt;br&gt;</translation>
+        <translation>&lt;center&gt;&lt;b&gt;GoldenCheetah CloudDB&lt;/b&gt;&lt;br&gt;CloudDB permite compartir elementos de configuración de GoldenCheetah tales como gráficos, entrenamientos, métricas personalizadas, etc. en una base de datos compartida que utiliza Google App Engine en centros de datos de diferentes ubicaciones provistas por Google y/o elegidas por el equipo de GoldenCheetah.&lt;br&gt;&lt;center&gt;&lt;b&gt;Licencia y privacidad de elementos compartidos&lt;/b&gt;&lt;br&gt;Al compartir un elemento en CloudDB usted acuerda ofrecer el mismo bajo la &lt;a href=&quot;http://creativecommons.org/licenses/by/4.0/&quot; target=&quot;_blank&quot;&gt;licencia Creative Commons 4.0&lt;/a&gt;. Al compartir se le solicitará ingresar un nombre de usuario y una dirección de correo electrónico, los cuales serán almacenados junto con un identificador único (que será generado automáticamente para su atleta) en la CloudDB. Estos datos sólo se utilizan para dar soporte al servicio CloudDB y no serán publicados o utilizados para otros propósitos (publicidad, por ejemplo).&lt;br&gt;&lt;center&gt;&lt;b&gt;Licencia y reglas para importar elementos&lt;/b&gt;&lt;br&gt;Al importar un elemento descargado de CloudDB usted acepta el acuerdo de licencia &lt;a href=&quot;http://creativecommons.org/licenses/by/4.0/&quot; target=&quot;_blank&quot;&gt;Creative Commons 4.0&lt;/a&gt;. Todos los elementos ofrecidos se proveen sin garantía de ningún tipo, ni expresa ni implícita, incluyendo pero no limitada a, la garantía de adecuación para cualquier propósito. El riesgo sobre la calidad de los elementos descargados es de su exclusiva responsabilidad. No hay ninguna responsabilidad en cuanto a daños a los datos a través del uso de cualquiera de los elementos descargados y no existe ninguna verificación de calidad o aseguramiento por parte del equipo de GoldenCheetah por los elementos proporcionados.&lt;br&gt;&lt;center&gt;&lt;b&gt;Descargo sobre la disponibilidad del servicio CloudDB&lt;/b&gt;&lt;br&gt;El servicio se ofrece libre de costo a los usuarios de GoldenCheetah. No hay ninguna garantía o acuerdo de nivel de servicio sobre la disponibilidad 7x24 de los servicios CloudDB. El equipo de GoldenCheetah se reserva el derecho a eliminar elementos de CloudDB en cualquier momento y sin notificación previa al proveedor (por ejemplo, debido a problemas de calidad o limitaciones en la capacidad de almacenamiento). El equipo de GoldenCheetah se reserva el derecho de suspender o detener el servicio, parcialmente o en su totalidad, en cualquier momento y sin necesidad de notificación previa a los usuarios.&lt;br&gt;&lt;center&gt;&lt;b&gt;Reglas del servicio CloudDB&lt;/b&gt;&lt;br&gt;El uso del servicio se otorga exclusivamente a los usuarios de GoldenCheetah y el único modo permitido de acceso a los elementos es mediante la aplicación GoldenCheetah. Cualquier intento de acceder a los datos de CloudDB de manera directa está prohibido y será bloqueado o puede conducir a la suspensión o detención del servicio en general.&lt;br&gt;&lt;center&gt;&lt;b&gt;Aceptar o rechazar&lt;/b&gt;&lt;br&gt;Al presionar &apos;Aceptar las reglas y condiciones de CloudDB&apos; usted confirma que ha leído y entiende completamente el texto anterior y acuerda su cumplimiento. Esta decisión será registrada de manera que no se le vuelva a consultar cada vez que utilice funciones relacionadas con CloudDB. &lt;br&gt;&lt;br&gt;Si usted no está seguro puede presionar &apos;Rechazar y no usar CloudDB&apos;, en cuyo caso esta solicitud de acuerdo volverá a aparecer cada vez que usted intente utilizar una función relacionada con CloudDB en GoldenCheetah.&lt;br&gt;&lt;center&gt;&lt;b&gt;Código fuente de CloudDB&lt;/b&gt;&lt;br&gt;El código fuente de CloudDB se publica bajo la Licencia Pública General GNU AFFERO, versión 3 en el: &lt;a href= &quot;https://github.com/GoldenCheetah/CloudDB&quot; target=&quot;_blank&quot;&gt;repositorio CloudDB&lt;/a&gt;&lt;br&gt;&lt;br&gt;</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudDBCommon.cpp" line="112"/>
@@ -7840,7 +7841,7 @@ Are you sure?</source>
     <message>
         <location filename="../../Cloud/CloudDBChart.cpp" line="854"/>
         <source>The chart your are downloading requires &apos;R&apos; to be installed                                                                               and activated for GoldenCheetah to show any graphics. Either &apos;R&apos; is not activated                                                                               in the preferences, or not even installed.&lt;br&gt;&lt;br&gt; Please ensure &apos;R&apos;                                                                               is installed and activated to be able to use this chart.</source>
-        <translation>El gráfico que está descargando requiere que R esté instalado                                                                               y configurado en GoldenCheetah para funcionar. R no está activo                                                                                en opciones/preferencias o ni siquiera está instalado.&lt;br&gt;&lt;br&gt; Por favor asegúrese que R                                                                               esté instalado y configurado para poder usar este gráfico.</translation>
+        <translation>El gráfico que está descargando requiere que R esté instalado                                                                               y configurado en GoldenCheetah para funcionar. R no está activo                                                                                en opciones/preferencias o ni siquiera está instalado.&lt;br&gt;&lt;br&gt; Por favor asegúrese de que R                                                                               esté instalado y configurado para poder usar este gráfico.</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudDBChart.cpp" line="865"/>
@@ -8253,7 +8254,7 @@ Are you sure?</source>
     <message>
         <location filename="../../Cloud/CloudDBUserMetric.cpp" line="573"/>
         <source>Curator usermetric maintenance - Curate, Edit or Delete UserMetrics</source>
-        <translation>Curadoríaa de métricas - Curar, editar o eliminar métricas</translation>
+        <translation>Curado de métricas - Curar, editar o eliminar métricas</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudDBUserMetric.cpp" line="577"/>
@@ -8326,7 +8327,7 @@ Are you sure?</source>
     <message>
         <location filename="../../Cloud/CloudDBUserMetric.cpp" line="1109"/>
         <source>&lt;Enter the description of the usermetric here&gt;</source>
-        <translation>&lt;Ingrese la descripción del la métrica aquí&gt;</translation>
+        <translation>&lt;Ingrese la descripción de la métrica aquí&gt;</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudDBUserMetric.cpp" line="1117"/>
@@ -8474,7 +8475,7 @@ Are you sure?</source>
         <location filename="../../Cloud/CloudService.cpp" line="655"/>
         <source>d MMM yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>d MMM yyyy</translation>
     </message>
 </context>
 <context>
@@ -8680,7 +8681,7 @@ Esto puede conducir a inconsistencias entre sus actividades locales en GoldenChe
         <location filename="../../Cloud/CloudService.cpp" line="1200"/>
         <source>MMM d, yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>MMM d, yyyy</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudService.cpp" line="1233"/>
@@ -8809,9 +8810,9 @@ Esto puede conducir a inconsistencias entre sus actividades locales en GoldenChe
         <source>Unsaved changes in activities will be uploaded as well. 
 
 This may lead to inconsistencies between your local activities and the uploaded activities if you do not save the activity in GoldenCheetah. We recommend to save the changed activity before proceeding.</source>
-        <translation>Los cambios en actividades no guardadas también seran cargados. 
+        <translation>Los cambios en actividades no guardadas también serán cargados. 
 
-Esto puede conducir a inconsistencias entre sus activides locales en GoldenCheetah y las actividades cargadas en línea. Recomendamos guardar la actividad modificada antes de continuar.</translation>
+Esto puede conducir a inconsistencias entre sus actividades locales en GoldenCheetah y las actividades cargadas en línea. Recomendamos guardar la actividad modificada antes de continuar.</translation>
     </message>
     <message>
         <location filename="../../Cloud/CloudService.cpp" line="387"/>
@@ -9039,17 +9040,17 @@ Esto puede conducir a inconsistencias entre sus activides locales en GoldenCheet
         <location filename="../../Gui/ConfigDialog.cpp" line="178"/>
         <location filename="../../Gui/ConfigDialog.cpp" line="215"/>
         <source>Reset Appearance to Defaults</source>
-        <translation>Restablecer a los valores por defecto</translation>
+        <translation>Restablecer el aspecto a los valores por defecto</translation>
     </message>
     <message>
         <location filename="../../Gui/ConfigDialog.cpp" line="219"/>
         <source>Reset Measures to Defaults</source>
-        <translation>Restablecer a los valores por defecto</translation>
+        <translation>Restablecer las medidas a los valores por defecto</translation>
     </message>
     <message>
         <location filename="../../Gui/ConfigDialog.cpp" line="263"/>
         <source>You changed the location of the athlete library</source>
-        <translation>Cambió la ubicación del archivo del atleta</translation>
+        <translation>Cambió la ubicación de la biblioteca de atletas</translation>
     </message>
     <message>
         <location filename="../../Gui/ConfigDialog.cpp" line="264"/>
@@ -9060,7 +9061,7 @@ Current athlete data will no longer be available and GoldenCheetah will need to 
 Do you want to apply and restart GoldenCheetah?</source>
         <translation>Allí es donde todos los nuevos atletas y actividades serán almacenados.
 
-Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenCheetah para que los cambios tenga efecto.
+Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenCheetah para que los cambios tengan efecto.
 
 ¿Quiere aplicar los cambios y reiniciar GoldenCheetah?</translation>
     </message>
@@ -9072,7 +9073,7 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
     <message>
         <location filename="../../Gui/ConfigDialog.cpp" line="271"/>
         <source>Yes, Apply and Restart</source>
-        <translation>Si, aplicar y reiniciar</translation>
+        <translation>Sí, aplicar y reiniciar</translation>
     </message>
     <message>
         <location filename="../../Gui/ConfigDialog.cpp" line="44"/>
@@ -9130,7 +9131,7 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
     <message>
         <location filename="../../Metrics/BikeScore.cpp" line="212"/>
         <source>Critical Power (CP) configured in Power Zones.</source>
-        <translation>Potencia crítica (PC) definida en las zonas de potencia.</translation>
+        <translation>Potencia crítica (PC/CP) definida en las zonas de potencia.</translation>
     </message>
 </context>
 <context>
@@ -9208,12 +9209,12 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="280"/>
         <source>Activity Mean Max</source>
-        <translation>Promedio máximo de actividad</translation>
+        <translation>Media máxima de la actividad</translation>
     </message>
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="281"/>
         <source>Activity Centile</source>
-        <translation>Porcentual de actividad</translation>
+        <translation>Percentil de la actividad</translation>
     </message>
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="282"/>
@@ -9275,7 +9276,7 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="245"/>
         <source>Show as Power Index</source>
-        <translation>Mostrar como power index</translation>
+        <translation>Mostrar como índice de potencia</translation>
     </message>
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="250"/>
@@ -9285,12 +9286,12 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="255"/>
         <source>Show curve heat</source>
-        <translation>Mostrar curva de calor</translation>
+        <translation>Mostrar calor en la curva</translation>
     </message>
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="260"/>
         <source>Show curve heat by date</source>
-        <translation>Mostrar curva de calor por fecha</translation>
+        <translation>Mostrar calor en la curva por fecha</translation>
     </message>
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="265"/>
@@ -9315,7 +9316,7 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="293"/>
         <source>Extended CP</source>
-        <translation>PC extendida</translation>
+        <translation>PC/CP extendida</translation>
     </message>
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="295"/>
@@ -9371,12 +9372,12 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="317"/>
         <source>CP and W&apos; Decay</source>
-        <translation>Decaimiento de PC y W&apos;</translation>
+        <translation>Decaimiento de PC/CP y W&apos;</translation>
     </message>
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="322"/>
         <source>Search Interval</source>
-        <translation>Buscar intervalo</translation>
+        <translation>Intervalo de búsqueda</translation>
     </message>
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="323"/>
@@ -9431,7 +9432,7 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="450"/>
         <source>Rank</source>
-        <translation>Rango</translation>
+        <translation>Puesto</translation>
     </message>
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="451"/>
@@ -9454,7 +9455,7 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="454"/>
         <source>CP</source>
-        <translation>PC</translation>
+        <translation>PC/CP</translation>
     </message>
     <message>
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="455"/>
@@ -9586,7 +9587,7 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
         <location filename="../../Charts/CriticalPowerWindow.cpp" line="1624"/>
         <source>MM/dd/yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>MM/dd/yyyy</translation>
     </message>
 </context>
 <context>
@@ -9650,12 +9651,12 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
     <message>
         <location filename="../../Gui/Pages.cpp" line="1700"/>
         <source>Duplicate Symbol: %1, one metric will be discarded</source>
-        <translation>Símbolo duplicado: %1, una metrica se descartará</translation>
+        <translation>Símbolo duplicado: %1, una métrica se descartará</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="1704"/>
         <source>Duplicate Name: %1, one metric will not be acessible in formulas</source>
-        <translation>Nombre duplicado: %1, una metrica no se podrá utilizar en las fórmulas</translation>
+        <translation>Nombre duplicado: %1, una métrica no se podrá utilizar en las fórmulas</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="1730"/>
@@ -9788,7 +9789,7 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
     <message>
         <location filename="../../Metrics/DanielsPoints.cpp" line="139"/>
         <source>Daniels Points adapted for cycling using power instead of pace and assuming VO2max-power=1.2*CP, normalized to assign 100 points to 1 hour at CP.</source>
-        <translation>Puntos Daniels adaptados para ciclismo utilizando potencia y asumiendo que la potencia al VO2máx es 1.2*PC, normalizada para asignar 100 puntos a un entrenamiento de 1 hora a la PC.</translation>
+        <translation>Puntos Daniels adaptados para ciclismo utilizando potencia y asumiendo que la potencia al VO2máx es 1.2 veces la PC/CP, normalizada para asignar 100 puntos a un entrenamiento de 1 hora a la PC/CP.</translation>
     </message>
 </context>
 <context>
@@ -9797,7 +9798,7 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
         <location filename="../../Core/DataFilter.cpp" line="3438"/>
         <location filename="../../Core/DataFilter.cpp" line="3478"/>
         <source>malformed expression.</source>
-        <translation>expresión mal conformada.</translation>
+        <translation>expresión mal formada.</translation>
     </message>
 </context>
 <context>
@@ -10070,17 +10071,17 @@ Los datos actuales no estarán más disponibles y es necesario reiniciar GoldenC
     <message>
         <location filename="../../Train/DeviceTypes.cpp" line="36"/>
         <source>ANT+ devices and Trainers such as Kickr, NEO, Muin, SRM and Powertap power meters, Heart rate belts, speed or cadence meters via a Garmin ANT+ USB1 or USB2 stick</source>
-        <translation>Dispositivos ANT+ y rodillos tales como Kickr, NEO, Muin y medidores de potencia SRM, PowerTap o Quark, bandas de FC, sensores de velocidad o cadencia vía un adaptador Garmin ANT+, USB1 o USB2</translation>
+        <translation>Dispositivos ANT+ y rodillos tales como Kickr, NEO, Muin y medidores de potencia SRM, PowerTap o Quarq, bandas de FC, sensores de velocidad o cadencia vía un adaptador Garmin ANT+ USB1 o USB2</translation>
     </message>
     <message>
         <location filename="../../Train/DeviceTypes.cpp" line="41"/>
         <source>ANT+ devices and Trainers such as Kickr, NEO, Muin, SRM, Powertap or Quarq power meters, Heart rate belts, speed or cadence meters via a Garmin ANT+ USB1 or USB2 stick</source>
-        <translation>Dispositivos ANT+ y rodillos tales como Kickr, NEO, Muin y medidores de potencia SRM, PowerTap o Quark, bandas de FC, sensores de velocidad o cadencia vía un adaptador Garmin ANT+, USB1 o USB2</translation>
+        <translation>Dispositivos ANT+ y rodillos tales como Kickr, NEO, Muin y medidores de potencia SRM, PowerTap o Quarq, bandas de FC, sensores de velocidad o cadencia vía un adaptador Garmin ANT+ USB1 o USB2</translation>
     </message>
     <message>
         <location filename="../../Train/DeviceTypes.cpp" line="47"/>
         <source>Bluetooth Low Energy devices such as KK Inride, Stages PM, Blue HR and Blue SC</source>
-        <translation>Dispositivos Bluetooth Low Energy tales como KK inride, Stages PM, Blue HR y Blue SC</translation>
+        <translation>Dispositivos Bluetooth Low Energy tales como KK Inride, Stages PM, Blue HR y Blue SC</translation>
     </message>
     <message>
         <location filename="../../Train/DeviceTypes.cpp" line="51"/>
@@ -10710,7 +10711,7 @@ Puede ser necesario (re)instalar el controlador FTDI o PL2303 antes de descargar
 # por ej. BikeStress/Duration.
 # A medida que escriba las métricas
 # y funciones disponibles el autocompletado
-le sugerirá los posibles nombres
+# le sugerirá los posibles nombres
 </translation>
     </message>
     <message>
@@ -10806,12 +10807,12 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Charts/LTMTool.cpp" line="1894"/>
         <source>Performance (Power Index)</source>
-        <translation>Rendimiento (Power index)</translation>
+        <translation>Rendimiento (power index, índice de potencia)</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMTool.cpp" line="1895"/>
         <source>Predicted CP (Watts)</source>
-        <translation>PC prevista (W)</translation>
+        <translation>PC/CP prevista (W)</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMTool.cpp" line="1912"/>
@@ -11036,7 +11037,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Charts/LTMTool.cpp" line="2414"/>
         <source>Power Index</source>
-        <translation>Power index</translation>
+        <translation>Índice de potencia</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMTool.cpp" line="2531"/>
@@ -11160,7 +11161,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="635"/>
         <source>Camp</source>
-        <translation>Competición</translation>
+        <translation>Concentración</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="636"/>
@@ -11301,7 +11302,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="129"/>
         <source>Duration after Start</source>
-        <translation>Duración</translation>
+        <translation>Duración desde el inicio</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="130"/>
@@ -11331,12 +11332,12 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="209"/>
         <source>As of today</source>
-        <translation>Intervalo</translation>
+        <translation>A fecha de hoy</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="212"/>
         <source>Phases &amp;&amp; Events cover</source>
-        <translation>Portada de fases y eventos</translation>
+        <translation>Fases y eventos abarcan</translation>
     </message>
     <message>
         <location filename="../../Core/SeasonDialogs.cpp" line="213"/>
@@ -11557,7 +11558,7 @@ le sugerirá los posibles nombres
 # por ej. BikeStress/Duration.
 # A medida que escriba las métricas
 # y funciones disponibles el autocompletado
-le sugerirá los posibles nombres
+# le sugerirá los posibles nombres
 </translation>
     </message>
     <message>
@@ -11676,7 +11677,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Gui/EditUserMetricDialog.cpp" line="96"/>
         <source>Aggregate Zero</source>
-        <translation>Añadir ceros</translation>
+        <translation>Incluir ceros</translation>
     </message>
     <message>
         <location filename="../../Gui/EditUserMetricDialog.cpp" line="99"/>
@@ -11794,7 +11795,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Charts/UserChart.cpp" line="1451"/>
         <source>Mean Square Root</source>
-        <translation>Raíz de la media cuadrática</translation>
+        <translation>Media cuadrática</translation>
     </message>
     <message>
         <location filename="../../Charts/UserChart.cpp" line="1452"/>
@@ -11804,7 +11805,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Charts/UserChart.cpp" line="1455"/>
         <source>Aggregate</source>
-        <translation>Añadir</translation>
+        <translation>Combinar</translation>
     </message>
     <message>
         <location filename="../../Charts/UserChart.cpp" line="1459"/>
@@ -11937,7 +11938,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Train/ElevationChartWindow.cpp" line="221"/>
         <source>Profile Distance (m)</source>
-        <translation>Distancia del perfil</translation>
+        <translation>Distancia del perfil (m)</translation>
     </message>
     <message>
         <location filename="../../Train/ElevationChartWindow.cpp" line="229"/>
@@ -11947,7 +11948,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Train/ElevationChartWindow.cpp" line="237"/>
         <source>Elevation window size (%) relative to current altitude</source>
-        <translation>Tamaño de la la ventana de elevación (%) relativa a la altitud actual</translation>
+        <translation>Tamaño de la ventana de elevación (%) relativa a la altitud actual</translation>
     </message>
 </context>
 <context>
@@ -12026,7 +12027,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Train/ErgFilePlot.cpp" line="243"/>
         <source>CP</source>
-        <translation>PC</translation>
+        <translation>PC/CP</translation>
     </message>
     <message>
         <location filename="../../Train/ErgFilePlot.cpp" line="573"/>
@@ -12124,7 +12125,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Train/ErgofitConnection.cpp" line="126"/>
         <source>Wrong pulse received. Time: %1</source>
-        <translation>Pulso recibido incorrecto. Time: %1</translation>
+        <translation>Pulso recibido incorrecto. Tiempo: %1</translation>
     </message>
     <message>
         <location filename="../../Train/ErgofitConnection.cpp" line="129"/>
@@ -12144,7 +12145,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Train/ErgofitConnection.cpp" line="148"/>
         <source>Receive of request cadence timed out. Time: %1</source>
-        <translation>Tiempo de espera para la recepción de cadencia agotado: Tiempo: %1</translation>
+        <translation>Tiempo de espera para la recepción de cadencia agotado. Tiempo: %1</translation>
     </message>
     <message>
         <location filename="../../Train/ErgofitConnection.cpp" line="154"/>
@@ -12169,12 +12170,12 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Train/ErgofitConnection.cpp" line="182"/>
         <source>Wrong load acknowledge received. Time: %1</source>
-        <translation></translation>
+        <translation>Confirmación de carga incorrecta. Tiempo: %1</translation>
     </message>
     <message>
         <location filename="../../Train/ErgofitConnection.cpp" line="185"/>
         <source>Receive of acknowledge set load timed out. Time: %1</source>
-        <translation></translation>
+        <translation>Tiempo agotado al confirmar el ajuste de carga. Tiempo: %1</translation>
     </message>
 </context>
 <context>
@@ -12349,7 +12350,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Metrics/WattsPerKilogram.cpp" line="368"/>
         <source>estimated Watts Per Kilogram (DrF.)</source>
-        <translation>W/kg según formula del Dr. Ferrari</translation>
+        <translation>W/kg según fórmula del Dr. Ferrari</translation>
     </message>
     <message>
         <location filename="../../Metrics/WattsPerKilogram.cpp" line="370"/>
@@ -12360,7 +12361,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Metrics/WattsPerKilogram.cpp" line="373"/>
         <source>Estimated Average Power relative to Athlete Weight using Dr Ferrari formula based on VAM for gradient higher than or equal to 7%: VAM / (2 + (gradient/10)) / 100</source>
-        <translation>Potencia media relativa al peso del atleta estimada usando la formula del Dr. Ferrari en base a la VAM, válida para gradientes mayores o iguales al 7%: VAM/(2+gradiente/10))/100</translation>
+        <translation>Potencia media relativa al peso del atleta estimada usando la fórmula del Dr. Ferrari en base a la VAM, válida para gradientes mayores o iguales al 7%: VAM/(2+(gradiente/10))/100</translation>
     </message>
 </context>
 <context>
@@ -12526,7 +12527,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="1264"/>
         <source>Export Plan - Setup</source>
-        <translation>Plan a exportar - Configuración</translation>
+        <translation>Exportar programa - Configuración</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="1265"/>
@@ -12569,7 +12570,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="1707"/>
         <source>Preview the export results, including all selected activities. No data will be exported until you continue.</source>
-        <translation>Previsualizar los resultados de la exportación, incluidas todas las actividades seleccionadas. No se xportará nada mietras no continúe.</translation>
+        <translation>Previsualizar los resultados de la exportación, incluidas todas las actividades seleccionadas. No se exportará nada mientras no continúe.</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="1711"/>
@@ -12668,7 +12669,7 @@ le sugerirá los posibles nombres
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="1094"/>
         <source>Export Plan</source>
-        <translation>Programa a exportar</translation>
+        <translation>Exportar programa</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="1099"/>
@@ -12698,10 +12699,10 @@ $SPORT
 *Condición física mínima de base, nivel de experiencia o equipamiento requerido.*
 
 ### Fase de entrenamiento
-*Dónde se ajusta este programa en la temporada - base, costrucción, pico, recuperación.*
+*Dónde se ajusta este programa en la temporada - base, construcción, pico, recuperación.*
 
 ### Resultado
-*Qué ganará el atlea de manera cuantitativa.*
+*Qué ganará el atleta de manera cuantitativa.*
 
 ### Notas
 *Equipo, altitud, lesiones, etc.*
@@ -12715,7 +12716,7 @@ $COPYRIGHT</translation>
     <message>
         <location filename="../../Metrics/PDModel.h" line="473"/>
         <source>Extended CP</source>
-        <translation>PC extendida</translation>
+        <translation>PC/CP extendida</translation>
     </message>
     <message>
         <source>RMSE %1w CV %3% [envelope] %2 points</source>
@@ -12724,7 +12725,7 @@ $COPYRIGHT</translation>
     <message>
         <location filename="../../Metrics/PDModel.cpp" line="1320"/>
         <source>RMSE %1 CV %3% [envelope] %2 points</source>
-        <translation>RMSE %1CV %3% [envolvente] %2 puntos</translation>
+        <translation>RMSE %1 CV %3% [envolvente] %2 puntos</translation>
     </message>
 </context>
 <context>
@@ -12843,7 +12844,7 @@ $COPYRIGHT</translation>
     <message>
         <location filename="../../Gui/Pages.cpp" line="2794"/>
         <source>Checkbox</source>
-        <translation>Botón selección</translation>
+        <translation>Casilla de verificación</translation>
     </message>
     <message>
         <source>-</source>
@@ -13155,7 +13156,7 @@ This process will populate distance information (and override existing distance 
 </source>
         <translation>Calcula distancia en base a datos de posicionamiento GNSS
 
-Este proceso creará la serie distancia reemplazando la información si ya existe
+Este proceso creará la serie distancia reemplazando la información si ya existe.
 La aproximación mediante splines cúbicos estima la distancia utilizando curvas polinomiales. En caso contrario, el cálculo se realiza utilizando la línea poligonal entre puntos sucesivos.
 
 </translation>
@@ -13163,7 +13164,7 @@ La aproximación mediante splines cúbicos estima la distancia utilizando curvas
     <message>
         <location filename="../../FileIO/FixDeriveDistance.cpp" line="243"/>
         <source>Derive Distance from GPS on </source>
-        <translation>Derivar distancia de datos GPS en </translation>
+        <translation>Derivar distancia de datos GNSS en </translation>
     </message>
 </context>
 <context>
@@ -13240,7 +13241,7 @@ The activity has to be a Ride with Speed and Altitude.
 Warning: the accuracy of power estimation can be too low to be of practical use for power analysis of general outdoor rides using typical GPS data. A power meter is recommended.</source>
         <translation>Estimación de valores de potencia
 
-El peso de la bicicleta se añade al del ciclista, que debe incluir la ropa, zapatillas, casco, etc.
+El peso de la bicicleta se añade al del ciclista para obtener la masa total y debe incluir la ropa, las zapatillas, el casco, etc.
 
 El parámetro Crr es el coeficiente de resistencia a la rodadura, que depende del neumático y la superficie (asfalto, tierra, etc.)
 
@@ -13383,7 +13384,7 @@ Elevation data is provided by Open-Elevation.com public API, consider a donation
 
 INTERNET CONNECTION REQUIRED.</source>
         <translation>Corregir o añadir valores de altitud. Si la actividad contiene estos datos, se borrarán y se añadirán los nuevos.
-Los valores de altitud se obtienen de https://open-elevation.com/, a través de su API pública. Considere donar al proyecto so lo encuentra útil.
+Los valores de altitud se obtienen de https://open-elevation.com/, a través de su API pública. Considere donar al proyecto si lo encuentra útil.
 
 Esta función requiere conexión a internet.</translation>
     </message>
@@ -13441,7 +13442,7 @@ Esta función requiere conexión a internet.</translation>
     <message>
         <location filename="../../FileIO/FixFreewheeling.cpp" line="85"/>
         <source>ANT+ crank based power meters will send  3 duplicate values for power and cadence when the  rider starts to freewheel. The duplicates should  not be retained. This tool removes the duplicates.</source>
-        <translation>Algunos medidores de potencia ANT+ basados en las bielas envían 3 valores duplicados de potencia y candencia cuando el ciclista deja de pedalear. Estos duplicados deberían ser eliminados. Esta herramienta lo hace.</translation>
+        <translation>Algunos medidores de potencia ANT+ basados en las bielas envían 3 valores duplicados de potencia y cadencia cuando el ciclista deja de pedalear. Estos duplicados deberían ser eliminados. Esta herramienta lo hace.</translation>
     </message>
 </context>
 <context>
@@ -13481,11 +13482,11 @@ lighter touch.
 </source>
         <translation>Pasos del proceso de corrección:
 
-Paso 0 (se aplica siempre): elimina datos erróneos e interpola las nuevas posiciones y las de aquellos momentos donde no se ha registrado dato.
+Paso 0 (se aplica siempre): elimina datos atípicos e interpola las nuevas posiciones y las de aquellos momentos donde no se ha registrado dato.
 
-Paso 1 (opcional, sólo se aplica si se selecciona el suavizado b-spline): primero se construye un spline con el grado indicado en el paso 1y se descartan todos los puntos que caigan fuera del criterio de detección de datos erróneos. Se termina con el suavizado del paso 2
+Paso 1 (opcional, sólo se aplica si se selecciona el suavizado b-spline): primero se construye un spline con el grado indicado en el paso 1 y se descartan todos los puntos que caigan fuera del criterio de detección de datos erróneos. Se termina con el suavizado del paso 2
 
-Paso 2 (opcional, sólo se aplica si se selecciona el suavizado b-spline): en este caso se detectan como datos erróneos aquéllos cuya distancia euclídea al spline sea mayor que la desviación estándar de todas las diferencias. Finalmente se calcula un nuevo spline con el frado indicado en el paso 2
+Paso 2 (opcional, sólo se aplica si se selecciona el suavizado b-spline): en este caso se detectan como datos erróneos aquéllos cuya distancia euclídea al spline sea mayor que la desviación estándar de todas las diferencias. Finalmente se calcula un nuevo spline con el grado indicado en el paso 2
 Hay que tener en cuenta que la mayoría de los dispositivos para bicicleta obtienen los datos de altimetría a través de mediciones barométricas, por lo que el suavizado no será necesario (sin perjuicio de que la altitud absoluta no sea correcta, cosa que no se puede corregir aquí). Si los datos provienen de posicionamiento GNSS absoluto sí puede ser necesario el suavizado, en cuyo caso se requerirán con toda seguridad altos grados para los b-splines.
 
 El suavizado de la ruta funciona igual que el de la altimetría. Los grados de los b-splines no es necesario que sean muy altos.
@@ -13517,7 +13518,7 @@ El suavizado de la ruta funciona igual que el de la altimetría. Los grados de l
         <location filename="../../FileIO/FixGPS.cpp" line="276"/>
         <location filename="../../FileIO/FixGPS.cpp" line="438"/>
         <source>Outliers:</source>
-        <translation>Datos erróneos:</translation>
+        <translation>Datos atípicos:</translation>
     </message>
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="263"/>
@@ -13537,7 +13538,7 @@ El suavizado de la ruta funciona igual que el de la altimetría. Los grados de l
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="272"/>
         <source>Count of outliers found during altitude smoothing.</source>
-        <translation>Número de datos erróneos durante el suavizado.</translation>
+        <translation>Número de datos atípicos durante el suavizado.</translation>
     </message>
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="274"/>
@@ -13559,12 +13560,12 @@ El suavizado de la ruta funciona igual que el de la altimetría. Los grados de l
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="287"/>
         <source>StdDev between non-outlier samples and pass 2 spline.</source>
-        <translation>Desviación estándar entre la muestra sin datos erróneos y la segunda pasada.</translation>
+        <translation>Desviación estándar entre la muestra sin datos atípicos y la segunda pasada.</translation>
     </message>
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="288"/>
         <source>Count of outliers discarded prior to pass 2.</source>
-        <translation>Número de datos erróneos descartados antes de la segunda pasada.</translation>
+        <translation>Número de datos atípicos descartados antes de la segunda pasada.</translation>
     </message>
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="312"/>
@@ -13579,7 +13580,7 @@ El suavizado de la ruta funciona igual que el de la altimetría. Los grados de l
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="342"/>
         <source>Altitude Outlier Criteria</source>
-        <translation>Criterio de detección de datos erróneos</translation>
+        <translation>Criterio de detección de datos atípicos de altitud</translation>
     </message>
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="347"/>
@@ -13600,7 +13601,7 @@ El suavizado de la ruta funciona igual que el de la altimetría. Los grados de l
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="391"/>
         <source>Route Outlier criteria</source>
-        <translation>Criterio de detección de datos erróneos</translation>
+        <translation>Criterio de detección de datos atṕicos de ruta</translation>
     </message>
     <message>
         <source>Altitude</source>
@@ -13640,7 +13641,7 @@ se utilizan para calcular cada punto. El suavizado se vuelve más global
 con el incremento del grado. El grado es el número de muestras, por lo que el
 tamaño exacto de la ventana en metros es variable, ya que depende del intervalo 
 de muestreo de los datos en el archivo. El seleccionado aquí es el grado inicial del
-spline, antes de la eliminación de datos erróneos.
+spline, antes de la eliminación de datos atípicos.
 </translation>
     </message>
     <message>
@@ -13667,7 +13668,7 @@ se utilizan para calcular cada punto. El suavizado se vuelve más global
 con el incremento del grado. El grado es el número de muestras, por lo que el
 tamaño exacto de la ventana en metros es variable, ya que depende del intervalo 
 de muestreo de los datos en el archivo. El seleccionado aquí es el grado usado
-en la segunda pasada del spline, que se lleva a cabo tras la eliminación de datos erróneos.
+en la segunda pasada del spline, que se lleva a cabo tras la eliminación de datos atípicos.
 </translation>
     </message>
     <message>
@@ -13686,12 +13687,12 @@ build the smoothing spline. A clear example consider a point at the north pole t
 is part of a route in Seattle. This outlier criteria is distance in centimeters from
 spline.
 </source>
-        <translation>Criterio de detección de datos erróneos de altitud (cm):
+        <translation>Criterio de detección de datos atípicos de altitud (cm):
 Un dato erróneo es aquél que se separa tanto de la tendencia seguida
 por sus vecinos que no ha de tenerse en cuenta en la construcción del spline.
 Por ejemplo, imagine que en un ascenso de pendiente constante de repente un
 punto tiene una altitud 100 m mayor que el anterior cuando la distancia entre
-ambos es de 5 m. El valor aquí seleccionado en (cm) se refiere a la distancia 
+ambos es de 5 m. El valor aquí seleccionado (en cm) se refiere a la distancia 
 medida desde el spline.
 </translation>
     </message>
@@ -13702,12 +13703,12 @@ medida desde el spline.
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="359"/>
         <source>Apply BSpline Route Smoothing</source>
-        <translation>Aplicar el suavizado de la ruta mediante b-slines</translation>
+        <translation>Aplicar el suavizado de la ruta mediante b-splines</translation>
     </message>
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="360"/>
         <source>Apply B-Spline based location smoothing after running the altitude smoothing pass.</source>
-        <translation>Aplicar el suavizado mediante b-slines tras el suavizado de la altitud.</translation>
+        <translation>Aplicar el suavizado mediante b-splines tras el suavizado de la altitud.</translation>
     </message>
     <message>
         <source>Pass 1 Route Smoothing Degree:</source>
@@ -13729,7 +13730,7 @@ se utilizan para calcular cada punto. El suavizado se vuelve más global
 con el incremento del grado. El grado es el número de muestras, por lo que el
 tamaño exacto de la ventana en metros es variable, ya que depende del intervalo 
 de muestreo de los datos en el archivo. El seleccionado aquí es el grado inicial del
-spline, antes de la eliminación de datos erróneos.
+spline, antes de la eliminación de datos atípicos.
 </translation>
     </message>
     <message>
@@ -13752,7 +13753,7 @@ se utilizan para calcular cada punto. El suavizado se vuelve más global
 con el incremento del grado. El grado es el número de muestras, por lo que el
 tamaño exacto de la ventana en metros es variable, ya que depende del intervalo 
 de muestreo de los datos en el archivo. El seleccionado aquí es el grado usado
-en la segunda pasada del spline, que se lleva a cabo tras la eliminación de datos erróneos.
+en la segunda pasada del spline, que se lleva a cabo tras la eliminación de datos atípicos.
 </translation>
     </message>
     <message>
@@ -13767,12 +13768,12 @@ is part of a route in Seattle. This outlier criteria is the distance from spline
 centimeters past which a value will be considered an outlier and not used to compute the
 final smoothing spline.
 </source>
-        <translation>Criterio de detección de datos erróneos de ruta (cm):
+        <translation>Criterio de detección de datos atípicos de ruta (cm):
 Un dato erróneo es aquél que se separa tanto de la tendencia seguida
 por sus vecinos que no ha de tenerse en cuenta en la construcción del spline.
 Por ejemplo, imagine que en una carretera recta de repente un punto se separa 
 de ella 100 m mientras los siguientes se ajustan a la tendencia original. El valor 
-aquí seleccionado en (cm) se refiere a la distancia medida desde el spline.
+aquí seleccionado (en cm) se refiere a la distancia medida desde el spline.
 </translation>
     </message>
     <message>
@@ -13798,7 +13799,7 @@ aquí seleccionado en (cm) se refiere a la distancia medida desde el spline.
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="454"/>
         <source>Count of outliers found.</source>
-        <translation>Número de datos erróneos encontrados.</translation>
+        <translation>Número de datos atípicos encontrados.</translation>
     </message>
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="456"/>
@@ -13808,7 +13809,7 @@ aquí seleccionado en (cm) se refiere a la distancia medida desde el spline.
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="462"/>
         <source>Route Outliers:</source>
-        <translation>Datos erróneos de la ruta:</translation>
+        <translation>Datos atípicos de la ruta:</translation>
     </message>
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="469"/>
@@ -13818,12 +13819,12 @@ aquí seleccionado en (cm) se refiere a la distancia medida desde el spline.
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="471"/>
         <source>StdDev between non-outlier samples and pass 2 spline, in meters.</source>
-        <translation>Desviación estándar entre los datos no erróneos y el resultado tras la segunda pasada, en metros.</translation>
+        <translation>Desviación estándar entre los datos no atípicos y el resultado tras la segunda pasada, en metros.</translation>
     </message>
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="473"/>
         <source>Count of route outlier points discarded prior to pass 2.</source>
-        <translation>Número de datos erróneos antes de la segunda pasada.</translation>
+        <translation>Número de datos atípicos de la ruta descartados antes de la segunda pasada.</translation>
     </message>
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="477"/>
@@ -13833,7 +13834,7 @@ aquí seleccionado en (cm) se refiere a la distancia medida desde el spline.
     <message>
         <location filename="../../FileIO/FixGPS.cpp" line="478"/>
         <source>Click this button to simulate behavior of current smoothing settings and update the statistics. NOTE: This simulation does not perform the Pass 0 outlier removal.</source>
-        <translation>Pulse para simular el comportamiento de la configuración actual. Esta simulación no aplica el paso 0 de deteccion de datos erróneos.</translation>
+        <translation>Pulse para simular el comportamiento de la configuración actual. Esta simulación no aplica el paso 0 de detección de datos atípicos.</translation>
     </message>
     <message>
         <source>Multiple Pass GPS Repair:
@@ -13882,7 +13883,7 @@ stop - this defines the maximum size of gap (in seconds) that will have a smooth
         <translation>Muchos dispositivos, especialmente los inalámbricos, pueden perder la conexión a la computadora. Esto provoca la pérdida de datos que se manifiesta con saltos en la grabación. Para calcular los valores máximos y medios reales de potencia es útil eliminar estos vacíos y reemplazarlos con datos interpolados (suavizado) o directamente con ceros. Esta función realiza esa tarea tomando dos parámetros:
 
   - &quot;Tolerancia&quot;: define el tamaño mínimo de un salto de grabación (en segundos) que será tratado, cualquier salto más corto no será afectado.
-  - &quot;Parada&quot;: define el tamaño máximo de un salto (en segundos) al que se le aplicará el algoritmo de suavizado. Cuando un salto es más corto que este valor será completado con valores interpolados a partir de los valores anteriores y posteriores al salto. Si es mas largo que este valor será completado con ceros.</translation>
+  - &quot;Parada&quot;: define el tamaño máximo de un salto (en segundos) al que se le aplicará el algoritmo de suavizado. Cuando un salto es más corto que este valor será completado con valores interpolados a partir de los valores anteriores y posteriores al salto. Si es más largo que este valor será completado con ceros.</translation>
     </message>
 </context>
 <context>
@@ -13981,7 +13982,18 @@ Lengths shorter than Min Rest (in seconds) are removed and their duration carrie
 
 </source>
         <translatorcomment>No tengo ni idea de cómo traducir esto</translatorcomment>
-        <translation></translation>
+        <translation>A veces, los tiempos o las distancias de los largos en los archivos de natación en piscina son incorrectos.
+
+Puede corregir la información largo a largo en la pestaña SWIM del Editor: TYPE, DURATION y STROKES.
+
+Esta herramienta recalcula el tiempo acumulado, la distancia y los valores de velocidad/cadencia a partir de los largos actualizados.
+
+Los intervalos (vueltas) se vuelven a crear usando los cambios de distancia de los largos como marcadores.
+
+Longitud de piscina (en metros) permite redefinir este campo si el valor es mayor que 0.
+
+Los largos más cortos que el tiempo mínimo de descanso (en segundos) se eliminan y su duración se traslada al siguiente largo.
+</translation>
     </message>
 </context>
 <context>
@@ -14021,8 +14033,7 @@ El argumento &quot;Longitud de la piscina&quot; permite redefinir este parámetr
     <message>
         <location filename="../../FileIO/FixLapSwim.cpp" line="65"/>
         <source>Min Rest</source>
-        <translatorcomment>¿Qué significa esto?</translatorcomment>
-        <translation>Min rest</translation>
+        <translation>Descanso mínimo</translation>
     </message>
 </context>
 <context>
@@ -14035,7 +14046,7 @@ El argumento &quot;Longitud de la piscina&quot; permite redefinir este parámetr
     <message>
         <location filename="../../FileIO/FixMoxy.cpp" line="106"/>
         <source>When recording from the Moxy or BSX Insight in Speed and cadence mode the SmO2 and tHb data is sent as cadence and speed respectively. This tool will update the activity file to move the values from speed and cadence into the Moxy series.</source>
-        <translation>Cuando los registros Moxy o BSX se realizan en modo velocidad y cadencia los datos SmO2 y tHg se envían como cadencia y velocidad respectivamente. Esta herramienta actualiza el archivo de actividad para mover los valores de velocidad y cadencia a las series Moxy.</translation>
+        <translation>Cuando los registros Moxy o BSX se realizan en modo velocidad y cadencia los datos SmO2 y tHb se envían como cadencia y velocidad respectivamente. Esta herramienta actualiza el archivo de actividad para mover los valores de velocidad y cadencia a las series Moxy.</translation>
     </message>
 </context>
 <context>
@@ -14151,7 +14162,7 @@ Si ambos parámetros son distintos de cero primero se aplica el porcentaje de aj
     <message>
         <location filename="../../FileIO/FixRunningCadence.cpp" line="72"/>
         <source>Fix Running Cadence</source>
-        <translation>Ajustar cadencia de carrera</translation>
+        <translation>Ajustar frecuencia de paso</translation>
     </message>
     <message>
         <location filename="../../FileIO/FixRunningCadence.cpp" line="84"/>
@@ -14192,7 +14203,7 @@ Note: when the file already contains wind data, it will be overridden if wind sp
 The activity has to be a Run with Speed and Altitude.</source>
         <translation>Estimación de valores de potencia de carrera
 
-El peso del equipamiento se añade al del atleta
+El peso del equipamiento se añade al del atleta para obtener la masa total y debe incluir la ropa, las zapatillas, etc.
 
 El parámetro Coeficiente de draft es un factor multiplicativo para tener en cuenta el posible rebufo. El valor 1 significa que no hay rebufo; 0.7 es un valor aceptable si se va en grupo
 
@@ -14296,13 +14307,13 @@ Fix SmO2 - check to fix anomalies in SmO2 data
 Fix tHb - check to fix anomalies in tHb data 
 Max. tHb - any tHb above is considered an outlier 
 </source>
-        <translation>En ocasiones se registran valores erróneos de SmO2 (%) y/o tHB (%) (SmO2: 0% o &gt;100% / tHb: 0% o &gt; tHb máximo). 
+        <translation>En ocasiones se registran valores atípicos de SmO2 (%) y/o tHb (%) (SmO2: 0% o &gt;100% / tHb: 0% o &gt; tHb máximo). 
 
 Esta función busca picos/anomalías en los datos SmO2 y tHb y, dependiendo de la configuración, los reemplaza por valores suavizados/interpolados desde ambos lados de los 3 puntos involucrados. Utiliza los siguientes parámetros:
 
   - &quot;Corregir SmO2&quot;: indica corregir anomalías en datos SmO2 
-  - &quot;Corregir tHb&quot;: indica corregir anomalías en datos tHB 
-  - &quot;tHb máximo&quot;: cualquier valor de tHb mayor es condiderado anómalo 
+  - &quot;Corregir tHb&quot;: indica corregir anomalías en datos tHb 
+  - &quot;tHb máximo&quot;: cualquier valor de tHb mayor es considerado anómalo 
 </translation>
     </message>
 </context>
@@ -14361,7 +14372,7 @@ This tool replaces the existing speed channel, or creates a new one if not prese
 
 Moving Average Seconds parameter allows to set the seconds of the MA filter to smooth speed spikes</source>
         <translation>Algunos dispositivos registran muestras con datos de velocidad que no coinciden con el cambio de distancia en la unidad de tiempo, por ejemplo cuando se utiliza un sensor de pie para la velocidad y posicionamiento satelital para la distancia.
-Esta herramienta reemplaza el canal de velocidad, o crea uno nuevo sino existe, en base a la distancia recorrida por unidad de tiempo
+Esta herramienta reemplaza el canal de velocidad, o crea uno nuevo si no existe, en base a la distancia recorrida por unidad de tiempo
 
 El parámetro &quot;Tamaño de la ventana de filtrado&quot; permite definir los segundos durante los cuales se promedia la velocidad para suavizar los picos que puedan ocurrir</translation>
     </message>
@@ -14421,14 +14432,14 @@ Variance (Watts) - Determines the threshold beyond which a data point will be fi
 </source>
         <translation>En ocasiones los medidores de potencia registran valores excesivamente altos. En los medidores ubicados en la estrella/araña, como SRM, Quarq y otros, esto puede ser causado por una lectura errónea de la cadencia debido a un falso disparo del sensor.
 
-Esta función ofrece dos algoritmos para tratar los picos y anomalías en los datos de potencia, reemplazandolos por:
+Esta función ofrece dos algoritmos para tratar los picos y anomalías en los datos de potencia, reemplazándolos por:
 
   - a) Un suavizado que se realiza interpolando a partir de los datos adyacentes y utiliza los siguientes parámetros:
 
      - &quot;Máximo&quot;: define un valor máximo absoluto para los vatios y suavizará los valores por encima de este valor que hayan sido identificados como anómalos (por ej. que no guarden relación con los datos adyacentes)
      - &quot;Variación&quot;: los valores que superen este valor de variación respecto a la media móvil de los anteriores 30 segundos serán suavizados.
 
-  - b) La mediana de una ventana centrada alrededor del dato erróneo. Este esquema preserva los cambios abruptos y utiliza los siguientes parámetros:
+  - b) La mediana de una ventana centrada alrededor del dato atípico. Este esquema preserva los cambios abruptos y utiliza los siguientes parámetros:
 
      - &quot;Ventana&quot;: define la anchura de la ventana (en puntos) que se utilizará para el cálculo. Su valor debe ser impar para que se pueda centrar en el dato erróneo.
      - &quot;Variación&quot;: determina el umbral a partir del cual un valor debe ser corregido (cuando la diferencia del valor con la mediana excede este parámetro).
@@ -14634,12 +14645,12 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/Colors.cpp" line="117"/>
         <source>Trend Plot Background</source>
-        <translation>Fondo gráficos de tendencias</translation>
+        <translation>Fondo de los gráficos de tendencias</translation>
     </message>
     <message>
         <location filename="../../Gui/Colors.cpp" line="118"/>
         <source>Train Plot Background</source>
-        <translation>Fondo gráfico entrenar</translation>
+        <translation>Fondo del gráfico de entrenamiento</translation>
     </message>
     <message>
         <location filename="../../Gui/Colors.cpp" line="119"/>
@@ -14846,7 +14857,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/Colors.cpp" line="145"/>
         <source>Gear Ratio</source>
-        <translation>Multiplicación/desarrollo</translation>
+        <translation>Desarrollo</translation>
     </message>
     <message>
         <location filename="../../Gui/Colors.cpp" line="146"/>
@@ -14943,7 +14954,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
         <location filename="../../Gui/Colors.cpp" line="230"/>
         <location filename="../../Gui/Colors.cpp" line="231"/>
         <source>Gui</source>
-        <translation>Gui</translation>
+        <translation>Interfaz</translation>
     </message>
     <message>
         <location filename="../../Gui/Colors.cpp" line="161"/>
@@ -15091,7 +15102,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/Colors.cpp" line="188"/>
         <source>Calendar Today</source>
-        <translation>Calendario hoy</translation>
+        <translation>Día de hoy en el calendario</translation>
     </message>
     <message>
         <location filename="../../Gui/Colors.cpp" line="189"/>
@@ -15116,7 +15127,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/Colors.cpp" line="193"/>
         <source>ToolBar Background</source>
-        <translation>Fondo barra de herramientas</translation>
+        <translation>Fondo de la barra de herramientas</translation>
     </message>
     <message>
         <location filename="../../Gui/Colors.cpp" line="214"/>
@@ -15187,12 +15198,12 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/Colors.cpp" line="227"/>
         <source>Toolbar Hover</source>
-        <translation>Barra de herramientas</translation>
+        <translation>Barra de herramientas (al pasar el ratón)</translation>
     </message>
     <message>
         <location filename="../../Gui/Colors.cpp" line="228"/>
         <source>Chartbar background</source>
-        <translation>Fondo barra de gráficos</translation>
+        <translation>Fondo de la barra de gráficos</translation>
     </message>
     <message>
         <location filename="../../Gui/Colors.cpp" line="202"/>
@@ -15247,17 +15258,17 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/Colors.cpp" line="116"/>
         <source>Performance Plot Background</source>
-        <translation>Fondo de gráficos miniatura</translation>
+        <translation>Fondo del gráfico de rendimiento</translation>
     </message>
     <message>
         <location filename="../../Gui/Colors.cpp" line="120"/>
         <source>Performance Plot X Axis</source>
-        <translation>Gráfico de entrenamiento: eje X</translation>
+        <translation>Gráfico de rendimiento: eje X</translation>
     </message>
     <message>
         <location filename="../../Gui/Colors.cpp" line="121"/>
         <source>Performance Plot Y Axis</source>
-        <translation>Gráfico de entrenamiento: eje Y</translation>
+        <translation>Gráfico de rendimiento: eje Y</translation>
     </message>
     <message>
         <location filename="../../Gui/Colors.cpp" line="183"/>
@@ -15391,7 +15402,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Cloud/Garmin.cpp" line="86"/>
         <source>You must set a Garmin Personal API key first</source>
-        <translation>Ha de asignar una clave de API  personald e Garmin</translation>
+        <translation>Ha de asignar una clave de API personal de Garmin</translation>
     </message>
     <message>
         <location filename="../../Cloud/Garmin.cpp" line="87"/>
@@ -15416,7 +15427,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Cloud/Garmin.h" line="47"/>
         <source>Sync with the Garmin Personal API.</source>
-        <translation>Sincronizar con la clave de API personal de Garmin</translation>
+        <translation>Sincronizar mediante la API personal de Garmin.</translation>
     </message>
 </context>
 <context>
@@ -15504,7 +15515,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="736"/>
         <source>Invalid JSON: expected an array of weight summaries</source>
-        <translation>JSON no válido: se esperaba un vector de resumen de peso corporal</translation>
+        <translation>JSON no válido: se esperaba un vector de resúmenes de peso corporal</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="915"/>
@@ -15534,12 +15545,12 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1002"/>
         <source>This build of Qt has no usable TLS support (available backends: %1)</source>
-        <translation>Esta compilación de QT ni contiene TLS usable (backends disponibles: %1)</translation>
+        <translation>Esta compilación de Qt no dispone de TLS utilizable (backends disponibles: %1)</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1047"/>
         <source>Could not establish a secure connection to Garmin (%1). Check that the system date and time are correct and whether a proxy, VPN or security software intercepts HTTPS traffic</source>
-        <translation>No se pudo establecer una conexión segura con Garmin (%1). Compruebe que la fecha y hora del sistema son correctas y si hay algún proxi, VPN u otro software de seguridad que esté interceptando el tráfico HTTPS</translation>
+        <translation>No se pudo establecer una conexión segura con Garmin (%1). Compruebe que la fecha y hora del sistema son correctas y si hay algún proxy, VPN u otro software de seguridad que esté interceptando el tráfico HTTPS</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1057"/>
@@ -15559,7 +15570,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1083"/>
         <source>Authorization failed (HTTP 401): the token or API key is invalid, expired or revoked</source>
-        <translation>Falló la autorización (HTTP 401): el token o la clave de API no son válidos, han caducado o han sido rechazados</translation>
+        <translation>Falló la autorización (HTTP 401): el token o la clave de API no son válidos, han caducado o han sido revocados</translation>
     </message>
     <message>
         <location filename="../../Cloud/GarminPersonalAPI.cpp" line="1085"/>
@@ -15630,7 +15641,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Charts/GoldenCheetah.cpp" line="832"/>
         <source>Export Chart Image...</source>
-        <translation>Exportar imágen del gráfico...</translation>
+        <translation>Exportar imagen del gráfico...</translation>
     </message>
     <message>
         <location filename="../../Charts/GoldenCheetah.cpp" line="834"/>
@@ -15676,7 +15687,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Charts/GoldenCheetah.cpp" line="885"/>
         <source>Save Chart Image</source>
-        <translation>Guardar imágen del gráfico</translation>
+        <translation>Guardar imagen del gráfico</translation>
     </message>
 </context>
 <context>
@@ -15689,12 +15700,12 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/GcCrashDialog.cpp" line="109"/>
         <source>&lt;b&gt;GoldenCheetah appears to have PREVIOUSLY crashed for this athlete. &lt;/b&gt;&lt;br&gt;&lt;br&gt;The report below gives some diagnostic information that will be useful to the developers. Feel free to post this with a short description of what was occurring when the crash happened to the &lt;href a=&quot;https://groups.google.com/forum/?fromgroups=#!forum/golden-cheetah-users&quot;&gt;GoldenCheetah forums&lt;/href&gt;&lt;br&gt;&lt;b&gt;&lt;br&gt;We respect privacy - this log does NOT contain ids, passwords or personal information.&lt;/b&gt;&lt;br&gt;&lt;b&gt;&lt;br&gt;When this dialog is closed the athlete will be opened.&lt;/b&gt;</source>
-        <translation>&lt;b&gt;GoldenCheetah parece haber sufrido una falla en la sesión ANTERIOR de este atleta. &lt;/b&gt;&lt;br&gt;&lt;br&gt;El siguiente reporte brinda alguna información de diagnóstico que será útil para que los desarrolladores puedan corregir el problema. Puede publicar esta información, junto con una pequeña descripción del escenario en el que la misma ocurrió, en el &lt;href a=&quot;https://groups.google.com/forum/?fromgroups=#!forum/golden-cheetah-users&quot;&gt;foro de GoldenCheetah&lt;/href&gt;&lt;br&gt;&lt;b&gt;&lt;br&gt;Respetamos su privacidad. Este registro NO contiene identificaciones, claves o información personal.&lt;/b&gt;&lt;br&gt;&lt;b&gt;&lt;br&gt;Cuando este diálogo se cierre se abrirá la vista del atleta.&lt;/b&gt;</translation>
+        <translation>&lt;b&gt;GoldenCheetah parece haber sufrido un fallo en la sesión ANTERIOR de este atleta. &lt;/b&gt;&lt;br&gt;&lt;br&gt;El siguiente informe brinda alguna información de diagnóstico que será útil para que los desarrolladores puedan corregir el problema. Puede publicar esta información, junto con una pequeña descripción del escenario en el que la misma ocurrió, en el &lt;href a=&quot;https://groups.google.com/forum/?fromgroups=#!forum/golden-cheetah-users&quot;&gt;foro de GoldenCheetah&lt;/href&gt;&lt;br&gt;&lt;b&gt;&lt;br&gt;Respetamos su privacidad. Este registro NO contiene identificaciones, claves o información personal.&lt;/b&gt;&lt;br&gt;&lt;b&gt;&lt;br&gt;Cuando este diálogo se cierre se abrirá la vista del atleta.&lt;/b&gt;</translation>
     </message>
     <message>
         <location filename="../../Gui/GcCrashDialog.cpp" line="134"/>
         <source>Save Crash Report...</source>
-        <translation>Guardar reporte de falla...</translation>
+        <translation>Guardar informe de fallo...</translation>
     </message>
     <message>
         <location filename="../../Gui/GcCrashDialog.cpp" line="136"/>
@@ -15771,7 +15782,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
         <location filename="../../Gui/MiniCalendar.cpp" line="502"/>
         <source>MMMM yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>MMMM yyyy</translation>
     </message>
 </context>
 <context>
@@ -15847,12 +15858,12 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Core/GcUpgrade.cpp" line="389"/>
         <source>We are about to upgrade your data and layouts to v3.6, please note Ride Summary chart was deprecated, and to use v3.5 again you will need to restore a backup</source>
-        <translation>Vamos a actualizar a la versión 3.6. Tenga en cuenta que el panel de resumen de la actividad (ride summary) ha sido eliminado, por lo que para volver a usar la versión 3.5 ha de hacer una copia de seguridad</translation>
+        <translation>Vamos a actualizar a la versión 3.6. Tenga en cuenta que el panel de resumen de la actividad (ride summary) ha sido eliminado, por lo que para volver a usar la versión 3.5 tendrá que restaurar una copia de seguridad</translation>
     </message>
     <message>
         <location filename="../../Core/GcUpgrade.cpp" line="478"/>
         <source>Download Default Icons</source>
-        <translation>Iconos por omisión</translation>
+        <translation>Descargar iconos por omisión</translation>
     </message>
     <message>
         <location filename="../../Core/GcUpgrade.cpp" line="479"/>
@@ -15972,7 +15983,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Core/GcUpgrade.cpp" line="820"/>
         <source>&lt;center&gt;&lt;br&gt;Latest information about possible upgrade problems and concepts to resolve them are available in the&lt;br&gt;&lt;a href= &quot;https://github.com/GoldenCheetah/GoldenCheetah/wiki/Upgrade_v3.2_Troubleshooting_Guide&quot; target=&quot;_blank&quot;&gt;Upgrade v3.2 Troubleshooting Guide&lt;a&gt;</source>
-        <translation>&lt;center&gt;&lt;br&gt;La información más actualizada sobre posibles errores de actualización y ayuda para resolverlos está disponible en&lt;br&gt;&lt;a href= &quot;https://github.com/GoldenCheetah/GoldenCheetah/wiki/Upgrade_v3.11_Troubleshooting_Guide&quot; target=&quot;_blank&quot;&gt;Upgrade v3.11 Troubleshooting Guide&lt;a&gt; {3.2_?} {3.2 ?}</translation>
+        <translation>&lt;center&gt;&lt;br&gt;La información más actualizada sobre posibles errores de actualización y ayuda para resolverlos está disponible en&lt;br&gt;&lt;a href= &quot;https://github.com/GoldenCheetah/GoldenCheetah/wiki/Upgrade_v3.2_Troubleshooting_Guide&quot; target=&quot;_blank&quot;&gt;Upgrade v3.2 Troubleshooting Guide&lt;a&gt;</translation>
     </message>
 </context>
 <context>
@@ -15990,7 +16001,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Core/GcUpgrade.cpp" line="973"/>
         <source>&lt;center&gt;&lt;b&gt;Backup your &apos;Athlete&apos; data first!&lt;br&gt;&lt;b&gt;Please read carefully before proceeding!&lt;/b&gt;&lt;/center&gt; &lt;br&gt; &lt;br&gt;With Version 3.2 the &apos;Athlete&apos; directory has been refactored by adding a set of subdirectories which hold the different types of GoldenCheetah files.&lt;br&gt;&lt;br&gt;The new structure is:&lt;br&gt;-&gt; Activity files: &lt;samp&gt;/activities&lt;/samp&gt;&lt;br&gt;-&gt; Configuration files: &lt;samp&gt;/config&lt;/samp&gt;&lt;br&gt;-&gt; Download files: &lt;samp&gt;/downloads&lt;/samp&gt;&lt;br&gt;-&gt; Import files: &lt;samp&gt;/imports&lt;/samp&gt;&lt;br&gt;-&gt; Backups of Activity files: &lt;samp&gt;/bak&lt;/samp&gt;&lt;br&gt;-&gt; Workout related files: &lt;samp&gt;/workouts&lt;/samp&gt;&lt;br&gt;-&gt; Cache files: &lt;samp&gt;/cache&lt;/samp&gt;&lt;br&gt;-&gt; Calendar files: &lt;samp&gt;/calendar&lt;/samp&gt;&lt;br&gt;-&gt; Log files: &lt;samp&gt;/logs&lt;/samp&gt;&lt;br&gt;-&gt; Temp files: &lt;samp&gt;/temp&lt;/samp&gt;&lt;br&gt;-&gt; Temp for Activities: &lt;samp&gt;/tempActivities&lt;/samp&gt;&lt;br&gt;-&gt; Train View recordings: &lt;samp&gt;/recordings&lt;/samp&gt;&lt;br&gt;-&gt; Quarantined files: &lt;samp&gt;/quarantine&lt;/samp&gt;&lt;br&gt;&lt;br&gt;The upgrade process will create the new directory structure and move the existing files to the new directories as needed. During the upgrade all activity files will be converted to GoldenCheetah&apos;s native file format .JSON and moved to the &lt;br&gt;&lt;samp&gt;/activities&lt;/samp&gt; folder. The source files are moved to the &lt;samp&gt;/imports&lt;/samp&gt; folder.&lt;br&gt;&lt;br&gt;Starting with version 3.2 all downloads from devices or imported activity files will be converted to GoldenCheetah&apos;s file format during import/download. The original files will be stored - depending on the source - in &lt;samp&gt;/downloads&lt;/samp&gt; or &lt;br&gt;&lt;samp&gt;/imports&lt;/samp&gt; folder.&lt;br&gt;&lt;br&gt;&lt;center&gt;&lt;b&gt;Please make sure that you have done a backup of your athlete data before proceeding with the upgrade. We can&apos;t take responsibility for any loss of data during the process. &lt;/b&gt; &lt;/center&gt; &lt;br&gt;</source>
-        <translation>&lt;center&gt;&lt;b&gt;¡Como primera medida haga una copia de seguridad de sus datos de atleta!&lt;br&gt;&lt;b&gt;¡Por favor, lea cuidadosamente antes de continuar!&lt;/b&gt;&lt;/center&gt; &lt;br&gt; &lt;br&gt;Con la versión 3.2 el directorio del atleta ha sido reestructurado agregando un conjunto de subdirectorios que almacenan los diferentes tipos de archivos de GoldenCheetah.&lt;br&gt;&lt;br&gt;La nueva estructura es:&lt;br&gt;-&gt; Archivos de actividades: &lt;samp&gt;/activities&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de configuración: &lt;samp&gt;/config&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de descarga: &lt;samp&gt;/downloads&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de importación: &lt;samp&gt;/imports&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de entrenamientos: &lt;samp&gt;/workouts&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de caché: &lt;samp&gt;/cache&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de calendario: &lt;samp&gt;/calendar&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de registro: &lt;samp&gt;/logs&lt;/samp&gt;&lt;br&gt;-&gt; Archivos temporales: &lt;samp&gt;/temp&lt;/samp&gt;&lt;br&gt;&lt;br&gt;El proceso de actualización creará la nueva estructura de directorios y moverá los archivos existentes a los nuevos directorios. Durante la actualización todos los archivos de actividad serán convertidos al formato nativo GoldenCheetah .JSON y movidos al directorio&lt;br&gt;&lt;samp&gt;/activities&lt;/samp&gt;. Los archivos originales se moverán al directorio &lt;samp&gt;/imports&lt;/samp&gt;.&lt;br&gt;&lt;br&gt;Comenzando con la version 3.2 todos los archivos descargados desde cualquier dispositivo o importados serán convertidos al formato GoldenCheetah .JSON durante el proceso. Los archivos originales se almacenaran, dependiendo del origen, en el directorio &lt;samp&gt;/downloads&lt;/samp&gt; o &lt;br&gt;&lt;samp&gt;/imports&lt;/samp&gt;r.&lt;br&gt;&lt;br&gt;&lt;center&gt;&lt;b&gt;Por favor asegúrese de tener resguardo de sus datos de atleta antes de continuar con la actualización. No podemos hacernos responsables de cualquier pérdida de datos durante el proceso. &lt;/b&gt; &lt;/center&gt; &lt;br&gt;</translation>
+        <translation>&lt;center&gt;&lt;b&gt;¡Como primera medida haga una copia de seguridad de sus datos de atleta!&lt;br&gt;&lt;b&gt;¡Por favor, lea cuidadosamente antes de continuar!&lt;/b&gt;&lt;/center&gt; &lt;br&gt; &lt;br&gt;Con la versión 3.2 el directorio del atleta ha sido reestructurado agregando un conjunto de subdirectorios que almacenan los diferentes tipos de archivos de GoldenCheetah.&lt;br&gt;&lt;br&gt;La nueva estructura es:&lt;br&gt;-&gt; Archivos de actividades: &lt;samp&gt;/activities&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de configuración: &lt;samp&gt;/config&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de descarga: &lt;samp&gt;/downloads&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de importación: &lt;samp&gt;/imports&lt;/samp&gt;&lt;br&gt;-&gt; Copias de seguridad de archivos de actividad: &lt;samp&gt;/bak&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de entrenamientos: &lt;samp&gt;/workouts&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de caché: &lt;samp&gt;/cache&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de calendario: &lt;samp&gt;/calendar&lt;/samp&gt;&lt;br&gt;-&gt; Archivos de registro: &lt;samp&gt;/logs&lt;/samp&gt;&lt;br&gt;-&gt; Archivos temporales: &lt;samp&gt;/temp&lt;/samp&gt;&lt;br&gt;-&gt; Archivos temporales de actividades: &lt;samp&gt;/tempActivities&lt;/samp&gt;&lt;br&gt;-&gt; Grabaciones de Train View: &lt;samp&gt;/recordings&lt;/samp&gt;&lt;br&gt;-&gt; Archivos en cuarentena: &lt;samp&gt;/quarantine&lt;/samp&gt;&lt;br&gt;&lt;br&gt;El proceso de actualización creará la nueva estructura de directorios y moverá los archivos existentes a los nuevos directorios. Durante la actualización todos los archivos de actividad serán convertidos al formato nativo GoldenCheetah .JSON y movidos al directorio&lt;br&gt;&lt;samp&gt;/activities&lt;/samp&gt;. Los archivos originales se moverán al directorio &lt;samp&gt;/imports&lt;/samp&gt;.&lt;br&gt;&lt;br&gt;Comenzando con la versión 3.2 todos los archivos descargados desde cualquier dispositivo o importados serán convertidos al formato GoldenCheetah .JSON durante el proceso. Los archivos originales se almacenarán, dependiendo del origen, en el directorio &lt;samp&gt;/downloads&lt;/samp&gt; o &lt;br&gt;&lt;samp&gt;/imports&lt;/samp&gt;.&lt;br&gt;&lt;br&gt;&lt;center&gt;&lt;b&gt;Por favor asegúrese de tener resguardo de sus datos de atleta antes de continuar con la actualización. No podemos hacernos responsables de cualquier pérdida de datos durante el proceso. &lt;/b&gt; &lt;/center&gt; &lt;br&gt;</translation>
     </message>
     <message>
         <location filename="../../Core/GcUpgrade.cpp" line="1012"/>
@@ -16028,7 +16039,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Core/GcUpgrade.cpp" line="1092"/>
         <source>Save Upgrade Report...</source>
-        <translation>Guardar reporte de actualización...</translation>
+        <translation>Guardar informe de actualización...</translation>
     </message>
     <message>
         <location filename="../../Core/GcUpgrade.cpp" line="1119"/>
@@ -16368,7 +16379,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/Pages.cpp" line="223"/>
         <source>Deviate from default location</source>
-        <translation>Introduzca directorio</translation>
+        <translation>Distinta de la ubicación por omisión</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="235"/>
@@ -16592,7 +16603,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
         <location filename="../../Gui/GenerateHeatMapDialog.cpp" line="73"/>
         <source>dd MMM yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>dd MMM yyyy</translation>
     </message>
     <message>
         <location filename="../../Gui/GenerateHeatMapDialog.cpp" line="77"/>
@@ -16686,7 +16697,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Cloud/GoogleCalDAVCloud.cpp" line="87"/>
         <source>Sync planned workouts to Google Calendar.</source>
-        <translation>Planeada sincronización de actividades con Google Calendar.</translation>
+        <translation>Sincronizar los entrenamientos programados con Google Calendar.</translation>
     </message>
     <message>
         <location filename="../../Cloud/GoogleCalDAVCloud.cpp" line="103"/>
@@ -16941,13 +16952,13 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/RideNavigator.cpp" line="219"/>
         <source>Last month</source>
-        <translation>Último mes</translation>
+        <translation>Mes pasado</translation>
     </message>
     <message>
         <location filename="../../Gui/RideNavigator.cpp" line="221"/>
         <source>yyyy-MM (MMMM)</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>yyyy-MM (MMMM)</translation>
     </message>
     <message>
         <location filename="../../Gui/RideNavigatorProxy.h" line="290"/>
@@ -17009,7 +17020,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="81"/>
         <source>Ride indoors, following pre-programmed workouts - with multi device and video playback support</source>
-        <translation>Entrenamiento en rodillo con entrenamientos pre-programados con múltiples dispositivos y reproducción de vídeo</translation>
+        <translation>Entrenamiento en rodillo con entrenamientos preprogramados con múltiples dispositivos y reproducción de vídeo</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="110"/>
@@ -17024,7 +17035,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="97"/>
         <source>Activate / De-activate the Sidebar - which provides different sub-sections to select data shown in the main view</source>
-        <translation>Activar/desactivar la barra lateral, la cual ofrece diferentes sub-secciones para seleccionar los datos a mostrar en la vista principal</translation>
+        <translation>Activar/desactivar la barra lateral, la cual ofrece diferentes subsecciones para seleccionar los datos a mostrar en la vista principal</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="105"/>
@@ -17079,7 +17090,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="116"/>
         <source>Laps Editor allows to enter a sequence of work-rest intervals series -defined by number of repetitions (reps), distance (dist, units according to preferences in Pace Zones) and duration (min and sec)- to generate the data points for the activity</source>
-        <translation>Editor de intervalos. Permite ingresar una secuencia de intervalos de trabajo y pausa, definidos por un número de repeticiones (rep.), distancia (dist., con unidades de acuerdo a las preferencias en zonas de ritmo) y duración (min y s) para generar un registro de la actividad segundo a segundo</translation>
+        <translation>Editor de intervalos. Permite introducir una secuencia de intervalos de trabajo y pausa, definidos por un número de repeticiones (rep.), distancia (dist., con unidades de acuerdo a las preferencias en zonas de ritmo) y duración (min y s) para generar un registro de la actividad segundo a segundo</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="129"/>
@@ -17134,7 +17145,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="93"/>
         <source>Select active perspective for the current view, create new perspectives and manage existing ones</source>
-        <translation>Selecciona la perpectiva activa para la vista actual, crea nuevas perspectivas y gestiona las existentes</translation>
+        <translation>Selecciona la perspectiva activa para la vista actual, crea nuevas perspectivas y gestiona las existentes</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="95"/>
@@ -17169,7 +17180,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="140"/>
         <source>Calculation of VDOT and Threshold Pace according to Daniels&apos; Running Formula</source>
-        <translation>Cálculo de VDOT y rimto umbral de acuerdo a la fórmula de Daniels</translation>
+        <translation>Cálculo de VDOT y ritmo umbral de acuerdo a la fórmula de Daniels</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="142"/>
@@ -17184,7 +17195,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="146"/>
         <source>Downloading of Routes from your Strava account for Train - Indoor Riding</source>
-        <translation>Descargando rutas de su cuenta de Strava para actividad bajo techo</translation>
+        <translation>Descarga de rutas de su cuenta de Strava para usar con rodillo</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="153"/>
@@ -17320,7 +17331,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="225"/>
         <source>Dashboard for a single activity - the tiles shown here are configurable</source>
-        <translation>Tablero para una actividad. Los cuadros que se muestran son configurables</translation>
+        <translation>Panel para una actividad. Las fichas que se muestran son configurables</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="229"/>
@@ -17355,7 +17366,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="256"/>
         <source>Map of activity</source>
-        <translation>Mapa de la actividad (Google o Bing)</translation>
+        <translation>Mapa de la actividad</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="258"/>
@@ -17370,7 +17381,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="269"/>
         <source>Dashboard for the selected data range - the tiles shown are configurable</source>
-        <translation>Tablero para el rango de fechas seleccionado. Los cuadros que se muestran son configurables</translation>
+        <translation>Panel para el rango de fechas seleccionado. Las fichas que se muestran son configurables</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="273"/>
@@ -17385,7 +17396,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="277"/>
         <source>Native chart programable using simple formulas with visualization control</source>
-        <translation>Gráfico de usuario programable usando fórmulascon control de la visualización</translation>
+        <translation>Gráfico de usuario programable usando fórmulas con control de la visualización</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="279"/>
@@ -17395,7 +17406,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="282"/>
         <source>Real time data display</source>
-        <translation>Cartel de datos en tiempo real</translation>
+        <translation>Visualización de datos en tiempo real</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="284"/>
@@ -17410,7 +17421,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="288"/>
         <source>Computrainer SpinScan, displays the torque on each pedal as a function of the angle, over the past few rotations</source>
-        <translation>Computrainer SpiScan. Muestra el torque en cada pedal en función del ángulo en función de las últimas pedaladas</translation>
+        <translation>Computrainer SpinScan. Muestra el par en cada pedal en función del ángulo durante las últimas pedaladas</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="290"/>
@@ -17480,7 +17491,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="335"/>
         <source>To compare Activities/Intervals in Activity View and Date Ranges in Trends View</source>
-        <translation>Comparar actividades/intervalos en la vista de actividades y rangos de datos en la vista de tendencias</translation>
+        <translation>Comparar actividades/intervalos en la vista de actividades y rangos de fechas en la vista de tendencias</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="337"/>
@@ -17490,7 +17501,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="343"/>
         <source>Athlete Model</source>
-        <translation>Atleta modelo</translation>
+        <translation>Modelo del atleta</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="351"/>
@@ -17510,7 +17521,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="357"/>
         <source>Cloud Accounts</source>
-        <translation>Cuentas de serivicos de red</translation>
+        <translation>Cuentas de servicios de red</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="364"/>
@@ -17681,7 +17692,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="349"/>
         <source>Training Zone definition for Swim and Run</source>
-        <translation>Definición de zonas de entrenamiento por ritmo para natación y carrrera</translation>
+        <translation>Definición de zonas de entrenamiento por ritmo para natación y carrera</translation>
     </message>
     <message>
         <location filename="../../Gui/HelpWhatsThis.cpp" line="362"/>
@@ -17728,7 +17739,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Charts/HistogramWindow.cpp" line="273"/>
         <source>Bin width</source>
-        <translation>Amplitud de las divisiones</translation>
+        <translation>Ancho de las divisiones</translation>
     </message>
     <message>
         <location filename="../../Charts/HistogramWindow.cpp" line="248"/>
@@ -17764,7 +17775,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Charts/HistogramWindow.cpp" line="70"/>
         <source>Bin Width</source>
-        <translation>Ancho delas divisiones</translation>
+        <translation>Ancho de las divisiones</translation>
     </message>
     <message>
         <location filename="../../Charts/HistogramWindow.cpp" line="79"/>
@@ -17785,7 +17796,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Charts/HistogramWindow.cpp" line="147"/>
         <source>Plot</source>
-        <translation>Gráficao</translation>
+        <translation>Gráfico</translation>
     </message>
     <message>
         <location filename="../../Charts/HistogramWindow.cpp" line="68"/>
@@ -18141,7 +18152,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Metrics/HrTimeInZone.cpp" line="1045"/>
         <source>Percent of Time in Heart Rate Zone III - Above LT</source>
-        <translation>Porcentaje de tiempo en zona II de FC. Por encima de LT</translation>
+        <translation>Porcentaje de tiempo en zona III de FC. Por encima de LT</translation>
     </message>
 </context>
 <context>
@@ -18154,7 +18165,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="2287"/>
         <source>Lactate Threshold</source>
-        <translation>Umbral de lactado</translation>
+        <translation>Umbral de lactato</translation>
     </message>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="2288"/>
@@ -18492,14 +18503,14 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
         <location filename="../../Metrics/HrZones.cpp" line="381"/>
         <source>Setting end date of range %1 to start date of range %2.
 </source>
-        <translation>Estableciendo fecha del rango %1 al comienzo de la fecha del rango %2.
+        <translation>Estableciendo la fecha de fin del rango %1 en la fecha de inicio del rango %2.
 </translation>
     </message>
     <message>
         <location filename="../../Metrics/HrZones.cpp" line="387"/>
         <source>Extending final range %1 to infinite to include present date.
 </source>
-        <translation>Extendiendo el rango final %1 a infinito para incluir los datos actuales.
+        <translation>Extendiendo el rango final %1 a infinito para incluir la fecha actual.
 </translation>
     </message>
     <message>
@@ -18794,7 +18805,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Metrics/GOVSS.cpp" line="336"/>
         <source>Intensity Weigthting Factor, part of GOVSS calculation, defined as LNP/RTP</source>
-        <translation>Factor de peso de la intensidad. Parte del cálculo de GOVSS, definido como LNP/RTP (potencia normalizada al lactato/potencia de carrera al umbral)</translation>
+        <translation>Factor de ponderación de la intensidad. Parte del cálculo de GOVSS, definido como LNP/RTP (potencia normalizada al lactato/potencia de carrera al umbral)</translation>
     </message>
 </context>
 <context>
@@ -18817,7 +18828,7 @@ Torque Adjust - this defines an absolute value in poinds per square inch or newt
     <message>
         <location filename="../../Gui/Pages.cpp" line="2338"/>
         <source>Download Default</source>
-        <translation>Descargar por omisión</translation>
+        <translation>Descargar los predeterminados</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="2339"/>
@@ -19071,7 +19082,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <location filename="../../Gui/PlanWizards.cpp" line="2360"/>
         <location filename="../../Gui/PlanWizards.cpp" line="2361"/>
         <source>Conflicts with existing planned and linked activity</source>
-        <translation>Hay conflictos entre la actividad programada y la enlazada</translation>
+        <translation>Entra en conflicto con una actividad programada y enlazada ya existente</translation>
     </message>
 </context>
 <context>
@@ -19084,7 +19095,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="2544"/>
         <source>This page shows the outcome of importing the selected training plan.</source>
-        <translation>Esta págima muestra el resultado de la importación del programa seleccionado.</translation>
+        <translation>Esta página muestra el resultado de la importación del programa seleccionado.</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="2579"/>
@@ -19147,7 +19158,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="2014"/>
         <source>Plan bundle</source>
-        <translation>Conjunto de programas</translation>
+        <translation>Paquete del programa</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="2016"/>
@@ -19217,7 +19228,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="2203"/>
         <source>Failed to load plan bundle.</source>
-        <translation>Fallo en la carga del conjunto de programas.</translation>
+        <translation>Fallo en la carga del paquete del programa.</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="2204"/>
@@ -19280,7 +19291,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="2432"/>
         <source>Planned Activities Marked for Deletion</source>
-        <translation>Actividades programadas seleccionada para su eliminación</translation>
+        <translation>Actividades programadas seleccionadas para su eliminación</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="2438"/>
@@ -19346,7 +19357,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Train/InfoWidget.cpp" line="157"/>
         <source>Last Run: %1</source>
-        <translation>Última actividad: %1</translation>
+        <translation>Última ejecución: %1</translation>
     </message>
     <message>
         <location filename="../../Train/InfoWidget.cpp" line="205"/>
@@ -19523,7 +19534,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../FileIO/JouleDevice.cpp" line="399"/>
         <source>%1 detailed activities</source>
-        <translation>Obteniendo detalles de la actividad %1</translation>
+        <translation>%1 actividades detalladas</translation>
     </message>
     <message>
         <location filename="../../FileIO/JouleDevice.cpp" line="425"/>
@@ -19541,7 +19552,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../FileIO/JouleDevice.cpp" line="53"/>
         <source>Make sure the Joule (1.0, GPS or GPS+) unit is turned ON</source>
-        <translation>Asegúrese que el Joule (1.0, GPS o GPS+) está encendido</translation>
+        <translation>Asegúrese de que el Joule (1.0, GPS o GPS+) está encendido</translation>
     </message>
 </context>
 <context>
@@ -19642,7 +19653,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Gui/Pages.cpp" line="2140"/>
         <source>&lt;h3&gt;Alternative Keywords&lt;/h3&gt;Add additional keyword to have the same color</source>
-        <translation>&lt;h3&gt;Claves alternativas&lt;/h3&gt;Añada una combinación alternativa para obtener el mismo color</translation>
+        <translation>&lt;h3&gt;Combinaciones alternativas&lt;/h3&gt;Añada una combinación alternativa para obtener el mismo color</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="2091"/>
@@ -19915,32 +19926,32 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <location filename="../../Charts/LTMPlot.cpp" line="747"/>
         <location filename="../../Charts/LTMPlot.cpp" line="1922"/>
         <source>%1 trend</source>
-        <translation>%1 tendencia</translation>
+        <translation>Tendencia de %1</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPlot.cpp" line="826"/>
         <source>%1 average</source>
-        <translation>%1 media</translation>
+        <translation>Media de %1</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPlot.cpp" line="883"/>
         <source>%1 Top %2 Outliers</source>
-        <translation>%1 mejores %2 erróneos</translation>
+        <translation>%1: %2 valores atípicos</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPlot.cpp" line="887"/>
         <source>%1 Outlier</source>
-        <translation>%1 erróneo</translation>
+        <translation>%1: valor atípico</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPlot.cpp" line="975"/>
         <source>%1 Best</source>
-        <translation>%1 mejor</translation>
+        <translation>Mejores: %1</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPlot.cpp" line="978"/>
         <source>Best %1</source>
-        <translation>Mejores %1</translation>
+        <translation>Mejor %1</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPlot.cpp" line="1363"/>
@@ -19978,17 +19989,17 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <location filename="../../Charts/LTMPlot.cpp" line="1845"/>
         <location filename="../../Charts/LTMPlot.cpp" line="1881"/>
         <source>%1 %2 trend</source>
-        <translation>%1 %2 tendencia</translation>
+        <translation>Tendencia de %1 %2</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPlot.cpp" line="2015"/>
         <source>%1 %2 Outliers</source>
-        <translation>%1 %2 erróneos</translation>
+        <translation>%1 %2 atípicos</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPlot.cpp" line="2103"/>
         <source>%1 %2 Best</source>
-        <translation>%1 %2 mejores</translation>
+        <translation>Mejores: %1 %2</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPlot.cpp" line="4331"/>
@@ -20030,7 +20041,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Charts/LTMPlot.cpp" line="4028"/>
         <source>Week Commencing %1</source>
-        <translation>Semana comenzando el %1</translation>
+        <translation>Semana que comienza el %1</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPlot.cpp" line="1352"/>
@@ -20051,7 +20062,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <location filename="../../Charts/LTMPopup.cpp" line="287"/>
         <source>ddd, dd MMM yy hh:mm</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>ddd, dd MMM yy hh:mm</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPopup.cpp" line="50"/>
@@ -20068,13 +20079,13 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <location filename="../../Charts/LTMPopup.cpp" line="197"/>
         <source>dddd, d MMMM yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>dddd, d MMMM yyyy</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPopup.cpp" line="200"/>
         <source>MMMM yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>MMMM yyyy</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPopup.cpp" line="206"/>
@@ -20087,14 +20098,14 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <location filename="../../Charts/LTMPopup.cpp" line="208"/>
         <source>dd MMMM yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>dd MMMM yyyy</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPopup.cpp" line="213"/>
         <location filename="../../Charts/LTMPopup.cpp" line="214"/>
         <source>dd MMMM yy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>dd MMMM yy</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPopup.cpp" line="221"/>
@@ -20134,7 +20145,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Charts/LTMPopup.cpp" line="458"/>
         <source>^(Average|Max) </source>
-        <translation>( media|máx) </translation>
+        <translation> (media|máxima|máx\.?)$</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPopup.cpp" line="462"/>
@@ -20278,7 +20289,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Gui/LTMSidebar.cpp" line="801"/>
         <source>Workout Code|Sport</source>
-        <translation>Código entrenamiento|deporte</translation>
+        <translation>Código|Deporte</translation>
     </message>
     <message>
         <location filename="../../Gui/LTMSidebar.cpp" line="880"/>
@@ -20295,7 +20306,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Gui/LTMSidebar.cpp" line="1156"/>
         <source>Delete Filter%1</source>
-        <translation>Borrar filtro %1</translation>
+        <translation>Eliminar filtro%1</translation>
     </message>
     <message>
         <location filename="../../Gui/LTMSidebar.cpp" line="1274"/>
@@ -20425,7 +20436,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Charts/LTMTool.cpp" line="95"/>
         <source>Data Table</source>
-        <translation>Cuadro de datos</translation>
+        <translation>Tabla de datos</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMTool.cpp" line="99"/>
@@ -20450,7 +20461,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Charts/LTMTool.cpp" line="112"/>
         <source>Show Banister Helper</source>
-        <translation>Mostar asistente Banister</translation>
+        <translation>Mostrar asistente Banister</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMTool.cpp" line="155"/>
@@ -20690,7 +20701,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Charts/LTMTool.cpp" line="993"/>
         <source>Coggan LTS Ramp</source>
-        <translation>Rampa de estrés a latgo plazo, LTS (Coggan)</translation>
+        <translation>Rampa de estrés a largo plazo, LTS (Coggan)</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMTool.cpp" line="1008"/>
@@ -20750,7 +20761,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Charts/LTMTool.cpp" line="125"/>
         <source>Use sidebar chart settings</source>
-        <translation>Usar configuración de gráficos/barra lateral</translation>
+        <translation>Usar la configuración de gráficos de la barra lateral</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMTool.cpp" line="1322"/>
@@ -20994,7 +21005,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Charts/LTMWindow.cpp" line="208"/>
         <source>Data Table</source>
-        <translation>Cuadro de datos</translation>
+        <translation>Tabla de datos</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMWindow.cpp" line="209"/>
@@ -21116,17 +21127,17 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Charts/LTMWindow.cpp" line="1515"/>
         <source>Coggan Acute Training Load</source>
-        <translation>Carga aguda de trabajo (Coggan)</translation>
+        <translation>Carga aguda de trabajo, ATL (Coggan)</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMWindow.cpp" line="1516"/>
         <source>Coggan Chronic Training Load</source>
-        <translation>Carga crónica de trabajo (Coggan)</translation>
+        <translation>Carga crónica de trabajo, CTL (Coggan)</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMWindow.cpp" line="1517"/>
         <source>Coggan Training Stress Balance</source>
-        <translation>Balance de estrés (Coggan)</translation>
+        <translation>Balance de estrés, TSB (Coggan)</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMWindow.cpp" line="1543"/>
@@ -21189,7 +21200,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <location filename="../../Gui/AthletePages.cpp" line="2491"/>
         <location filename="../../Gui/AthletePages.cpp" line="2629"/>
         <source>Lactate Threshold</source>
-        <translation>Umbral de lactado</translation>
+        <translation>Umbral de lactato</translation>
     </message>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="2492"/>
@@ -21449,7 +21460,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="2051"/>
         <source>should be rep(value, n)</source>
-        <translation>sebe ser rep(value, n)</translation>
+        <translation>debe ser rep(value, n)</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="2061"/>
@@ -21499,7 +21510,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="2143"/>
         <source>unknown algorithm &apos;%1&apos;, must be one of linear, cubic, akima or steffen.</source>
-        <translation>algoritmo desconocido &apos;%1&apos;, ha de ser uno entre linear, cubic, akima or steffen.</translation>
+        <translation>algoritmo desconocido &apos;%1&apos;, ha de ser uno entre linear, cubic, akima o steffen.</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="2157"/>
@@ -21550,7 +21561,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <location filename="../../Core/DataFilter.cpp" line="2229"/>
         <location filename="../../Core/DataFilter.cpp" line="2235"/>
         <source>xdata expects a string, &apos;km&apos; or &apos;secs&apos; for second parameters</source>
-        <translation>xdata() espera una cadena de textoe o las etiquetas &apos;km&apos; o &apos;secs&apos; como segundo argumento</translation>
+        <translation>xdata() espera una cadena de texto o las etiquetas &apos;km&apos; o &apos;secs&apos; como segundo argumento</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="2244"/>
@@ -21676,7 +21687,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="2504"/>
         <source>measures field must be a string.</source>
-        <translation>el campo &apos;measures&apos; debe ser una cadena de texto.</translation>
+        <translation>el campo de medidas debe ser una cadena de texto.</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="2510"/>
@@ -21759,7 +21770,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="2690"/>
         <source>dist(series, data|bins), both parameters are required.</source>
-        <translation>dist(series, data|bins), los dos argumentos de entrada son oligatorios.</translation>
+        <translation>dist(series, data|bins), los dos argumentos de entrada son obligatorios.</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="2697"/>
@@ -21775,7 +21786,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="2738"/>
         <source>annotation type &apos;%1&apos; not available</source>
-        <translation>annotation type &apos;%1&apos; no disponible</translation>
+        <translation>tipo de anotación &apos;%1&apos; no disponible</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="2745"/>
@@ -21811,7 +21822,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="2817"/>
         <source>smooth(list, ewma, alpha (between 0 and 1)</source>
-        <translation>smooth(list, ewma, alpha), where &apos;alpha&apos; is a number between 0 and 1</translation>
+        <translation>smooth(list, ewma, alpha), donde &apos;alpha&apos; es un número entre 0 y 1</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="2831"/>
@@ -21938,7 +21949,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3131"/>
         <source>%1 function expects parameter or duration as second parameter</source>
-        <translation></translation>
+        <translation>La función %1 espera como segundo argumento un parámetro o una duración</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3143"/>
@@ -21948,17 +21959,17 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3205"/>
         <source>array assignment must be to symbol.</source>
-        <translation></translation>
+        <translation>la asignación a un vector debe hacerse a un símbolo.</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3213"/>
         <source>&apos;%1&apos; unknown variable</source>
-        <translation></translation>
+        <translation>Variable desconocida: &apos;%1&apos;</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3219"/>
         <source>assign to selection not supported at present. sorry.</source>
-        <translation></translation>
+        <translation>por el momento no se admite la asignación a una selección.</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3908"/>
@@ -21968,7 +21979,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3909"/>
         <source>Time</source>
-        <translation></translation>
+        <translation>Hora</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3910"/>
@@ -21978,12 +21989,12 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3911"/>
         <source>Start</source>
-        <translation></translation>
+        <translation>Inicio</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3912"/>
         <source>Stop</source>
-        <translation></translation>
+        <translation>Fin</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3913"/>
@@ -21993,7 +22004,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3914"/>
         <source>Test</source>
-        <translation>Probar</translation>
+        <translation>Prueba</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3915"/>
@@ -22034,7 +22045,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <location filename="../../Core/DataFilter.cpp" line="2904"/>
         <location filename="../../Core/DataFilter.cpp" line="2931"/>
         <source>pmc(metric, stress|lts|sts|sb|rr|date [,actual|planned|expected}), need to specify a metric and series.</source>
-        <translation>pmc(metric, stress|lts|sts|sb|rr|date [,actual|planned|expected}), necesario especificar una métrica y una serie.</translation>
+        <translation>pmc(metric, stress|lts|sts|sb|rr|date [,actual|planned|expected}), es necesario especificar una métrica y una serie.</translation>
     </message>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3171"/>
@@ -22044,7 +22055,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Core/DataFilter.cpp" line="3181"/>
         <source>unary negation on a string!</source>
-        <translation>signo negativo aplicado a una cadena!</translation>
+        <translation>¡signo negativo aplicado a una cadena!</translation>
     </message>
 </context>
 <context>
@@ -22052,7 +22063,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Metrics/LeftRightBalance.cpp" line="41"/>
         <source>Left/Right Balance</source>
-        <translation>Balance izq/der</translation>
+        <translation>Balance I/D</translation>
     </message>
     <message>
         <location filename="../../Metrics/LeftRightBalance.cpp" line="42"/>
@@ -22063,7 +22074,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Metrics/LeftRightBalance.cpp" line="46"/>
         <source>Left/Right Balance shows the proportion of power coming from each pedal for rides and the proportion of Ground Contact Time from each leg for runs.</source>
-        <translation>Balance izq/der muestra la proporción de la potencia total correspondiente a cada pedal para ciclismo y la proporción de tiempo de contacto de cada pie para carrera.</translation>
+        <translation>Balance I/D muestra la proporción de la potencia total correspondiente a cada pedal para ciclismo y la proporción de tiempo de contacto de cada pie para carrera.</translation>
     </message>
 </context>
 <context>
@@ -22102,17 +22113,17 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Train/Library.cpp" line="200"/>
         <source>%1 cannot be written to videoSync library %2, check permissions and free space</source>
-        <translation>%1 no se pudieron escribir en la biblioteca de vídeos Sync %2, compruebe los permisos y el espacio libre</translation>
+        <translation>%1 no se pudo escribir en la biblioteca de VideoSync %2, compruebe los permisos y el espacio libre</translation>
     </message>
     <message>
         <location filename="../../Train/Library.cpp" line="246"/>
         <source>%1 cannot be written to workout library %2. Check library path, permissions and free space</source>
-        <translation>%1 no se puede escribir en la biblioteca de actividades %2. Compruebe la ruta, los permisos y si hay espacio libre</translation>
+        <translation>%1 no se puede escribir en la biblioteca de entrenamientos %2. Compruebe la ruta, los permisos y si hay espacio libre</translation>
     </message>
     <message>
         <location filename="../../Train/Library.cpp" line="250"/>
         <source>%1 cannot be written to workout library %2, check permissions and free space</source>
-        <translation>%1 no se pudieron escribir en la biblioteca de entrenamientos %2, compruebe los permisos y el espacio libre</translation>
+        <translation>%1 no se pudo escribir en la biblioteca de entrenamientos %2, compruebe los permisos y el espacio libre</translation>
     </message>
     <message>
         <location filename="../../Train/Library.cpp" line="236"/>
@@ -22126,7 +22137,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <location filename="../../Train/Library.cpp" line="237"/>
         <location filename="../../Train/Library.cpp" line="241"/>
         <source>%1 already exists in workout library: %2</source>
-        <translation>%1 ya existe en la biblioteca de actividades: %2</translation>
+        <translation>%1 ya existe en la biblioteca de entrenamientos: %2</translation>
     </message>
 </context>
 <context>
@@ -22144,7 +22155,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Train/Library.cpp" line="332"/>
         <source>Video files (.mp4, .avi etc)</source>
-        <translation>Archivos de vídeo (.mpr, .avi, etc.)</translation>
+        <translation>Archivos de vídeo (.mp4, .avi, etc.)</translation>
     </message>
     <message>
         <location filename="../../Train/Library.cpp" line="334"/>
@@ -22159,7 +22170,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Train/Library.cpp" line="370"/>
         <source>Video references</source>
-        <translation>Referencias vídeo</translation>
+        <translation>Referencias de vídeo</translation>
     </message>
     <message>
         <location filename="../../Train/Library.cpp" line="382"/>
@@ -22242,7 +22253,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="120"/>
         <source>Show &lt;b&gt;planned %2&lt;/b&gt; activities</source>
-        <translation>Mostrar &lt;b&gt;%2&lt;/b&gt; actividades &lt;b&gt;programadas&lt;/b&gt;</translation>
+        <translation>Mostrar actividades &lt;b&gt;programadas de %2&lt;/b&gt;</translation>
     </message>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="124"/>
@@ -22286,17 +22297,17 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="118"/>
         <source>Show &lt;b&gt;actual %2&lt;/b&gt; activities</source>
-        <translation>Mostrar &lt;b&gt;%2&lt;/b&gt; actividades realizadas</translation>
+        <translation>Mostrar actividades &lt;b&gt;realizadas de %2&lt;/b&gt;</translation>
     </message>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="143"/>
         <source>There are no unlinked actual %1 activities in the selected date range.</source>
-        <translation>No hay %1 actividades realizadas sin enlazar en el intervalo de fechas seleccionado.</translation>
+        <translation>No hay actividades realizadas de %1 sin enlazar en el intervalo de fechas seleccionado.</translation>
     </message>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="145"/>
         <source>There are no unlinked planned %1 activities in the selected date range.</source>
-        <translation>No hay %1 actividades programadas no enlazadas en el intervalo de fechas seleccionado.</translation>
+        <translation>No hay actividades programadas de %1 sin enlazar en el intervalo de fechas seleccionado.</translation>
     </message>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="147"/>
@@ -22326,7 +22337,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="187"/>
         <source>Link</source>
-        <translation>Enlace</translation>
+        <translation>Enlazar</translation>
     </message>
     <message>
         <location filename="../../Charts/CalendarWindow.cpp" line="260"/>
@@ -22519,7 +22530,7 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
     <message>
         <location filename="../../FileIO/MacroDevice.cpp" line="193"/>
         <source>Request datas of training %1 / %2...</source>
-        <translation>Solicitando dato de entrenamiento %1/%2...</translation>
+        <translation>Solicitando datos de entrenamiento %1/%2...</translation>
     </message>
     <message>
         <location filename="../../FileIO/MacroDevice.cpp" line="228"/>
@@ -22533,8 +22544,8 @@ Arrastre y suelte ficheros SVG aquí para añadir iconos.</translation>
         <location filename="../../FileIO/MacroDevice.cpp" line="54"/>
         <source>Make sure the Macro unit is turned
 on and that its display says, &quot;PC Link&quot;</source>
-        <translation>Asegúrese que el dispositivo Macro está
-encendido y muestra &quot;PC-Link&quot;</translation>
+        <translation>Asegúrese de que el dispositivo Macro está
+encendido y muestra &quot;PC Link&quot;</translation>
     </message>
 </context>
 <context>
@@ -22693,7 +22704,7 @@ encendido y muestra &quot;PC-Link&quot;</translation>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="155"/>
         <source>Auto-Importing Measures: %1...</source>
-        <translation>Autoimportar mediciones: %1...</translation>
+        <translation>Importando medidas automáticamente: %1...</translation>
     </message>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="225"/>
@@ -22703,7 +22714,7 @@ encendido y muestra &quot;PC-Link&quot;</translation>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="227"/>
         <source>reflect</source>
-        <translation>Reflejar</translation>
+        <translation>Analizar</translation>
     </message>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="230"/>
@@ -22788,7 +22799,7 @@ encendido y muestra &quot;PC-Link&quot;</translation>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="574"/>
         <source>Cloud Accounts...</source>
-        <translation>Cuentas de cloud...</translation>
+        <translation>Cuentas de nube...</translation>
     </message>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="583"/>
@@ -22798,7 +22809,7 @@ encendido y muestra &quot;PC-Link&quot;</translation>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="614"/>
         <source>Download workouts from Strava Routes...</source>
-        <translation>Descargando entrenamientos de las rutas de Strava...</translation>
+        <translation>Descargar entrenamientos de las rutas de Strava...</translation>
     </message>
     <message>
         <source>&amp;Process</source>
@@ -23111,7 +23122,7 @@ No es posible cerrar la ventana del atleta mientras haya un proceso de importaci
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="1690"/>
         <source>You can only import images on the activities view with an activity selected.</source>
-        <translation>Hay que seleccionar una actividad para poder importar imágenes.</translation>
+        <translation>Sólo se pueden importar imágenes en la vista de actividades y con una actividad seleccionada.</translation>
     </message>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="1696"/>
@@ -23331,7 +23342,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="1955"/>
         <source>Are you sure you want to delete the activity:</source>
-        <translation>¿Confirma que quiere eliminar la actividad:</translation>
+        <translation>¿Confirma que quiere eliminar esta actividad?</translation>
     </message>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="2433"/>
@@ -23341,7 +23352,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="2433"/>
         <source>Comma Separated Variables (*.csv)</source>
-        <translation>Variables separada por comas (*.csv)</translation>
+        <translation>Variables separadas por comas (*.csv)</translation>
     </message>
     <message>
         <location filename="../../Gui/MainWindow.cpp" line="2497"/>
@@ -23704,7 +23715,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Gui/ManualActivityWizard.cpp" line="827"/>
         <source>Estimate Stress Days</source>
-        <translation>Días estimados de estrés</translation>
+        <translation>Días para estimar el estrés</translation>
     </message>
     <message>
         <location filename="../../Gui/ManualActivityWizard.cpp" line="834"/>
@@ -23744,7 +23755,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Gui/ManualActivityWizard.cpp" line="905"/>
         <source>Average Heartrate</source>
-        <translation>Fec. cardíaca media</translation>
+        <translation>Frec. cardíaca media</translation>
     </message>
     <message>
         <location filename="../../Gui/ManualActivityWizard.cpp" line="961"/>
@@ -23759,7 +23770,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Gui/ManualActivityWizard.cpp" line="966"/>
         <source>Record the key details of your activity based on the selected sport. Enter the relevant data to track your performance.</source>
-        <translation>Guarde los detalles principales de su próxima actividad en base al deporte seleccionado. Introduzca los valores esperados para monitorizar su rendimiento.</translation>
+        <translation>Registre los detalles principales de su actividad en base al deporte seleccionado. Introduzca los datos pertinentes para monitorizar su rendimiento.</translation>
     </message>
 </context>
 <context>
@@ -23832,7 +23843,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Gui/ManualActivityWizard.cpp" line="1307"/>
         <source>Summary of your activity. Review the data to ensure it accurately reflects the session.</source>
-        <translation>Resumen de su actividad. Compruebe que todo está bien ajustado.</translation>
+        <translation>Resumen de su actividad. Revise que los datos reflejen fielmente la sesión.</translation>
     </message>
     <message>
         <location filename="../../Gui/ManualActivityWizard.cpp" line="1365"/>
@@ -23995,7 +24006,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Gui/ManualActivityWizard.cpp" line="1430"/>
         <source>Average Heartrate</source>
-        <translation>Fec. cardíaca media</translation>
+        <translation>Frec. cardíaca media</translation>
     </message>
     <message>
         <location filename="../../Gui/ManualActivityWizard.cpp" line="1430"/>
@@ -24141,7 +24152,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../FileIO/DataProcessor.cpp" line="263"/>
         <source>Save parameters as default</source>
-        <translation>Salvar la configuración para usar por omisión</translation>
+        <translation>Guardar los parámetros como predeterminados</translation>
     </message>
     <message>
         <location filename="../../FileIO/DataProcessor.cpp" line="265"/>
@@ -24296,7 +24307,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="843"/>
         <source>Number of W&apos; balance Matches higher than 2kJ, W&apos; bal tracks the level of W&apos; according to CP model during intermitent exercise.</source>
-        <translation>Número de situaciones donde del balance de W&apos; disminuye en más de 2kJ. W&apos;bal computa el nivel de W&apos; de acuerdo al modelo de potencia crítica intermitente.</translation>
+        <translation>Número de situaciones donde el balance de W&apos; disminuye en más de 2kJ. W&apos;bal computa el nivel de W&apos; de acuerdo al modelo de potencia crítica intermitente.</translation>
     </message>
 </context>
 <context>
@@ -24418,7 +24429,7 @@ Por favor, verifique la configuración de preferencias.</translation>
         <location filename="../../Metrics/RunMetrics.cpp" line="106"/>
         <location filename="../../Metrics/RunMetrics.cpp" line="107"/>
         <source>spm</source>
-        <translation>ppm</translation>
+        <translation>pasos/min</translation>
     </message>
     <message>
         <location filename="../../Metrics/RunMetrics.cpp" line="109"/>
@@ -24431,7 +24442,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Metrics/BasicRideMetrics.cpp" line="1948"/>
         <source>Max SmO2</source>
-        <translation>SmO2 máximo</translation>
+        <translation>SmO2 máxima</translation>
     </message>
     <message>
         <location filename="../../Metrics/BasicRideMetrics.cpp" line="1949"/>
@@ -24515,7 +24526,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Metrics/BasicRideMetrics.cpp" line="1994"/>
         <source>Max tHb</source>
-        <translation>tHb máximo</translation>
+        <translation>tHb máxima</translation>
     </message>
     <message>
         <location filename="../../Metrics/BasicRideMetrics.cpp" line="1995"/>
@@ -24788,7 +24799,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Gui/Pages.cpp" line="3781"/>
         <source>Are you sure you want to remove Measures customizations and reset to default configuration?</source>
-        <translation>¿Está seguro de que quire eliminar la configuración personalizada de medida y volver a la original?</translation>
+        <translation>¿Está seguro de que quiere eliminar la configuración personalizada de medidas y volver a la original?</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="3782"/>
@@ -24856,7 +24867,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../FileIO/MeasuresCsvImport.cpp" line="185"/>
         <source>Invalid &apos;date&apos; - Date not yyyy-dd-MM format - in line %1</source>
-        <translation>Fecha y hora (&apos;date&apos;) inválida, no está en formato yyyy-dd-MM - en la línea %1</translation>
+        <translation>&apos;date&apos; no válida: no está en formato yyyy-dd-MM - en la línea %1</translation>
     </message>
     <message>
         <location filename="../../FileIO/MeasuresCsvImport.cpp" line="209"/>
@@ -24869,7 +24880,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="26"/>
         <source>%1 Measures download</source>
-        <translation>%1 medidas descargadas</translation>
+        <translation>Descarga de medidas: %1</translation>
     </message>
     <message>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="33"/>
@@ -24911,7 +24922,7 @@ Por favor, verifique la configuración de preferencias.</translation>
     <message>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="82"/>
         <source>Enter manually:</source>
-        <translation>Ingresar de forma manual:</translation>
+        <translation>Introducir de forma manual:</translation>
     </message>
     <message>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="109"/>
@@ -24934,7 +24945,7 @@ Por favor, verifique la configuración de preferencias.</translation>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="283"/>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="452"/>
         <source>%1 Measures</source>
-        <translation>%1 medidas</translation>
+        <translation>Medidas: %1</translation>
     </message>
     <message>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="208"/>
@@ -25025,7 +25036,7 @@ Por favor, verifique la configuración de preferencias.</translation>
         <location filename="../../Gui/AthletePages.cpp" line="870"/>
         <source>MMM d, yyyy - hh:mm:ss</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>MMM d, yyyy - hh:mm:ss</translation>
     </message>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="645"/>
@@ -25161,7 +25172,7 @@ Por favor, verifique la configuración de preferencias.</translation>
         <location filename="../../Gui/MergeActivityWizard.cpp" line="869"/>
         <source>dd MMM yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>dd MMM yyyy</translation>
     </message>
 </context>
 <context>
@@ -25183,9 +25194,9 @@ Por favor, verifique la configuración de preferencias.</translation>
 The changes will be saved and cannot be undone.
 
 If you press continue the activity will be saved, if you do not want to continue either go back and change the settings or press cancel to abort.</source>
-        <translation>Presione [Terminar] para actualizar la actividad actual con los datos combinados.
+        <translation>Presione [Finalizar] para actualizar la actividad actual con los datos combinados.
 
-Los cambios se guardarán y no podran deshacerse.
+Los cambios se guardarán y no podrán deshacerse.
 
 Si presiona continuar la actividad se guardará. Si no quiere continuar vuelva atrás para cambiar la configuración o presione cancelar.</translation>
     </message>
@@ -25268,7 +25279,7 @@ Si presiona continuar la actividad se guardará. Si no quiere continuar vuelva a
         <location filename="../../Gui/MergeActivityWizard.cpp" line="1308"/>
         <source>d MMM yy hh:mm:ss</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>d MMM yy hh:mm:ss</translation>
     </message>
 </context>
 <context>
@@ -25301,7 +25312,7 @@ Si presiona continuar la actividad se guardará. Si no quiere continuar vuelva a
     <message>
         <location filename="../../Gui/MergeActivityWizard.cpp" line="640"/>
         <source>Download data from a serial port device such as a Moxy Muscle Oxygen Monitor or bike computer to combine with the current activity.</source>
-        <translation>Descarga los datos desde un dispositivo de puerto serie tal como Moxy Muscle Oxygen Monitor o ciclocomputadora para combinar con la actividad actual.</translation>
+        <translation>Descarga los datos desde un dispositivo de puerto serie tal como Moxy Muscle Oxygen Monitor o ciclocomputador para combinar con la actividad actual.</translation>
     </message>
     <message>
         <location filename="../../Gui/MergeActivityWizard.cpp" line="648"/>
@@ -25364,7 +25375,7 @@ Si presiona continuar la actividad se guardará. Si no quiere continuar vuelva a
     <message>
         <location filename="../../Gui/MergeActivityWizard.cpp" line="1005"/>
         <source>If the two activities both contain the same data series, for example where both devices recorded cadence or perhaps HR, then we can align the other data series in time by matching the peaks and troughs in the shared data.</source>
-        <translation>Si las dos actividades contienen la misma serie de datos, por ejemplo, si ambos dispositivos registaron cadencia o FC, entonces podemos alinear las otras series de datos emparejando los picos y valles en los datos compartidos.</translation>
+        <translation>Si las dos actividades contienen la misma serie de datos, por ejemplo, si ambos dispositivos registraron cadencia o FC, entonces podemos alinear las otras series de datos emparejando los picos y valles en los datos compartidos.</translation>
     </message>
     <message>
         <location filename="../../Gui/MergeActivityWizard.cpp" line="1013"/>
@@ -25414,7 +25425,7 @@ Si presiona continuar la actividad se guardará. Si no quiere continuar vuelva a
         <source>This wizard will help you combine data with the currently selected activity.
 
 You will be able to import or download data before merging or joining the data and manually adjusting the alignment of data series before it is saved.</source>
-        <translation>Este asistente le ayudará a combinar los datos con la actividad actualmente seleccionada
+        <translation>Este asistente le ayudará a combinar los datos con la actividad actualmente seleccionada.
 
 Podrá importar o descargar los datos antes de combinarlos y ajustar manualmente la alineación de las series de datos antes de que sean grabadas.</translation>
     </message>
@@ -25455,7 +25466,7 @@ Podrá importar o descargar los datos antes de combinarlos y ajustar manualmente
     <message>
         <location filename="../../Gui/Pages.cpp" line="2025"/>
         <source>Colour Keywords</source>
-        <translation>Claves para colorear</translation>
+        <translation>Palabras clave de color</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="2026"/>
@@ -25495,7 +25506,7 @@ Podrá importar o descargar los datos antes de combinarlos y ajustar manualmente
     <message>
         <location filename="../../Gui/MetricOverrideDialog.cpp" line="39"/>
         <source>Metric Override Editor</source>
-        <translation>Editor de unidades</translation>
+        <translation>Editor de valores de métricas</translation>
     </message>
     <message>
         <location filename="../../Gui/MetricOverrideDialog.cpp" line="46"/>
@@ -25539,7 +25550,7 @@ Podrá importar o descargar los datos antes de combinarlos y ajustar manualmente
         <location filename="../../Charts/OverviewItems.cpp" line="1631"/>
         <location filename="../../Charts/OverviewItems.cpp" line="3351"/>
         <source>Career</source>
-        <translation>Carrera</translation>
+        <translation>Histórico</translation>
     </message>
     <message>
         <location filename="../../Charts/OverviewItems.cpp" line="1634"/>
@@ -25786,7 +25797,7 @@ No se han encontrado actividades para importar.
         <location filename="../../FileIO/MoxyDevice.cpp" line="514"/>
         <location filename="../../FileIO/MoxyDevice.cpp" line="533"/>
         <source>, read %1 bytes so far: &quot;%2&quot;</source>
-        <translation>, %1 bytes leídos en lugar de: %2</translation>
+        <translation>, %1 bytes leídos hasta ahora: &quot;%2&quot;</translation>
     </message>
     <message>
         <location filename="../../FileIO/MoxyDevice.cpp" line="558"/>
@@ -25957,7 +25968,7 @@ No se han encontrado actividades para importar.
     <message>
         <location filename="../../Gui/NewAthleteWizard.cpp" line="440"/>
         <source>Lactate Heartrate</source>
-        <translation>Frecuencia cardíaca al umbral de lactado</translation>
+        <translation>Frecuencia cardíaca al umbral de lactato</translation>
     </message>
     <message>
         <location filename="../../Gui/NewAthleteWizard.cpp" line="441"/>
@@ -26627,7 +26638,7 @@ No se han encontrado actividades para importar.
     <message>
         <location filename="../../Charts/OverviewItems.cpp" line="3851"/>
         <source>Legacy</source>
-        <translation>Modelos</translation>
+        <translation>Tablas predefinidas</translation>
     </message>
     <message>
         <location filename="../../Charts/OverviewItems.cpp" line="3860"/>
@@ -26740,7 +26751,7 @@ No se han encontrado actividades para importar.
     <message>
         <location filename="../../Charts/Overview.cpp" line="178"/>
         <source>We only support importing valid User Charts built for this view at present.</source>
-        <translation>Sólo se importan gráficos de ususario creados para esta vista por el momento.</translation>
+        <translation>Sólo se importan gráficos de usuario creados para esta vista por el momento.</translation>
     </message>
 </context>
 <context>
@@ -26758,7 +26769,7 @@ No se han encontrado actividades para importar.
     <message>
         <location filename="../../Metrics/PDModel.h" line="117"/>
         <source>Functional Threshold Power. The highest power that a rider can maintain in a quasi-steady state without fatiguing for approximately one hour.</source>
-        <translation>Potencia en el umbral funcional (FTP por sus siglas en inglés). Es la potencia más alta que se puede mantener en un estado cuasi estacionario por aproximadamente una hora sin fatiga.</translation>
+        <translation>Potencia en el umbral funcional (FTP por sus siglas en inglés). Es la potencia más alta que se puede mantener en un estado cuasiestacionario por aproximadamente una hora sin fatiga.</translation>
     </message>
     <message>
         <location filename="../../Metrics/PDModel.h" line="118"/>
@@ -26785,17 +26796,17 @@ No se han encontrado actividades para importar.
     <message>
         <location filename="../../Metrics/PDModel.cpp" line="213"/>
         <source>RMSE %1 CV %4% R&lt;sup&gt;2&lt;/sup&gt;=%3 [LR] %2 points</source>
-        <translation>RMSE %1CV %4% R&lt;sup&gt;2&lt;/sup&gt;=%3 [LR] %2 puntos</translation>
+        <translation>RMSE %1 CV %4% R&lt;sup&gt;2&lt;/sup&gt;=%3 [LR] %2 puntos</translation>
     </message>
     <message>
         <location filename="../../Metrics/PDModel.cpp" line="332"/>
         <source>RMSE %1 CV %3% [LM] %2 points</source>
-        <translation>RMSE %1CV %3% [LM] %2 points</translation>
+        <translation>RMSE %1 CV %3% [LM] %2 puntos</translation>
     </message>
     <message>
         <location filename="../../Metrics/PDModel.cpp" line="479"/>
         <source>RMSE %1 CV %3% [envelope] %2 points</source>
-        <translation>RMSE %1CV %3% [envolvente] %2 puntos</translation>
+        <translation>RMSE %1 CV %3% [envolvente] %2 puntos</translation>
     </message>
 </context>
 <context>
@@ -26813,12 +26824,12 @@ No se han encontrado actividades para importar.
     <message>
         <location filename="../../Metrics/PMCData.cpp" line="988"/>
         <source>TSB/SB : Training Stress Balance/Stress Balance. It&apos;s the result of subtracting yesterday&apos;s Acute Training Load/Short Term Stress from yesterday&apos;s Chronic Training Load/Long Term Stress. It is claimed to relate to your freshness.</source>
-        <translation>TSB/SB: Balance del estrés de entrenamiento/balance de estrés a veces BE en esàñol). Es el resultado de restar la carga de entrenamiento aguda o a corto plazo de ayer de la carga de entrenamiento crónica o a largo plazo de ayer. Se suele afirmar que está relacionada con el estado de recuperación en el día de hoy.</translation>
+        <translation>TSB/SB: Balance del estrés de entrenamiento/balance de estrés (a veces BE en español). Es el resultado de restar la carga de entrenamiento aguda o a corto plazo de ayer de la carga de entrenamiento crónica o a largo plazo de ayer. Se suele afirmar que está relacionada con el estado de recuperación en el día de hoy.</translation>
     </message>
     <message>
         <location filename="../../Metrics/PMCData.cpp" line="993"/>
         <source>RR : Ramp Rate. The rate at which CTL/LTS increases over a given time period. Large values up and down indicate a risk of injury and aggressive taper respectively.</source>
-        <translation>RR: Velociad de rampa (a veces VR en español). La velocidad a la cual la cárga crónica de entrenamiento CTL/LTS se incrementa en un período. Valores grandes positivos indican riesgo de lesión y negativos una descarga agresiva.</translation>
+        <translation>RR: Velocidad de rampa (a veces VR en español). La velocidad a la cual la carga crónica de entrenamiento CTL/LTS se incrementa en un período. Valores grandes positivos indican riesgo de lesión y negativos una descarga agresiva.</translation>
     </message>
     <message>
         <location filename="../../Metrics/PMCData.h" line="112"/>
@@ -26836,7 +26847,7 @@ No se han encontrado actividades para importar.
     <message>
         <location filename="../../Charts/OverviewItems.cpp" line="3737"/>
         <source>Fitness</source>
-        <translation>Aptitud</translation>
+        <translation>Condición física</translation>
     </message>
     <message>
         <location filename="../../Charts/OverviewItems.cpp" line="3760"/>
@@ -27475,7 +27486,7 @@ No se han encontrado actividades para importar.
     <message>
         <location filename="../../Metrics/PaceZones.cpp" line="205"/>
         <source>Only one set of zone defaults may be specified in %1 file</source>
-        <translation>Sólo se puede especificarun conjunto de valores por omisión en el archivo %1</translation>
+        <translation>Sólo se puede especificar un conjunto de valores por omisión en el archivo %1</translation>
     </message>
     <message>
         <location filename="../../Metrics/PaceZones.cpp" line="231"/>
@@ -27504,14 +27515,14 @@ No se han encontrado actividades para importar.
         <location filename="../../Metrics/PaceZones.cpp" line="447"/>
         <source>Setting end date of range %1 to start date of range %2.
 </source>
-        <translation>Estableciendo fecha del rango %1 al comienzo de la fecha del rango %2.
+        <translation>Estableciendo la fecha de fin del rango %1 en la fecha de inicio del rango %2.
 </translation>
     </message>
     <message>
         <location filename="../../Metrics/PaceZones.cpp" line="457"/>
         <source>Extending final range %1 to infinite to include present date.
 </source>
-        <translation>Extendiendo el rango final %1 a infinito para incluir los datos actuales.
+        <translation>Extendiendo el rango final %1 a infinito para incluir la fecha actual.
 </translation>
     </message>
     <message>
@@ -27808,7 +27819,7 @@ No se han encontrado actividades para importar.
         <source>The selected range and available data have different sizes, some data may be lost.
 
 Do you want to continue?</source>
-        <translation>El rango seleccionado y los datos disponibles tienen diferente tamaño, algunos datos se perderán.
+        <translation>El rango seleccionado y los datos disponibles tienen diferente tamaño, es posible que se pierdan algunos datos.
 
 ¿Quiere continuar?</translation>
     </message>
@@ -29336,7 +29347,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../Gui/PerspectiveDialog.cpp" line="80"/>
         <source> Name </source>
-        <translation> nombre </translation>
+        <translation> Nombre </translation>
     </message>
     <message>
         <location filename="../../Gui/PerspectiveDialog.cpp" line="97"/>
@@ -29487,7 +29498,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../Charts/PfPvWindow.cpp" line="185"/>
         <source>Gear Ratio Display</source>
-        <translation>Mostrar multiplicación/desarrollo</translation>
+        <translation>Mostrar desarrollo</translation>
     </message>
     <message>
         <location filename="../../Charts/PfPvWindow.cpp" line="94"/>
@@ -29688,7 +29699,7 @@ Do you want to continue?</source>
         <location filename="../../Gui/PlanAdherence.cpp" line="1012"/>
         <location filename="../../Gui/PlanAdherence.cpp" line="1125"/>
         <source>Missed</source>
-        <translation>Olvidado</translation>
+        <translation>No realizado</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanAdherence.cpp" line="1079"/>
@@ -29723,12 +29734,12 @@ Do you want to continue?</source>
     <message>
         <location filename="../../Gui/PlanAdherence.cpp" line="1137"/>
         <source>%1 days earlier (→ %2)</source>
-        <translation>hace %1 días (→ %2)</translation>
+        <translation>%1 días antes (→ %2)</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanAdherence.cpp" line="1139"/>
         <source>1 day earlier (→ %1)</source>
-        <translation>hace un día (→ %1)</translation>
+        <translation>un día antes (→ %1)</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanAdherence.cpp" line="1141"/>
@@ -29841,7 +29852,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../Gui/PlanAdherence.cpp" line="1219"/>
         <source>Missed</source>
-        <translation>Olvidado</translation>
+        <translation>No realizado</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanAdherence.cpp" line="1219"/>
@@ -29856,7 +29867,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../Gui/PlanAdherence.cpp" line="1220"/>
         <source>Average number of days between original and rescheduled planned date</source>
-        <translation>Nḿero medio de días entre las fechas originales y reasignadas</translation>
+        <translation>Número medio de días entre las fechas originales y reasignadas</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanAdherence.cpp" line="1221"/>
@@ -29908,7 +29919,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../Charts/PlanAdherenceWindow.cpp" line="287"/>
         <source>Percentage</source>
-        <translation>Porentaje</translation>
+        <translation>Porcentaje</translation>
     </message>
     <message>
         <location filename="../../Charts/PlanAdherenceWindow.cpp" line="292"/>
@@ -29948,7 +29959,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../Charts/PlanAdherenceWindow.cpp" line="344"/>
         <source>Unnamed %1</source>
-        <translation>Sin nombre %1</translation>
+        <translation>%1 sin nombre</translation>
     </message>
     <message>
         <location filename="../../Charts/PlanAdherenceWindow.cpp" line="346"/>
@@ -30120,12 +30131,12 @@ Do you want to continue?</source>
     <message>
         <location filename="../../Charts/PowerHist.cpp" line="2344"/>
         <source>ft-lbf</source>
-        <translation>lb/ft</translation>
+        <translation>lb·ft</translation>
     </message>
     <message>
         <location filename="../../Charts/PowerHist.cpp" line="2348"/>
         <source>Gear Ratio</source>
-        <translation>Multiplicación/desarrollo</translation>
+        <translation>Desarrollo</translation>
     </message>
     <message>
         <location filename="../../Charts/PowerHist.cpp" line="2352"/>
@@ -30219,8 +30230,8 @@ Do you want to continue?</source>
         <location filename="../../FileIO/PowerTapDevice.cpp" line="43"/>
         <source>Make sure the PowerTap unit is turned
 on and that its display says, &quot;Host&quot;</source>
-        <translation>Asegúrese que el Cervo está encendido
-y que muestra la palabra &quot;Host&quot;</translation>
+        <translation>Asegúrese de que la unidad PowerTap está encendida
+y de que muestra la palabra &quot;Host&quot;</translation>
     </message>
     <message>
         <location filename="../../FileIO/PowerTapDevice.cpp" line="149"/>
@@ -30273,7 +30284,7 @@ y que muestra la palabra &quot;Host&quot;</translation>
     <message>
         <location filename="../../FileIO/PowerTapDevice.cpp" line="120"/>
         <source>, read %1 bytes so far: &quot;%2&quot;</source>
-        <translation>, %1 bytes leídos en lugar de: %2</translation>
+        <translation>, %1 bytes leídos hasta ahora: &quot;%2&quot;</translation>
     </message>
     <message>
         <location filename="../../FileIO/PowerTapDevice.cpp" line="135"/>
@@ -30293,7 +30304,7 @@ y que muestra la palabra &quot;Host&quot;</translation>
     <message>
         <location filename="../../FileIO/PowerTapDevice.cpp" line="193"/>
         <source>ERROR: reading header: </source>
-        <translation>Error leyendo leyendo encabezado: </translation>
+        <translation>Error leyendo encabezado: </translation>
     </message>
     <message>
         <location filename="../../FileIO/PowerTapDevice.cpp" line="195"/>
@@ -30472,7 +30483,7 @@ y que muestra la palabra &quot;Host&quot;</translation>
     <message>
         <location filename="../../Charts/PythonChart.cpp" line="400"/>
         <source>Warning: Python is disabled</source>
-        <translation>Warning: Python está deshabilitado</translation>
+        <translation>Aviso: Python está deshabilitado</translation>
     </message>
 </context>
 <context>
@@ -30519,7 +30530,8 @@ y que muestra la palabra &quot;Host&quot;</translation>
         <source>MMM dd
 yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>MMM dd
+yyyy</translation>
     </message>
     <message>
         <location filename="../../Charts/LTMPlot.h" line="253"/>
@@ -30559,7 +30571,7 @@ yyyy</source>
     <message>
         <location filename="../../Core/Measures.cpp" line="214"/>
         <source>Problem Parsing Measures</source>
-        <translation>Problremas interpretando medidas</translation>
+        <translation>Problemas interpretando medidas</translation>
     </message>
     <message>
         <location filename="../../Core/Measures.cpp" line="215"/>
@@ -30725,12 +30737,12 @@ yyyy</source>
     <message>
         <location filename="../../Charts/OverviewItems.cpp" line="61"/>
         <source>Table</source>
-        <translation>Cuadro</translation>
+        <translation>Tabla</translation>
     </message>
     <message>
         <location filename="../../Charts/OverviewItems.cpp" line="61"/>
         <source>Table of data</source>
-        <translation>Cuadro de datos</translation>
+        <translation>Tabla de datos</translation>
     </message>
     <message>
         <location filename="../../Charts/OverviewItems.cpp" line="62"/>
@@ -30925,7 +30937,7 @@ Python deshabilitado en preferencias.</translation>
     <message>
         <location filename="../../Charts/GenericChart.h" line="168"/>
         <source>Continuous</source>
-        <translation>Contínuo</translation>
+        <translation>Continuo</translation>
     </message>
     <message>
         <location filename="../../Charts/GenericChart.h" line="169"/>
@@ -31040,7 +31052,7 @@ Python deshabilitado en preferencias.</translation>
     <message>
         <location filename="../../Planning/PlanBundle.cpp" line="734"/>
         <source>Invalid workout file %1 in bundle</source>
-        <translation>Archivo de entrenamiento invalido (%1) en el conjunto</translation>
+        <translation>Archivo de entrenamiento inválido (%1) en el conjunto</translation>
     </message>
     <message>
         <location filename="../../Planning/PlanBundle.cpp" line="743"/>
@@ -31050,12 +31062,12 @@ Python deshabilitado en preferencias.</translation>
     <message>
         <location filename="../../Planning/PlanBundle.cpp" line="747"/>
         <source>Non-file %1 given in workout folder</source>
-        <translation>No se ha encontrado el archivo %1 en la carpeta de entrenamiento</translation>
+        <translation>%1, en la carpeta de entrenamientos, no es un archivo</translation>
     </message>
     <message>
         <location filename="../../Planning/PlanBundle.cpp" line="761"/>
         <source>Missing workout %1 linked from activity %2</source>
-        <translation>Entrenamiento %1 perdido enlazado desde la actividad %2</translation>
+        <translation>Falta el entrenamiento %1, enlazado desde la actividad %2</translation>
     </message>
     <message>
         <location filename="../../Planning/PlanBundle.cpp" line="767"/>
@@ -31065,7 +31077,7 @@ Python deshabilitado en preferencias.</translation>
     <message>
         <location filename="../../Planning/PlanBundle.cpp" line="779"/>
         <source>Duration mismatch between manifest and activities</source>
-        <translation>Desajuste en la duración entre lo manifestado y las actividades</translation>
+        <translation>La duración indicada en el manifiesto no coincide con la de las actividades</translation>
     </message>
     <message>
         <location filename="../../Planning/PlanBundle.cpp" line="858"/>
@@ -31134,7 +31146,7 @@ Python deshabilitado en preferencias.</translation>
     <message>
         <location filename="../../Gui/CalendarItemDelegates.cpp" line="1818"/>
         <source>On</source>
-        <translation>Encendido</translation>
+        <translation>Fecha</translation>
     </message>
     <message>
         <location filename="../../Gui/SaveDialogs.cpp" line="398"/>
@@ -31155,7 +31167,7 @@ You can disable Python in Options &gt; General if you don&apos;t need it.</sourc
         <translation>GoldenCheetah se ha compilado con Python 3.%1, pero es imposible inicializarlo.
 
 Asegúrese de que Python 3.%1 está instalado y es accesible desde la variable de entorno PATH.
-Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translation>
+Si no necesita Python, puede deshabilitarlo en Opciones-&gt;General.</translation>
     </message>
     <message>
         <location filename="../../Cloud/OAuthPKCE.cpp" line="363"/>
@@ -31176,7 +31188,7 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
         <location filename="../../Cloud/CalDAVAuth.cpp" line="61"/>
         <source>Not signed in - use Authorise to sign in to Google Calendar</source>
         <translatorcomment>Sesión no iniciada, use Authorise para iniciar sesión en Google Calendar</translatorcomment>
-        <translation></translation>
+        <translation>No conectado: use Autorizar para identificarse en Google Calendar</translation>
     </message>
     <message>
         <location filename="../../Cloud/CalDAVDiscovery.cpp" line="89"/>
@@ -31191,7 +31203,7 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Cloud/CalDAVDiscovery.cpp" line="200"/>
         <source>No calendars found - check the URL points at or above your CalDAV calendar home</source>
-        <translation>No se encontraron calendarios. Compruebe que la URL apunte a su página de inicio del calendario CalDAV o a una página superior</translation>
+        <translation>No se encontraron calendarios. Compruebe que la URL apunta a la carpeta raíz de sus calendarios CalDAV o a un nivel superior</translation>
     </message>
     <message>
         <location filename="../../Cloud/CalDAVDiscovery.cpp" line="215"/>
@@ -31241,7 +31253,7 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="83"/>
         <source>The API key %1 is revoked.</source>
-        <translation>La clave de API %1 se ha rechazado.</translation>
+        <translation>La clave de API %1 ha sido revocada.</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="86"/>
@@ -31267,7 +31279,7 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
         <location filename="../../Cloud/WahooClient.cpp" line="98"/>
         <source>This endpoint doesn&apos;t exist anymore: %1</source>
         <translatorcomment>Este punto de conexión no existe: %1</translatorcomment>
-        <translation></translation>
+        <translation>Este punto de acceso ya no existe: %1</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="101"/>
@@ -31297,12 +31309,12 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="176"/>
         <source>Cannot parse total value of JSON root.</source>
-        <translation>No se puede interpretar totalmente la raíz del JSON.</translation>
+        <translation>No se puede interpretar el valor «total» de la raíz del JSON.</translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="183"/>
         <source>Invalid value for total value of Wahoo API response: </source>
-        <translation>Valor no válido de la respuesta de la API de Wahoo: </translation>
+        <translation>Valor no válido del campo «total» en la respuesta de la API de Wahoo: </translation>
     </message>
     <message>
         <location filename="../../Cloud/WahooClient.cpp" line="262"/>
@@ -31622,7 +31634,7 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Charts/RChart.cpp" line="409"/>
         <source>Warning: R is disabled</source>
-        <translation>Warning: R está deshabilitado</translation>
+        <translation>Aviso: R está deshabilitado</translation>
     </message>
 </context>
 <context>
@@ -31735,7 +31747,7 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Train/RealtimeData.cpp" line="869"/>
         <source>Section Time Remaining</source>
-        <translation>Tiempor restante en la sección</translation>
+        <translation>Tiempo restante en la sección</translation>
     </message>
     <message>
         <location filename="../../Train/RealtimeData.cpp" line="872"/>
@@ -31850,7 +31862,7 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Train/RealtimeData.cpp" line="941"/>
         <source>Average Heartrate</source>
-        <translation>Fec. cardíaca media</translation>
+        <translation>Frec. cardíaca media</translation>
     </message>
     <message>
         <location filename="../../Train/RealtimeData.cpp" line="944"/>
@@ -31880,7 +31892,7 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Train/RealtimeData.cpp" line="959"/>
         <source>Left/Right Balance</source>
-        <translation>Balance izq/der</translation>
+        <translation>Balance I/D</translation>
     </message>
     <message>
         <location filename="../../Train/RealtimeData.cpp" line="962"/>
@@ -31895,17 +31907,17 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Train/RealtimeData.cpp" line="968"/>
         <source>Deoxy Hb</source>
-        <translation>Deoxy Hb</translation>
+        <translation>Hb reducida</translation>
     </message>
     <message>
         <location filename="../../Train/RealtimeData.cpp" line="971"/>
         <source>Oxy Hb</source>
-        <translation>Oxy Hb</translation>
+        <translation>Hb oxigenada</translation>
     </message>
     <message>
         <location filename="../../Train/RealtimeData.cpp" line="974"/>
         <source>Left Torque Effectiveness</source>
-        <translation>Eficiencia de la pedalada izquierda</translation>
+        <translation>Efectividad de la pedalada izquierda</translation>
     </message>
     <message>
         <location filename="../../Train/RealtimeData.cpp" line="977"/>
@@ -32000,12 +32012,12 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Train/RealtimeData.cpp" line="1031"/>
         <source>Tidal Volume</source>
-        <translation>Volúmen corriente</translation>
+        <translation>Volumen corriente</translation>
     </message>
     <message>
         <location filename="../../Train/RealtimeData.cpp" line="1034"/>
         <source>Fraction O2 Expired</source>
-        <translation>Fracción de O2 expirado</translation>
+        <translation>Fracción de O2 espirado</translation>
     </message>
     <message>
         <location filename="../../Train/RealtimeData.cpp" line="1037"/>
@@ -32212,7 +32224,7 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Metrics/BikeScore.cpp" line="172"/>
         <source>Relative Intensity is the ratio between xPower and the Critical Power (CP) configured in Power Zones, similar to IF.</source>
-        <translation>La intensidad relativa es el cociente entre xPower y la potencia crítica (PC/CP) configurda en las zonas de potencia, similar al factor de intensidad (IF).</translation>
+        <translation>La intensidad relativa es el cociente entre xPower y la potencia crítica (PC/CP) configurada en las zonas de potencia, similar al factor de intensidad (IF).</translation>
     </message>
 </context>
 <context>
@@ -32263,7 +32275,7 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Gui/Pages.cpp" line="794"/>
         <source>&lt;unset&gt;</source>
-        <translation>&lt;unset&gt;</translation>
+        <translation>&lt;sin asignar&gt;</translation>
     </message>
 </context>
 <context>
@@ -32348,7 +32360,7 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="677"/>
         <source>As originally planned</source>
-        <translation>Como se programóen origen</translation>
+        <translation>Como se programó en origen</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="678"/>
@@ -32396,7 +32408,7 @@ Si no necesita Python, puese deshabilitarlo en Opciones-&gt;General.</translatio
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="986"/>
         <source>Planned Activities Marked for Deletion</source>
-        <translation>Actividades programadas seleccionada para su eliminación</translation>
+        <translation>Actividades programadas seleccionadas para su eliminación</translation>
     </message>
     <message>
         <location filename="../../Gui/PlanWizards.cpp" line="992"/>
@@ -32613,7 +32625,7 @@ Enlazarlas las modificará a ambas. Ha de guardar o descartar los cambios antes.
     <message>
         <location filename="../../Core/RideCache.cpp" line="1135"/>
         <source>Activity is not linked</source>
-        <translation>La actividad no se ha enlazado</translation>
+        <translation>La actividad no está enlazada</translation>
     </message>
     <message>
         <location filename="../../Core/RideCache.cpp" line="1141"/>
@@ -32728,14 +32740,14 @@ Moverlas actualizará el enlace de referencia. Ha de guardar o descartar los cam
     <message>
         <location filename="../../Core/RideCache.cpp" line="1581"/>
         <source>Invalid from date specified</source>
-        <translation>No válido a partir de la fecha indicada</translation>
+        <translation>Fecha de inicio no válida</translation>
     </message>
     <message>
         <location filename="../../Core/RideCache.cpp" line="1625"/>
         <source>This operation will shift %1 planned activities.
 
 </source>
-        <translation>Esta operación desplazará %1actividades programadas.
+        <translation>Esta operación desplazará %1 actividades programadas.
 
 </translation>
     </message>
@@ -32860,7 +32872,7 @@ Moverlas actualizará el enlace de referencia. Ha de guardar o descartar los cam
         <location filename="../../Metrics/BasicRideMetrics.cpp" line="45"/>
         <location filename="../../Metrics/BasicRideMetrics.cpp" line="49"/>
         <source>Activity Date</source>
-        <translation>Frecha de la actividad</translation>
+        <translation>Fecha de la actividad</translation>
     </message>
 </context>
 <context>
@@ -32979,13 +32991,13 @@ Moverlas actualizará el enlace de referencia. Ha de guardar o descartar los cam
         <location filename="../../Charts/RideEditor.cpp" line="330"/>
         <location filename="../../Charts/RideEditor.cpp" line="999"/>
         <source>Left/Right Balance</source>
-        <translation>Balance izq/der</translation>
+        <translation>Balance I/D</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="331"/>
         <location filename="../../Charts/RideEditor.cpp" line="1000"/>
         <source>Left TE</source>
-        <translation>Eficiencia de la pedalada izq</translation>
+        <translation>Efectividad de la pedalada izq</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="332"/>
@@ -32997,13 +33009,13 @@ Moverlas actualizará el enlace de referencia. Ha de guardar o descartar los cam
         <location filename="../../Charts/RideEditor.cpp" line="333"/>
         <location filename="../../Charts/RideEditor.cpp" line="1002"/>
         <source>Left PS</source>
-        <translation>Suavidad de la pedalada izq</translation>
+        <translation>Fluidez de la pedalada izq</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="334"/>
         <location filename="../../Charts/RideEditor.cpp" line="1003"/>
         <source>Right PS</source>
-        <translation>Suavidad de la pedalada der</translation>
+        <translation>Fluidez de la pedalada der</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="335"/>
@@ -33188,7 +33200,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="1045"/>
         <source>Please select target cell or cells to paste values into.</source>
-        <translation>Seleccione la celda o celdas donde que pegar los valores.</translation>
+        <translation>Seleccione la celda o celdas en las que pegar los valores.</translation>
     </message>
     <message>
         <location filename="../../Charts/RideEditor.cpp" line="1060"/>
@@ -33251,7 +33263,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="252"/>
         <source>Cross Countr Skiing</source>
-        <translation>Esquí de travesía</translation>
+        <translation>Esquí de fondo</translation>
     </message>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="254"/>
@@ -33391,7 +33403,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="400"/>
         <source>Left/Right Balance</source>
-        <translation>Balance izq/der</translation>
+        <translation>Balance I/D</translation>
     </message>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="401"/>
@@ -33446,7 +33458,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="412"/>
         <source>Right Peak Power Phase Start</source>
-        <translation>Ángulo de fin del pico de potencia de la pedalada izquierda</translation>
+        <translation>Ángulo de inicio del pico de potencia de la pedalada derecha</translation>
     </message>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="413"/>
@@ -33517,7 +33529,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="426"/>
         <source>Gear Ratio</source>
-        <translation>Multiplicación/desarrollo</translation>
+        <translation>Desarrollo</translation>
     </message>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="427"/>
@@ -33781,7 +33793,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="632"/>
         <source>CLIMBING</source>
-        <translation>ESCALADAS</translation>
+        <translation>SUBIDAS</translation>
     </message>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="633"/>
@@ -33801,7 +33813,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="642"/>
         <source>User defined laps or marked intervals</source>
-        <translation>intervalos marcados por el usuario</translation>
+        <translation>Intervalos marcados por el usuario</translation>
     </message>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="643"/>
@@ -33821,7 +33833,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="646"/>
         <source>Ascents for hills and mountains</source>
-        <translation>Escaladas (colinas y montañas)</translation>
+        <translation>Subidas (colinas y montañas)</translation>
     </message>
     <message>
         <location filename="../../FileIO/RideFile.cpp" line="647"/>
@@ -33929,7 +33941,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../FileIO/RideFileTableModel.cpp" line="129"/>
         <source>Left/Right Balance</source>
-        <translation>Balance izq/der</translation>
+        <translation>Balance I/D</translation>
     </message>
     <message>
         <location filename="../../FileIO/RideFileTableModel.cpp" line="133"/>
@@ -34144,7 +34156,7 @@ Do you want to continue?</source>
     <message>
         <location filename="../../Gui/RideImportWizard.cpp" line="506"/>
         <source>Error - Opendata summary.</source>
-        <translation>Error   Resumen OpenData.</translation>
+        <translation>Error - Resumen OpenData.</translation>
     </message>
     <message>
         <location filename="../../Gui/RideImportWizard.cpp" line="518"/>
@@ -34337,7 +34349,7 @@ Do you want to continue?</source>
 Automatic import from defined directories is completed.</source>
         <translation>Información del atleta %1
 
-La importación antomática a partir de los directorios definidos se ha completado con éxito.</translation>
+La importación automática a partir de los directorios definidos se ha completado con éxito.</translation>
     </message>
     <message>
         <location filename="../../Gui/RideImportWizard.cpp" line="995"/>
@@ -34483,12 +34495,12 @@ La importación antomática a partir de los directorios definidos se ha completa
     <message>
         <location filename="../../Core/RideItem.cpp" line="1376"/>
         <source>L%3 SPRINT of %1 secs (%2 watts)</source>
-        <translation>L%3 EMBALAJE de %1 s (%2 W)</translation>
+        <translation>L%3 SPRINT de %1 s (%2 W)</translation>
     </message>
     <message>
         <location filename="../../Core/RideItem.cpp" line="1475"/>
         <source>Climb %1</source>
-        <translation>Escalada %1</translation>
+        <translation>Subida %1</translation>
     </message>
     <message>
         <location filename="../../Core/RideItem.cpp" line="1552"/>
@@ -34546,7 +34558,7 @@ La importación antomática a partir de los directorios definidos se ha completa
     <message>
         <location filename="../../Charts/RideMapWindow.cpp" line="84"/>
         <source>Hide Out &amp; Back Route Opacity</source>
-        <translation>Oculta/muestra la opacidad de la ruta</translation>
+        <translation>Ocultar la transparencia en rutas de ida y vuelta</translation>
     </message>
     <message>
         <location filename="../../Charts/RideMapWindow.cpp" line="85"/>
@@ -34596,7 +34608,7 @@ La importación antomática a partir de los directorios definidos se ha completa
     <message>
         <location filename="../../Charts/RideMapWindow.cpp" line="111"/>
         <source>Google API key</source>
-        <translation>Clave Google API</translation>
+        <translation>Clave de API de Google</translation>
     </message>
     <message>
         <location filename="../../Charts/RideMapWindow.cpp" line="1545"/>
@@ -34648,7 +34660,7 @@ La importación antomática a partir de los directorios definidos se ha completa
         <location filename="../../Gui/RideNavigator.cpp" line="242"/>
         <location filename="../../Gui/RideNavigator.cpp" line="454"/>
         <source>*|Workout Code|Date|</source>
-        <translation>*|Código del entrenamiento|Fecha|</translation>
+        <translation>*|Código|Fecha|</translation>
     </message>
     <message>
         <location filename="../../Gui/RideNavigator.cpp" line="466"/>
@@ -34678,7 +34690,7 @@ La importación antomática a partir de los directorios definidos se ha completa
         <location filename="../../Gui/RideNavigator.cpp" line="474"/>
         <location filename="../../Gui/RideNavigator.cpp" line="475"/>
         <source>Config Checksum</source>
-        <translation>Config Checksum</translation>
+        <translation>Suma de comprobación de la configuración</translation>
     </message>
     <message>
         <location filename="../../Gui/RideNavigator.cpp" line="749"/>
@@ -35020,7 +35032,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
     <message>
         <location filename="../../Charts/ScatterPlot.cpp" line="150"/>
         <source>L/R Balance</source>
-        <translation>Balance izq/der</translation>
+        <translation>Balance I/D</translation>
     </message>
     <message>
         <location filename="../../Charts/ScatterPlot.cpp" line="151"/>
@@ -35030,7 +35042,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
     <message>
         <location filename="../../Charts/ScatterPlot.cpp" line="152"/>
         <source>Pedal Smoothness</source>
-        <translation>Fluidez del pedaleo</translation>
+        <translation>Fluidez de la pedalada</translation>
     </message>
     <message>
         <location filename="../../Charts/ScatterPlot.cpp" line="153"/>
@@ -35050,7 +35062,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
     <message>
         <location filename="../../Charts/ScatterPlot.cpp" line="156"/>
         <source>Gear Ratio</source>
-        <translation>Multiplicación/desarrollo</translation>
+        <translation>Desarrollo</translation>
     </message>
     <message>
         <location filename="../../Charts/ScatterPlot.cpp" line="157"/>
@@ -35200,7 +35212,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
     <message>
         <location filename="../../Charts/ScatterPlot.cpp" line="190"/>
         <source>Gear</source>
-        <translation>Multiplicación/desarrollo</translation>
+        <translation>Desarrollo</translation>
     </message>
     <message>
         <location filename="../../Charts/ScatterPlot.cpp" line="191"/>
@@ -35312,19 +35324,19 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <location filename="../../Charts/ScatterWindow.cpp" line="46"/>
         <location filename="../../Charts/ScatterWindow.cpp" line="79"/>
         <source>L/R Balance</source>
-        <translation>Balance izq/der</translation>
+        <translation>Balance I/D</translation>
     </message>
     <message>
         <location filename="../../Charts/ScatterWindow.cpp" line="47"/>
         <location filename="../../Charts/ScatterWindow.cpp" line="80"/>
         <source>L/R Torque Effectiveness</source>
-        <translation>Efectividad del pedaleo izq/der</translation>
+        <translation>Efectividad de la pedalada izq/der</translation>
     </message>
     <message>
         <location filename="../../Charts/ScatterWindow.cpp" line="48"/>
         <location filename="../../Charts/ScatterWindow.cpp" line="81"/>
         <source>L/R Pedal Smoothness</source>
-        <translation>Fluidez del pedaleo iaq/der</translation>
+        <translation>Fluidez de la pedalada izq/der</translation>
     </message>
     <message>
         <location filename="../../Charts/ScatterWindow.cpp" line="49"/>
@@ -35348,7 +35360,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <location filename="../../Charts/ScatterWindow.cpp" line="52"/>
         <location filename="../../Charts/ScatterWindow.cpp" line="85"/>
         <source>Gear Ratio</source>
-        <translation>Multiplicación/desarrollo</translation>
+        <translation>Desarrollo</translation>
     </message>
     <message>
         <location filename="../../Charts/ScatterWindow.cpp" line="53"/>
@@ -35366,13 +35378,13 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <location filename="../../Charts/ScatterWindow.cpp" line="55"/>
         <location filename="../../Charts/ScatterWindow.cpp" line="88"/>
         <source>Deoxygenated Hb</source>
-        <translation>Hg reducida</translation>
+        <translation>Hb reducida</translation>
     </message>
     <message>
         <location filename="../../Charts/ScatterWindow.cpp" line="56"/>
         <location filename="../../Charts/ScatterWindow.cpp" line="89"/>
         <source>Oxygenated Hb</source>
-        <translation>Hg oxigenada</translation>
+        <translation>Hb oxigenada</translation>
     </message>
     <message>
         <location filename="../../Charts/ScatterWindow.cpp" line="101"/>
@@ -35529,7 +35541,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <location filename="../../Gui/SearchBox.cpp" line="258"/>
         <location filename="../../Gui/SearchBox.cpp" line="275"/>
         <source>Add to Named Filters</source>
-        <translation>Añadir a filtros nombrados</translation>
+        <translation>Añadir a los filtros con nombre</translation>
     </message>
     <message>
         <location filename="../../Gui/SearchBox.cpp" line="265"/>
@@ -35615,7 +35627,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
     <message>
         <location filename="../../Core/Seasons.cpp" line="56"/>
         <source>Last Month</source>
-        <translation>Último mes</translation>
+        <translation>Mes pasado</translation>
     </message>
     <message>
         <location filename="../../Core/Seasons.cpp" line="61"/>
@@ -35625,7 +35637,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
     <message>
         <location filename="../../Core/Seasons.cpp" line="66"/>
         <source>Last Week</source>
-        <translation>Última semana</translation>
+        <translation>Semana pasada</translation>
     </message>
     <message>
         <location filename="../../Core/Seasons.cpp" line="71"/>
@@ -35707,7 +35719,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
         <location filename="../../Gui/AthletePages.cpp" line="3704"/>
         <source>ddd MMM d, yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>ddd MMM d, yyyy</translation>
     </message>
     <message>
         <location filename="../../Gui/AthletePages.cpp" line="3554"/>
@@ -35777,7 +35789,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
     <message>
         <location filename="../../Metrics/TRIMPPoints.cpp" line="349"/>
         <source>Session RPE</source>
-        <translation>Sesión RPE</translation>
+        <translation>RPE de la sesión</translation>
     </message>
     <message>
         <location filename="../../Metrics/TRIMPPoints.cpp" line="353"/>
@@ -35938,7 +35950,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
     <message>
         <location filename="../../Gui/Pages.cpp" line="874"/>
         <source>Mass of tire not including tube or sealant</source>
-        <translation>Masa del neumático trasero</translation>
+        <translation>Masa del neumático trasero sin cámara ni líquido sellador</translation>
     </message>
     <message>
         <source>Rear Tube or Sealant Mass (g)</source>
@@ -35979,7 +35991,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
     <message>
         <location filename="../../Gui/Pages.cpp" line="862"/>
         <source>Front Rotor Mass</source>
-        <translation>Masa del buje delantero</translation>
+        <translation>Masa del disco de freno delantero</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="863"/>
@@ -35999,7 +36011,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
     <message>
         <location filename="../../Gui/Pages.cpp" line="866"/>
         <source>Front Rim Outer Radius</source>
-        <translation>Rario exterior del aro delantero</translation>
+        <translation>Radio exterior del aro delantero</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="867"/>
@@ -36025,7 +36037,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
     <message>
         <location filename="../../Gui/Pages.cpp" line="872"/>
         <source>Rear Rotor Mass</source>
-        <translation>Masa del buje trasero</translation>
+        <translation>Masa del disco de freno trasero</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="873"/>
@@ -36070,17 +36082,17 @@ formato GoldenCheetah. ¿Quiere hacerlo?
     <message>
         <location filename="../../Gui/Pages.cpp" line="879"/>
         <source>Total coefficient of rolling resistance for bicycle</source>
-        <translation>Coeficiente de resistenaia a la rodadura (Crr). Muchos datos en https://www.bicyclerollingresistance.com/</translation>
+        <translation>Coeficiente de resistencia a la rodadura (Crr). Muchos datos en https://www.bicyclerollingresistance.com/</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="880"/>
         <source>Coefficient of power train loss</source>
-        <translation>Coeficiente de pérdida de potencia</translation>
+        <translation>Coeficiente de pérdidas en la transmisión</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="880"/>
         <source>Power train loss between reported watts and wheel. For direct drive trainer like kickr there is no relevant loss and value shold be 1.0.</source>
-        <translation>Pérdida de potencia entre los vatios reales y los calculados. Para rodillos de transmisión directa como Kickr no hay pérdidas relevantes y este valor se puede conficurar como 1.0.</translation>
+        <translation>Pérdidas en la transmisión entre los vatios medidos y los que llegan a la rueda. En rodillos de transmisión directa como Kickr no hay pérdidas relevantes y este valor debe ser 1.0.</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="881"/>
@@ -36167,7 +36179,7 @@ formato GoldenCheetah. ¿Quiere hacerlo?
     <message>
         <location filename="../../Gui/Pages.cpp" line="1018"/>
         <source>The values on this page inform the bicycle physics models for simulating speed in trainer mode. These values are used by smart trainers and also by the speed simulation enabled by the &lt;i&gt;Simulate Speed From Power&lt;/i&gt; option in the &lt;i&gt;Training&lt;/i&gt; &amp;gt; &lt;i&gt;Preferences&lt;/i&gt; tab.</source>
-        <translation>En esta página se configuran los parámetris físicos de la bicicleta para simular la velocidad eb el modo de entrenamiento virtual. Estos valores se utilizan tanto por los rodillos inteligentes como por la simulación de velocidad que se habilita con la opción &lt;i&gt;Simularvelocidad a partir de potencia&lt;/i&gt; en la pestaña &lt;i&gt;Entrenar&lt;/i&gt; &amp;gt; &lt;i&gt;Preferencias&lt;/i&gt;.</translation>
+        <translation>En esta página se configuran los parámetros físicos de la bicicleta para simular la velocidad en el modo de entrenamiento virtual. Estos valores se utilizan tanto por los rodillos inteligentes como por la simulación de velocidad que se habilita con la opción &lt;i&gt;Simular velocidad a partir de potencia&lt;/i&gt; en la pestaña &lt;i&gt;Entrenar&lt;/i&gt; &amp;gt; &lt;i&gt;Preferencias&lt;/i&gt;.</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="1027"/>
@@ -36271,7 +36283,7 @@ preferencias de entrenamiento.</translation>
     <message>
         <location filename="../../Cloud/SixCycle.cpp" line="124"/>
         <source>Network Problem authenticating with the Sixcycle service</source>
-        <translation>Problema de red autenticando con el servicio Siscycle</translation>
+        <translation>Problema de red autenticando con el servicio Sixcycle</translation>
     </message>
     <message>
         <location filename="../../Cloud/SixCycle.cpp" line="157"/>
@@ -36547,7 +36559,7 @@ preferencias de entrenamiento.</translation>
     <message>
         <location filename="../../Metrics/SpecialFields.cpp" line="74"/>
         <source>Commute</source>
-        <translation>Viaje</translation>
+        <translation>Desplazamiento diario</translation>
     </message>
     <message>
         <location filename="../../Metrics/SpecialFields.cpp" line="75"/>
@@ -36612,7 +36624,7 @@ preferencias de entrenamiento.</translation>
     <message>
         <location filename="../../Metrics/SpecialFields.cpp" line="88"/>
         <source>Recovery Time</source>
-        <translation>Tiempo de Recuperación</translation>
+        <translation>Tiempo de recuperación</translation>
     </message>
     <message>
         <location filename="../../Metrics/SpecialFields.cpp" line="89"/>
@@ -36622,7 +36634,7 @@ preferencias de entrenamiento.</translation>
     <message>
         <location filename="../../Metrics/SpecialFields.cpp" line="90"/>
         <source>LTHR detected</source>
-        <translation>LTHR detectado</translation>
+        <translation>FC en el umbral de lactato detectada</translation>
     </message>
     <message>
         <location filename="../../Metrics/SpecialFields.cpp" line="91"/>
@@ -36642,7 +36654,7 @@ preferencias de entrenamiento.</translation>
     <message>
         <location filename="../../Metrics/SpecialFields.cpp" line="94"/>
         <source>Spike Time</source>
-        <translation>Instante del pico</translation>
+        <translation>Duración de los picos</translation>
     </message>
     <message>
         <location filename="../../Metrics/SpecialFields.cpp" line="95"/>
@@ -36716,12 +36728,12 @@ preferencias de entrenamiento.</translation>
     <message>
         <location filename="../../Gui/SplitActivityWizard.cpp" line="66"/>
         <source>Start</source>
-        <translation>Iniciar</translation>
+        <translation>Inicio</translation>
     </message>
     <message>
         <location filename="../../Gui/SplitActivityWizard.cpp" line="68"/>
         <source>Stop</source>
-        <translation>Parar</translation>
+        <translation>Fin</translation>
     </message>
     <message>
         <location filename="../../Gui/SplitActivityWizard.cpp" line="69"/>
@@ -36781,14 +36793,14 @@ preferencias de entrenamiento.</translation>
     <message>
         <location filename="../../Gui/SplitActivityWizard.cpp" line="251"/>
         <source>Gap in recording</source>
-        <translation>Vacío en el registro</translation>
+        <translation>Salto en la grabación</translation>
     </message>
     <message>
         <location filename="../../Gui/SplitActivityWizard.cpp" line="328"/>
         <location filename="../../Gui/SplitActivityWizard.cpp" line="375"/>
         <source>dd MMM yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>dd MMM yyyy</translation>
     </message>
     <message>
         <location filename="../../Gui/SplitActivityWizard.cpp" line="353"/>
@@ -36865,7 +36877,7 @@ Are you sure you wish to proceed?</source>
 If you do not choose to keep the original it will be backed up before removing it from the history.
 
 </source>
-        <translation>Si quiere preservar la actividad seleccionada asegúrese de seleccionar la opción &quot;Preservar actividad original&quot; más abajo.
+        <translation>Si quiere preservar la actividad seleccionada asegúrese de seleccionar la opción &quot;Mantener el original&quot; más abajo.
 
 Si no selecciona dicha opción la actividad original será resguardada antes de ser eliminada del registro histórico de actividades.
 
@@ -36874,7 +36886,7 @@ Si no selecciona dicha opción la actividad original será resguardada antes de 
     <message>
         <location filename="../../Gui/SplitActivityWizard.cpp" line="581"/>
         <source>WARNING: The current activity will be backed up and removed, but a backup already exists. The existing backup will therefore be overwritten.</source>
-        <translation>WARNING: la actividad seleccionada será guardada y eliminada, pero ya existe una copia de seguridad. La copia existente será sobrescrita.</translation>
+        <translation>AVISO: la actividad seleccionada será guardada y eliminada, pero ya existe una copia de seguridad. La copia existente será sobrescrita.</translation>
     </message>
 </context>
 <context>
@@ -36948,7 +36960,7 @@ If the newly created activity clashes with an existing activity (same date and t
 
 El asistente identificará segmentos de actividad ininterrumpida y permitirá seleccionar cuáles guardar como nuevas actividades. Usted también podrá seleccionar intervalos previamente definidos.
 
-Si la nueva actividad colisiona con una existente (misma fecha y hora) el asistente ajustará el tiempo de inicio en un0 o más segundos para evitar la pérdida de actividades existentes.</translation>
+Si la nueva actividad colisiona con una existente (misma fecha y hora) el asistente ajustará el tiempo de inicio en uno o más segundos para evitar la pérdida de actividades existentes.</translation>
     </message>
     <message>
         <location filename="../../Gui/SplitActivityWizard.cpp" line="457"/>
@@ -37025,7 +37037,7 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
         <location filename="../../FileIO/SrmDevice.cpp" line="136"/>
         <location filename="../../FileIO/SrmDevice.cpp" line="151"/>
         <source>failed to allocate device handle: %1</source>
-        <translation>fallo al localizar el dispositivo %1</translation>
+        <translation>fallo al reservar el descriptor del dispositivo: %1</translation>
     </message>
     <message>
         <location filename="../../FileIO/SrmDevice.cpp" line="141"/>
@@ -37052,7 +37064,7 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
     <message>
         <location filename="../../FileIO/SrmDevice.cpp" line="185"/>
         <source>failed to allocate Powercontrol handle: %1</source>
-        <translation>fallo al localizar Powercontrol: %1</translation>
+        <translation>fallo al reservar el descriptor de Powercontrol: %1</translation>
     </message>
     <message>
         <location filename="../../FileIO/SrmDevice.cpp" line="191"/>
@@ -37062,7 +37074,7 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
     <message>
         <location filename="../../FileIO/SrmDevice.cpp" line="200"/>
         <source>Couldn&apos;t set logging function: %1</source>
-        <translation>No se puede asignar la función de grabación: %1</translation>
+        <translation>No se puede establecer la función de registro: %1</translation>
     </message>
     <message>
         <location filename="../../FileIO/SrmDevice.cpp" line="206"/>
@@ -37095,7 +37107,7 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
         <location filename="../../FileIO/SrmDevice.cpp" line="302"/>
         <location filename="../../FileIO/SrmDevice.cpp" line="308"/>
         <source>preview failed: %1</source>
-        <translation>falló en la previsualización: %1</translation>
+        <translation>fallo en la previsualización: %1</translation>
     </message>
     <message>
         <location filename="../../FileIO/SrmDevice.cpp" line="350"/>
@@ -37122,13 +37134,13 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
     <message>
         <location filename="../../FileIO/SrmDevice.cpp" line="449"/>
         <source>adding chunk failed: %1</source>
-        <translation>adding chunk failed: %1</translation>
+        <translation>fallo al añadir el bloque: %1</translation>
     </message>
     <message>
         <location filename="../../FileIO/SrmDevice.cpp" line="459"/>
         <location filename="../../FileIO/SrmDevice.cpp" line="477"/>
         <source>adding marker failed: %1</source>
-        <translation>adding marker failed: %1</translation>
+        <translation>fallo al añadir el marcador: %1</translation>
     </message>
     <message>
         <location filename="../../FileIO/SrmDevice.cpp" line="497"/>
@@ -37374,7 +37386,7 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
     <message>
         <location filename="../../Metrics/SwimMetrics.cpp" line="281"/>
         <source>Stroke Rate in strokes/min, counting both arms for freestyle/backstroke, corrected by 3m push-off length for pool swims</source>
-        <translation>Frecuenca de brazada en brazadas/min, contando ambo brazos para estilos Crol y espalda. Corregido considerando un empuje de 3m para natación en piscina</translation>
+        <translation>Frecuencia de brazada en brazadas/min, contando ambos brazos para estilos crol y espalda. Corregido considerando un empuje de 3m para natación en piscina</translation>
     </message>
 </context>
 <context>
@@ -37393,7 +37405,7 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
     <message>
         <location filename="../../Metrics/SwimMetrics.cpp" line="346"/>
         <source>Strokes per length, counting the arm using the watch, Pool Length defaults to 50m for open water swims</source>
-        <translation>Brazadas por largo, contando solo el brazo que lleva el reloj. La longitud de piscina tiene un valor por omisión de 50 para natación en aguas abiertas</translation>
+        <translation>Brazadas por largo, contando solo el brazo que lleva el reloj. La longitud de piscina tiene un valor por omisión de 50 m para natación en aguas abiertas</translation>
     </message>
 </context>
 <context>
@@ -37512,7 +37524,7 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
         <location filename="../../Metrics/SwimMetrics.cpp" line="687"/>
         <source>rest</source>
         <translatorcomment>¿Qué estilo es éste?</translatorcomment>
-        <translation>rest</translation>
+        <translation>descanso</translation>
     </message>
     <message>
         <location filename="../../Metrics/SwimMetrics.cpp" line="688"/>
@@ -37538,7 +37550,7 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
         <location filename="../../Metrics/SwimMetrics.cpp" line="692"/>
         <source>drill</source>
         <translatorcomment>¿Qué estilo es éste?</translatorcomment>
-        <translation>drill</translation>
+        <translation>técnica</translation>
     </message>
     <message>
         <location filename="../../Metrics/SwimMetrics.cpp" line="693"/>
@@ -37565,7 +37577,7 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
         <location filename="../../Metrics/SwimMetrics.cpp" line="702"/>
         <source>Swim Stroke: 0 - rest, 1 - free, 2 - back, 3 - breast, 4 - fly, 5 - drill, 6 - mixed</source>
         <translatorcomment>¿Qué estilos son 0 y 5?</translatorcomment>
-        <translation>Estilo: 0 - rest, 1 - crol, 2 - espalda, 3 - braza, 4 - mariposa, 5 - drill, 6 - mixto</translation>
+        <translation>Estilo: 0 - descanso, 1 - crol, 2 - espalda, 3 - braza, 4 - mariposa, 5 - técnica, 6 - mixto</translation>
     </message>
 </context>
 <context>
@@ -37640,7 +37652,7 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
     <message>
         <location filename="../../Metrics/Coggan.cpp" line="287"/>
         <source>Training Stress Score divided by Duration in hours</source>
-        <translation>Puntaje del estrés del entrenamiento dividido entre la duración en horas</translation>
+        <translation>Puntuación del estrés del entrenamiento dividida entre la duración en horas</translation>
     </message>
 </context>
 <context>
@@ -37817,7 +37829,7 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
     <message>
         <location filename="../../Metrics/BasicRideMetrics.cpp" line="105"/>
         <source>To Exhaustion</source>
-        <translation>Al agotamiento</translation>
+        <translation>Hasta el agotamiento</translation>
     </message>
     <message>
         <location filename="../../Metrics/BasicRideMetrics.cpp" line="108"/>
@@ -37830,7 +37842,7 @@ Si la nueva actividad colisiona con una existente (misma fecha y hora) el asiste
     <message>
         <location filename="../../Gui/ToolsRhoEstimator.cpp" line="38"/>
         <source>Air Density (Rho) Estimator</source>
-        <translation>Estimador de la rensidad del aire (ro)</translation>
+        <translation>Estimador de la densidad del aire (ro)</translation>
     </message>
     <message>
         <location filename="../../Gui/ToolsRhoEstimator.cpp" line="48"/>
@@ -38100,7 +38112,7 @@ This feature requires SQLite support. Please read the Qt SQL driver documentatio
 
 Click Cancel to exit.</source>
         <translation>No se puede conectar a la base de datos.
-Esta característica requiere SQLite. Por favor, lea la documentación del Qt SQLdriver para más información.
+Esta característica requiere SQLite. Por favor, lea la documentación del controlador SQL de Qt para más información.
 
 Cancelar para salir.</translation>
     </message>
@@ -38158,8 +38170,9 @@ pendiente cero.</translation>
         <source>Power used by simulation is adjusted for hypoxia relative to
 ActualTrainingAltitude value in virtual bicycle specifications
 tab.</source>
-        <translation>La potencia utilizada para la simulación se ajusta por hipoxia
-de acuerdo a la altitud y la configuración.</translation>
+        <translation>La potencia utilizada en la simulación se ajusta por la hipoxia relativa
+al valor «Altitud» de la pestaña de especificaciones
+de la bicicleta virtual.</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="705"/>
@@ -38189,7 +38202,7 @@ de acuerdo a la altitud y la configuración.</translation>
     <message>
         <location filename="../../Gui/Pages.cpp" line="720"/>
         <source>Enable Tooltips</source>
-        <translation>Activar consejos</translation>
+        <translation>Activar ayudas emergentes</translation>
     </message>
     <message>
         <location filename="../../Gui/Pages.cpp" line="746"/>
@@ -38278,7 +38291,7 @@ de acuerdo a la altitud y la configuración.</translation>
     <message>
         <location filename="../../Train/TrainSidebar.cpp" line="476"/>
         <source>Get Workouts from TrainerDay</source>
-        <translation>Obtener entrenamiento de TrainerDay</translation>
+        <translation>Obtener entrenamientos de TrainerDay</translation>
     </message>
     <message>
         <location filename="../../Train/TrainSidebar.cpp" line="478"/>
@@ -38328,7 +38341,7 @@ de acuerdo a la altitud y la configuración.</translation>
     <message>
         <location filename="../../Train/TrainSidebar.cpp" line="633"/>
         <source>Delete selected VideoSync</source>
-        <translation>Eliminar las VideoSync seleccionadas</translation>
+        <translation>Eliminar la VideoSync seleccionada</translation>
     </message>
     <message>
         <location filename="../../Train/TrainSidebar.cpp" line="1040"/>
@@ -38416,7 +38429,7 @@ Pare de pedalear hasta que la velocidad caiga a 0</translation>
         <source>Calibration completed successfully!
 Spindown %1 ms
 Zero Offset %2</source>
-        <translation>Calibración completada exitosamente!
+        <translation>¡Calibración completada exitosamente!
 Reducción velocidad de rotación %1 ms
 Compensación cero %2</translation>
     </message>
@@ -38435,13 +38448,13 @@ Compensación cero %2</translation>
     <message>
         <location filename="../../Train/TrainSidebar.cpp" line="2503"/>
         <source>Calibration Failed: Tighten Roller</source>
-        <translation>Falló la calibración. Ajuste la tensión del rodillo</translation>
+        <translation>Falló la calibración. Aumente la tensión del rodillo</translation>
     </message>
     <message>
         <location filename="../../Train/TrainSidebar.cpp" line="2522"/>
         <location filename="../../Train/TrainSidebar.cpp" line="2573"/>
         <source>Unclip or stop pedalling to begin calibration..</source>
-        <translation>Deje de pedalear para comenzar la calibración..</translation>
+        <translation>Saque los pies de los pedales o deje de pedalear para comenzar la calibración..</translation>
     </message>
     <message>
         <location filename="../../Train/TrainSidebar.cpp" line="2541"/>
@@ -38449,7 +38462,7 @@ Compensación cero %2</translation>
 Unclip or stop pedalling until process is completed..
 Torque %1</source>
         <translation>Calibrando...
-Deje de pedalear hasta que se complete el proceso..
+Saque los pies de los pedales o deje de pedalear hasta que se complete el proceso..
 Par %1</translation>
     </message>
     <message>
@@ -38457,7 +38470,7 @@ Par %1</translation>
         <source>Calibration completed successfully!
 Zero Offset %1
 Torque %2</source>
-        <translation>Calibración finalizada exitosamente!
+        <translation>¡Calibración finalizada exitosamente!
 Compensación cero %1
 Par %2</translation>
     </message>
@@ -38467,7 +38480,7 @@ Par %2</translation>
 Unclip or stop pedalling until process is completed..
 Zero Offset %1</source>
         <translation>Calibrando...
-Deje de pedalear hasta que se complete el proceso..
+Saque los pies de los pedales o deje de pedalear hasta que se complete el proceso..
 Compensación cero %1</translation>
     </message>
     <message>
@@ -38475,7 +38488,7 @@ Compensación cero %1</translation>
         <source>Calibration completed successfully!
 Zero Offset %1
 Slope %2</source>
-        <translation>Calibración finalizada exitosamente!
+        <translation>¡Calibración finalizada exitosamente!
 Compensación cero %1
 Pendiente %2</translation>
     </message>
@@ -38483,15 +38496,15 @@ Pendiente %2</translation>
         <location filename="../../Train/TrainSidebar.cpp" line="2627"/>
         <source>Give the pedal a kick to start calibration...
 The motor will run until calibration is complete.</source>
-        <translation>Pisar un pedal para comenzar la calibración...
-El motor se activará hasta que se complete la calibración.</translation>
+        <translation>Dé una pedalada para comenzar la calibración...
+El motor funcionará hasta que se complete la calibración.</translation>
     </message>
     <message>
         <location filename="../../Train/TrainSidebar.cpp" line="2629"/>
         <source>Allow wheel speed to settle, DO NOT PEDAL...
 The motor will run until calibration is complete.</source>
         <translation>Espere SIN PEDALEAR a que la velocidad se estabilice...
-El motor continurará activo hasta que se complete la calibración.</translation>
+El motor continuará activo hasta que se complete la calibración.</translation>
     </message>
     <message>
         <location filename="../../Train/TrainSidebar.cpp" line="2634"/>
@@ -38518,7 +38531,7 @@ Valor final de calibración %1 (%2 W @ %3 km/h)</translation>
         <location filename="../../Train/TrainSidebar.cpp" line="2668"/>
         <source>Calibration failed! Do not pedal while calibration is taking place.
 Allow wheel to run freely.</source>
-        <translation>¡Falló la calibración! No hay que pedalear mietras se calibra.
+        <translation>¡Falló la calibración! No hay que pedalear mientras se calibra.
 Permita que la rueda gire libremente.</translation>
     </message>
     <message>
@@ -38681,13 +38694,13 @@ Presionar F3 en el controlador al finalizar.</translation>
     <message>
         <location filename="../../Train/TrainerDayAPIDialog.cpp" line="64"/>
         <source>Allow overwriting of existing workouts</source>
-        <translation>Permitir la asobrescritura de actividades existentes</translation>
+        <translation>Permitir la sobrescritura de actividades existentes</translation>
     </message>
     <message>
         <location filename="../../Train/TrainerDayAPIDialog.cpp" line="66"/>
         <location filename="../../Train/TrainerDayAPIDialog.cpp" line="453"/>
         <source>Import selected</source>
-        <translation>Importación seleccionada</translation>
+        <translation>Importar seleccionados</translation>
     </message>
     <message>
         <location filename="../../Train/TrainerDayAPIDialog.cpp" line="90"/>
@@ -38712,7 +38725,7 @@ Presionar F3 en el controlador al finalizar.</translation>
     <message>
         <location filename="../../Train/TrainerDayAPIDialog.cpp" line="451"/>
         <source>Import selected (%1/%2)</source>
-        <translation>Importación seleccionada (%1/%2)</translation>
+        <translation>Importar seleccionados (%1/%2)</translation>
     </message>
     <message>
         <location filename="../../Train/TrainerDayAPIDialog.cpp" line="526"/>
@@ -38786,7 +38799,7 @@ Presionar F3 en el controlador al finalizar.</translation>
         <location filename="../../Train/TrainerDayDownloadDialog.cpp" line="302"/>
         <source>dd MMM yyyy</source>
         <translatorcomment>No traducir esta cadena, pues ha de ser interpretada</translatorcomment>
-        <translation></translation>
+        <translation>dd MMM yyyy</translation>
     </message>
     <message>
         <location filename="../../Train/TrainerDayDownloadDialog.cpp" line="78"/>
@@ -38937,12 +38950,12 @@ Presionar F3 en el controlador al finalizar.</translation>
     <message>
         <location filename="../../Cloud/Tredict.h" line="34"/>
         <source>Tredict</source>
-        <translation>Predecir</translation>
+        <translation>Tredict</translation>
     </message>
     <message>
         <location filename="../../Cloud/Tredict.h" line="35"/>
         <source>Sync activities, body measures, HRV and planned workouts with Tredict.</source>
-        <translation>Sincronizar actividades, medidas corporales, VFC y entrenamientos planificados con Tredict.</translation>
+        <translation>Sincronizar actividades, medidas corporales, HRV y entrenamientos planificados con Tredict.</translation>
     </message>
 </context>
 <context>
@@ -39322,7 +39335,7 @@ Presionar F3 en el controlador al finalizar.</translation>
     <message>
         <location filename="../../Charts/UserChart.cpp" line="841"/>
         <source>Refresh for intervals</source>
-        <translation>Refrescar intervalos</translation>
+        <translation>Actualizar al seleccionar intervalos</translation>
     </message>
     <message>
         <location filename="../../Charts/UserChart.cpp" line="848"/>
@@ -39347,7 +39360,7 @@ Presionar F3 en el controlador al finalizar.</translation>
         <location filename="../../Charts/UserChart.cpp" line="864"/>
         <location filename="../../Charts/UserChart.cpp" line="1193"/>
         <source>Y Formula</source>
-        <translation>Formula Y</translation>
+        <translation>Fórmula Y</translation>
     </message>
     <message>
         <location filename="../../Charts/UserChart.cpp" line="872"/>
@@ -39565,12 +39578,12 @@ Presionar F3 en el controlador al finalizar.</translation>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="139"/>
         <source>Volume Correction Mode: %1</source>
-        <translation>Modo corrección de volúmen: %1</translation>
+        <translation>Modo corrección de volumen: %1</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="143"/>
         <source>O2 Cell Age: %1</source>
-        <translation>Edad O2 Cell: %1</translation>
+        <translation>Edad de la célula de O2: %1</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="150"/>
@@ -39625,62 +39638,62 @@ Presionar F3 en el controlador al finalizar.</translation>
         <source>Failed to initialize environmental sensor.
  Send unit in for service.</source>
         <translation>No se pudo inicializar el sensor ambiental.
-Revise la unidad.</translation>
+Envíe la unidad al servicio técnico.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="189"/>
         <source>Failed to initialize oxygen sensor.
  Send unit in for service.</source>
         <translation>No se pudo inicializar el sensor de oxígeno.
-Revise la unidad.</translation>
+Envíe la unidad al servicio técnico.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="191"/>
         <source>Failed to initialize flow sensor.
  Send unit in for service.</source>
         <translation>No se pudo inicializar el sensor de flujo.
-Revise la unidad.</translation>
+Envíe la unidad al servicio técnico.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="193"/>
         <source>Failed to initialize sensor communication.
  Send unit in for service.</source>
         <translation>No se pudo inicializar la comunicación con el sensor.
-Revise la unidad.</translation>
+Envíe la unidad al servicio técnico.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="195"/>
         <source>Failed to write a page to flash memory.
  Send unit in for service.</source>
         <translation>No se pudo escribir en la memoria flash.
-Revise la unidad.</translation>
+Envíe la unidad al servicio técnico.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="197"/>
         <source>Failed to erase a page from flash memory.
  Send unit in for service.</source>
         <translation>No se pudo borrar de la memoria flash.
-Revise la unidad.</translation>
+Envíe la unidad al servicio técnico.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="201"/>
         <source>No warning.</source>
-        <translation>Ningún warning.</translation>
+        <translation>Sin avisos.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="203"/>
         <source>Mask leak detected.</source>
-        <translation></translation>
+        <translation>Detectada fuga en la mascarilla.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="205"/>
         <source>User piece too small.</source>
-        <translation></translation>
+        <translation>Boquilla demasiado pequeña.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="207"/>
         <source>User piece too big.</source>
-        <translation></translation>
+        <translation>Boquilla demasiado grande.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="209"/>
@@ -39695,7 +39708,7 @@ Revise la unidad.</translation>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="213"/>
         <source>Breathing less than valve trigger.</source>
-        <translation></translation>
+        <translation>Respiración inferior al umbral de activación de la válvula.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="215"/>
@@ -39772,7 +39785,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="245"/>
         <source>Post-thermal shock calibration.</source>
-        <translation>Calibración por shock post térmico.</translation>
+        <translation>Calibración tras choque térmico.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="249"/>
@@ -39782,7 +39795,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="251"/>
         <source>Breath rejected; too jittery.</source>
-        <translation>Respiración rechazada: usuario demasiado nervioso.</translation>
+        <translation>Respiración rechazada: señal demasiado irregular.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="253"/>
@@ -39849,7 +39862,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="277"/>
         <source>Valve opened.</source>
-        <translation>Válcula abierta.</translation>
+        <translation>Válvula abierta.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="279"/>
@@ -39859,22 +39872,22 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="281"/>
         <source>Calib diff: minimum.</source>
-        <translation></translation>
+        <translation>Diferencia de calibración: mínima.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="283"/>
         <source>Calib diff: small.</source>
-        <translation></translation>
+        <translation>Diferencia de calibración: pequeña.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="285"/>
         <source>Calib diff: medium.</source>
-        <translation></translation>
+        <translation>Diferencia de calibración: media.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="287"/>
         <source>Calib diff: large.</source>
-        <translation></translation>
+        <translation>Diferencia de calibración: grande.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProConfigurator.cpp" line="294"/>
@@ -39887,7 +39900,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="20"/>
         <source>The size engraved on the user pieces. This is the skrew-in part that attaches to the mask.</source>
-        <translation></translation>
+        <translation>Tamaño grabado en la boquilla. Es la pieza que se enrosca en la mascarilla.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="23"/>
@@ -39897,7 +39910,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="24"/>
         <source>Medium</source>
-        <translation>Medio</translation>
+        <translation>Mediano</translation>
     </message>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="25"/>
@@ -39907,12 +39920,12 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="31"/>
         <source>User Piece Size</source>
-        <translation></translation>
+        <translation>Tamaño de la boquilla</translation>
     </message>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="36"/>
         <source>This is an advanced setting. If you don&apos;t know what it is, it&apos;s recommended that you leave it on STPD.</source>
-        <translation>Ésta es una configuración avanzada. SI no sabe lo que es se recomienda que deje el valor en STPD.</translation>
+        <translation>Ésta es una configuración avanzada. Si no sabe lo que es se recomienda que deje el valor en STPD.</translation>
     </message>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="46"/>
@@ -39939,7 +39952,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="60"/>
         <source>Auto Recalibration</source>
-        <translation>Auto recalibración</translation>
+        <translation>Autorrecalibración</translation>
     </message>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="64"/>
@@ -39949,7 +39962,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="74"/>
         <source>Idle Timeout</source>
-        <translation>Tiempo de espera rebasado</translation>
+        <translation>Apagado por inactividad</translation>
     </message>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="78"/>
@@ -39969,7 +39982,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="89"/>
         <source>Start Calibration</source>
-        <translation>Comienza calibración</translation>
+        <translation>Iniciar calibración</translation>
     </message>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="102"/>
@@ -39979,7 +39992,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="105"/>
         <source>Save log to file</source>
-        <translation>Guardar en archivo de log</translation>
+        <translation>Guardar el registro en un archivo</translation>
     </message>
     <message>
         <location filename="../../Train/VMProWidget.cpp" line="217"/>
@@ -40061,7 +40074,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/VideoHtmlWindow.cpp" line="355"/>
         <source>HTML / CSS / JavaScript source…</source>
-        <translation>Fuente HTML/CSS/JavaScrit...</translation>
+        <translation>Fuente HTML/CSS/JavaScript...</translation>
     </message>
     <message>
         <location filename="../../Train/VideoHtmlWindow.cpp" line="369"/>
@@ -40209,7 +40222,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1259"/>
         <source>W1 Above CP W&apos;bal Low Fatigue</source>
-        <translation>W&apos;bal fatiga baja, W1 sobre PC</translation>
+        <translation>W&apos;bal fatiga baja, W1 sobre PC/CP</translation>
     </message>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1260"/>
@@ -40220,7 +40233,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1262"/>
         <source>Time expended when Power is above CP and W&apos; bal is below 25% of W&apos;.</source>
-        <translation>Tiempo transcurrido mientras la potencia está por encima de la PC y W&apos;bal es menor al 25% de W&apos;.</translation>
+        <translation>Tiempo transcurrido mientras la potencia está por encima de la PC/CP y W&apos;bal es menor al 25% de W&apos;.</translation>
     </message>
 </context>
 <context>
@@ -40228,7 +40241,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1280"/>
         <source>W2 Above CP W&apos;bal Moderate Fatigue</source>
-        <translation>W&apos;bal fatiga moderada, W2 sobre PC</translation>
+        <translation>W&apos;bal fatiga moderada, W2 sobre PC/CP</translation>
     </message>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1281"/>
@@ -40239,7 +40252,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1283"/>
         <source>Time expended when Power is above CP and W&apos; bal is between 25% and 50% of W&apos;.</source>
-        <translation>Tiempo transcurrido mientras la potencia está por encima de la PC y W&apos;bal está entre el 25% y el 50% de W&apos;.</translation>
+        <translation>Tiempo transcurrido mientras la potencia está por encima de la PC/CP y W&apos;bal está entre el 25% y el 50% de W&apos;.</translation>
     </message>
 </context>
 <context>
@@ -40247,7 +40260,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1301"/>
         <source>W3 Above CP W&apos;bal Heavy Fatigue</source>
-        <translation>W&apos;bal fatiga elevada, W3 sobre PC</translation>
+        <translation>W&apos;bal fatiga elevada, W3 sobre PC/CP</translation>
     </message>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1302"/>
@@ -40258,7 +40271,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1304"/>
         <source>Time expended when Power is above CP and W&apos; bal is between 50% and 75% of W&apos;.</source>
-        <translation>Tiempo transcurrido mientras la potencia está por encima de la PC y W&apos;bal está entre el 50% y el 75% de W&apos;.</translation>
+        <translation>Tiempo transcurrido mientras la potencia está por encima de la PC/CP y W&apos;bal está entre el 50% y el 75% de W&apos;.</translation>
     </message>
 </context>
 <context>
@@ -40266,7 +40279,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1322"/>
         <source>W4 Above CP W&apos;bal Severe Fatigue</source>
-        <translation>W&apos;bal fatiga severa, W4 sobre PC</translation>
+        <translation>W&apos;bal fatiga severa, W4 sobre PC/CP</translation>
     </message>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1323"/>
@@ -40277,7 +40290,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1325"/>
         <source>Time expended when Power is above CP and W&apos; bal is above 75% of W&apos;.</source>
-        <translation>Tiempo transcurrido mientras la potencia está por encima de la PC y W&apos;bal supera el 75% de W&apos;.</translation>
+        <translation>Tiempo transcurrido mientras la potencia está por encima de la PC/CP y W&apos;bal supera el 75% de W&apos;.</translation>
     </message>
 </context>
 <context>
@@ -40345,7 +40358,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="913"/>
         <source>W&apos; Work is the amount of kJ produced while power is above CP.</source>
-        <translation>El trabajo W&apos; es la cantidad de kJ producidos mientras la potencia estuvo por encima de la PC.</translation>
+        <translation>El trabajo W&apos; es la cantidad de kJ producidos mientras la potencia estuvo por encima de la PC/CP.</translation>
     </message>
 </context>
 <context>
@@ -40555,7 +40568,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Metrics/WPrime.cpp" line="1466"/>
         <source>Work produced when Power is above CP and W&apos; bal is above 75% of W&apos;.</source>
-        <translation>Trabajo producido mientras W&apos;bal estuvo por encima del 75% de W&apos;.</translation>
+        <translation>Trabajo producido mientras la potencia está por encima de la PC/CP y W&apos;bal supera el 75% de W&apos;.</translation>
     </message>
 </context>
 <context>
@@ -40578,7 +40591,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Cloud/Wahoo.h" line="52"/>
         <source>Sync workouts with Wahoo cloud service.</source>
-        <translation>Sincronizar actividades con el servicio cloud de Wahoo.</translation>
+        <translation>Sincronizar actividades con el servicio en la nube de Wahoo.</translation>
     </message>
 </context>
 <context>
@@ -40604,7 +40617,7 @@ Aguante la respiración durante 5 segundos.</translation>
     <message>
         <location filename="../../Train/WebPageWindow.cpp" line="127"/>
         <source>Hit return to apply URL</source>
-        <translation>Pulse la tecla Enter para aplicar la selección</translation>
+        <translation>Pulse la tecla Enter para aplicar la URL</translation>
     </message>
 </context>
 <context>
@@ -40899,7 +40912,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Train/WorkoutPlotWindow.cpp" line="174"/>
         <source>Plot line width</source>
-        <translation>Dibujar grosor de línea</translation>
+        <translation>Grosor de línea del gráfico</translation>
     </message>
     <message>
         <location filename="../../Train/WorkoutPlotWindow.cpp" line="176"/>
@@ -40944,7 +40957,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Train/WorkoutPlotWindow.cpp" line="185"/>
         <source>Color power zones</source>
-        <translation>Color de las zonas de potencia</translation>
+        <translation>Colorear las zonas de potencia</translation>
     </message>
     <message>
         <location filename="../../Train/WorkoutPlotWindow.cpp" line="186"/>
@@ -40966,7 +40979,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Train/WorkoutPlotWindow.cpp" line="190"/>
         <source>Power zones transparency (when active)</source>
-        <translation>Transparencia en las zonas de potencia (si estan activas)</translation>
+        <translation>Transparencia en las zonas de potencia (si están activas)</translation>
     </message>
     <message>
         <location filename="../../Train/WorkoutPlotWindow.cpp" line="192"/>
@@ -40984,7 +40997,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Gui/Pages.cpp" line="1102"/>
         <source>Assigned to # workouts</source>
-        <translation>Asignado a # actividades</translation>
+        <translation>Asignado a # entrenamientos</translation>
     </message>
     <message>
         <source>+</source>
@@ -41052,7 +41065,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Train/WorkoutWizard.cpp" line="230"/>
         <source>Import Selected Activity (</source>
-        <translation>Importar actividad selecctionada (</translation>
+        <translation>Importar actividad seleccionada (</translation>
     </message>
     <message>
         <location filename="../../Train/WorkoutWizard.cpp" line="233"/>
@@ -41123,7 +41136,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Train/WorkoutWindow.cpp" line="118"/>
         <source>Show Core Temp</source>
-        <translation>Ver la temperatura del core</translation>
+        <translation>Mostrar temperatura corporal</translation>
     </message>
     <message>
         <location filename="../../Train/WorkoutWindow.cpp" line="120"/>
@@ -41713,7 +41726,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Metrics/TimeInZone.cpp" line="963"/>
         <source>Percent of Time in Power Zone II - Between AeT and CP</source>
-        <translation>Porcentaje de tiempo en zona de potencia II. Entre AeT y PC (CP)</translation>
+        <translation>Porcentaje de tiempo en zona de potencia II. Entre AeT y PC/CP</translation>
     </message>
 </context>
 <context>
@@ -41726,7 +41739,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Metrics/TimeInZone.cpp" line="1004"/>
         <source>Percent of Time in Power Zone III - Above CP</source>
-        <translation>Porcentaje de tiempo en zona de potencia III. Por encima de PC (CP)</translation>
+        <translation>Porcentaje de tiempo en zona de potencia III. Por encima de PC/CP</translation>
     </message>
 </context>
 <context>
@@ -41987,7 +42000,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Metrics/TimeInZone.cpp" line="805"/>
         <source>Time in Power Zone II - Between AeT and CP</source>
-        <translation>Tiempo en zona de potencia II. Entre AeT y PC (CP)</translation>
+        <translation>Tiempo en zona de potencia II. Entre AeT y PC/CP</translation>
     </message>
 </context>
 <context>
@@ -42008,7 +42021,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Metrics/TimeInZone.cpp" line="865"/>
         <source>Time in Power Zone III - Above CP</source>
-        <translation>Tiempo en zona de potencia III. Por encima de PC (CP)</translation>
+        <translation>Tiempo en zona de potencia III. Por encima de PC/CP</translation>
     </message>
 </context>
 <context>
@@ -42061,7 +42074,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Metrics/Zones.cpp" line="197"/>
         <source>line %1: read new range without reading any zones for previous one</source>
-        <translation>línea %1:nuevo rango sin zonas para el anterior</translation>
+        <translation>línea %1: nuevo rango sin zonas para el anterior</translation>
     </message>
     <message>
         <location filename="../../Metrics/Zones.cpp" line="310"/>
@@ -42073,7 +42086,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
         <location filename="../../Metrics/Zones.cpp" line="362"/>
         <source>attempt to set zone based on % of CP without setting CP in line number %1.
 </source>
-        <translation>se intenta establecer una zona basada en % de potrencia crítica sin establecer potencia crítica en línea número %1.
+        <translation>se intenta establecer una zona basada en % de potencia crítica sin establecer potencia crítica en línea número %1.
 </translation>
     </message>
     <message>
@@ -42085,14 +42098,14 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
         <location filename="../../Metrics/Zones.cpp" line="456"/>
         <source>Setting end date of range %1 to start date of range %2.
 </source>
-        <translation>Estableciendo fecha de fin del rango %1 para fecha de comienzo del rango %2.
+        <translation>Estableciendo la fecha de fin del rango %1 en la fecha de inicio del rango %2.
 </translation>
     </message>
     <message>
         <location filename="../../Metrics/Zones.cpp" line="466"/>
         <source>Extending final range %1 to infinite to include present date.
 </source>
-        <translation>Extendiendo el rango final %1 a infinito para incluir los datos actuales.
+        <translation>Extendiendo el rango final %1 a infinito para incluir la fecha actual.
 </translation>
     </message>
     <message>
@@ -42111,7 +42124,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
         <location filename="../../Metrics/Zones.cpp" line="510"/>
         <source>Range %1: setting top of zone %2 from %3 to MAX.
 </source>
-        <translation>Rango %1:estableciendo límite superior de zona %2 de %3 a MÁX.
+        <translation>Rango %1: estableciendo límite superior de zona %2 de %3 a MÁX.
 </translation>
     </message>
     <message>
@@ -42165,7 +42178,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Metrics/aBikeScore.cpp" line="208"/>
         <source>Skiba&apos;s altitude adjusted stress score taking into account both the intensity and the duration of the training session plus the altitude effect, similar to aBikeStress it can be computed as 100 * hours * (aPower Relative Intensity)^2</source>
-        <translation>Puntuación del estrés de Skiba, que tiene en cuenta la duración y la intensidad ajustada para considerar el efecto de la altura (similar al aBikeStress)</translation>
+        <translation>Puntuación del estrés de Skiba, que tiene en cuenta la duración y la intensidad ajustada para considerar el efecto de la altura (similar al aBikeStress). Se calcula como 100*horas*(intensidad relativa aPower)^2</translation>
     </message>
 </context>
 <context>
@@ -42173,7 +42186,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Metrics/aCoggan.cpp" line="215"/>
         <source>Altitude Adjusted Training Stress Score takes into account both the intensity and the duration of the training session plus the altitude effect, it can be computed as 100 * hours * aIF^2</source>
-        <translation>Puntaje de estrés del entrenamiento que toma en cuenta la intensidad y la duración ajustado por el efecto de la altura (100*horas*aIF^2)</translation>
+        <translation>Puntuación de estrés del entrenamiento que toma en cuenta la intensidad y la duración ajustada por el efecto de la altura (100*horas*aIF^2)</translation>
     </message>
 </context>
 <context>
@@ -42241,7 +42254,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Metrics/BikeScore.cpp" line="249"/>
         <source>Aerobic Training Impact Scoring System. It&apos;s a metric to quantify the training strain or response on the aerobic system</source>
-        <translation>Puntaje aeróbico de acuerdo al sistema de impacto del entrenamiento. Es una métrica para tratar de cuantificar la respuesta del sistema aeróbico al entrenamiento</translation>
+        <translation>Puntuación aeróbica de acuerdo al sistema de impacto del entrenamiento. Es una métrica para tratar de cuantificar la respuesta del sistema aeróbico al entrenamiento</translation>
     </message>
     <message>
         <location filename="../../Metrics/BikeScore.cpp" line="303"/>
@@ -42251,7 +42264,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Metrics/BikeScore.cpp" line="306"/>
         <source>Anaerobic Training Impact Scoring System. It&apos;s a metric to quantify the training strain or response on the anaerobic system</source>
-        <translation>Puntaje anaeróbico de acuerdo al sistema de impacto del entrenamiento. Es una métrica para tratar de cuantificar la respuesta del sistema anaeróbico al entrenamiento</translation>
+        <translation>Puntuación anaeróbica de acuerdo al sistema de impacto del entrenamiento. Es una métrica para tratar de cuantificar la respuesta del sistema anaeróbico al entrenamiento</translation>
     </message>
 </context>
 <context>
@@ -42381,7 +42394,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Metrics/HrvMetrics.cpp" line="822"/>
         <source>Natural Log transform of rMSSD, measured at rest</source>
-        <translation>Transformación logarítimica de rMSSD medida en reposo</translation>
+        <translation>Transformación logarítmica de rMSSD medida en reposo</translation>
     </message>
 </context>
 <context>
@@ -42400,7 +42413,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Metrics/HrvMetrics.cpp" line="524"/>
         <source>Percentage of differences between adjacent NN intervals that are greater than %1 ms</source>
-        <translation>Porcentaje de diferencia entre intervalos NN adyacentes mayores que %1 ms</translation>
+        <translation>Porcentaje de diferencias entre intervalos NN adyacentes mayores que %1 ms</translation>
     </message>
 </context>
 <context>
@@ -42495,7 +42508,7 @@ Puede eliminar las referencias cuando administra la biblioteca usando el menú d
     <message>
         <location filename="../../Metrics/HrvMetrics.cpp" line="708"/>
         <source>Percentage of differences between adjacent NN intervals that are greater than 50 ms, measured at rest</source>
-        <translation>Porcentaje de diferencia entre intervalos NN adyacentes mayor que 50 ms, medida en reposo</translation>
+        <translation>Porcentaje de diferencias entre intervalos NN adyacentes mayores que 50 ms, medida en reposo</translation>
     </message>
 </context>
 <context>
