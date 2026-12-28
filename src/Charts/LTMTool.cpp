@@ -46,6 +46,14 @@
 // Filter / formula
 #include "DataFilter.h"
 
+static QString metricListName(const MetricDetail &metric)
+{
+    // Keep the metadata key intact and ignore custom curve names in the picker.
+    if (metric.type == METRIC_META)
+        return SpecialFields::getInstance().displayName(metric.name);
+    return metric.name;
+}
+
 LTMTool::LTMTool(Context *context, LTMSettings *settings) : QWidget(context->mainWindow), settings(settings), context(context), active(false), _amFiltered(false)
 {
     setStyleSheet("QFrame { FrameStyle = QFrame::NoFrame };"
@@ -236,8 +244,10 @@ LTMTool::LTMTool(Context *context, LTMSettings *settings) : QWidget(context->mai
         }
     }
 
-    // sort the list
-    std::sort(metrics.begin(), metrics.end());
+    // The selection dialog uses the row index to look up the metric.
+    std::sort(metrics.begin(), metrics.end(), [](const MetricDetail &a, const MetricDetail &b) {
+        return metricListName(a).localeAwareCompare(metricListName(b)) < 0;
+    });
 
     //----------------------------------------------------------------------------------------------------------
     // Custom Curves (4th TAB)
@@ -1339,7 +1349,7 @@ LTMTool::refreshCustomTable(int indexSelectedItem)
         if (metricDetail.type == 8) {
             t->setText(metricDetail.formula);
         } else if (metricDetail.type != 5 && metricDetail.type != 6 && metricDetail.type != 9  && metricDetail.type != 10 && metricDetail.type != 11)
-            t->setText(metricDetail.name);
+            t->setText(metricListName(metricDetail));
         else {
             // text description for peak && measure
             t->setText(metricDetail.uname);
@@ -1480,9 +1490,17 @@ LTMTool::applySettings()
                 RideMetric *saved = (RideMetric*)metrics[i].metric;
                 int type = metrics[i].type;
 
+                // keep catalogue names and default units; saved curves can carry
+                // English or user-customized labels and would otherwise overwrite
+                // the (already sorted) catalogue entries in place
+                QString name = metrics[i].name;
+                QString uname = metrics[i].uname;
+
                 metrics[i] = metricDetail;
                 metrics[i].metric = saved;
                 metrics[i].type = type;
+                metrics[i].name = name;
+                metrics[i].uname = uname;
 
                 // units may need to be adjusted if
                 // usemetricUnits changed since charts.xml was
@@ -1944,7 +1962,7 @@ EditMetricDetailDialog::EditMetricDetailDialog(Context *context, LTMTool *ltmToo
     foreach(MetricDetail metric, ltmTool->metrics) {
         QTreeWidgetItem *add;
         add = new QTreeWidgetItem(metricTree->invisibleRootItem(), METRIC_TYPE);
-        add->setText(0, metric.name);
+        add->setText(0, metricListName(metric));
         if (metric.metric != NULL) add->setToolTip(0, metric.metric->description());
         else if (metric.type == METRIC_META) add->setToolTip(0, tr("Metadata Field"));
         else if (metric.type == METRIC_PM) add->setToolTip(0, tr("PMC metric"));
