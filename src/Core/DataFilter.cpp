@@ -1946,7 +1946,7 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                 if (leaf->function == "activities") {
 
                     if (leaf->fparms.count() != 2 || leaf->fparms[0]->type != Leaf::String) {
-                        inerror=true;
+                        leaf->inerror=true;
                         DataFiltererrors << tr("activities(\"fexpr\", expr) - where fexpr is a filter expression");
                     }
 
@@ -2009,8 +2009,8 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                         QString series = *leaf->fparms[0]->lvalue.n;
                         QString field = *leaf->fparms[1]->lvalue.n;
 
-                        if (!reseries.exactMatch(series)) inerror=true;
-                        if (!refield.exactMatch(field)) inerror=true;
+                        if (!reseries.exactMatch(series)) leaf->inerror=true;
+                        if (!refield.exactMatch(field)) leaf->inerror=true;
                     }
 
                     // same error for any badly formed function call
@@ -2321,7 +2321,7 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                             } else {
                                 QString symbol=*(leaf->fparms[0]->lvalue.n);
                                 if (!symbols.exactMatch(symbol) && df->lookupMap.value(symbol,"") == "") {
-                                    inerror = true;
+                                    leaf->inerror = true;
                                     DataFiltererrors << QString(tr("unknown metric %1")).arg(symbol);
                                 }
                             }
@@ -3667,6 +3667,10 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
     //
     case Leaf::Function :
     {
+        // never evaluate a function call that failed validation; it may have
+        // too few parameters or invalid arguments and crash on fparms[i]
+        if (leaf->inerror) return Result(0);
+
         double duration;
 
         // calling a user defined function (but don't call user defined count in user metrics)
