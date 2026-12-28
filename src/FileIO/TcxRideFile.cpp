@@ -168,8 +168,9 @@ TcxFileReader::toByteArray(Context *context, const RideFile *ride, bool withAlt,
     for (int i=0; metrics[i];i++) worklist << metrics[i];
 
     if (context) { // can't do this standalone
-        RideItem *tempItem = new RideItem(const_cast<RideFile*>(ride), context);
-        QHash<QString,RideMetricPtr> computed = RideMetric::computeMetrics(tempItem, Specification(), worklist);
+        RideItem tempItem(const_cast<RideFile*>(ride), context);
+        QHash<QString,RideMetricPtr> computed = RideMetric::computeMetrics(&tempItem, Specification(), worklist);
+        tempItem.setRide(NULL); // the ride is the caller's, don't let the item delete it
 
         QDomElement lap_time = doc.createElement("TotalTimeSeconds");
         text = doc.createTextNode(QString("%1").arg(computed.value("workout_time")->value(true)));
