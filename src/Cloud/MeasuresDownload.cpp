@@ -410,7 +410,9 @@ void MeasuresDownload::autoDownload(Context *context) {
         }
         // iterate over measures groups
         context->notifyAutoImportMeasuresStarted(name);
-        QStringList syncGroups = appsettings->cvalue(context->athlete->cyclist, s->syncMeasuresSettingName(), QStringList()).toStringList();
+        // No setting yet (account never saved in the wizard): all supported groups, as the wizard shows it
+        QVariant syncSetting = appsettings->cvalue(context->athlete->cyclist, s->syncMeasuresSettingName(), QVariant());
+        QStringList syncGroups = syncSetting.isValid() ? syncSetting.toStringList() : s->measuresGroups();
         for (MeasuresGroup *measuresGroup : context->athlete->measures->getGroups()) {
             QString group = measuresGroup->getSymbol();
             if (! syncGroups.contains(group)) {
