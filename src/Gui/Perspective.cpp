@@ -1690,12 +1690,13 @@ Perspective::filterlist(DateRange dr, bool isfiltered, QStringList files, const 
     spec.setDateRange(dr);
     spec.setFilterSet(FilterSet(isfiltered, files)); // typically chart level filter
 
+    const bool chooses = FilterSet::choosesPlanned(files) || (isFiltered() && df->choosesPlanned());
     foreach(RideItem *item, (of ? of : context)->athlete->rideCache->rides()) {
         if (!spec.pass(item)) continue;
 
         // if no filter, or the filter passes add to count
         if (!isFiltered() || df->evaluate(item, NULL).number() != 0)
-            returning << item->fileName;
+            FilterSet::add(returning, item, chooses);
     }
 
     return returning;

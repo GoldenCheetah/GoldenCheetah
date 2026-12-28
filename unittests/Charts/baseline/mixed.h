@@ -35,19 +35,18 @@ void testMixed(Context *context, RideItem *ride, Results &results)
 {
     const DateRange winter(QDate(2025,12,3), QDate(2026,2,10), "Winter"); // from a Wednesday to a Tuesday
     const RideMetricFactory &factory = RideMetricFactory::instance();
-    QList<RideItem*> done, planned, counted; // those that are planned count too, as they do in LTM and always did in tiles
+    QList<RideItem*> done, planned; // only those that are done count, unless a filter says which are planned
     int twice = 0;
     QDate last;
     for (RideItem *item : context->athlete->rideCache->rides()) {
         if (!winter.pass(item->dateTime.date())) continue;
         (item->planned ? planned : done) << item;
-        counted << item;
         if (item->planned) continue;
         twice += item->dateTime.date() == last;
         last = item->dateTime.date();
     }
     const auto of = [&](std::function<bool(RideItem*)> which) { return std::count_if(done.begin(), done.end(), which); };
-    results.check("there is a mix of activities", twice > 5 && planned.count() == 3 && of([](RideItem *i) { return i->isRun; }) > 5 && of([](RideItem *i) { return i->isSwim; }) > 5 && of([](RideItem *i) { return i->isBike; }) > 5,
+    results.check("there is a mix of activities", twice > 5 && planned.count() == 4 && of([](RideItem *i) { return i->isRun; }) > 5 && of([](RideItem *i) { return i->isSwim; }) > 5 && of([](RideItem *i) { return i->isBike; }) > 5,
                   QString("%1 done, %2 days with two, %3 planned").arg(done.count()).arg(twice).arg(planned.count()));
 
     const auto run = [&](const QString &y, RideItem *item = NULL) {
@@ -91,14 +90,15 @@ void testMixed(Context *context, RideItem *ride, Results &results)
                 compared++;
                 if (got.count() != periods.count()) { differ << QString("%1 has %2 and not %3").arg(name).arg(got.count()).arg(periods.count()); continue; }
                 for (int i=0; i<got.count(); i++) {
-                    const double want = together(metric, in(periods, i, counted), metricUnits);
+                    const double want = together(metric, in(periods, i, done), metricUnits);
                     if (want) values++;
                     if (!near(got[i], want)) { differ << QString("%1 [%2] %3 not %4").arg(name).arg(periods[i].toString(Qt::ISODate)).arg(got[i]).arg(want); break; }
                 }
                 if (period != "all") continue;
                 Specification spec;
                 spec.setDateRange(winter);
-                const double one = context->athlete->rideCache->aggregate(metric, spec, true), want = together(metric, counted, true);
+                spec.setPlanFilter(PlanFilterType::IncludeIfChosen); // as TileSubject has it
+                const double one = context->athlete->rideCache->aggregate(metric, spec, true), want = together(metric, done, true);
                 if (!near(one, want)) others << QString("%1 %2 not %3").arg(name).arg(one).arg(want);
             }
             results.check("every metric by " + period + " over New Year, as from the activities" + units, differ.isEmpty() && compared > 200 && values > 200, QString("%1 metrics, %2 values. ").arg(compared).arg(values) + differ.join(", ").left(900));
@@ -112,11 +112,11 @@ void testMixed(Context *context, RideItem *ride, Results &results)
         const QVector<double> hours = run("trend(Activities, timeofday)"), days = run("trend(Activities, day)"), years = run("trend(Activities, year)");
         QVector<double> wanted(24, 0);
         double before = 0;
-        for (RideItem *item : counted) { wanted[item->dateTime.time().hour()]++; before += item->dateTime.date().year() == 2025; }
+        for (RideItem *item : done) { wanted[item->dateTime.time().hour()]++; before += item->dateTime.date().year() == 2025; }
         results.check("by time of day", hours == wanted && hours[23] == 1 && hours[0] == 1 && hours[18] > 1);
         const int eve = winter.from.daysTo(QDate(2025,12,31));
         results.check("one that goes past midnight is of the day before", days.value(eve) == of([](RideItem *i) { return i->dateTime.date() == QDate(2025,12,31); }) && days.value(eve+1) == of([](RideItem *i) { return i->dateTime.date() == QDate(2026,1,1); }) && days.value(eve+1) > 0);
-        results.check("and of the year before", years == QVector<double>({ before, counted.count() - before }) && before > 0);
+        results.check("and of the year before", years == QVector<double>({ before, done.count() - before }) && before > 0);
         results.check("a week with nothing in it is 0", run("trend(Activities, week)").value(6, -1) == 0);
     }
 

@@ -86,7 +86,7 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | V68 | The axes of the Activities tile end at the last bubble that is shown, and not at the last activity | Fixed |
 | V69 | The kinds of chart keep the language they were first read in when the program restarts itself | Fixed |
 | V70 | A Table tile with one row reads past the end of its column widths when a fourth value has a heat, and one with one column divides by zero. Older than this change | Fixed |
-| V71 | An activity that is planned counts as one that is done, and one that was planned and done counts twice, in charts, tiles and summaries. Older than this change | With M8, in a commit of its own (Mark, 27 December 2026) |
+| V71 | An activity that is planned counts as one that is done, and one that was planned and done counts twice, in charts, tiles and summaries. Older than this change | Fixed, in a commit of its own: none that are planned count, unless a filter says `isPlanned` (Mark, 28 December 2026). `^planned$` and `^mixed$` |
 | V72 | The edges of the bubbles of the Activities tile are 3 wide and as transparent as the bubble, where they were 1 wide and solid | Moved to M11 with D10 (Mark, 27 December 2026) |
 | V73 | Bests tile: a negative value has no bar, since the engine draws them (S29). When every value is 0 the width of a bar is not a number, which is older than this change | Fixed |
 | V74 | Comparing zones with their limits, when only one subject is left ticked its labels are those of the one that was first before, as the fix of V64 is only cleared for more than one | Fixed |
@@ -185,7 +185,7 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | A19 | The table in 11.4 of the plan that M8 is to be built from names `chartFilter()`, which is gone | Fixed |
 | A20 | *Bests tile: form is that of all training* is a commit of the PR that a later one undoes, see V2 | Fixed |
 | A21 | `ltmProgram()`, which the converter is to start from, has names in it that the user's formula may use too (`n`, `v`), has nothing for a curve with a `search:`, and divides seconds by 3600 where an axis of times would do | With M8 |
-| A22 | V71 has to be the first commit of M8, for formulas and LTM alike, while there is an LTM to compare with | With M8 |
+| A22 | V71 has to be the first commit of M8, for formulas and LTM alike, while there is an LTM to compare with | Fixed, first in M8 |
 | A23 | The commits in section 7 are only in the repository of the author, so others can read what was done but not each change by itself | Leave: tags of working commits are not pushed (11.2 of the plan). A copy is kept with the notes |
 | A24 | It did not build on Windows, where `near` is a macro of the system's headers, nor on Linux, where `MainWindow` still set `gl_major`, which had gone with the old page. Found by AppVeyor, 28 December 2026, and not by any review | Fixed |
 

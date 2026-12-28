@@ -82,6 +82,8 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
             FilterSet fs = rt->activityFilter(context);
             fs.addFilters(page);
             spec.setFilterSet(fs);
+            // it may ask which are planned, and leave them out by itself
+            spec.setPlanFilter(program->choosesPlanned() ? PlanFilterType::IncludeAll : PlanFilterType::IncludeIfChosen);
 
             // loop through rides for daterange
             foreach(RideItem *ride, context->athlete->rideCache->rides()) {

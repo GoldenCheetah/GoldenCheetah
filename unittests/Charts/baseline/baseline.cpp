@@ -19,6 +19,7 @@
 #include "Perspective.h"
 #include "SearchFilterBox.h"
 #include "RideCache.h"
+#include "Banister.h"
 #include "Estimator.h"
 #include "ComparePane.h"
 #include "ChartView.h"
@@ -418,6 +419,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "zonetiles.h"
 #include "ltm.h"
 #include "mixed.h"
+#include "planned.h"
 
 namespace {
 
@@ -683,6 +685,10 @@ void run(MainWindow *window, Context *context)
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("mixed").hasMatch()) {
         results.chart = "mixed";
         testMixed(context, ride, results); // of an athlete of its own, see baseline.py
+    }
+    if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("planned").hasMatch()) {
+        results.chart = "planned";
+        testPlanned(context, ride, results); // of the same one
     }
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("history").hasMatch()) {
         results.chart = "history";

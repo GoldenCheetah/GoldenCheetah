@@ -75,6 +75,7 @@ using namespace ChartEngine;
 
 static void setFilter(ChartSpaceItem *item, Specification &spec)
 {
+    spec.setPlanFilter(PlanFilterType::IncludeIfChosen);
     if (item->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN))
         spec.setFilterSet(item->parent->filters(item, item->parent->context, DataFilter::filtersOf(item->parent->context)));
 }

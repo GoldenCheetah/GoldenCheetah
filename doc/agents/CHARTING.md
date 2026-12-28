@@ -962,8 +962,8 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 > - **Where we are:** M0 to M7 are signed off and squashed, M7 as a commit for each chart (11.2). See 11.4.
 > - **Now:** M8, LTM (4.5, and the table in 11.3). The proof of the values and their speed is done (11.4, M8): `ltmProgram()` in `unittests/Charts/baseline/ltm.h` makes a formula of any curve.
 >   Left to do: what is drawn on top (trend lines, labels on the highest few points, markers of seasons, events and today), "Add metric", the converter for `LTMSettings`, which can start
->   from `ltmProgram()`. The charts of the sidebar are converted when they are opened, averages of a measure leave out days without one, and planned activities no longer count twice (all decided, 11.4). A commit for each part (11.2).
->   **First, planned activities (V71, A22)**, while there is an LTM to compare with. Agree with Mark which rule of `PlanFilter`. Then the other items that the review left for M8: V14, V77, V78, S32, A21, T5 and T32 to T34.
+>   from `ltmProgram()`. The charts of the sidebar are converted when they are opened, and averages of a measure leave out days without one (all decided, 11.4). A commit for each part (11.2).
+>   **Planned activities (V71, A22) are done**, see 11.4. Next are the other items that the review left for M8: V14, V77, V78, S32, A21, T5 and T32 to T34.
 >   **M8 is reviewed, fixed and reviewed again before it is squashed**, and is built by the ten rules in 11.2, *Review, fix, review*.
 >   Start with `Charts/ChartKinds.cpp`, where the kinds of chart are, `Charts/RetiredCharts.h`, which converts saved ones, and `Core/FormulaParameters.h`.
 > - **Parts 1 to 17 were reviewed from 26 to 28 December, and that is closed.** `doc/agents/CHARTING-REVIEW.md` is the inventory: all that was found, what was done about each and what checks it, and what goes to M8, M9, M11 and M13.
@@ -2121,6 +2121,7 @@ Anything new uses what is in this table, or adds to it. It does not work the sam
 | `best()`, `tiz()` | The .cpx file, or `RideItem::fileCache()` for an interval that is compared |
 | `estimates()`, `performances()`, `banister()` | `Athlete`'s estimates, `Estimator` and `Athlete::getBanisterFor()` |
 | `lr()`, trend lines, what is selected | `gsl_fit_linear()` |
+| Which activities | `DataFilterRuntime::activities()`, for every function about many of them: what is filtered, `activities()`, the dates, and none that are planned unless a filter says so |
 | What is filtered | `DataFilterRuntime::activityFilter()`. That is `only`, which `UserChart::refresh()` sets once for all curves of a chart that has a filter or follows its page, and `ChartSpace::filters()` for a tile. Without it, it is `DataFilter::filtersOf()` |
 | What is kept while a program runs | `DataFilterRuntime`, and `begin()` forgets it. Whatever runs a program calls that first |
 | What a metric is called | `DataFilter::formulaNames()` |
@@ -2131,6 +2132,7 @@ Anything new uses what is in this table, or adds to it. It does not work the sam
 - A tile of a metric that is a standard deviation or a mean square root had the average.
 - `bests()`, and `meanmax()` and `dist()` for dates, follow `activities()`.
 - `best()` and `tiz()` for an interval that is compared had those of its whole activity.
+- Activities that are planned no longer count, unless a filter or a formula says `isPlanned`, see below. Nor do they in the load of a Banister model. A chart of weeks to come that relied on it needs that filter.
 - Weeks are marked on the day they start, when that is not Monday.
 - All that the formula of a KPI or a Table asks for follows the filter of the tile and of its page, but not `pmc()`. Before, `metrics()`, `bests()` and others took no notice of them.
 - When comparing, KPI, Metric and Bests tiles follow the filter of the page, as they do when not comparing.
@@ -2153,7 +2155,14 @@ Anything new uses what is in this table, or adds to it. It does not work the sam
 **Looks that change** a little, and were not in a list before: a Route tile draws a ride of less than 250 samples, fits the line in the tile, and has it as thick whatever its shape is. A slice of a Breakdown for no name is
 called "(blank)", and names that only differ by a space are one. HrPw has no strip of the whole ride under it, which was on for one from the menu. Comparing PfPv has the curves of CP and the most power for each subject, in its color.
 
-**Activities that are planned** count as those that are done do, in `trend()`, tiles, summaries and LTM, and always did (`PlanFilterType::IncludeAll`). One that was planned and then done counts twice. **To be fixed in M8** (Mark, 27 December 2026), in a commit of its own with a plain title, with `PlanFilter`, which the calendar has already. Still to agree: which of its rules, and whether a forecast such as the PMC keeps those that are to come.
+**Activities that are planned** counted as those that are done do, and one that was planned and then done counted twice. **Fixed**, in a commit of its own. Decided by Mark, 28 December 2026:
+
+- They never count, in formulas, tiles, summaries, LTM and TreeMap, unless a filter or a formula says `isPlanned`. That can be the filter of a curve, a chart, a tile, the page or the sidebar, `activities("isPlanned = 1", ...)`,
+  or an `activity { }` that asks for it. So planned against done is two curves. `PlanFilterType::IncludeIfChosen` is the rule, and `DataFilterRuntime::activities()` gives it to every function about many activities.
+- The PMC is as it was. It keeps what is done, planned and expected apart by itself, and a rule would take the last two away. The load of a Banister model is only of what was done.
+- Python and R get all of them, as before, so that no script changes. Their totals can differ from those of a User Chart.
+- Only the names of files are left of a filter, and one that was done can have the name of the one that was planned. A filter that says `isPlanned` lists the folder of each too (`FilterSet::add()`), which also is how it is known to choose.
+  One that doesn't say goes by the name alone, as all did, so an activity passes if the one that was planned does and has the same name. Listing the folders always would make every filter twice as long, and calendars search it for each activity.
 
 **Still written more than once:** `UserChart::groupBy()` (#4998) and `LTMPlot`, which goes when LTM does.
 

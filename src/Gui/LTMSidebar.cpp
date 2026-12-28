@@ -958,13 +958,7 @@ LTMSidebar::filterTreeWidgetSelectionChanged()
 
             // lets filter the results!
             if (first) files = results;
-            else {
-                QStringList filtered;
-                foreach(QString file, files)
-                    if (results.contains(file))
-                        filtered << file;
-                files = filtered;
-            }
+            else files = FilterSet::both(files, results);
 
             first = false;
         }
@@ -1007,16 +1001,7 @@ LTMSidebar::filterNotify()
         } else {
 
             // both are set, so merge results
-            auto mergedSet =
-                    QSet<QString>(
-                            autoFilterFiles.begin(),
-                            autoFilterFiles.end()).intersect(
-                    QSet<QString>(
-                            queryFilterFiles.begin(),
-                            queryFilterFiles.end()
-                            )
-                    );
-            QStringList merged = QStringList(mergedSet.begin(), mergedSet.end());
+            QStringList merged = FilterSet::both(autoFilterFiles, queryFilterFiles);
             context->setHomeFilter(merged);
         }
 

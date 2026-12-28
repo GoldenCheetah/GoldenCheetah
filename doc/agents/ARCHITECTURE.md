@@ -236,9 +236,10 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   Overview tiles / LTM formula series, PMC, user data series.
 - Evaluation dispatches on the **position** in `DataFilterFunctions[]` — new
   functions must be appended at the end (the source says so).
-- Functions about many activities take the filters from
-  `DataFilterRuntime::activityFilter()`, never from the `Context`, and dates from
-  what they are evaluated for. When comparing, neither is what is selected.
+- Functions about many activities get which ones from `DataFilterRuntime::activities()`,
+  never from the `Context`, and dates from what they are evaluated for. When comparing,
+  neither is what is selected. It leaves out those that are planned, unless a filter
+  says `isPlanned`. The PMC does that by itself, and Python and R get all of them.
 - The bison parser uses globals (`DataFilterroot`, `DataFiltererrors`) and is
   not reentrant; `RideDB` and `JsonRideFile` parsers are reentrant.
 
@@ -460,7 +461,8 @@ not bug reports.
 - **FileIO and Metrics depend on each other**: several readers call
   `RideMetric::computeMetrics`, while metrics use `RideFileIterator`.
 - **Planned and actual activities share `RideCache`**: code that looks up or
-  iterates rides must consider `RideItem::planned`; `RideCache::find` matches on
+  iterates rides must consider `RideItem::planned`, or use a `Specification` with
+  `PlanFilterType::IncludeIfChosen`. Both can have the same file name; `RideCache::find` matches on
   start time only, and `rideDB.json` does not record whether an item is planned.
 - **Compare mode is implemented separately in each chart** that supports it. User Chart and
   the Overview get what is compared from `ChartHost::subjects()`, which is how the others are to do it (see `CHARTING.md` §9).

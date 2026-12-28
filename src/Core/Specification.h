@@ -42,39 +42,44 @@ class FilterSet
 
     // used to collect filters and apply if needed
     QVector<QSet<QString>> filters_;
+    QVector<bool> chooses_; // for each, whether it says which are planned
 
     public:
 
         // create one with a set
-        FilterSet(bool on, QStringList list) {
-            if (on) filters_ << QSet<QString>(list.begin(), list.end());
-        }
+        FilterSet(bool on, QStringList list) { addFilter(on, list); }
 
         // create an empty set
         FilterSet() {}
 
         // add a new filter
         void addFilter(bool on, QStringList list) {
-            if (on) filters_ << QSet<QString>(list.begin(), list.end());
+            if (!on) return;
+            filters_ << QSet<QString>(list.begin(), list.end());
+            chooses_ << choosesPlanned(list);
         }
 
         // and all of those in another
-        void addFilters(const FilterSet &other) { filters_ << other.filters_; }
+        void addFilters(const FilterSet &other) { filters_ << other.filters_; chooses_ << other.chooses_; }
 
         // clear the filter set
         void clear() {
             filters_.clear();
+            chooses_.clear();
         }
 
-        // does the name in question pass the filter set ?
-        bool pass(QString name) const {
-            foreach(QSet<QString> set, filters_)
-                if (!set.contains(name))
-                    return false;
-            return true;
-        }
+        // does the activity in question pass the filter set ?
+        bool pass(const RideItem *item) const;
 
         int count() const { return filters_.count(); }
+
+        // Only the names of the activities are left of a filter. One that is planned can have the same name as one that
+        // was done, so a filter that says which are planned lists each with its folder too, which is how it is known to be one.
+        // All that make such a list use add(), and both() for what is in two of them
+        bool choosesPlanned() const { return chooses_.contains(true); }
+        static bool choosesPlanned(const QStringList &list);
+        static void add(QStringList &list, const RideItem *item, bool choosesPlanned);
+        static QStringList both(const QStringList &one, const QStringList &other);
 
         bool operator==(const FilterSet &other) const { return filters_ == other.filters_; }
 };
@@ -83,7 +88,8 @@ enum class PlanFilterType {
     IncludeAll,
     IncludeIfUpcomingOrMissed,
     IncludeIfUpcoming,
-    IncludeNone
+    IncludeNone,
+    IncludeIfChosen // by a filter that says which are planned, and otherwise none. What is worked out for many activities has this
 };
 Q_DECLARE_METATYPE(PlanFilterType)
 
@@ -94,7 +100,7 @@ class PlanFilter
 
         void setType(PlanFilterType type);
         PlanFilterType getType() const;
-        bool pass(RideItem const * const rideItem) const;
+        bool pass(RideItem const * const rideItem, bool chosen = false) const; // chosen, by a filter
 
     private:
         PlanFilterType type = PlanFilterType::IncludeAll;
@@ -134,7 +140,7 @@ class Specification
         void addMatches(QStringList matches);
 
         DateRange dateRange() { return dr; }
-        FilterSet filterSet() { return fs; }
+        FilterSet filterSet() const { return fs; }
         bool isFiltered() { return (fs.count() > 0); }
 
         // just start/stop and item for now

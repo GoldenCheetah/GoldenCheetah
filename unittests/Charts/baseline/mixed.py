@@ -7,7 +7,7 @@ that compare what is worked out for a range of dates.
 
 It has the same rides, and a winter before them: runs, swims and rides by turns, with two on some days, samples that are
 1, 2 or 5 seconds apart, one that goes past midnight on New Year's Eve and one just after it, ratings and notes on some
-and not on others, a CP that changes on New Year's Day, activities that are planned, some of them done, and measures with
+and not on others, a CP that changes on New Year's Day, activities that are planned, one of them done as planned, and measures with
 days left out. The same every time.
 """
 import json, math, random, subprocess, sys
@@ -45,6 +45,7 @@ def activity(start, sport, minutes, every=1, planned=False, tags={}, overrides={
         ride['SAMPLES'] = samples
     (athlete/('planned' if planned else 'activities')/(start.strftime('%Y_%m_%d_%H_%M_%S') + '.json')).write_text(json.dumps({'RIDE': ride}, indent=1))
 
+linked = datetime(2026, 1, 5) # what was done that morning is what was planned for it, by the same file name
 day, count = datetime(2025, 11, 3), 0
 while day < datetime(2026, 2, 16):
     n = (day - datetime(2025, 11, 3)).days
@@ -54,6 +55,7 @@ while day < datetime(2026, 2, 16):
             tags = {'Workout Code': ('Easy', 'Tempo', 'Long')[count % 3]}
             if count % 2: tags['RPE'] = 3 + count % 6
             if count % 4 == 1: tags.update(Feel=25 * (count % 5), Notes='Cold, "windy" and wet')
+            if day == linked: tags['Linked Filename'] = linked.strftime('%Y_%m_%d_07_00_00.json')
             activity(day.replace(hour=7), sport, 20 + 5*(count % 4), (1, 2, 5)[count // 3 % 3], tags=tags)
             if n % 7 == 2: activity(day.replace(hour=18, minute=30), ('Bike', 'Swim', 'Run')[count % 3], 25, tags={'Workout Code': 'Second'})
             count += 1
@@ -62,8 +64,8 @@ activity(datetime(2025, 12, 31, 23, 40), 'Run', 40, tags={'Workout Code': 'New Y
 activity(datetime(2026, 1, 1, 0, 45), 'Bike', 20, tags={'Workout Code': 'New Year'})
 
 # planned: on days that something was done, on days that nothing was, and in time to come
-for i, start in enumerate([datetime(2025, 12, 29, 7, 5), datetime(2026, 1, 6, 9), datetime(2026, 1, 22, 9), datetime(2027, 3, 1, 9), datetime(2027, 3, 3, 9)]):
-    activity(start, ('Run', 'Bike')[i % 2], 60, planned=True, tags={'Workout Code': 'Planned'}, overrides={'workout_time': 3600, 'total_distance': 20 + i, 'coggan_tss': 60 + 5*i, 'triscore': 60 + 5*i})
+for i, start in enumerate([datetime(2025, 12, 29, 7, 5), datetime(2026, 1, 6, 9), datetime(2026, 1, 22, 9), datetime(2027, 3, 1, 9), datetime(2027, 3, 3, 9), linked.replace(hour=7)]):
+    activity(start, ('Run', 'Bike')[i % 2], 60, planned=True, tags={'Workout Code': 'Planned', **({'Linked Filename': start.strftime('%Y_%m_%d_%H_%M_%S.json')} if start.date() == linked.date() else {})}, overrides={'workout_time': 3600, 'total_distance': 20 + i, 'coggan_tss': 60 + 5*i, 'triscore': 60 + 5*i})
 
 config = athlete/'config'
 (config/'power.zones').write_text("2000/01/01: CP=240\nFTP=235\nW'=18000\nPmax=950\n2026/01/01: CP=250\nFTP=245\nW'=20000\nPmax=1000\n")

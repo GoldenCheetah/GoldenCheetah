@@ -87,10 +87,11 @@ SearchFilterBox::matches(Context *context, QString filter)
     if (mode == SearchBox::Filter) {
 
         DataFilter df(NULL, context, spec);
+        const bool chooses = df.choosesPlanned();
         foreach(RideItem *item, context->athlete->rideCache->rides()) {
             Result res = df.evaluate(item, NULL);
             if (res.isNumber && res.number())
-                returning << item->fileName;
+                FilterSet::add(returning, item, chooses);
         }
     }
 

@@ -1799,7 +1799,7 @@ RideFileCache::RideFileCache(Context *context, QDate start, QDate end, bool filt
 
         QDate rideDate = item->dateTime.date();
 
-        if (rideDate >= start && rideDate <= end && active.pass(item->fileName)) {
+        if (rideDate >= start && rideDate <= end && active.pass(item)) {
 
             // skip other sports if rideItem is given
             if (rideItem && (rideItem->sport != item->sport)) continue;
@@ -1909,7 +1909,7 @@ QVector<float> &RideFileCache::heatMeanMaxArray()
 
         QDate rideDate = item->dateTime.date();
 
-        if (rideDate >= start && rideDate <= end && active.pass(item->fileName)) {
+        if (rideDate >= start && rideDate <= end && active.pass(item)) {
 
             // get its cached values (will refresh if needed...)
             RideFileCache rideCache(context, context->athlete->home->activities().canonicalPath() + "/" + item->fileName, item->getWeight());

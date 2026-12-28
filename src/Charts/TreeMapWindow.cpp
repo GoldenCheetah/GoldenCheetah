@@ -253,6 +253,7 @@ TreeMapWindow::refresh()
         fs.addFilter(context->ishomefiltered, context->homeFilters);
         if (myPerspective) fs.addFilter(myPerspective->isFiltered(), myPerspective->filterlist(dr));
         settings.specification.setFilterSet(fs);
+        settings.specification.setPlanFilter(PlanFilterType::IncludeIfChosen);
         settings.specification.setDateRange(dr);
 
         // and the fields to use
@@ -309,7 +310,7 @@ TreeMapWindow::cellClicked(QString f1, QString f2)
     }
 
     // create a specification for ours
-    Specification spec;
+    Specification spec = settings.specification;
     spec.setDateRange(settings.specification.dateRange());
     FilterSet fs = settings.specification.filterSet();
     fs.addFilter(true, match);

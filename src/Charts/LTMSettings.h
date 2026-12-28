@@ -228,6 +228,7 @@ class LTMSettings {
         LTMSettings() {
             bests = NULL;
             ltmTool = NULL;
+            specification.setPlanFilter(PlanFilterType::IncludeIfChosen);
         }
 
         void writeChartXML(QDir, QList<LTMSettings>);

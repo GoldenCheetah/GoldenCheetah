@@ -2840,6 +2840,9 @@ LTMPlot::createFormulaData(Context *context, LTMSettings *settings, MetricDetail
     if (!SearchFilterBox::isNull(metricDetail.datafilter))
         spec.addMatches(SearchFilterBox::matches(context, metricDetail.datafilter));
 
+    // it may ask which are planned, and leave them out by itself
+    if (parser.choosesPlanned()) spec.setPlanFilter(PlanFilterType::IncludeAll);
+
     foreach (RideItem *ride, context->athlete->rideCache->rides()) { 
 
         // filter out unwanted stuff
@@ -3426,6 +3429,7 @@ LTMPlot::createPMCData(Context *context, LTMSettings *settings, MetricDetail met
 
         // don't filter for date range!!
         Specification allDates = settings->specification;
+        allDates.setPlanFilter(PlanFilterType::IncludeAll); // it keeps those that are planned apart itself
 
         // curve specific filter
         if (!SearchFilterBox::isNull(metricDetail.datafilter))

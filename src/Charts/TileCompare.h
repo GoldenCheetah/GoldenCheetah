@@ -26,7 +26,7 @@ struct TileSubject
     RideItem *ride;                 // the activity or interval, or one to run programs with when it is a range of dates
     DateRange range;
     FilterSet only;                 // which activities, from when the range was chosen and the tile's own filter
-    Specification specification() const { return Specification(range, only); }
+    Specification specification() const { return Specification(range, only, PlanFilterType::IncludeIfChosen); }
 };
 
 // Values beside each other, with how much each differs from the first. Has a row for each subject,

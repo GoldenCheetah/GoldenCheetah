@@ -140,6 +140,7 @@ class Leaf {
         bool isNumber(DataFilterRuntime *df, Leaf *leaf);
         void findSymbols(QStringList &symbols); // when working with formulas
         void visit(const std::function<void(Leaf*)> &); // this one, and every one there is below it
+        bool choosesPlanned(); // does it ask whether an activity is planned
         void clear(Leaf*);
         Leaf *copy() const; // and all that is in it, for whoever needs it for longer than its program is there
         QString toString(); // return as string
@@ -198,6 +199,10 @@ public:
     // Set when it is run for something other than what is selected, see 9.4 of doc/agents/CHARTING.md
     std::optional<FilterSet> only;
     FilterSet activityFilter(const Context *context) const;
+
+    // Which activities a function about many of them is of: those that pass that too, in these dates. Those that are planned
+    // only if a filter says which are. All such functions use it
+    Specification activities(const Context *context, const Specification &spec, const DateRange &range) const;
     FilterSet chosen; // by activities(), while what is in it is worked out
 
     // The time in each zone of the activities in a range, as each thing that zones() is asked for needs it.
@@ -268,6 +273,7 @@ class DataFilter : public QObject
         QStringList &files() { return filenames; }
         QString signature() { return sig; }
         Leaf *root() { return treeRoot; }
+        bool choosesPlanned() const { return treeRoot && treeRoot->choosesPlanned(); }
 
         // for random number generation
         const gsl_rng_type *T;
