@@ -23,6 +23,9 @@
 #include <QStringList>
 #include <QDebug>
 #include <QDir>
+#include <QFileDialog>
+#include <QMessageBox>
+#include <QSaveFile>
 #include <QVector>
 #include <QRegularExpression>
 #include <QStringRef>
@@ -310,17 +313,39 @@ QString jsonunprotect2(const QString &string)
 QString csvprotect(const QString &buffer, QChar sep)
 {
 
-    // if the string contains the sep we quote it
-    if (buffer.contains(sep) || buffer.contains("\"")) {
+    // if the string contains the sep we quote it, as one with more than one line has to be
+    if (buffer.contains(sep) || buffer.contains("\"") || buffer.contains("\n") || buffer.contains("\r")) {
 
-        // first lets escape any quotes
+        // first lets escape any quotes, which in CSV is by having two of them
         QString rep = buffer;
-        rep.replace("\"", "\\\"");
+        rep.replace("\"", "\"\"");
         rep = QString("\"%1\"").arg(rep);
         return rep;
     }
 
     return buffer;
+}
+
+QString csv(const QList<QStringList> &rows)
+{
+    QString all;
+    for (QStringList row : rows) {
+        for (QString &value : row) value = csvprotect(value, QChar(','));
+        all += row.join(",") + "\n";
+    }
+    return all;
+}
+
+void saveCSV(QWidget *parent, const QString &title, const QString &basename, const QList<QStringList> &rows)
+{
+    const QString name = QFileDialog::getSaveFileName(parent, title, QDir::homePath() + "/" + (basename == "" ? "data" : basename) + ".csv",
+                                                      "*.csv", nullptr, QFileDialog::DontUseNativeDialog); // native dialog hangs
+    if (name.isEmpty()) return;
+
+    // without a BOM, unlikely to be expected (?)
+    QSaveFile file(name);
+    if (!file.open(QIODevice::WriteOnly) || file.write(csv(rows).toUtf8()) < 0 || !file.commit())
+        QMessageBox::warning(parent, title, QObject::tr("%1 could not be saved: %2").arg(name, file.errorString()));
 }
 
 QStringList

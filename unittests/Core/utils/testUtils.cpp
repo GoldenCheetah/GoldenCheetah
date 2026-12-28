@@ -118,6 +118,15 @@ private slots:
         QCOMPARE(values.count(), newvalues.count());
         for (int i=0; i<values.count(); i++) QVERIFY2(qAbs(values[i] - newvalues[i]) < 1e-9, qPrintable(QString("%1: %2").arg(newdates[i]).arg(values[i])));
     }
+
+    void csvTest() {
+        QCOMPARE(Utils::csvprotect("abc", ','), QString("abc"));
+        QCOMPARE(Utils::csvprotect("a,b", ','), QString("\"a,b\""));
+        QCOMPARE(Utils::csvprotect("a,b", ';'), QString("a,b"));
+        QCOMPARE(Utils::csvprotect("say \"hi\"", ','), QString("\"say \"\"hi\"\"\""));
+        QCOMPARE(Utils::csvprotect("two\nlines", ','), QString("\"two\nlines\""));
+        QCOMPARE(Utils::csv({ { "Date", "Distance, km" }, { "2026-12-28", "" } }), QString("Date,\"Distance, km\"\n2026-12-28,\n"));
+    }
 };
 
 

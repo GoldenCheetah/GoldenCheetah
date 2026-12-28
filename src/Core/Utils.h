@@ -24,6 +24,8 @@
 #include <QDate>
 #include <math.h>
 
+class QWidget;
+
 #ifdef WIN32
 #define PATHSEP ";"
 #else
@@ -47,6 +49,10 @@ namespace Utils
     QString jsonprotect2(const QString &buffer); // internal use- encodes / and " as :sl: :qu:
     QString jsonunprotect2(const QString &buffer); // internal use- encodes / and " as :sl: :qu:
     QString csvprotect(const QString &buffer, QChar sep);
+
+    // rows of values as CSV, the first with their names, and to save that where the user says
+    QString csv(const QList<QStringList> &rows);
+    void saveCSV(QWidget *parent, const QString &title, const QString &basename, const QList<QStringList> &rows);
     QStringList searchPath(QString path, QString binary, bool isexec=true);
     QString removeDP(QString);
     QVector<int> rank(QVector<double>&, bool ascending=false);

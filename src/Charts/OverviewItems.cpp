@@ -2288,50 +2288,14 @@ DataOverviewItem::exportData()
         return;
     }
 
-    QString basename = name == "" ? "data" : name;
-    QString suffix="csv";
-
-    // get a filename to open
-    QString fileName = QFileDialog::getSaveFileName(parent, tr("Export Table Data to CSV"),
-                       QDir::homePath()+"/" + basename + ".csv",
-                       ("*.csv;;"), &suffix, QFileDialog::DontUseNativeDialog); // native dialog hangs
-
-    if (fileName.isEmpty()) return;
-
-    // open and truncate
-    QFile file(fileName);
-    if (!file.open(QIODevice::WriteOnly)) return;
-    file.resize(0);
-
-    // stream, output without a BOM, unlikely to be expected (?)
-    QTextStream out(&file);
-    // unified codepage and BOM for identification on all platforms
-    //out.setGenerateByteOrderMark(true);
-
-    // headers- taking care to protect for csv output
-    for (int col=0; col<names.count(); col++) {
-        out << Utils::csvprotect(names[col], QChar(','));
-        if ((col+1) < names.count()) out << ",";
-    }
-    out << "\n";
-
-    // line items
-    int rows = values.count() / names.count();
+    QList<QStringList> lines { names };
+    const int rows = values.count() / names.count();
     for (int row=0; row<rows; row++) {
-
-        // output a row
-        for(int j=0; j<names.count(); j++) {
-            int offset = (rows * j) + row;
-            out << (values.count() > offset ? Utils::csvprotect(values[offset], QChar(',')) : "");
-            if ((j+1) < names.count()) out << ",";
-        }
-        out << "\n";
+        QStringList line;
+        for (int j=0; j<names.count(); j++) line << values.value(rows * j + row);
+        lines << line;
     }
-
-    // close
-    out.flush();
-    file.close();
-
+    Utils::saveCSV(parent, tr("Export Table Data to CSV"), name, lines);
 }
 
 void
