@@ -23,6 +23,7 @@
 #include <QStringList>
 #include <QDebug>
 #include <QDir>
+#include <QFileInfo>
 #include <QVector>
 #include <QRegularExpression>
 #include <QStringRef>
@@ -661,6 +662,27 @@ bool isImage(QString filename)
         if (lowername.endsWith(ext)) return true;
     }
     return false;
+}
+
+// the backup name of a deleted activity: "2026_12_24_10_00_00.fit.gz" -> "2026_12_24_10_00_00.json.bak"
+// deleting an activity moves <name>.json to bak/<name>.json.bak; the name has the shape of
+// RideFile::parseRideFileName, and any suffix (.fit, .json.zip, .fit.gz ...) maps to the same backup
+QString activityBackupName(const QString &name)
+{
+    static const QRegularExpression activity("^(\\d{4}_\\d\\d_\\d\\d_\\d\\d_\\d\\d_\\d\\d)\\..+$");
+    QRegularExpressionMatch match = activity.match(name);
+    if (!match.hasMatch()) return QString();
+    return match.captured(1) + ".json.bak";
+}
+
+// is the activity in the backup folder, i.e. was it deleted?
+// false for an empty folder path, so a missing folder is never probed as "/<name>"
+bool activityInBackup(const QString &backupDir, const QString &name)
+{
+    if (backupDir.isEmpty()) return false;
+    QString backup = activityBackupName(name);
+    if (backup.isEmpty()) return false;
+    return QFileInfo(QDir(backupDir), backup).isFile();
 }
 
 // used std::sort, std::lower_bound et al

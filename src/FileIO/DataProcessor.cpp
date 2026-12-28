@@ -19,6 +19,8 @@
 #include <QApplication>
 #include "DataProcessor.h"
 #include "Context.h"
+#include "Athlete.h"
+#include "JsonRideFile.h"
 #include "AllPlot.h"
 #include "Settings.h"
 #include "Units.h"
@@ -196,7 +198,7 @@ DataProcessorFactory::getProcessorsSorted
 
 
 bool
-DataProcessorFactory::autoProcess(RideFile *ride, QString mode, QString op)
+DataProcessorFactory::autoProcess(RideFile *ride, QString mode, QString op, bool *rejected)
 {
     // mode will be either "Auto" for automatically run (at import, or data filter)
     // or it will be "Save" for running just before we save
@@ -217,11 +219,44 @@ DataProcessorFactory::autoProcess(RideFile *ride, QString mode, QString op)
         i.next();
 
         // if we're being run manually, run all that are defined
-        if (appsettings->value(NULL, i.value()->configKeyAutomation(i.key()), "Manual").toString() == mode)
+        if (appsettings->value(NULL, i.value()->configKeyAutomation(i.key()), "Manual").toString() == mode) {
             i.value()->postProcess(ride, NULL, op);
+
+            // a rejected activity is not processed any further
+            if (rejected && i.value()->rejected()) {
+                *rejected = true;
+                break;
+            }
+        }
     }
 
     return changed;
+}
+
+bool
+DataProcessorFactory::importProcess(RideFile *ride, QString fileName)
+{
+    bool rejected = false;
+
+    // run the processor first... import
+    autoProcess(ride, "Auto", "Import", &rejected);
+    if (!rejected) {
+        ride->recalculateDerivedSeries();
+        // now metrics have been calculated
+        autoProcess(ride, "Save", "ADD", &rejected);
+    }
+    if (!rejected) return true;
+
+    // keep it where Delete leaves an activity, so it can be restored
+    // and cloud services do not download it again
+    if (ride->context && ride->context->athlete) {
+        QString backup = ride->context->athlete->home->fileBackup().canonicalPath() + "/" + fileName + ".bak";
+        QFile::remove(backup);
+        QFile file(backup);
+        JsonFileReader reader;
+        reader.writeRideFile(ride->context, ride, file);
+    }
+    return false;
 }
 
 ManualDataProcessorDialog::ManualDataProcessorDialog(Context *context, QString name, RideItem *ride, DataProcessorConfig *conf) : context(context), ride(ride), config(conf)

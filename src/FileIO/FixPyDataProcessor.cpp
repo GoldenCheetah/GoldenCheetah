@@ -15,7 +15,7 @@ public:
 };
 
 FixPyDataProcessor::FixPyDataProcessor(FixPyScript *pyScript)
-    : pyScript(pyScript)
+    : pyScript(pyScript), rejectedImport(false)
 {
 }
 
@@ -28,16 +28,19 @@ bool FixPyDataProcessor::postProcess(RideFile *rideFile, DataProcessorConfig *se
     Context* context = (rideFile) ? rideFile->context : nullptr;
     RideItem* rideItem = nullptr;
     if (context && rideFile) {
-        // get RideItem from RideFile for Python functions using it
+        // get RideItem from RideFile for Python functions using it, there
+        // is none when the activity is being imported (not in the RideCache yet)
         foreach(RideItem *item, context->athlete->rideCache->rides()) {
-            if (item->dateTime == rideFile->startTime()) {
+            if (item->dateTime == rideFile->startTime() && item->ride(false) == rideFile) {
                 rideItem = item;
                 break;
             }
         }
     }
     FixPyRunner pyRunner(context, rideFile, rideItem, useNewThread);
-    return pyRunner.run(pyScript->source, pyScript->iniKey, errText) == 0;
+    bool ok = pyRunner.run(pyScript->source, pyScript->iniKey, errText) == 0;
+    rejectedImport = pyRunner.isRejected();
+    return ok;
 }
 
 DataProcessorConfig *FixPyDataProcessor::processorConfig(QWidget *parent, const RideFile* ride) const

@@ -81,6 +81,15 @@ RideItem::RideItem(RideFile *ride, QDateTime &dateTime, Context *context)
     count_.fill(0, RideMetricFactory::instance().metricCount());
 }
 
+// Create a temporary RideItem to compute metrics for a RideFile that is not in
+// the ride cache, e.g. one being imported. The caller keeps the ride and deletes it.
+RideItem::RideItem(RideFile *ride, Context *context, TemporaryTag)
+    :
+    RideItem(ride, context)
+{
+    temporary = true;
+}
+
 // clone a ride item
 void
 RideItem::setFrom(RideItem&here, bool temp) // used when loading cache/rideDB.json
@@ -241,11 +250,11 @@ RideFile *RideItem::ride(bool open)
 
 RideItem::~RideItem()
 {
-    // add to the deleted list
-    if (context && context->athlete && context->athlete->rideCache) context->athlete->rideCache->addToDeleteList(this);
+    // add to the deleted list, a temporary item was never in the cache
+    if (!temporary && context && context->athlete && context->athlete->rideCache) context->athlete->rideCache->addToDeleteList(this);
 
     //qDebug()<<"deleting:"<<fileName;
-    if (isOpen()) close();
+    if (!temporary && isOpen()) close(); // a temporary item does not own the ride
     if (fileCache_) delete fileCache_;
     //XXX need to consider what to do here for the intervalitem
     //XXX used by the RideDB parser - we don't want to wipe away
