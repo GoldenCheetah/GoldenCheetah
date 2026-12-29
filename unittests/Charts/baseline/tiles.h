@@ -533,6 +533,21 @@ void testPage(QString name, GcChartWindow *chart, Context *context)
     QObject::disconnect(follow);
     tab->setNoSwitch(false);
 
+    // dates that were chosen before the page could be seen, as when we start in Trends
+    if (space->scope & OverviewScope::TRENDS) {
+        Perspective *page = tab->view(0)->page();
+        const QVariant was = page->property("dateRange");
+        const DateRange other(QDate(2026,11,1), QDate(2026,11,30), "November");
+        page->hide();
+        page->setProperty("dateRange", QVariant::fromValue<DateRange>(other));
+        page->show();
+        settle(300);
+        const DateRange now = chart->property("dateRange").value<DateRange>();
+        results.check("a page that is shown has the dates chosen while it was hidden", now.from == other.from && now.to == other.to, now.from.toString(Qt::ISODate));
+        page->setProperty("dateRange", was);
+        settle(500);
+    }
+
     // the buttons in a corner
     if (auto metric = static_cast<MetricOverviewItem*>(tileOf(space, OverviewItemType::METRIC))) {
         mouse.show(metric);
