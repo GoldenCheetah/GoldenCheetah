@@ -1,7 +1,7 @@
 # Review of the charting change (#4984), 26 December 2026
 
 What the reviews of `dafab4c21..29ce941fb` found (207 files), what was done about each, and what nobody has read yet.
-**Closed on 28 December 2026.** Two more reviews looked at what was done (section 9), and what they recommended before M8 is done. T33 and T34 were done in M8. What is left has its place in the plan: V79 and S34 in M9, S13, S33, D3, D5, D6, D10, V72, A2 and A15 in M11, and D9 in M13. V16 is #4998.
+**Closed on 28 December 2026.** Two more reviews looked at what was done (section 9), and what they recommended before M8 is done. T33 and T34 were done in M8. What is left has its place in the plan: V79 and S34 in M9, S13, S33, D3, D5, D6, D10, V72 and A2 in M11, A15 in M9a (it was M11 until 29 December), and D9 in M13. V16 is #4998.
 The change is not finished while anything here is **Open**. Do not delete anything. An item is only closed when section 7 says what was
 done, in which commit, and which check covers it, or that none does (asked for by Mark, 26 December 2026).
 Every item was to be resolved before the rest of M8 (decided by Mark, 26 December 2026). The next reviews have an inventory like this one, see 11.2 of the plan. Sections 1 to 5 are what was found, 6 what has not been read, 7 what was done, 8 where each commit went, and 9 the last look before M8.

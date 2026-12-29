@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 to M8 signed off**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 to M8 signed off, M9 is next**. The plan from M9 on was changed on 29 December 2026 (11.3). See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -51,7 +51,9 @@ The approach in six points:
 | Clean up the Overview, tabs and widgets | 10 |
 | An end to copy and paste for each data series | 4.4 |
 | Built-in charts as User Charts | 4.5 |
+| Settings and their controls | 4.6 |
 | What must not break | 12 |
+| Analytics, left for later | 15 |
 
 ---
 
@@ -252,7 +254,7 @@ first drawing, both counts must not change.
 | Chart | Lines | Naming a series | |
 |---|---|---|---|
 | **AllPlot** | 8,534 | 2,790 (32%) | Severe |
-| **AllPlotWindow** | 4,368 | 520 (11%) | Severe. 41 `setShow…` functions and 40 saved properties |
+| **AllPlotWindow** | 4,368 | 520 (11%) | Severe. 41 `setShow…` functions and 48 saved properties |
 | **PowerHist** | 3,261 | 410 (12%) | Bad. Separate arrays per series, and again for selections and zones |
 | RealtimePlot | 862 | 120 (14%) | Same pattern, small |
 | ErgFilePlot, HrPwPlot | 1,461, 855 | 5 to 6% | Mild |
@@ -276,10 +278,10 @@ lines in every function that attaches, detaches, smooths, colours or compares [V
 3. **The test is adding a series.** A unit test adds a made-up series to the table and checks that it is read, smoothed, described, shown
    in the legend and compared, with no other change.
 
-**In this plan:** the data and drawing side of AllPlot, if it is kept as a chart of its own (M10), and of the Train plots (M11). Histogram becomes a
+**In this plan:** the data and drawing side of AllPlot, which is kept as a chart of its own (M10), and of the Train plots (M11). Histogram becomes a
 User Chart (4.5), whose series are named only in its program.
 
-**Not in this plan:** the settings side, which is the checkboxes, the setters and the 40 saved properties of AllPlotWindow. Their names are
+**Not in this plan:** the settings side, which is the checkboxes, the setters and the 48 saved properties of AllPlotWindow [V]. Their names are
 stored in users' layouts, so replacing them needs its own migration. Until then, **one** adapter maps those properties to table entries.
 It is the natural next job once the charting layer is done. Until it is, a new series in AllPlot still needs a checkbox and a property.
 
@@ -389,7 +391,35 @@ speed has to be shown, not assumed.
 **The Zone and Donut tiles of the Overview are on the list too** (Mark, 23 December 2026). Each is a bar or pie chart with a few settings, which is a pre-built
 User Chart now that there are parameters (M7). *Built*, as the kinds `zones` and `breakdown`. A tile in a saved layout is converted when it loads, and saved as a User Chart. 103 and 109 stay reserved.
 
-**Not candidates:** Map, Calendar and the Train charts. AllPlot, Aerolab and TreeMap are decided in M10.
+**Not candidates:** Map, Calendar and the Train charts. AllPlot stays a chart of its own (M10), and Critical Power and Aerolab become tools with controls on the screen (M10a). TreeMap is decided in M10.
+
+### 4.6 Settings, and the controls they are made from
+
+**Agreed by Mark, 29 December 2026.** The design for charts replaces the settings dialog with a panel beside the chart. A design system for the rest of the application comes
+later, with the Calendar first, and will want the same controls. So the controls must not belong to charts, and it must be possible to replace them without a change to a chart or to what is saved.
+
+**Three layers, and each knows only the one above it in this table:**
+
+| Layer | What it is | What it knows | Today [V] |
+|---|---|---|---|
+| **Options** | What can be set: name, label, kind, limits, choices, default, and what it needs | No widgets, colors or layout | `FormulaParameter`, which only programs declare |
+| **Controls** | One widget for each kind of option, in `src/Gui` | An option and its value. Nothing of charts | `ChartOptions::control()` makes them for parameters, and `DataPicker` is in `src/Charts` |
+| **Panel** | Which options are together, in what order, with search, *Undo* and *Done* | Options and controls. Not what a chart does with a value | Dialogs with tabs |
+
+- **What is not declared today:** the axes, layout, dates and curves of a User Chart, and all the settings of Critical Power and Aerolab, are widgets made by hand. They become lists of options in C++, of the same kinds. Those of AllPlot are not in this plan (4.4).
+- **A kind says what is meant and not which widget:** a number with limits, on or off, one of a few, one of many. Whether a number is a slider or a box is for the control to decide.
+- **Every control has the same interface:** its value, *changing* while it is dragged and *changed* when it is let go. A chart that is slow can wait for the second, and *Undo* has one step for each.
+- **How it looks is in one place.** Colors, type, spacing and sizes come from one set of values, filled from `GCColor` and the settings of the user, as `ChartEngine::Theme` is. The engine gets its part of them. No style sheet, color or size in a panel, a chart or a tool.
+- **Qt widgets, not QML.** A second toolkit in the application would be a decision for the design system of all of it, and not for charts.
+- **What is saved does not change:** a value is kept by the name of its option (`UserChart::write()` and `read()`), so saved charts don't depend on any control.
+- **On the chart itself**, a pinned option is words that the engine draws, and a real control over it when the pointer is there. This is the one part that has to be tried first: `ChartPage` draws tiles itself, and holds no widgets.
+
+**When:** the options and a small set of plain controls come with M10a, as Critical Power and Aerolab are the first to need them outside a dialog. The panel, and how all of it looks, is M13. Only what charts need is made.
+
+**What a later design system can and can't change cheaply.** Another look, or another widget for a kind, is a change to the controls only. Another way of arranging them is a change to the panel. A new kind of option, or
+changes that wait for *Apply*, reach further. The options and what is saved stay as they are in all of these.
+
+*Test:* a control is replaced by another for the same kind, and no file in `src/Charts` changes.
 
 ---
 
@@ -594,7 +624,7 @@ AllPlot and LTM already isolate an axis on hover, through `CurveColors` [V], so 
 
 ### 7.4 Rules
 
-- **The legend readout is kept on every chart.** Values appear in a fixed place and never cover the data. Space for a value is reserved,
+- **The legend readout is kept on every chart, until M9a** (7.5). Values appear in a fixed place and never cover the data. Space for a value is reserved,
   so the legend does not shift as the pointer moves.
 - In compare, the legend has one entry per subject, with a value for each. With several series as well, it becomes a small table of
   subjects by series.
@@ -603,6 +633,33 @@ AllPlot and LTM already isolate an axis on hover, through `CurveColors` [V], so 
 - Tools that only make sense for one subject, such as creating an interval by dragging, are disabled in compare and say so.
 - Each chart declares which interactions it wants. The engine owns the behaviour, the chart owns the meaning.
 - Interaction must also be reachable from the keyboard, and values exposed to accessibility tools. qwt gives us neither.
+
+### 7.5 What M9a changes
+
+Decided by Mark, 28 and 29 December 2026, from the design for charts, `doc/design/Charting UI and Design System.pdf` (pages 3 to 11). 7.1 is what there is until then.
+**Where the design and this plan differ, the plan is right.** The design was written first. It has AllPlot, Critical Power and Aerolab as analytic apps on one frame, and this plan does not (M10, M10a and 15).
+
+*Point to ask, click to keep, drag to pick, Esc to let go.*
+
+| Now (7.1) | From M9a |
+|---|---|
+| A legend, which is also the readout | **No legend.** A name at the end of each curve, with its value, and an eye that hides the curve. A hidden one keeps its name, so it can come back |
+| Pointing at an axis isolates its series, and hides the others | Pointing at a **name** isolates it, and the others turn grey. Pointing at an **axis** shows the time spent at each value |
+| The pointer is read on every y axis | Curves that are drawn together show one y axis, of the curve in front. Each lane has its own |
+| A click clears the selection | A click keeps what is pointed at. If it is a ride or an interval it opens, and if it is a moment it is pinned. Esc lets go |
+| A drag on AllPlot or the map makes an interval | A drag selects, and *Keep as interval* on a bar makes one |
+| Zoom has no overview of the ride | A strip of the whole ride, only while zoomed in |
+| Stacks of AllPlot | Together, in lanes, in rows of equal time, or lanes in rows. The same for any chart with time or distance along it |
+
+**What has to be right for this to work:**
+
+- **A selection that is not kept has to be linked first.** Today a drag adds a "Selection #" interval and marks the ride as changed (`AllPlotWindow::setEndSelection()`, `MapWebBridge::hoverPath()`) [V]. Critical Power, Interval Summary, the
+  ride editor, and the Scatter, Pedal force v velocity and Histogram charts all follow intervals, and would stop following a drag. So M9 has the linking and M9a the change.
+- **Each curve keeps its own scale when drawn together**, so gridlines are only right for the curve in front, and have to change with it.
+- **Python and R** give a place for the legend, and say whether a curve is in it (`setChart`, `setCurve`). Both stay in the API (12). *Nowhere* and `legend=False` mean no name.
+- **Notes and names of reference lines have no place to be kept.** `REFERENCES` in the ride file takes one value for each, and `CPSolver` counts any with `secs` above 0 as exhaustion [V]. Where they go is open.
+- Names have to work on a narrow tile, where they overlap, and in compare with several series. Neither is designed.
+- From here on a converted chart is compared by its data, and by pictures of the plot without its names. There is no hidden setting to bring the legend back, as that would be two layouts to look after.
 
 ---
 
@@ -631,6 +688,7 @@ Animation explains a change. It is not decoration, and it must never delay a use
 - Durations are 150 to 300 ms. A new change starts from what is on screen and does not queue.
 - **Decided by Mark, 22 December 2026:** new data is animated only when the chart's own Animate setting is on. What the animation should be is open, and
   is to be looked at again with him.
+- **Changed by Mark, 28 December 2026, for M13:** it is called *Motion* and is on by default. The charts we ship are saved with it off, so what that means for a saved chart has to be decided then.
 - **A tile is not a chart in this.** Its numbers, and what is painted by hand, fade from old to new in 300 ms, as Mark chose on 24 December 2026 (M6a). The
   charts on it still follow the line above.
 - One setting turns animation off: *Animate charts and tiles*, in Appearance (`GC_ANIMATE`). Qt 6.11 does not expose the system's reduced-motion setting.
@@ -845,11 +903,13 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M6a** | Overview layout, handling and style | Tiles that are easy to place and resize, and look their best. **A prototype to play with comes first** | L | Signed off | 24 December 2026 |
 | **M7** | Parameters and `trend()`. Scatter, HrPw, PfPv, Histogram | First built-in charts retired for User Charts (4.5) | XL | Signed off | 25 December 2026 |
 | **M8** | LTM | Trends as User Charts, saved charts converted | XL | Signed off | 29 December 2026 |
-| **M9** | Power Duration | Several simple charts instead of one with every option | L | Not started | |
-| **M10** | AllPlot, Aerolab, TreeMap, small charts | A decision for each: User Chart, port or drop. Then the work | XL | Not started | |
+| **M9** | Power Duration charts, and linking | The charts that our layouts need, as User Charts. Linked pointer, selection and x axis in the engine. Looks as it did | L | Not started | |
+| **M9a** | Interaction | Names in place of the legend, pins, the selection bar, lanes and rows (7.5) | XL | Not started | |
+| **M10** | AllPlot, TreeMap, small charts | AllPlot as a chart on the series table. TreeMap converted or dropped | XL | Not started | |
+| **M10a** | Critical Power and Aerolab | In C++ on the engine, with controls on the screen (4.6). The old windows go | L | Not started | |
 | **M11** | Tabs, tiles, Train | qwt removed | L | Not started | |
 | **M12** | Python and R charts on the Overview | A script as an Overview tile | M | Not started | |
-| **M13** | Design system | A modern design for all charts, from one set of colors, type, spacing and motion. **Starts from a prototype** | L | Not started | |
+| **M13** | Design system | A modern design for all charts, from one set of type, spacing, strengths and motion, and the settings panel | L | Not started | |
 | **M14** | Translation | Every word of a chart we ship in the language of the user, those in formulas too | M | Not started | |
 
 Status is one of: not started, in progress, ready for user testing, signed off. Sizes are relative. There are no dates.
@@ -923,17 +983,19 @@ Unify Charts: <description> Part x of y
 | 17 | Unify Charts: Remove the old versions of M7's charts Part 17 of 18 | M7 |
 | none | Unify Charts: Review of parts 1 to 17 (1 of 2, 2 of 2) | Before the rest of M8. The inventory is `doc/agents/CHARTING-REVIEW.md` |
 | 18, 19 | Unify Charts: LTM / Remove old version | M8 |
-| 20, 21 | Unify Charts: Power Duration / Remove old version | M9 |
-| 22, 23 | Unify Charts: AllPlot, Aerolab and small charts / Remove old versions | M10 |
-| 24, 25 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
-| 26 | Unify Charts: Python and R charts on Overview | M12 |
-| 27 | Unify Charts: Design system | M13 |
-| 28 | Unify Charts: Translation | M14 |
+| 20 | Unify Charts: Power Duration charts and linking | M9 |
+| 21 | Unify Charts: Interaction | M9a |
+| 22, 23 | Unify Charts: AllPlot and small charts / Remove old versions | M10 |
+| 24, 25 | Unify Charts: Critical Power and Aerolab / Remove old versions | M10a |
+| 26, 27 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
+| 28 | Unify Charts: Python and R charts on Overview | M12 |
+| 29 | Unify Charts: Design system | M13 |
+| 30 | Unify Charts: Translation | M14 |
 
 **From M7 there is a commit for each chart that is converted** (Mark, 25 December 2026), after those of what they share, and the old versions go in the last. So each can be reviewed, and
 reverted, on its own. Each has to build and pass the tests of its charts. M8 to M10 are done the same way, which adds to the parts above.
 
-M12 was added after Part 5, M6a after Part 6, translation during M7, the design system during M8, and a part for each chart, so there are now 28 parts. Titles keep "of 18" until they are all renumbered, as below.
+M12 was added after Part 5, M6a after Part 6, translation during M7, the design system during M8, a part for each chart, and M9a and M10a before M9, so there are now 30 parts. Titles keep "of 18" until they are all renumbered, as below.
 
 **Fixes found on the way that are not part of the plan keep commits of their own**, so that the history shows them. They have plain titles
 with no part number, and go before the milestone they were found in. One that needs the code or the checks of that milestone goes after it, as seven do after Part 18. From M0:
@@ -970,8 +1032,16 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 > **Handover, 29 December 2026**
 >
 > - **Where we are:** M0 to M8 are signed off and squashed, M7 as a commit for each chart (11.2). See 11.4.
-> - **LTM is gone**, in Part 19. What it gave for ChartTest is kept in `unittests/Charts/baseline/ltm.json`, for the tests to compare with (11.4, M8). `LTMTrend` stays until M9, as the power duration charts use it.
-> - **Then:** before M9 is planned, Mark wants to talk about analytic apps with controls on the screen, and about the draft of the design system (M13).
+> - **LTM is gone**, in Part 19. What it gave for ChartTest is kept in `unittests/Charts/baseline/ltm.json`, for the tests to compare with (11.4, M8). `LTMTrend` stays until M10a, as `CPPlot` uses it.
+> - **The plan from M9 on was changed on 29 December**, after Mark's design for charts: 7.5, M9 to M10a and M13 in 11.3, and what was left for later in 15. **Next is M9.** 4.6 has how settings are kept apart from their controls. The design is `doc/design/Charting UI and Design System.pdf`.
+> - **To start M9:** nothing is waiting on Mark. Read 7.5 and the rows of M9 in 11.3, then in this order:
+>   1. Take baselines of the 7 Power Duration charts in our layouts: 4 in `analysis-perspectives.xml` (`GcWinID` 3) and 3 in `home-perspectives.xml` (33).
+>   2. `PDModel` without qwt, with an adapter for `CPPlot`, and the same results.
+>   3. V79 and S34, which are about bests and not about drawing.
+>   4. The charts as User Charts, looking as they did. Our layouts then use them. Those that users have saved stay on the old window until M10a.
+>   5. Linking in the engine, then between the charts of a ride. No change to what a drag does until M9a.
+> - **Found on 29 December, and not part of the plan:** with no W'bal formula saved, the Options page shows *Differential* (`Pages.cpp`, `GC_WBALFORM`) and `WPrime` uses *Integral*. Saving that page then changes W'bal. Read in the source, not tried. It needs an
+>   issue and a PR of its own, and Mark to say which is the default.
 > - **Fixes that are also PRs for 3.9:** #5042, #5044, #5048 and #5050. When they are merged, the rebase on `master` meets them again here.
 >   Start with `Charts/ChartKinds.cpp`, where the kinds of chart are, `Charts/RetiredCharts.h`, which converts saved ones, and `Core/FormulaParameters.h`.
 > - **Parts 1 to 17 were reviewed from 26 to 28 December, and that is closed.** `doc/agents/CHARTING-REVIEW.md` is the inventory: all that was found, what was done about each and what checks it, and what goes to M8, M9, M11 and M13.
@@ -1118,13 +1188,32 @@ Changed by Mark, 23 December 2026. The first plan ported each chart to the engin
 | M7 | Zone and Donut tiles | As pre-built User Charts (4.5) |
 | M7 | Scatter, HrPw, PfPv, Histogram | **The proof.** If they cannot match the originals in values and speed, stop and decide before LTM |
 | M8 | LTM | The most used chart in the Trends layouts we ship. It was thought to be close to done, but only 14 of the 47 curves in those are of a metric, see 11.4. "Add metric", labels on the highest few points, and a converter for `LTMSettings` |
-| M9 | Power Duration | Several charts (CP, CV, W/kg), each with few parameters. The test of whether parameters are enough. From the review: V79, bests of a compared range after an edit, and S34, how many durations are kept |
-| M10 | AllPlot, with the Merge wizard | Decide first. It is a workspace for intervals and editing, not only a chart. If ported, **it is built on the series table (4.4), not line by line** |
-| M10 | Aerolab, TreeMap | Decide first. Aerolab is an interactive tool. TreeMap needs a new chart type, or could be dropped |
+| M9 | Power Duration charts | Only those that our layouts need, 7 in all [V], as User Charts with few parameters. The test of whether parameters are enough. They look as they did. **The old window stays until M10a.** From the review: V79, bests of a compared range after an edit, and S34, how many durations are kept |
+| M9 | Linking, in the engine | Several plots with one x axis, pointer and selection, which 4.2 has and was not built: `ChartGroup` holds scenes that know nothing of each other [V]. The same between the charts of a ride, for a moment, a stretch and an interval that is pointed at. This gives back `intervalHover`, which Scatter, Pedal force v velocity and Histogram lost in M7, and which these charts would lose |
+| M9 | `PDModel` without qwt | Moved from M11, as both the charts and Critical Power use it. The models and their fits don't change |
+| M9a | Interaction | 7.5, for every chart. A15 is moved here from M11, as names, pins and lanes have to be reached from the keyboard, and read by accessibility tools, from the start |
+| M10 | AllPlot, with the Merge wizard | **A chart, not an app** (Mark, 29 December 2026): it has nothing to work out. Built on the series table (4.4), not line by line, with the layouts of 7.5. Distance along x, smoothing and the data of the user have no place in the design yet |
+| M10 | TreeMap | Decide first. It needs a new chart type, or could be dropped. One is in our layouts [V] |
+| M10a | Critical Power, Aerolab | See below |
 | M10 | SmallPlot, with the Map and Split wizard | Straight to the engine. Has to go before qwt can (M11) |
 
 *Exit for each:* data identical to M0 or the difference explained, images reviewed, compare works as declared in 9.3, no slower than the baseline (for M8, but for curves of a formula of the user, see 11.4), reviewed as in 11.2, saved
 charts convert, and dropped options are listed. *User test:* each chart in normal and compare mode, and making and changing one without writing a formula.
+
+#### M10a: Critical Power and Aerolab
+
+Decided by Mark, 29 December 2026. The two are more than a chart, but **this plan is about charts and not analytics**. They are reworked in C++, on the engine, with controls on the screen, and do what they do today. What the design adds to
+the analysis is in section 15. This will mean some rework later, which is accepted, so that the best approach can be worked out apart from a plan that is already large.
+
+- **Critical Power:** the models of `PDModel`, Power Profile, exhaustion points, and the *CP and W' Solver*, which has no other input than those points [V]. Its window has 39 saved settings [V], and which of them go is for Mark to decide. The panel
+  that slides over the chart goes, as decided in M8.
+- **Aerolab:** keeps the tags that it saves in a ride (12), and the wind that was recorded for each sample.
+- **What is worked out is apart from what is shown:** plain C++ classes with no widgets or drawing, tested by themselves. It is what a later version can keep. There is no framework for apps.
+- **First, time it:** W'bal and a fit of CP on the rides of 2 h and 5 h, to know which controls can follow a drag and which have to wait until it ends.
+- The controls are those of 4.6.
+- **Then remove** `CriticalPowerWindow`, `CPPlot`, `AerolabWindow`, `Aerolab` and `LTMTrend`, and convert the charts that are saved. `gsl_fit_linear()` takes the place of `LTMTrend`.
+
+*Exit:* the same results as the old windows for the same settings, saved charts and tags load, and nothing in either uses qwt. *User test:* both, with real rides.
 
 #### M11: tabs, tiles, Train, qwt removed
 
@@ -1133,7 +1222,7 @@ charts convert, and dropped options are listed. *User test:* each chart in norma
 - SpinScan, Realtime, Elevation, then `ErgFilePlot`, which must first be given its data instead of reading `Context` [R].
 - The workout editor moves its drawing only. Its editing, constraints and undo stay as they are.
 - Video meters stay as they are until video can be drawn as a texture in the same scene.
-- **qwt out of the calculations.** This does not depend on the charts and can be done at any time. `PDModel` gets a plain function
+- **qwt out of the calculations.** This does not depend on the charts and can be done at any time. `PDModel` is done in M9: it gets a plain function
   interface, plus an adapter while qwt charts remain. Replace the splines with our own code that reproduces today's values, pinned in
   `unittests/Core/splineCrash`. If W'bal values change at all, bump the metric schema version.
 - Delete `qwt/`.
@@ -1143,7 +1232,7 @@ charts convert, and dropped options are listed. *User test:* each chart in norma
   - D6: one way of waiting until a chart is seen, where `ChartHost`, `UserChart` and `ChartSpace` each have one
   - D3: one type for what is compared, where there are three, and not made again for each tile
   - A2: a User Chart on a tile without a hidden widget and its settings. Names, units and axes are worked out without them
-  - A15: the keyboard, and values for accessibility tools, as 7.4 asks
+  - A15, the keyboard and accessibility, is moved on to M9a
   - S13 and S33: formulas that take less for each activity, about 2 us now, and a parser that is locked only while it parses (Mark, 28 December 2026: later in the plan)
   - D10 and V72: the bubbles of the Activities tile are drawn by the engine, which needs symbols sized by a value, and their edges are as they were (Mark, 27 December 2026)
 
@@ -1165,17 +1254,18 @@ several of them is recorded. *User test:* your own scripts on an Overview.
 #### M13: design system
 
 Before translation, so that the room for longer words is checked once, with the type and spacing that stay (Mark, 26 December 2026). Until then converted charts look as they did, so that a difference from the old chart is a fault and not a choice. By now one engine draws
-every chart, so the design is applied in one place. Mark has begun a prototype, to be ready when we get here.
+every chart, so the design is applied in one place. The exception is how charts behave, and names in place of the legend, which come in M9a (Mark, 29 December 2026). The design is `doc/design/Charting UI and Design System.pdf`: pages 12 to 22 and 26 are for here.
 
-- **What it sets:** colors for light and dark, those of series and zones, type, line widths, spacing, axes and grid, legend, hover, selection, and how things move.
+- **What it sets:** type, line widths, spacing, strengths of a color, axes and grid, and how things move. **No colors** (Mark, 28 December 2026): those of series and zones, and the fonts, come from the theme and settings of the user. Themes are separate work.
+- **What else it brings:** the settings panel (4.6), marks on a chart (the usual range, dated bests, weeks that are not finished), a finding in words above it, tiles and their controls, and what a chart says when there is little to show.
 - **Where it goes:** `ChartEngine::Theme`, filled by `GCColor::chartTheme()`. A chart, a kind of chart or a tile has no color or size of its own that belongs in there. What has one now is
   listed first.
 - **Colors that are fixed in the code today** (Mark, 29 December 2026: there are to be none). Ours: the eight of `ChartNames::palette()`, for curves with no color anywhere else, and the grey of what is compared in `TileCompare.cpp`.
   Kept as they were in what we converted: red for events and for today in `UserChart::addLines()`, grey for what is hidden in the legend and for the text of tiles (`GenericChart.cpp`, `OverviewItems.cpp`, `ChartSpace.cpp`), the lines of a Voronoi
   diagram, blue and brown in the workout wizard, and red for a slice without a color. The defaults of `ChartEngine::Theme` are only there until one is set.
-- **To agree from the prototype, before any code:** whether it is for charts only or for the tiles and windows around them too, what becomes of the themes and colors that the user can
-  set today, and whether a color saved with a chart is kept. I would keep those that the user chose, and change only the defaults.
-- **How settings are edited and managed is part of it** (Mark, 28 December 2026), and will be quite a departure from the modal dialog with tabs. Until then a new setting gets a plain control there and no more. A setting is
+- **It is for charts, tiles and their settings.** The rest of the application is a design system of its own, later, and 4.6 says how the two stay apart.
+- **To agree before any code:** a finding is a sentence that a rule puts together, so M14 has to be able to translate it. The pictures of the Overview still have legends, of donuts and of zones for the whole page.
+- **How settings are edited and managed is part of it** (Mark, 28 December 2026): one panel beside the chart or the page, which makes room for it, and changes the chart as you go, with *Undo* and *Done* (4.6). Until then a new setting gets a plain control there and no more. A setting is
   saved with the chart (`UserChart::write()` and `read()`), and nothing that draws knows of the dialog, so that it can be replaced without a change to what is saved.
 - **From the review:** D9, one way to pick a metric in the settings of tiles, where there are `DataPicker` and `MetricSelect` (Mark, 27 December 2026).
 - The prototype is judged with real rides, on a small tile as well as a large chart, in light and dark, and for those who can't tell all colors apart.
@@ -2166,9 +2256,9 @@ Selecting each of the 39 charts of `charts.xml` in the sidebar, on that athlete 
   *Export Chart Data...* in the menu of any User Chart saves the same as CSV, with ISO dates.
 - **A click on a point lists the activities of its period**, with the `LTMPopup` that LTM had, for a chart whose curves are grouped by an option of it. A point that is of one activity still selects that.
 - Not kept: how wide a stack of plots is, as they share the room there is, and lines for seasons when comparing.
-- **The *Banister Model* panel is dropped** (Mark, 28 December 2026), as is the one like it over the CP chart, with M9. It slid over an LTM chart with a Banister curve, showed the peak and the error of the fit, and had the only controls
+- **The *Banister Model* panel is dropped** (Mark, 28 December 2026), as is the one like it over the CP chart, with M10a. It slid over an LTM chart with a Banister curve, showed the peak and the error of the fit, and had the only controls
   for the two decays (`Banister::setDecay()`), which were not saved. The curves stay, with the decays that they always began with.
-- **Before M9 is planned** (Mark, 28 December 2026): what to do about apps for analysis, with controls on the screen, that are more than a chart. The CP chart and the Banister model are such. Mark will show a draft of the design system (M13), to decide whether these go
+- **Before M9 is planned** (Mark, 28 December 2026). *Settled on 29 December, see M10a in 11.3, and 15:* what to do about apps for analysis, with controls on the screen, that are more than a chart. The CP chart and the Banister model are such. Mark will show a draft of the design system (M13), to decide whether these go
   together or come after it.
 
 #### What a formula gets its values from
@@ -2261,7 +2351,8 @@ M2 delivers no GPU drawing, so it is not a finishing point. M6 is the earliest o
 | M2 | Consistent compare messaging and host clean-up only |
 | M6 | QtCharts gone, compare in User Chart and Overview, GPU charts in both hosts |
 | M7, M8 or M9 | Those charts are User Charts. The others stay on qwt, without the new compare |
-| M10 | Compare on every chart, one engine for all but Train |
+| M10 | One engine for all but Critical Power, Aerolab and Train |
+| M10a | Compare as declared in 9.3, one engine for all but Train |
 
 ---
 
@@ -2280,6 +2371,7 @@ These are file formats or public interfaces, whatever they look like in the code
 | Theme colours | `QColor(1,1,n)` means theme slot *n* [V]. Slots are never renumbered |
 | Overview and User Chart JSON | Including the `opengl` key: still accepted, still ignored |
 | Python and R chart API | Function names, argument order, defaults and constants |
+| Tags of Aerolab in a ride | `aerolab.Cda`, `aerolab.Crr`, `aerolab.Eta`, `aerolab.Rho`, `aerolab.EOffset`, `aerolab.Comment` and `Total Weight`, written by *Save parameters* [V] |
 | DataFilter `curve()` and `annotate()` | They reach into the chart and must keep working [R] |
 
 **Appearance will change slightly** where filtering lost information: PfPv gains density, and the Route tile and elevation meter gain
@@ -2333,9 +2425,63 @@ Moving providers off the GUI thread needs care. The DataFilter parser uses globa
 | 11 | The qwt charts lose their tooltips, and values move to the legend? | **Decided: yes** |
 | 12 | Does wheel zoom need a modifier key? | **Decided: yes** |
 
-| 13 | Port the built-in charts, or ship them as User Charts? | **Decided: User Charts where they can be** (4.5). AllPlot, Aerolab and TreeMap are decided in M10 |
+| 13 | Port the built-in charts, or ship them as User Charts? | **Decided: User Charts where they can be** (4.5). AllPlot stays a chart of its own, Critical Power and Aerolab are tools in C++ (M10a), and TreeMap is decided in M10 |
+| 14 | Do names replace the legend before M13? | **Decided: yes, in M9a** (Mark, 29 December 2026) |
+| 15 | Are apps that a user can change part of this plan? | **Decided: no** (Mark, 29 December 2026). See 15 |
+| 16 | How are settings and controls kept apart from charts? | **Decided: as in 4.6** (Mark, 29 December 2026) |
+| 17 | What do Critical Power and Aerolab do in compare? | Critical Power as today. Aerolab ignores it today, so *not applicable*, which would change 9.3. For M10a |
+| 18 | Which CP is right when the zones, the estimates and Critical Power differ? | For M10a |
+| 19 | Where are notes, and names of reference lines, kept? | For M9a |
+| 20 | Does a chart saved with *Animate* off stay still when *Motion* is on by default? | For M13 |
 
 The order of work is in section 11.
+
+---
+
+## 15. Later, with the analytics work
+
+**Not in this plan** (Mark, 29 December 2026). It is kept here so that we can come back to it. It comes from Mark's design for charts and analytic apps, of 28 and 29 December 2026, and from the review of it. The design is
+`doc/design/Charting UI and Design System.pdf`, pages 23 to 25 and 30 to 36. The pictures and prototypes behind it are not in the repository, and Mark has them. Nothing here has been built or timed.
+
+**The idea:** a chart shows what happened. An app answers a question, and lets the user argue with the answer.
+
+### 15.1 What an app is made of
+
+- **Four parts:** the numbers (each with a unit, limits, and where it came from), the rule that works out the answers, the rides that are evidence, and what counts as good.
+- **Four questions, which differ only in what counts as good:** *What if?* *What would it take?* *What do my rides say?* *What is best?*
+- **A sentence with the numbers in it.** Drag one to change it, or click one to have it worked out instead. About eight at the most.
+- **What moves it most:** each number is changed by a step, and the effects are listed with the largest first.
+- **How sure it is:** leave each ride out in turn, and see how far the answer moves. It is one more fit for each ride.
+- **An app starts from the global setting and can differ from it**, says so, and never writes it back.
+
+### 15.2 Critical Power and Aerolab
+
+- **Critical Power:** a choice of rule, efforts that can be clicked to leave them out, less weight for old ones, and *Never short of your best*, a fit that costs more where the curve is under a best.
+- **Aerolab:** judged by laps that should match, with a CdA for each of two positions, and laps that don't fit found and named.
+- **With laps matching, the fit is linear** in the two CdA and the Crr, so `gsl_multifit_linear` is enough. Checked on the design's invented data, where it gave the same results.
+- **The difference between positions is found much better than CdA itself.** On that data, made with 0.312 and 0.287, it found 0.302 and 0.277 with one bad lap left out, and the difference of 0.025 was right. So lead with the difference.
+
+### 15.3 Other apps
+
+*Speed* (power, CdA, weight and slope against speed), *Be ready* (the load to reach a target by a date), and *Pacing* (the fastest way round a course). We have no pacing model today. Also targets of any metric for an event, forecasts and how
+sure they are, and finding efforts like this one. Building an app with an AI is a section of its own, for later still.
+
+### 15.4 Apps that a user can change
+
+Looked at on 29 December 2026, and put off as too much for this plan. The idea was an app as a file, as the kinds of chart are, with its rule in DataFilter. It would need:
+
+1. Numbers that are declared with units, steps and where they came from, and which can be worked out.
+2. Evidence that is read once, apart from a rule that is run for every step of a drag.
+3. Rules without side effects. Programs share one table of symbols that they change, and `set()` and `postprocess()` change data.
+4. A general fit, with weights, limits and numbers that are held. `lm()` only fits y = f(x), behind a lock for the whole application (`DFModel::fitData()`) [V]. `lmmin` of the lmfit we have takes any list of misses.
+5. W'bal and the models of `PDModel` as functions that take their numbers, as they are too slow or not possible as formulas. That they are too slow is a guess.
+6. A few standard pictures, and a way for an app to bring its own.
+7. The last rule that worked kept while another is typed, and a limit on how long one runs.
+8. No Python in a rule from someone else without asking.
+
+**The main risk is the format**, which has to be supported once users save and share apps.
+
+**Before starting:** write Critical Power and Aerolab as definitions, on paper. If either needs a special case, the format is wrong. The classes of M10a are what the first two would call.
 
 ---
 
