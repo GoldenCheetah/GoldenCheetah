@@ -94,7 +94,7 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | V76 | `pmc()` of an expression with a parameter that is a number, or a variable, leaves it out without a word: `pmc(BikeStress * $scale, lts)` is that of `BikeStress`, and with `$scale` first it is 0. The PMC works the expression out without the values of the program, and is kept by a name that does not have them. A variable is so on `master` too, a parameter is new with M7. One that is the name of a metric is right | Fixed |
 | V77 | Comparing zones with their limits, all have the limits of the first in their labels, as the fix of V64 shares them. With other limits, or another sport, they are wrong for the rest | Fixed: only the name when the limits differ |
 | V78 | A weight is carried forward to the days without one, in LTM and in `measures()`, so leaving out empty days changes HRV and other measures but not weight, and nothing says which days have a reading | Fixed: `measures(group, field, readings)` has only the days with one |
-| V79 | The bests that a compared range keeps are only read again when they are incomplete, so not when an activity is edited. Only `CPPlot` uses them. Older than this change | Moved to M9 |
+| V79 | The bests that a compared range keeps are only read again when they are incomplete, so not when an activity is edited. Only `CPPlot` uses them. Older than this change | Fixed in M9 |
 
 ## 2. Speed
 
@@ -133,7 +133,7 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | S31 | The x values of a series are copied to look for those that are not a number | Fixed |
 | S32 | `measures()` goes through the list of readings from the start for each day. LTM does too, but nothing times it for a long history, nor estimates, Banister and performances | Fixed: the day is looked up, and all four are timed in `^history$` |
 | S33 | The parser is locked for as long as a filter goes through every activity, and not only while it is parsed | Moved to M11 |
-| S34 | `Athlete::bests` is emptied at 100 of them, so a program with more durations reads every file again each time | Moved to M9 |
+| S34 | `Athlete::bests` is emptied at 100 of them, so a program with more durations reads every file again each time | Fixed in M9 |
 
 ## 3. Written again, or more than once
 

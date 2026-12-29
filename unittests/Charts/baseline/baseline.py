@@ -43,13 +43,14 @@ timed = ('activities-0-.*-(Overview|Ride|CP|QA|Power|Scatter|HrPw)$|'
          'activities-4-.*-(Seven_series|Scatter|Stacked_bars|User_Charts_on_Overview|Aerolab|Python_lines|R_lines)$|'
          'trends-0-.*-(Overview|PMC|Power|Workout)$|trends-1-.*-CP$|trends-4-|(activities|trends)-.*-Every_tile$')
 
-def maker(only):
-    """the program that makes the athlete, which is another for ^mixed$ and ^planned$"""
-    return here/'mixed.py' if only in ('^mixed$', '^planned$') else repo/'util/make_charttest_athlete.py'
+def maker(only, athlete=None):
+    """the program that makes the athlete, which is another for ^mixed$, ^planned$ and ^durations$, or when one is asked for"""
+    athlete = athlete or {'^mixed$': 'mixed', '^planned$': 'mixed', '^durations$': 'durations'}.get(only)
+    return here/f'{athlete}.py' if athlete else repo/'util/make_charttest_athlete.py'
 
-def check(athletes, temp, only):
+def check(athletes, temp, only, athlete):
     """the rides and zones must be the ones every other baseline was made from"""
-    subprocess.run([sys.executable, maker(only), temp/'fresh'], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable, maker(only, athlete), temp/'fresh'], check=True, stdout=subprocess.DEVNULL)
     fresh, used = temp/'fresh/ChartTest', athletes/'ChartTest'
     names = lambda d: {str(f.relative_to(d)) for sub in ('activities', 'planned') for f in (d/sub).iterdir()} | {'config/power.zones', 'config/hr.zones'}
     wrong = names(fresh) ^ names(used) or [n for n in names(fresh) if (fresh/n).read_bytes() != (used/n).read_bytes()]
@@ -74,15 +75,15 @@ def settings(home):
 # and User Charts when comparing, which are on a page of their own (see compare.h)
 tested = "(activities|trends)-compared|activities-4-.*-(Seven_series|Line_styles|Scatter|Bars|Stacked_panels|Stacked_bars|Pie|Python_lines|R_lines|User_Charts_on_Overview|R_(base|text|raster|grid))$|activities-5-.*-(Annotated|Marked_times|Python_dates|More_tiles)$|trends-4-.*-(Weekly|Rides|User_Charts_on_Overview)$|-(Overview|Every_tile)$"
 
-def record(athletes, results, only, times, test=False, made=None, part=False):
+def record(athletes, results, only, times, test=False, made=None, part=False, athlete=None, ride=None):
     if results.exists() and any(results.iterdir()): sys.exit(f'{results} is not empty')
     results.mkdir(parents=True, exist_ok=True)
     athletes = athletes.resolve()
     if not (athletes/'ChartTest').exists():
-        subprocess.run([sys.executable, maker(only), athletes], check=True)
+        subprocess.run([sys.executable, maker(only, athlete), athletes], check=True)
     with tempfile.TemporaryDirectory(prefix='gc-baseline-') as temp:
         temp = Path(temp).resolve()
-        if only != '^history$': check(athletes, temp, only) # which only takes times, also of the athlete of long.py
+        if only != '^history$': check(athletes, temp, only, athlete) # which only takes times, also of the athlete of long.py
         program = build(made.resolve() if made else temp)
         home = temp/'home'
         settings(home)
@@ -103,6 +104,7 @@ def record(athletes, results, only, times, test=False, made=None, part=False):
                   
                    GC_BASELINE_OUT=str(results.resolve()), GC_BASELINE_LAYOUTS=str(layouts), GC_BASELINE_ONLY=only or (tested if test else timed if times else ''))
         if times: env['GC_BASELINE_TIMES'] = '1'
+        if ride: env['GC_BASELINE_RIDE'] = ride
         if part: env['GC_BASELINE_PART'] = '1'
         if test: env.update(GC_BASELINE_TEST='1', GC_BASELINE_REPO=str(repo))
         cache = athletes/'ChartTest/cache/rideDB.json'
@@ -149,8 +151,9 @@ def compare(old, new):
         else:
             same = lambda ext: (old/(name+ext)).read_bytes() == (new/(name+ext)).read_bytes()
             kinds = [('data differs', '.txt'), ('image differs', '.png')]
-            # older recordings do not have what is on the tiles
-            if all((d/(name+'-tiles.txt')).exists() for d in (old, new)): kinds.append(('tiles differ', '-tiles.txt'))
+            # older recordings do not have what is on the tiles, or in a panel of results
+            for what in 'tiles', 'panel':
+                if all((d/f'{name}-{what}.txt').exists() for d in (old, new)): kinds.append((f'{what} differ{"s" if what == "panel" else ""}', f'-{what}.txt'))
             result = ', '.join(w for w, ext in kinds if not same(ext))
         if result: failed += 1; print(f'{name}: {result}')
     print(f'{len(a.keys() & b.keys())} charts compared, {failed} different')
@@ -163,6 +166,8 @@ p.add_argument('--only', help='record charts whose name matches this')
 p.add_argument('--times', action='store_true', help='measure, instead of recording')
 p.add_argument('--test', action='store_true', help='check how charts answer the mouse, instead of recording')
 p.add_argument('--build', type=Path, help='keep the program that does this here, and use it again. Several runs at once can share it once it is made')
+p.add_argument('--athlete', choices=('mixed', 'durations'), help='make the athlete with this program instead, see each of them')
+p.add_argument('--ride', metavar='2026_12_20_09_00_00', help='the activity to select')
 p.add_argument('--part', action='store_true', help='with --test, leave out the checks that are not of one chart, when several runs share the work')
 p.add_argument('--compare', type=Path, nargs=2, metavar=('OLD', 'NEW'))
 p.add_argument('--missing', type=Path, nargs='+', metavar='RESULTS', help='of every check there is, in several results, those that were not run')
@@ -171,6 +176,6 @@ args = p.parse_args()
 if args.missing: sys.exit(1 if missing(args.missing, args.write) else 0)
 if args.compare: sys.exit(1 if compare(*args.compare) else 0)
 if not args.results: p.error('say where to put the results')
-if args.test and not args.part and (args.only or '').strip('^$') in ('zones', 'ltm', 'mixed', 'planned', 'history', 'saved'): p.error(f'{args.only} is only checked with --part, as it changes the athlete, or needs one of its own')
+if args.test and not args.part and (args.only or '').strip('^$') in ('zones', 'ltm', 'mixed', 'planned', 'durations', 'history', 'saved'): p.error(f'{args.only} is only checked with --part, as it changes the athlete, or needs one of its own')
 if args.test and args.part and args.only and sum(bool(re.search(args.only, part)) for part in ('zones', 'ltm', 'trend')) > 1: p.error('run zones, ltm and trend apart, as the first two change the athlete that the others compare with LTM')
-record(args.athletes, args.results, args.only, args.times, args.test, args.build, args.part)
+record(args.athletes, args.results, args.only, args.times, args.test, args.build, args.part, args.athlete, args.ride)

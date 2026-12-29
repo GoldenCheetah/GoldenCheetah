@@ -26,25 +26,9 @@
 RideFileCache *
 CompareDateRange::rideFileCache()
 {
-    // refresh cache if incomplete, return otherwise
-    if (cache) {
-        if (cache->incomplete == false) return cache;
-        else {
-            delete cache;
-            cache = NULL;
-        }
-    }
-
-    // create one and set        
     // of the activities that are compared, not those that pass what is filtered now
+    // The athlete keeps those that were worked out, until one of the activities changes. See Athlete::cpxCache
     const FilterSet only = specification.filterSet();
-    return (cache = new RideFileCache(sourceContext, start, end, false, QStringList(), true, NULL, &only));
-}
-
-CompareDateRange::~CompareDateRange()
-{
-    if (cache) {
-        //XXX need to reference count! delete cache;
-        cache = NULL;
-    }
+    cache = std::make_shared<RideFileCache>(sourceContext, start, end, false, QStringList(), true, nullptr, &only);
+    return cache.get();
 }

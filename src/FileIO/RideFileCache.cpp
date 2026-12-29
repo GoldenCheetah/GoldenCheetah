@@ -31,9 +31,11 @@
 #include <QDebug>
 #include <QFileInfo>
 #include <QMessageBox>
+#include <QRandomGenerator>
 #include <QtAlgorithms> // for qStableSort
 
 static const int maxcache = 25; // lets max out at 25 caches
+int RideFileCache::maxbests = 500000; // some 20Mb
 
 // predefined binsize for the dist arrays
 static const double wattsDelta = 1.0;
@@ -2303,7 +2305,13 @@ RideFileCache::bestOf(Athlete *athlete, const QString &cache, const RideItem *ri
     // unless it was replaced while it was read
     QMutexLocker locker(&athlete->bestsLock);
     if (changes == athlete->bestsChanges) {
-        if (athlete->bests.count() > 100 && !athlete->bests.contains(want)) athlete->bests.clear(); // a program may go through them all
+        // One is dropped by chance when there are too many. A program that goes through more than are kept would not find
+        // any of them again if it was the oldest that went, and nor would it if they all did
+        if (!athlete->bests.contains(want) && athlete->bests.count() > 100 && athlete->bests.count() * qint64(athlete->bests[exists].count()) >= maxbests) {
+            auto drop = std::next(athlete->bests.begin(), QRandomGenerator::global()->bounded(athlete->bests.count()));
+            if (drop.key() == exists && ++drop == athlete->bests.end()) drop = athlete->bests.begin();
+            athlete->bests.erase(drop);
+        }
         athlete->bests[want].insert(ride->fileName, value);
         athlete->bests[exists].insert(ride->fileName, 0);
     }

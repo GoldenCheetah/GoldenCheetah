@@ -198,6 +198,7 @@ class RideFileCache
 
         // get all the bests passed and return a list of summary metrics, like the DBAccess
         // function but using CPX files as the source
+        static int maxbests; // how many are kept, of all durations. Athlete::bests
         // what the .cpx file of an activity has, which is only read once, or false when there is no such file
         static bool bestOf(Athlete *athlete, const QString &cache, const RideItem *ride, RideFile::SeriesType series, int duration, double &value);
         static QList<RideBest> getAllBestsFor(Context *context, QList<MetricDetail>, Specification spec);

@@ -26,6 +26,7 @@
 #include "ChartWidget.h"
 #include "ChartSpace.h"
 #include "OverviewItems.h"
+#include "GcOverlayWidget.h"
 
 #include <QDropEvent>
 #include <QMimeData>
@@ -256,6 +257,14 @@ void record(QTextStream &index, QString name, GcChartWindow *chart)
         dumpTiles(t, space);
     }
 
+    // the same for a panel of results over the chart, as Power Duration has
+    if (GcOverlayWidget *panel = chart->findChild<GcOverlayWidget*>()) {
+        QFile results(out.filePath(name + "-panel.txt"));
+        if (!results.open(QFile::WriteOnly)) qFatal("cannot write to the output folder");
+        QTextStream t(&results);
+        foreach (QLabel *label, panel->findChildren<QLabel*>()) t << label->text() << "\n";
+    }
+
     index << name << "\t" << int(chart->type()) << "\t" << chart->metaObject()->className() << "\t"
           << chart->title() << "\t" << image.width() << "x" << image.height() << "\t"
           << "qwt=" << plots << (drawn ? QString(" engine=%1").arg(drawn) : QString()) << (web ? " web" : "") << (steady ? "" : " unsteady") << "\n";
@@ -421,6 +430,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "ltm.h"
 #include "mixed.h"
 #include "planned.h"
+#include "durations.h"
 
 namespace {
 
@@ -528,7 +538,8 @@ void run(MainWindow *window, Context *context)
         int perspectives = view->findChildren<Perspective*>().count();
         // then again, comparing. Plan has nothing to compare
         for (bool compared : { false, true }) {
-            if (compared && (v.view == 2 || (timing && !only.contains("compare")) || testing)) continue;
+            // nor is another activity than the usual one compared, as the intervals may not be in it
+            if (compared && (v.view == 2 || (timing && !only.contains("compare")) || testing || qEnvironmentVariableIsSet("GC_BASELINE_RIDE"))) continue;
             if (compared && timing) {
                 compareWhole(view, context, v.view == 0, ride, stress);
                 if (v.view == 1) context->notifyCompareIntervals(true); else context->notifyCompareDateRanges(true);
@@ -690,6 +701,10 @@ void run(MainWindow *window, Context *context)
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("planned").hasMatch()) {
         results.chart = "planned";
         testPlanned(context, ride, results); // of the same one
+    }
+    if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("durations").hasMatch()) {
+        results.chart = "durations";
+        testDurations(context, ride); // of an athlete of its own too
     }
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("history").hasMatch()) {
         results.chart = "history";
