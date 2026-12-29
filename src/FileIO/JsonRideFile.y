@@ -36,6 +36,7 @@
 
 #include "JsonRideFile.h"
 #include "RideMetadata.h"
+#include <QLocale>
 
 // now we have a reentrant parser we save context data
 // in a structure rather than in global variables -- so
@@ -100,6 +101,15 @@ static QString protect(const QString string)
     s += " "; 
 
     return s;
+}
+
+// Format a double without losing precision.
+// QString::arg(double) defaults to 6 significant digits, which will truncate
+// values such as absolute FIT timestamps (e.g. 1164800040 -> 1.1648e+09).
+// FloatingPointShortest emits the shortest decimal that round-trips exactly.
+static QString formatDouble(double value)
+{
+    return QLocale::c().toString(value, 'g', QLocale::FloatingPointShortest);
 }
 
 // extract scanner from the context
@@ -371,7 +381,7 @@ series: SECS ':' number                 { jc->JsonPoint.secs = jc->JsonNumber; }
 /*
  * Primitives
  */
-number: JS_INTEGER                         { jc->JsonNumber = QString($1).toInt(); }
+number: JS_INTEGER                         { jc->JsonNumber = QString($1).toDouble(); }
         | JS_FLOAT                         { jc->JsonNumber = QString($1).toDouble(); }
         ;
 
@@ -738,23 +748,23 @@ JsonFileReader::toByteArray(Context *, const RideFile *ride, bool withAlt, bool 
                     // multi value sample
                     if (series->valuename.count()>1) {
 
-                        out += "\t\t\t\t{ \"SECS\":"+QString("%1").arg(p->secs) +", "
-                            + "\"KM\":"+QString("%1").arg(p->km) + ", "
+                        out += "\t\t\t\t{ \"SECS\":"+formatDouble(p->secs) +", "
+                            + "\"KM\":"+formatDouble(p->km) + ", "
                             + "\"VALUES\":[ ";
 
                         bool firstvv=true;
                         for(int i=0; i<series->valuename.count(); i++) {
                             if (!firstvv) out += ", ";
-                            out += QString("%1").arg(p->number[i]);
+                            out += formatDouble(p->number[i]);
                             firstvv=false;
                          }
                          out += " ] }";
 
                     } else {
 
-                        out += "\t\t\t\t{ \"SECS\":"+QString("%1").arg(p->secs) + ", "
-                            + "\"KM\":"+QString("%1").arg(p->km) + ", "
-                            + "\"VALUE\":" + QString("%1").arg(p->number[0]) + " }";
+                        out += "\t\t\t\t{ \"SECS\":"+formatDouble(p->secs) + ", "
+                            + "\"KM\":"+formatDouble(p->km) + ", "
+                            + "\"VALUE\":" + formatDouble(p->number[0]) + " }";
                     }
                     firsts = false;
                 }

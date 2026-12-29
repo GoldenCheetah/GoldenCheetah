@@ -293,13 +293,13 @@ static void loadMetadata()
                     }
                     add.size = 0; // uses the value from the file.. for now
 
-                    if (obj.contains("units")) add.unit = obj["unit"].toString().toStdString();
+                    if (obj.contains("units")) add.unit = obj["units"].toString().toStdString();
                     else add.unit="";
 
-                    if (obj.contains("scale")) add.scale = obj["scale"].toString().toDouble();
+                    if (obj.contains("scale")) add.scale = obj["scale"].toVariant().toDouble();
                     else add.scale=-1;
 
-                    if (obj.contains("offset")) add.offset = obj["offset"].toInt();
+                    if (obj.contains("offset")) add.offset = obj["offset"].toVariant().toInt();
                     else add.offset=-1;
 
                     FITstandardfields << add;
@@ -1970,6 +1970,7 @@ struct FitFileParser
             // so lets apply scaling and add to the XDATA section
             scaledvalue = value;
             if (metadata.scale > 0) scaledvalue /= double(metadata.scale);
+            if (metadata.offset != -1) scaledvalue -= double(metadata.offset);
 
             // if we get here then the field is going to be transferred into
             // the XDATA section, so lets see if it is a start_time field?
