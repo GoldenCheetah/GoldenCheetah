@@ -1833,6 +1833,11 @@ CloudServiceAutoDownload::run()
                         if (entry->name.startsWith(name))
                             got=true;
 
+                    // skip activities the user deleted (bak/<basename>.json.bak), as after the download
+                    if (!got && Context::isValid(context) &&
+                        QFileInfo::exists(context->athlete->home->fileBackup().canonicalPath() + "/" + QFileInfo(entry->name).baseName() + ".json.bak"))
+                        got = true;
+
                     // we want it !
                     if (!got) {
                         need = true; // need to download, so don't zap the service
