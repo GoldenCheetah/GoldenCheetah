@@ -125,3 +125,43 @@ Trend::add(int period, const RideItem *ride, const RideMetric *metric, bool useM
     const double count = item->getCountForSymbol(metric->symbol());
     add(period, item->getForSymbol(metric->symbol(), useMetricUnits), count > 0 ? count : 1, item->getStdMeanForSymbol(metric->symbol()));
 }
+
+void
+Trend::byDate(Periods::Kind kind, RideMetric::MetricType rule, QVector<double> &dates, QVector<double> &values, bool fillgaps)
+{
+    const QDate epoch(1900,1,1);
+    const int count = qMin(dates.count(), values.count());
+
+    double first = -1, last = -1;
+    for (int i=0; i<count; i++) {
+        if (!Periods::isDay(dates[i])) continue;
+        first = first < 0 ? dates[i] : qMin(first, dates[i]);
+        last = qMax(last, dates[i]);
+    }
+    const Periods periods(kind, first < 0 ? QDate() : epoch.addDays(first), first < 0 ? QDate() : epoch.addDays(last));
+
+    // the rule for the standard deviation combines those of activities, so
+    // here it is the mean square root of how far each value is from the average
+    const bool deviation = rule == RideMetric::StdDev;
+    Trend trend(periods.count(), deviation ? RideMetric::Average : rule, true);
+    Trend apart(deviation ? periods.count() : 0, RideMetric::MeanSquareRoot, true);
+    for (int i=0; i<count; i++) if (Periods::isDay(dates[i])) trend.add(periods.index(epoch.addDays(dates[i])), values[i]);
+    if (deviation) {
+        for (int i=0; i<count; i++) {
+            if (!Periods::isDay(dates[i]) || values[i] == RideFile::NA) continue;
+            const int period = periods.index(epoch.addDays(dates[i]));
+            apart.add(period, std::abs((std::isfinite(values[i]) ? values[i] : 0) - trend.y[period]));
+        }
+    }
+    const Trend &result = deviation ? apart : trend;
+
+    dates.clear();
+    values.clear();
+    double total = 0;
+    for (int i=0; i<periods.count(); i++) {
+        total += result.y[i];
+        if (!result.has(i) && !fillgaps) continue;
+        dates << epoch.daysTo(periods.start(i));
+        values << (rule == RideMetric::RunningTotal ? total : result.y[i]);
+    }
+}

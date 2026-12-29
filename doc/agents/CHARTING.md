@@ -366,8 +366,9 @@ its name on *Series* beside the formula, its colour behind *Edit* and its units 
 `trend(metric, period)` returns one value for each period, by the metric's own rule, with averages weighted by duration as LTM does. Periods are day,
 week, month, year, all and time of day. Empty periods are included, so that series line up to be stacked or compared. For a formula of your own you name the rule
 and, if you want, the weights. LTM counts weeks from the start of the range and User Chart from Monday. Both are to use one first day
-of the week, a new setting in Preferences that is Monday to begin with. The Calendar keeps its own, and `firstDayOfWeek` of a season is not used by anything today. The existing grouping
-(`UserChart::groupBy()`) gives wrong values for several rules. That is #4998, fixed apart from this plan.
+of the week, a new setting in Preferences that is Monday to begin with. The Calendar keeps its own, and `firstDayOfWeek` of a season is not used by anything today. The grouping of an
+axis gave wrong values for several rules. #5040 fixed that on `master`, and here it is `Trend::byDate()`, with the same rules as the rest and the first day of the week of the user. Its cases are in `grouping.h`. #4998 is still open for an
+average weighted by time, as a series does not say how long each of its values stands for.
 
 **Dates are a setting of every User Chart** in Trends, on a *Dates* tab, not a parameter for each author to write: follow the sidebar, or the last so many days, this month
 or the one before, or fixed dates. Built in M7 as `DateSetting`, with the control that LTM and Histogram have. A season by name can wait until a chart needs it. The
@@ -977,7 +978,7 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 >   Add to it if the review is done again. 11.4 (M8) has the table of where values come from.
 > - **The old versions of the charts of M7 are gone**, in Part 17. What they gave for ChartTest is kept in `unittests/Charts/baseline/was.json`, for the tests to compare with.
 > - **Waiting on Mark:** still to be seen in use: a tile that is moved away should leave a gap (11.4, M6a).
-> - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and #4998. Each gets an issue and a PR of its own.
+> - **To do apart from the plan:** the Activities tile's first tenth of the days (11.4, M6), and the weights of an average on an axis grouped by date (#4998). Each gets an issue and a PR of its own.
 > - **Changed on 23 December:** M7 to M10 retire the built-in charts for pre-built User Charts, instead of porting them (4.5). The review of the layout, which was M13,
 >   is now M6a, with the handling and style of tiles.
 > - What animation of new data in a chart should be is still open (8). Tiles are settled, in M6a.
@@ -2202,6 +2203,7 @@ Anything new uses what is in this table, or adds to it. It does not work the sam
 - `best()` and `tiz()` for an interval that is compared had those of its whole activity.
 - Activities that are planned no longer count, unless a filter or a formula says `isPlanned`, see below. Nor do they in the load of a Banister model. A chart of weeks to come that relied on it needs that filter.
 - Weeks are marked on the day they start, when that is not Monday.
+- An axis grouped by date has other values for the lowest, highest, running total, mean square root and standard deviation, as #5040 does on `master`. As in `trend()`, a value that is missing (-255) is left out, and one that is not a number counts as 0.
 - All that the formula of a KPI or a Table asks for follows the filter of the tile and of its page, but not `pmc()`. Before, `metrics()`, `bests()` and others took no notice of them.
 - When comparing, KPI, Metric and Bests tiles follow the filter of the page, as they do when not comparing.
 - `zones()` for dates has the time in all zones that there were in the range, not only in as many as there are at the end of it.
@@ -2245,8 +2247,6 @@ called "(blank)", and names that only differ by a space are one. HrPw has no str
 - **What LTM called its units is still looked up**, in `ChartNames::isUnit()`, as charts were saved with it. AppVeyor runs `lupdate` before it builds, which drops the words of a class that is gone, so they are named there with
   `QT_TRANSLATE_NOOP`. Tried with `lupdate` and the German translation: without that all six are dropped. No check covers it, as the tests don't build translations.
 - *Add Current* put the chart on a page in the list of the sidebar. A User Chart in Trends or Plan has *Add to Sidebar* in its menu for that. The list is only shown in Trends.
-
-**Still written more than once:** `UserChart::groupBy()` (#4998).
 
 What the reviews found, what was done about each, and what is left for M8, M9, M11 and M13, is in `doc/agents/CHARTING-REVIEW.md`.
 

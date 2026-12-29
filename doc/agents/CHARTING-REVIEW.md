@@ -30,7 +30,7 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | V13 | Zones without zeros, for an activity, takes a count of samples from a stored metric, so an edited activity can be out | Fixed |
 | V14 | A measure is in the units of the user in LTM, and metric in `measures()` | Fixed: `measures(group, field, units)` |
 | V15 | `RideMetric::aggregateWith()` is overridden by some metrics, and nothing calls it | Leave: it is #4575, which was closed as not planned |
-| V16 | `UserChart::groupBy()` has rules of its own | #4998 |
+| V16 | `UserChart::groupBy()` has rules of its own | Fixed: it is `Trend::byDate()`, after #5040. The weights of an average are left, #4998 |
 
 | V17 | The PMC of an expression, and not of a plain metric, keeps a pointer to the expression in the program that asked for it. That program is deleted when the chart is drawn again, so a later refresh of the PMC may read what is gone, and crash. Suspected, and older than this change (`Athlete::getPMCFor(Leaf*)`, `PMCData`) | Fixed |
 | V18 | `performances()` and `tests()` read the list of the estimator while its thread may replace it | Fixed |

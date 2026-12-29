@@ -5740,8 +5740,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 Result w = eval(df, leaf->fparms[1],x, it, m, p, c, s, d);
                 Result n = leaf->fparms.count() > 4 ? eval(df, leaf->fparms[4],x, it, m, p, c, s, d) : Result(1);
                 const QVector<double> values = v.asNumeric(), days = w.asNumeric(), weights = n.asNumeric();
-                const auto isDay = [](double day) { return day >= 0 && day < 200000; }; // to the year 2447
-                for (double day : days) if (isDay(day)) until(earliest.addDays(day));
+                for (double day : days) if (Periods::isDay(day)) until(earliest.addDays(day));
 
                 // days alone have no time, and are not all at midnight
                 const bool timed = kind != Periods::TimeOfDay || std::any_of(days.constBegin(), days.constEnd(), [](double day) { return day != floor(day); });
@@ -5749,7 +5748,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 Periods periods(kind, from, to);
                 Trend trend(periods.count(), static_cast<RideMetric::MetricType>(Trend::rules().indexOf(*(leaf->fparms[3]->lvalue.n))), true);
                 for (int i=0; i<values.count() && i<days.count(); i++) {
-                    if (!timed || !isDay(days[i])) continue;
+                    if (!timed || !Periods::isDay(days[i])) continue;
 
                     // a part of a day is its time. Not as a QDateTime, which looks up the time zone each time
                     const double day = floor(days[i]);

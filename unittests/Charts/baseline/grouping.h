@@ -18,6 +18,7 @@ void testTrend(Context *context, RideItem *ride, Results &results)
 {
     const DateRange range(QDate(2026,6,22), QDate(2026,12,21), "Baseline");
     const auto run = [&](const QString &y, const DateRange &over) { return valueOf(context, ride, y, over, true).asNumeric(); };
+    const QDate epoch(1900,1,1);
     const auto text = [](const QVector<double> &v) { QStringList s; for (double x : v) s << QString::number(x); return s.join(" "); };
     const auto is = [&](const char *what, const QVector<double> &got, const QVector<double> &want) {
         results.check(what, got == want, text(got).left(200) + ", not " + text(want).left(200));
@@ -99,7 +100,49 @@ void testTrend(Context *context, RideItem *ride, Results &results)
     results.check("and what is in them", qAbs(distance[1] - week) < 1e-9 && week > 0, QString("%1 not %2").arg(distance[1]).arg(week));
     UserChart chart(NULL, context, true);
     results.check("an axis grouped by week starts them there too", chart.dateForGroup(GenericAxisInfo::WEEK, chart.groupForDate(GenericAxisInfo::WEEK, QDate(2026,6,24))) == QDate(2026,6,21));
+    {
+        QVector<double> on = { double(epoch.daysTo(QDate(2026,6,27))), double(epoch.daysTo(QDate(2026,6,28))) }, of = { 1, 2 };
+        Trend::byDate(Periods::Week, RideMetric::Total, on, of, false);
+        results.check("and so do the values that are grouped by it", on == QVector<double>({ double(epoch.daysTo(QDate(2026,6,21))), double(epoch.daysTo(QDate(2026,6,28))) }) && of == QVector<double>({ 1, 2 }), text(on));
+    }
     GlobalContext::context()->firstDayOfWeek = first;
+
+    // the date axis of a User Chart, which combines whatever a program gives it
+    {
+        const auto grouped = [&](const QString &name, Periods::Kind kind, RideMetric::MetricType rule, bool fill, const QStringList &dates, QVector<double> values, const QStringList &days, const QVector<double> &want) {
+            QVector<double> x;
+            for (const QString &date : dates) x << epoch.daysTo(QDate::fromString(date, Qt::ISODate));
+            Trend::byDate(kind, rule, x, values, fill);
+            QStringList got;
+            for (double day : x) got << epoch.addDays(day).toString(Qt::ISODate);
+            bool same = got == days && values.count() == want.count();
+            for (int i=0; same && i<want.count(); i++) same = qAbs(values[i] - want[i]) < 1e-9;
+            results.check("an axis grouped by date: " + name, same, got.join(" ") + " " + text(values));
+        };
+        const QStringList dates { "2026-01-05", "2026-01-20", "2026-02-03", "2026-02-28" }, months { "2026-01-01", "2026-02-01" };
+        const QVector<double> values { 100, 300, 200, 400 }, below { -100, -300, -200, -400 };
+        grouped("total", Periods::Month, RideMetric::Total, false, dates, values, months, { 400, 600 });
+        grouped("average", Periods::Month, RideMetric::Average, false, dates, values, months, { 200, 300 });
+        grouped("peak", Periods::Month, RideMetric::Peak, false, dates, values, months, { 300, 400 });
+        grouped("low", Periods::Month, RideMetric::Low, false, dates, values, months, { 100, 200 });
+        grouped("running total", Periods::Month, RideMetric::RunningTotal, false, dates, values, months, { 400, 1000 });
+        grouped("mean square root", Periods::Month, RideMetric::MeanSquareRoot, false, dates, values, months, { std::sqrt(50000), std::sqrt(100000) });
+        grouped("standard deviation", Periods::Month, RideMetric::StdDev, false, dates, values, months, { 100, 100 });
+        grouped("standard deviation of four", Periods::Year, RideMetric::StdDev, false, dates, values, { "2026-01-01" }, { std::sqrt(12500) });
+        grouped("peak of what is below zero", Periods::Month, RideMetric::Peak, false, dates, below, months, { -100, -200 });
+        grouped("low of what is below zero", Periods::Month, RideMetric::Low, false, dates, below, months, { -300, -400 });
+        grouped("a zero counts in mean square root", Periods::Year, RideMetric::MeanSquareRoot, false, dates, { 0, 0, 0, 100 }, { "2026-01-01" }, { 50 });
+        grouped("not in date order", Periods::Month, RideMetric::Low, false, { "2026-02-28", "2026-01-20", "2026-02-03", "2026-01-05" }, { 400, 300, 200, 100 }, months, { 100, 200 });
+        const QStringList gap { "2025-11-30", "2026-02-01" }, filled { "2025-11-01", "2025-12-01", "2026-01-01", "2026-02-01" };
+        grouped("months without values", Periods::Month, RideMetric::Total, true, gap, { 5, 7 }, filled, { 5, 0, 0, 7 });
+        grouped("those of a running total", Periods::Month, RideMetric::RunningTotal, true, gap, { 5, 7 }, filled, { 5, 5, 5, 12 });
+        grouped("those are left out of a line", Periods::Month, RideMetric::Total, false, gap, { 5, 7 }, { "2025-11-01", "2026-02-01" }, { 5, 7 });
+        grouped("weeks", Periods::Week, RideMetric::Total, false, { "2026-01-05", "2026-01-11", "2026-01-12" }, { 1, 2, 4 }, { "2026-01-05", "2026-01-12" }, { 3, 4 });
+        grouped("nothing", Periods::Month, RideMetric::Low, true, {}, {}, {}, {});
+        QVector<double> wrong { std::nan(""), -5, 1e12, 46000 }, of { 1, 2, 3, 4 };
+        Trend::byDate(Periods::Day, RideMetric::Total, wrong, of, true);
+        results.check("an axis grouped by date: what is not a date is left out", wrong == QVector<double>({ 46000 }) && of == QVector<double>({ 4 }), text(wrong));
+    }
 
     // the parts of it, by themselves
     {

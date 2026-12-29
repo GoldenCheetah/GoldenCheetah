@@ -491,6 +491,17 @@ UserChart::matching(Context *athlete, const QString &filter)
     return *known;
 }
 
+static Periods::Kind
+periodOf(int groupby)
+{
+    switch (groupby) {
+    case GenericAxisInfo::WEEK: return Periods::Week;
+    case GenericAxisInfo::MONTH: return Periods::Month;
+    case GenericAxisInfo::YEAR: return Periods::Year;
+    default: return Periods::Day;
+    }
+}
+
 // run the program of a series for a ride or dates, and prepare what it returns
 void
 UserChart::compute(GenericSeriesInfo &series, const Subject &subject)
@@ -551,10 +562,10 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject)
     if (ay != -1 && axisinfo[ay].groupby != 0 && axisinfo[ay].type == GenericAxisInfo::DATERANGE) ygroupby=axisinfo[ay].groupby;
 
 
-    // groupByDate uses pass by reference and will update what is passed
+    // byDate uses pass by reference and will update what is passed
     // we update the ucd result as its used elsewhere
-    if (xgroupby > 0) Utils::groupByDate(xgroupby, series.aggregateby, series.xseries, series.yseries, GenericChart::barred(kind()));
-    if (ygroupby > 0) Utils::groupByDate(ygroupby, series.aggregateby, series.yseries, series.xseries, GenericChart::barred(kind()));
+    if (xgroupby > 0) Trend::byDate(periodOf(xgroupby), series.aggregateby, series.xseries, series.yseries, GenericChart::barred(kind()));
+    if (ygroupby > 0) Trend::byDate(periodOf(ygroupby), series.aggregateby, series.yseries, series.xseries, GenericChart::barred(kind()));
 
     // this is a bit of a hack, but later processing references ucd->x and y, so we
     // update them since they have been smoothed/aggregated.
@@ -1150,17 +1161,6 @@ UserChart::draw(const QVector<Subject> &subjects)
     }
 }
 
-
-static Periods::Kind
-periodOf(int groupby)
-{
-    switch (groupby) {
-    case GenericAxisInfo::WEEK: return Periods::Week;
-    case GenericAxisInfo::MONTH: return Periods::Month;
-    case GenericAxisInfo::YEAR: return Periods::Year;
-    default: return Periods::Day;
-    }
-}
 
 long
 UserChart::groupForDate(int groupby, QDate date)

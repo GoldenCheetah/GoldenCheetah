@@ -31,6 +31,9 @@ class Periods {
         static long group(Kind kind, QDate date);
         static QDate groupStart(Kind kind, long group);
 
+        // is this number of days since 1900 a date to group by? They come from a formula, so may be anything
+        static bool isDay(double day) { return day >= 0 && day < 200000; } // to the year 2447
+
     private:
 
         Kind kind;
@@ -54,6 +57,11 @@ class Trend {
         void add(int period, const RideItem *ride, const RideMetric *metric, bool useMetricUnits); // what is known of it for an activity
         bool has(int period) const { return any.value(period); }
         const QVector<double> &values() const { return y; }
+
+        // combine values that are not of a metric by date, in any order and all counting the same. Dates are days since 1900, and
+        // both are replaced, by the first day of each period and its value. Those without values are only there with fillgaps.
+        // Here a running total carries on, and a standard deviation is that of the values, as with stddev() in a formula
+        static void byDate(Periods::Kind kind, RideMetric::MetricType rule, QVector<double> &dates, QVector<double> &values, bool fillgaps);
 
         static QStringList rules();                 // the names for them, as RideMetric::MetricType
 
