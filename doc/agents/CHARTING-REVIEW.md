@@ -1,7 +1,7 @@
 # Review of the charting change (#4984), 26 December 2026
 
 What the reviews of `dafab4c21..29ce941fb` found (207 files), what was done about each, and what nobody has read yet.
-**Closed on 28 December 2026.** Two more reviews looked at what was done (section 9), and what they recommended before M8 is done. What is left has its place in the plan: V14, V71, V77, V78, S32, A21, A22, T5 and T32 to T34 in M8, V79 and S34 in M9, S13, S33, D3, D5, D6, D10, V72, A2 and A15 in M11, and D9 in M13. V16 is #4998.
+**Closed on 28 December 2026.** Two more reviews looked at what was done (section 9), and what they recommended before M8 is done. T33 and T34 were done in M8. What is left has its place in the plan: V79 and S34 in M9, S13, S33, D3, D5, D6, D10, V72, A2 and A15 in M11, and D9 in M13. V16 is #4998.
 The change is not finished while anything here is **Open**. Do not delete anything. An item is only closed when section 7 says what was
 done, in which commit, and which check covers it, or that none does (asked for by Mark, 26 December 2026).
 Every item was to be resolved before the rest of M8 (decided by Mark, 26 December 2026). The next reviews have an inventory like this one, see 11.2 of the plan. Sections 1 to 5 are what was found, 6 what has not been read, 7 what was done, 8 where each commit went, and 9 the last look before M8.
@@ -28,7 +28,7 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | V11 | `store()` and `fetch()` are kept by name only, so what is compared may read each other's. Suspected | Not a bug |
 | V12 | Zones for dates take the number of zones and the sport from the end of the range. The old tile used those of each activity | Fixed |
 | V13 | Zones without zeros, for an activity, takes a count of samples from a stored metric, so an edited activity can be out | Fixed |
-| V14 | A measure is in the units of the user in LTM, and metric in `measures()` | With LTM: the converter has to convert |
+| V14 | A measure is in the units of the user in LTM, and metric in `measures()` | Fixed: `measures(group, field, units)` |
 | V15 | `RideMetric::aggregateWith()` is overridden by some metrics, and nothing calls it | Leave: it is #4575, which was closed as not planned |
 | V16 | `UserChart::groupBy()` has rules of its own | #4998 |
 
@@ -92,8 +92,8 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | V74 | Comparing zones with their limits, when only one subject is left ticked its labels are those of the one that was first before, as the fix of V64 is only cleared for more than one | Fixed |
 | V75 | The fix of S30 left out two of the places that run a program: `parseFilter()` and `dynamicParse()`. A filter in the search box can have the time in zones of the last time | Fixed |
 | V76 | `pmc()` of an expression with a parameter that is a number, or a variable, leaves it out without a word: `pmc(BikeStress * $scale, lts)` is that of `BikeStress`, and with `$scale` first it is 0. The PMC works the expression out without the values of the program, and is kept by a name that does not have them. A variable is so on `master` too, a parameter is new with M7. One that is the name of a metric is right | Fixed |
-| V77 | Comparing zones with their limits, all have the limits of the first in their labels, as the fix of V64 shares them. With other limits, or another sport, they are wrong for the rest | With M8: only the name when the limits differ |
-| V78 | A weight is carried forward to the days without one, in LTM and in `measures()`, so leaving out empty days changes HRV and other measures but not weight, and nothing says which days have a reading | With M8, with the converter |
+| V77 | Comparing zones with their limits, all have the limits of the first in their labels, as the fix of V64 shares them. With other limits, or another sport, they are wrong for the rest | Fixed: only the name when the limits differ |
+| V78 | A weight is carried forward to the days without one, in LTM and in `measures()`, so leaving out empty days changes HRV and other measures but not weight, and nothing says which days have a reading | Fixed: `measures(group, field, readings)` has only the days with one |
 | V79 | The bests that a compared range keeps are only read again when they are incomplete, so not when an activity is edited. Only `CPPlot` uses them. Older than this change | Moved to M9 |
 
 ## 2. Speed
@@ -131,7 +131,7 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | S29 | The progress bar and the Bests tile are painted and sent to the GPU whole for each frame that they move | Fixed for the Bests. Leave the progress bar: 0.3 ms for each frame, and the percentage under it changes with it, so its tile is painted anyway |
 | S30 | `zones()` for dates goes through every activity for each of its fields, only to know how many zones there are | Fixed |
 | S31 | The x values of a series are copied to look for those that are not a number | Fixed |
-| S32 | `measures()` goes through the list of readings from the start for each day. LTM does too, but nothing times it for a long history, nor estimates, Banister and performances | With M8: look the day up, as the list is in order, and time them in `^history$` |
+| S32 | `measures()` goes through the list of readings from the start for each day. LTM does too, but nothing times it for a long history, nor estimates, Banister and performances | Fixed: the day is looked up, and all four are timed in `^history$` |
 | S33 | The parser is locked for as long as a filter goes through every activity, and not only while it is parsed | Moved to M11 |
 | S34 | `Athlete::bests` is emptied at 100 of them, so a program with more durations reads every file again each time | Moved to M9 |
 
@@ -184,7 +184,7 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | A18 | `GcChartWindow::shippedChart()` and `chartPropertiesFromFile()` both read a `.gchart` | Leave: the first is the code that was in `Overview`, now shared, and the second only knows properties that are text |
 | A19 | The table in 11.4 of the plan that M8 is to be built from names `chartFilter()`, which is gone | Fixed |
 | A20 | *Bests tile: form is that of all training* is a commit of the PR that a later one undoes, see V2 | Fixed |
-| A21 | `ltmProgram()`, which the converter is to start from, has names in it that the user's formula may use too (`n`, `v`), has nothing for a curve with a `search:`, and divides seconds by 3600 where an axis of times would do | With M8 |
+| A21 | `ltmProgram()`, which the converter is to start from, has names in it that the user's formula may use too (`n`, `v`), has nothing for a curve with a `search:`, and divides seconds by 3600 where an axis of times would do | Fixed: `LTMConvert`. A curve has a filter of its own, which may be a search |
 | A22 | V71 has to be the first commit of M8, for formulas and LTM alike, while there is an LTM to compare with | Fixed, first in M8 |
 | A23 | The commits in section 7 are only in the repository of the author, so others can read what was done but not each change by itself | Leave: tags of working commits are not pushed (11.2 of the plan). A copy is kept with the notes |
 | A24 | It did not build on Windows, where `near` is a macro of the system's headers, nor on Linux, where `MainWindow` still set `gl_major`, which had gone with the old page. Found by AppVeyor, 28 December 2026, and not by any review | Fixed |
@@ -197,7 +197,7 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | T2 | A type of curve passed when one of its curves did, whichever way it was filtered | Fixed |
 | T3 | Times were of a chart that had been drawn already, and of half a year | Fixed: `^history$`, for an athlete with thousands of activities |
 | T4 | No range started in the middle of a week | Fixed |
-| T5 | `ltmProgram()` is only in the test | With LTM: the test has to use the converter |
+| T5 | `ltmProgram()` is only in the test | Fixed: the test uses `LTMConvert` |
 | T6 | The filter of the sidebar is set by the test, and not through a chart | Fixed for `pmc()` |
 | T7 | Nothing checks `trend()` with a filter on the page | Fixed |
 | T8 | ChartTest has one activity a day, all rides at 09:00, one year, no plan, no seasons, metric units and a sample each second | Fixed |
@@ -223,9 +223,9 @@ charts), one of the architecture, one of the tests, and two for code that the co
 | T29 | The checks of HrPw, Scatter and PfPv work out what is wanted by the new rules, so V49, V56 and V59 could not be seen | Fixed for HrPw and Scatter. Leave PfPv: its points were not recorded before the old chart was removed, so it is worked out from the ride |
 | T30 | The check of the bars of the Bests only times them, and passes when none is drawn, which is how V73 was missed | Fixed |
 | T31 | The check of shared labels sets them itself, and not through `UserChart`, which is how V74 was missed | Fixed |
-| T32 | No check asks `zones()` for two fields in one program, or has more zones earlier in a range than at the end | With M8 |
-| T33 | The check of V17 may pass without its fix, as what was deleted often still has its values, and V18, V24, V25 and V32 have none, as they are races | With M8: once with the address and thread sanitizers, by hand, before LTM is deleted |
-| T34 | Fixed, but not all of it has a check: V8 and V22 with a filter on the page when comparing, V13 with an edited activity, V26 with one that is moved, T23 for zones, T24 for order | With M8 |
+| T32 | No check asks `zones()` for two fields in one program, or has more zones earlier in a range than at the end | Fixed, in `^mixed$` |
+| T33 | The check of V17 may pass without its fix, as what was deleted often still has its values, and V18, V24, V25 and V32 have none, as they are races | With M8: once with the address and thread sanitizers, by hand, before LTM is deleted. Done on 29 December 2026, at `e67be70e7`: all 16 parts with each, and neither found a fault in what the charting change added. The thread sanitizer can't see the locks and waits inside Qt, so what it reports has to be read. Only limits of time failed. Again after the fixes of `CHARTING-REVIEW-M8.md` |
+| T34 | V8 and V22 with a filter on the page when comparing, V13 with an edited activity, V26 with one that is moved, T23 for zones and T24 for order had no check | **Done in M8.** Each has one now, and those of V8, V13 and V26 fail without their fix |
 | T17 | The prototype of the layout copies code that is gone, for a choice that is made | Fixed |
 
 ## 6. What nobody has read
@@ -277,12 +277,12 @@ In the order that it was done. The commits are those of the time, before they we
 | V9, A1, S5 | `UserChart` works out what it is limited to, and formulas only see that. In a chart saved without `pagefilter`, `activity {}` still follows the page, as it did before this change, and nothing else does. `DataFilter.cpp` no longer includes `Perspective.h` | `c286433b0` | `^filter$`: where only `activity {}` does, as it always did |
 | V10 | W' is that which the balance was worked out with, which may be set for the activity | `cd7809d0c` | `^zones$`: none of W' is used at the start |
 | V12, S12 | `RideCache::aggregate()` takes many metrics, and goes through the activities once. For dates `zones()` has as many zones as any activity has time in. Those that the end of the range doesn't have are called by their number | `cd7809d0c` | `^zones$`: no time is lost when there are fewer zones at the end |
-| V13 | The zeros of power and heart rate are taken from the same file cache that the metric is worked out from, and not counted from samples | `cd7809d0c` | `^zones$`: old and new, of an activity. An edited activity has no check |
+| V13 | The zeros of power and heart rate are taken from the same file cache that the metric is worked out from, and not counted from samples | `cd7809d0c` | `^zones$`: old and new, of an activity, and *an edited activity has the zones that it had* |
 | S15 | The activity made for an interval is deleted, with its bests, once the charts have been told | `714367e9f` | No check of its own: the compared pages clear the pane many times |
 | V2 | The form is no longer worked out, and `topnentry` has none | `f1a0580f6` | It was never shown |
 | V24 | `Athlete::bestsLock` is held wherever `cpxCache` is read, added to or cleared, by `forgetBests()`, which replaces both copies of the loop that did | `2fd6cf480` | `^filter$`: bests are forgotten when an activity changes. The race itself has none |
 | V25 | `bestsChanges` counts the changes, and what was read before one is not kept | `2fd6cf480` | None: it is a race |
-| V26 | Moving an activity forgets the bests of the old date and file, and of the new | `2fd6cf480` | `^filter$`: bests are forgotten when an activity changes. Moving one has none |
+| V26 | Moving an activity forgets the bests of the old date and file, and of the new | `2fd6cf480` | `^filter$`: bests are forgotten when an activity changes, *and those of both dates when it is moved* |
 | V27 | The value is compared with -255 as it is, and not cut to a whole number | `2fd6cf480` | No check of its own |
 | V28 | Days before 1900 or after the year 2447 are left out | `2fd6cf480` | No check of its own |
 | V29 | `getAggregate()` without a metric is 0 | `2fd6cf480` | No check of its own |
@@ -462,7 +462,7 @@ Two more reviews, asked for by Mark. One judged this report and what was done ab
 | A19, V67, T14 | The documents say what is there | |
 | A20 | The commit that is undone is folded into the review, with these fixes, in one squash | The files are the same |
 
-**During M8:** A22 first (planned activities), then V77, V78, S32, A21, T32, T33 and T34. **Later:** V79 and S34 with M9, S13 and S33 with M11.
+**During M8:** A22 first (planned activities), then V77, V78, S32, A21, T32, T33 and T34, all of them done. **Later:** V79 and S34 with M9, S13 and S33 with M11.
 
 **Not found by any review:** the Windows and Linux builds did not work (A24). No review builds anything, and nobody had looked at AppVeyor. That is now part of closing a milestone (11.2 of the plan).
 

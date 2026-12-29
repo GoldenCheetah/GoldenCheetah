@@ -2258,95 +2258,81 @@ RideFileCache::tiz(Context *context, QString filename, RideFile::SeriesType seri
     return 0;
 }
 
-// get best values (as passed in the list of MetricDetails between the dates specified
-// and return as an array of RideBests)
-//
-// this is to 're-use' the metric api (especially in the LTM code) for passing back multiple
-// bests across multiple rides in one object. We do this so we can optimise the read/seek across
-// the CPX files within a single call.
-//
-// We order the bests requested in the order they will appear in the CPX file so we can open
-// and seek forward to each value before putting into the summary metric. Since it is placed
-// on the stack as a return parameter we also don't need to worry about memory allocation just
-// like the metric code works.
-// 
-//
+// The file of an activity is only read for what nobody asked for before. That there is a file is
+// all that the dates need, which is kept as a series of its own
+bool
+RideFileCache::bestOf(Athlete *athlete, const QString &cache, const RideItem *ride, RideFile::SeriesType series, int duration, double &value)
+{
+    const QPair<int,int> want(series, series == RideFile::none ? 0 : duration), exists(RideFile::none, 0);
+    value = 0;
+    int changes;
+    {
+        QMutexLocker locker(&athlete->bestsLock);
+        changes = athlete->bestsChanges;
+        const auto all = athlete->bests.constFind(want);
+        if (all != athlete->bests.constEnd()) {
+            const auto one = all->constFind(ride->fileName);
+            if (one != all->constEnd()) {
+                value = *one;
+                return true;
+            }
+        }
+    }
+
+    // CPX, open ok ?
+    QFile cacheFile(cache + "/" + QFileInfo(ride->fileName).baseName() + ".cpx");
+    if (cacheFile.open(QIODevice::ReadOnly | QIODevice::Unbuffered) == false) return false;
+
+    // get header
+    RideFileCacheHeader head;
+    QDataStream inFile(&cacheFile);
+    if (inFile.readRawData((char *) &head, sizeof(head)) != sizeof(head)) return false;
+
+    // out of date - just skip
+    if (head.version != RideFileCacheVersion) return false;
+
+    if (series != RideFile::none && duration <= countForMeanMax(head, series)) {
+
+        // get the value
+        float read = 0;
+        cacheFile.seek(qint64(offsetForMeanMax(head, series) + sizeof(head) + (sizeof(float) * duration)));
+        inFile.readRawData((char*)&read, sizeof(float));
+        value = float(read / pow(10, decimalsFor(series)));
+    }
+
+    // unless it was replaced while it was read
+    QMutexLocker locker(&athlete->bestsLock);
+    if (changes == athlete->bestsChanges) {
+        if (athlete->bests.count() > 100 && !athlete->bests.contains(want)) athlete->bests.clear(); // a program may go through them all
+        athlete->bests[want].insert(ride->fileName, value);
+        athlete->bests[exists].insert(ride->fileName, 0);
+    }
+    return true;
+}
+
 QList<RideBest>
 RideFileCache::getAllBestsFor(Context *context, QList<MetricDetail> metrics, Specification specification)
 {
     QList<RideBest> results;
-    QList<MetricDetail> worklist;
+    metrics.removeIf([](const MetricDetail &m) { return m.type != METRIC_BEST; });
+    if (metrics.isEmpty()) return results; // no work to do
 
-    // lets get a worklist
-    foreach(MetricDetail x, metrics) {
-        if (x.type == METRIC_BEST) {
-            worklist << x;
-        }
-    }
-    if (worklist.count() == 0) return results; // no work to do
-
-    // get a list of rides & iterate over them
+    const QString cache = context->athlete->home->cache().canonicalPath();
     foreach(RideItem *ride, context->athlete->rideCache->rides()) {
 
         if (!specification.pass(ride)) continue;
 
-        // get the ride cache name
-
-        // CPX ?
-        QFileInfo rideFileInfo(context->athlete->home->activities().canonicalPath() + "/" + ride->fileName);
-        QString cacheFileName(context->athlete->home->cache().canonicalPath() + "/" + rideFileInfo.baseName() + ".cpx");
-        RideFileCacheHeader head;
-        QFile cacheFile(cacheFileName);
-
-        // open ok ?
-        if (cacheFile.open(QIODevice::ReadOnly | QIODevice::Unbuffered) == false) continue;
-
-        // get header
-        QDataStream inFile(&cacheFile);
-        inFile.readRawData((char *) &head, sizeof(head));
-
-        // out of date - just skip
-        if (head.version != RideFileCacheVersion) {
-            cacheFile.close();
-            continue;
-        }
-
         RideBest add;
         add.setFileName(ride->fileName);
         add.setRideDate(ride->dateTime);
-
-        // work through the worklist adding each best
-        foreach (MetricDetail workitem, worklist) {
-
-            int seconds = workitem.duration * workitem.duration_units;
-            float value;
-
-            if (seconds > countForMeanMax(head, workitem.series)) value=0.0;
-            else {
-
-                // get the values and place into the summarymetric map
-                long offset = offsetForMeanMax(head, workitem.series) + 
-                              (sizeof(head)) +
-                              (sizeof(float) * ((workitem.duration*workitem.duration_units)));
-
-                cacheFile.seek(qint64(offset));
-                inFile.readRawData((char*)&value, sizeof(float));
-                double divisor = pow(10, decimalsFor(workitem.series));
-                value = value / divisor;
-
-            }
-            add.setForSymbol(workitem.bestSymbol, value);
-
+        bool there = true;
+        for (const MetricDetail &m : std::as_const(metrics)) {
+            double value;
+            there = there && bestOf(context->athlete, cache, ride, m.series, m.duration * m.duration_units, value);
+            if (there) add.setForSymbol(m.bestSymbol, value);
         }
-
-        // add to the results
-        results << add;
-
-        // close CPX file
-        cacheFile.close();
+        if (there) results << add;
     }
-
-    // all done, return results
     return results;
 }
 
@@ -2356,65 +2342,14 @@ RideFileCache::getAllBestsFor(Context *context, RideFile::SeriesType series, int
     QDate earliest(1900,01,01);
     QVector<double> results;
 
-    // The file of an activity is only read for what nobody asked for before. That there is a file is
-    // all that the dates need, which is kept as a series of its own
-    Athlete *athlete = context->athlete;
-    const QPair<int,int> want(series, series == RideFile::none ? 0 : duration), exists(RideFile::none, 0);
-
     // the same for all of them, and slow to ask for
-    const QString cache = athlete->home->cache().canonicalPath();
+    const QString cache = context->athlete->home->cache().canonicalPath();
 
     // get a list of rides & iterate over them
-    foreach(RideItem *ride, athlete->rideCache->rides()) {
+    foreach(RideItem *ride, context->athlete->rideCache->rides()) {
 
-        if (!specification.pass(ride)) continue;
-
-        double value = 0;
-        bool known = false;
-        int changes;
-        {
-            QMutexLocker locker(&athlete->bestsLock);
-            changes = athlete->bestsChanges;
-            const auto all = athlete->bests.constFind(want);
-            if (all != athlete->bests.constEnd()) {
-                const auto one = all->constFind(ride->fileName);
-                known = one != all->constEnd();
-                if (known) value = *one;
-            }
-        }
-
-        if (!known) {
-
-            // CPX, open ok ?
-            QFile cacheFile(cache + "/" + QFileInfo(ride->fileName).baseName() + ".cpx");
-            if (cacheFile.open(QIODevice::ReadOnly | QIODevice::Unbuffered) == false) continue;
-
-            // get header
-            RideFileCacheHeader head;
-            QDataStream inFile(&cacheFile);
-            if (inFile.readRawData((char *) &head, sizeof(head)) != sizeof(head)) continue;
-
-            // out of date - just skip
-            if (head.version != RideFileCacheVersion) continue;
-
-            if (series != RideFile::none && duration <= countForMeanMax(head, series)) {
-
-                // get the value
-                float read = 0;
-                cacheFile.seek(qint64(offsetForMeanMax(head, series) + sizeof(head) + (sizeof(float) * duration)));
-                inFile.readRawData((char*)&read, sizeof(float));
-                value = float(read / pow(10, decimalsFor(series)));
-            }
-
-            // unless it was replaced while it was read
-            QMutexLocker locker(&athlete->bestsLock);
-            if (changes == athlete->bestsChanges) {
-                if (athlete->bests.count() > 100 && !athlete->bests.contains(want)) athlete->bests.clear(); // a program may go through them all
-                athlete->bests[want].insert(ride->fileName, value);
-                athlete->bests[exists].insert(ride->fileName, 0);
-            }
-        }
-
+        double value;
+        if (!specification.pass(ride) || !bestOf(context->athlete, cache, ride, series, duration, value)) continue;
         results << (series == RideFile::none ? double(earliest.daysTo(ride->dateTime.date())) : value);
     }
 

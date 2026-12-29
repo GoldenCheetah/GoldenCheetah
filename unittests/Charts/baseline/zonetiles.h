@@ -68,7 +68,7 @@ void testZoneTiles(MainWindow *window, Context *context, RideItem *ride, Results
         for (double v : was) sum += v;
         if (sum == 0) { for (double v : is) if (v != 0) return false; return true; }
         if (is.count() > was.count()) return false;
-        for (int i=0; i<was.count(); i++) if (std::abs(was[i] - is.value(i)) > 0.56) return false;
+        for (int i=0; i<was.count(); i++) if (i < is.count() ? std::abs(was[i] - is[i]) > 0.56 : was[i] != 0) return false; // one that is left out had none
         return true;
     };
     int compared = 0, something = 0;
@@ -97,6 +97,24 @@ void testZoneTiles(MainWindow *window, Context *context, RideItem *ride, Results
             chartOf(0)->refresh();
             compare(QString("%1 of a %2").arg(one.first, item->sport), one.second == RideFile::kph && item != ride, polarized, wasNumbers(was(QString("zones %1%2 of a %3").arg(one.first, polarized ? " polarized" : "", item->sport))));
         }
+    }
+
+    // Leaving out zeros takes them from what the time in zones was worked out from, which is not what was edited since
+    {
+        const QVector<RideFilePoint*> &points = ride->ride()->dataPoints();
+        const auto first = [&](int zeros) {
+            chartOf(0)->become("zones", { { "$of", 0 }, { "$zeros", zeros } });
+            chartOf(0)->setRide(ride);
+            chartOf(0)->refresh();
+            return static_cast<UserChartData*>(seriesOf(0).user1)->y.asNumeric();
+        };
+        open(OverviewScope::ANALYSIS, { zoneTile(RideFile::watts, false, "") });
+        const QVector<double> before = first(0), with = first(1);
+        QVector<double> had;
+        for (int i=0; i<900 && i<points.count(); i++) { had << points[i]->watts; points[i]->watts = 0; }
+        const QVector<double> after = first(0);
+        for (int i=0; i<had.count(); i++) points[i]->watts = had[i];
+        results.check("without zeros, an edited activity has the zones that it had", before.count() > 3 && before == after && before != with, text(before) + ", then " + text(after) + ", with zeros " + text(with));
     }
 
     // or it would only be said that nothing is nothing

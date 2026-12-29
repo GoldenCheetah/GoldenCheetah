@@ -46,14 +46,16 @@ bool LTMChartParser::endElement( const QString&, const QString&, const QString &
         QDataStream s(&unmarshall, QIODevice::ReadOnly);
         LTMSettings x;
         s >> x;
+        x.chart = chart;
         settings << x;
     } 
     return true;
 }
 
-bool LTMChartParser::startElement( const QString&, const QString&, const QString &, const QXmlAttributes &)
+bool LTMChartParser::startElement( const QString&, const QString&, const QString &, const QXmlAttributes &attrs)
 {
     buffer.clear();
+    chart = QString::fromUtf8(QByteArray::fromBase64(attrs.value("userchart").toLatin1()));
     return true;
 }
 
@@ -122,7 +124,9 @@ LTMChartParser::serializeToQTextStream(QTextStream& out, QList<LTMSettings>& cha
     // write out to file
     foreach (LTMSettings chart, charts) {
 
-        out <<"\t<chart name=\"" << Utils::xmlprotect(chart.name) <<"\">\"";
+        out <<"\t<chart name=\"" << Utils::xmlprotect(chart.name) << "\"";
+        if (!chart.chart.isEmpty()) out << " userchart=\"" << chart.chart.toUtf8().toBase64() << "\"";
+        out << ">\"";
         // chart name
         QByteArray marshall;
         QDataStream s(&marshall, QIODevice::WriteOnly);

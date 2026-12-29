@@ -80,11 +80,14 @@ struct ChartNames
     static QString unit(FormulaParameter::Kind kind, const QString &value);
     static bool isTime(FormulaParameter::Kind kind, const QString &value);
     static bool isMinutes(FormulaParameter::Kind kind, const QString &value); // or a pace
+    static bool isMinutes(const QString &units);
+    static bool isUnit(const QString &units, const char *what); // in English or as it is translated, also where LTM did
     static bool isPercent(const QString &axis); // from what it is called
 
     // how it is drawn unless the user says, in a colour that no other has
     static int draw(FormulaParameter::Kind kind, const QString &value);
     static QString color(FormulaParameter::Kind kind, const QString &value, const QStringList &taken);
+    static const QStringList &palette();    // for those that have no color of their own anywhere. The only colors that are ours, until M13
 };
 
 #endif

@@ -39,7 +39,7 @@
 #include "RideItem.h"
 
 class ChartBar;
-class LTMSettings;
+
 class AbstractView;
 class ViewParser;
 class PerspectiveDialog;
@@ -205,7 +205,7 @@ class GcWindowDialog : public QDialog
     Q_OBJECT
 
     public:
-        GcWindowDialog(GcWinID, Context *, GcChartWindow **, bool sidebar=false, LTMSettings *use=NULL);
+        GcWindowDialog(GcWinID, Context *, GcChartWindow **, const QString &name = QString(), const QString &settings = QString());
         int exec();               // return pointer to window, or NULL if cancelled
 
     public slots:
@@ -216,7 +216,6 @@ class GcWindowDialog : public QDialog
         Context *context;
         GcWinID type;
         GcChartWindow **here;
-        bool sidebar;
 
         // we remove from the layout at the end
         QHBoxLayout *layout;

@@ -401,6 +401,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 }
 
 #include "interaction.h"
+#include "common.h"
 #include "engine.h"
 #include "definitions.h"
 #include "host.h"
@@ -719,6 +720,8 @@ void run(MainWindow *window, Context *context)
         testSettings(context, results);
         testKinds(context, ride, results);
     }
+    if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("host").hasMatch()) testVisibility(context); // and in the whole suite, below
+    if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("saved").hasMatch()) testDefinitions(context); // last here too
     if (qEnvironmentVariableIsSet("GC_BASELINE_PART")) { file.close(); return; }
     if (testing) testVisibility(context);
     if (testing) testWizard(context);

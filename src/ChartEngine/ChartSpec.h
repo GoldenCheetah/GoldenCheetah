@@ -62,34 +62,53 @@ struct SeriesSpec
     Symbol symbol = Symbol::None;           // on a line, at each sample
     double size = 4;
     Change change = Crossfade;              // Morph needs keys in the dataset
+    double base = 0;                        // where bars that are not stacked start, and the area under a line
+    bool shaded = false;                    // bars that are not stacked are darker the higher up the plot they go
     QVector<QColor> colors;                 // of each slice
     bool legend = true;                     // has an entry there
+    bool hidden = false;                    // until it is clicked there
     bool values = false;                    // written beside each sample, or above each bar
     // When several things are compared, whose this is: an id, and its name. The name of the series is then
     // what they have in common. The legend has a row for each subject when there is more than one such name
     QString subject, who;
     int tint = -1;                          // the column with that of each point, as in Points
     int dates = -1;                         // the column with the day each sample is from, when x counts from a start
+    Dataset::Handle drawn;                  // what the line and the area under it go through, x and then y, when that is not the samples
 };
 
-// a part of an axis, shaded across the chart. Either end may be infinite
-struct BandSpec { QString id, axis; double from = 0, to = 0; QColor color; QString label; };
+// A part of an axis, shaded across the chart. Either end may be infinite
+struct BandSpec
+{
+    QString id, axis;
+    double from = 0, to = 0;
+    QColor color;
+    QString label;
+    QString along;                          // the other axis, when it is only from start to stop on that one
+    double start = 0, stop = 0;
+    QColor text;                            // of a large label in the middle, or one of the usual size is at the side
+};
 
 struct MarkerSpec
 {
     enum Kind { Level,                      // a line across the chart at a value on an axis
                 Trend,                      // the straight line that fits a series, and its equation
                 Segments,                   // lines between points on a series' axes
+                Points,                     // some of the samples of a series
                 Note,                       // text beside the legend
                 Corner };                   // text in a corner of the plot, below any other there
     QString id, axis;
     double at = 0;
     QColor color;
     QString label;
+    QColor text;                            // of the label of a level, when not the same
     Kind kind = Level;
     QString series;                         // hidden when this is
     Qt::PenStyle line = Qt::DashLine;
     QVector<QLineF> segments;
+    double width = 1;                       // of the segments
+    QVector<int> samples;                   // for Points, the first matter most
+    double size = 6;                        // of those
+    bool values = false;                    // written above them, where there is room
     Qt::Alignment corner = Qt::AlignLeft | Qt::AlignTop;
 };
 
@@ -107,6 +126,7 @@ struct ChartSpec
     Legend legend = Top;
     Bars bars = Grouped;
     double scale = 1;                       // the user's, of text and symbols. Everything above already has it
+    int chart = 0;                          // another number is another chart, which has nothing hidden of the one before
     bool animate = false;                   // the user asked for this chart to be animated as it appears
 
     const AxisSpec *axis(const QString &id) const

@@ -5,6 +5,7 @@
 // The checks of the settings of a User Chart, made as the user would. Included by baseline.cpp.
 
 #include "UserChart.h"
+#include "ChartCurves.h"
 #include "ChartOptions.h"
 #include "ChartKinds.h"
 #include "UserChartWindow.h"
@@ -50,7 +51,7 @@ void testSettings(Context *context, Results &results)
         QStringList differ;
         for (const QString &symbol : RideMetricFactory::instance().allMetrics()) {
             const RideMetric *metric = RideMetricFactory::instance().rideMetric(symbol);
-            if (ChartNames::isTime(FormulaParameter::Metric, metric->internalName().replace(" ", "_")) != metric->isTime()) differ << symbol;
+            if (ChartNames::isTime(FormulaParameter::Metric, DataFilter::nameOf(metric)) != metric->isTime()) differ << symbol;
         }
         results.check("a chart takes the metrics that are times as times", differ.isEmpty(), differ.join(", "));
     }
@@ -157,6 +158,72 @@ void testSettings(Context *context, Results &results)
     results.check("one moved up is first", series(0).name == "Duration" && series(1).name == "Duration (2)", series(0).name + ", " + series(1).name);
     emit curves->removed(0);
     results.check("one is removed, and the other has its name", count() == 2 && series(0).name == "Duration", series(0).name);
+
+    // what else a curve can be of, each as it is to begin with
+    {
+        const QString before = chart.settings();
+        const QList<ChartCurve> kinds = ChartCurve::all(context, "$group");
+        const auto choose = [&](EditUserSeriesDialog *d, int i) {
+            QComboBox *kind = labelled<QComboBox>(d, "Curve of");
+            kind->setCurrentIndex(i);
+            emit kind->activated(i);
+        };
+        QStringList wrong, offered;
+        for (int i=0; i<kinds.count(); i++) {
+            chart.applySettings(QString("{\"title\":\"T\",\"type\":%1,\"parameters\":\"%2\"}").arg(GC_CHART_LINE).arg(json("{ parameters { $group <- period(\"Group by\", week); } }")));
+            offered << kinds[i].name;
+            inWindow([&]() { emit curves->added(); }, [&](EditUserSeriesDialog *d) {
+                choose(d, i);
+                settle(50);
+                d->grab().save(out.filePath(QString("kind%1.png").arg(i)));
+                if (labelled<QLineEdit>(d, "Name")->text() != kinds[i].series.name) wrong << kinds[i].name + " is called " + labelled<QLineEdit>(d, "Name")->text();
+                if (titled<QPushButton>(d, "Undo My Style")->isVisible()) wrong << kinds[i].name + " has a style to undo";
+                titled<QPushButton>(d, "OK")->click();
+            });
+            settle(50);
+            const GenericSeriesInfo s = series(0);
+            UserChartData *data = static_cast<UserChartData*>(s.user1);
+            const int some = std::count_if(s.yseries.constBegin(), s.yseries.constEnd(), [](double v) { return std::isfinite(v) && v != 0; });
+            if (count() != 1 || s.string1 != kinds[i].series.string1 || s.name.contains("$") || s.yname.contains("$") || s.yname.isEmpty() || !data || data->program->getErrors().count())
+                wrong << kinds[i].name + ": " + s.name + ", " + s.yname + ", " + (data ? data->program->getErrors().join(" ") : "no data");
+            if (kinds[i].kind != ChartCurve::Measure && !some) wrong << kinds[i].name + " has nothing";
+            const QString saved = chart.settings();
+            chart.applySettings(saved);
+            if (chart.settings() != saved) wrong << kinds[i].name + " is not saved as it was";
+        }
+        results.check("a curve can be of all that LTM had, without a formula", wrong.isEmpty() && kinds.count() >= 8, offered.join(", ") + ": " + wrong.join("; "));
+
+        // the next one is a metric, whatever is there, and one of a kind has its own style
+        chart.applySettings(QString("{\"title\":\"T\",\"type\":%1,\"parameters\":\"%2\"}").arg(GC_CHART_LINE).arg(json("{ parameters { $group <- period(\"Group by\", month); } }")));
+        inWindow([&]() { emit curves->added(); }, [&](EditUserSeriesDialog *d) {
+            choose(d, ChartCurve::Stress);
+            QComboBox *show = labelled<QComboBox>(d, "Show");
+            show->setCurrentIndex(show->findData("sb"));
+            d->findChild<DataPicker*>()->choose("Duration");
+            results.check("it is called what was chosen", labelled<QLineEdit>(d, "Name")->text() == "Duration Stress Balance", labelled<QLineEdit>(d, "Name")->text());
+            results.check("and is still a line", labelled<QComboBox>(d, "Draw as")->currentData() == GC_CHART_LINE);
+            emit labelled<QLineEdit>(d, "Name")->textEdited("Mine");
+            const bool undo = titled<QPushButton>(d, "Undo My Style")->isVisible();
+            titled<QPushButton>(d, "Undo My Style")->click();
+            results.check("and goes back to that", undo && labelled<QLineEdit>(d, "Name")->text() == "Duration Stress Balance" && labelled<QLineEdit>(d, "Y units")->text() == "Stress", labelled<QLineEdit>(d, "Name")->text());
+            titled<QPushButton>(d, "OK")->click();
+        });
+        results.check("an axis of stress is of numbers, whatever the metric", axis("Stress") == GenericAxisInfo::CONTINUOUS && series(0).values.value("$show") == "sb", QString::number(axis("Stress")));
+        inWindow([&]() { emit curves->added(); }, [&](EditUserSeriesDialog *d) {
+            results.check("another is of a metric", labelled<QComboBox>(d, "Curve of")->currentIndex() == ChartCurve::Metric && labelled<QLineEdit>(d, "Name")->text() == "Distance", labelled<QLineEdit>(d, "Name")->text());
+            titled<QPushButton>(d, "OK")->click();
+        });
+        inWindow([&]() { emit curves->edited(0); }, [&](EditUserSeriesDialog *d) {
+            results.check("what it is of is seen when it is edited", labelled<QComboBox>(d, "Curve of")->currentIndex() == ChartCurve::Stress && labelled<QComboBox>(d, "Show")->currentData() == "sb");
+            choose(d, ChartCurve::Metric);
+            titled<QPushButton>(d, "OK")->click();
+        });
+        results.check("and can be changed", count() == 2 && series(0).name.startsWith("Distance") && series(0).draw == GC_CHART_BAR, series(0).name);
+        inWindow([&]() { emit all->added(); }, [&](EditUserSeriesDialog *d) {
+            results.check("a formula of your own is none of them", !labelled<QComboBox>(d, "Curve of")->isVisible());
+        });
+        chart.applySettings(before);
+    }
 
     // a formula that is changed
     inWindow([&]() { emit all->edited(0); }, [&](EditUserSeriesDialog *d) {

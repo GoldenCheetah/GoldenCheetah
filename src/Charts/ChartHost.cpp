@@ -7,11 +7,11 @@
 #include "GcWindowRegistry.h"
 #include "GoldenCheetah.h"
 #include "RideItem.h"
+#include "Seasons.h"
 #include "Settings.h"
 
 #include <QEvent>
 #include <QLabel>
-#include <QTimer>
 
 ChartHost::ChartHost(GcChartWindow *window, Context *context) : QObject(window), window(window), context(context)
 {
@@ -32,6 +32,16 @@ ChartHost::ChartHost(GcChartWindow *window, Context *context) : QObject(window),
     connect(context, &Context::compareDateRangesStateChanged, this, [this]() { showNotice(); tell(CompareDates); });
     connect(context, &Context::compareDateRangesChanged, this, [this]() { tell(CompareDates); });
 
+    later.setSingleShot(true);
+    connect(&later, &QTimer::timeout, this, [this]() { told.start(); tell(Values); });
+    connect(context, &Context::refreshUpdate, this, [this]() { valuesChanged(false); });
+    connect(context, &Context::refreshEnd, this, [this]() { valuesChanged(true); });
+    connect(context, &Context::estimatesRefreshed, this, [this]() { valuesChanged(true); });
+    connect(context, &Context::rideAdded, this, [this]() { valuesChanged(false); });
+    connect(context, &Context::rideDeleted, this, [this]() { valuesChanged(false); });
+    connect(context, &Context::rideSaved, this, [this]() { valuesChanged(false); });
+    if (context->athlete && context->athlete->seasons) connect(context->athlete->seasons, &Seasons::seasonsChanged, this, [this]() { valuesChanged(true); });
+
     connect(context, &Context::configChanged, this, [this](qint32 state) {
         emit configChanged(state);
         tell((state & CONFIG_APPEARANCE ? Theme : 0) | (state & CONFIG_UNITS ? Units : 0) | (state & ~(CONFIG_APPEARANCE | CONFIG_UNITS) || !state ? Settings : 0));
@@ -47,6 +57,15 @@ ChartHost::tell(int what)
     pending |= what & watching;
     if (window->isVisible()) deliver();
     else pending |= Stale;
+}
+
+// Not at once, as what the values are kept in is told of this by the same signals, and maybe after us
+void
+ChartHost::valuesChanged(bool last)
+{
+    if (!(watching & Values)) return;
+    const int wait = last || !told.isValid() ? 0 : qMax(0, pause - int(told.elapsed()));
+    if (!later.isActive() || wait < later.remainingTime()) later.start(wait);
 }
 
 void

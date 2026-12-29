@@ -116,17 +116,32 @@ MeasuresGroup::getMeasure(QDate date, Measure &here) const
     // always set to not found before searching
     here = Measure();
 
-    // loop
-    QReadLocker locker(&lock);
-    foreach(const Measure &x, measures_) {
+    // the last there is by the end of the day, will be empty if none found
+    const Measure *last = lastBy(date);
+    if (last && (symbol == Measures::BodySymbol || last->when.date() == date)) here = *last;//TODO generalize
+}
 
-        if (symbol == Measures::BodySymbol && x.when.date() < date) here = x;//TODO generalize
-        if (x.when.date() == date) here = x;
-        if (x.when.date() > date) break;
+QList<QDate>
+MeasuresGroup::getReadingDates(QDate from, QDate to) const
+{
+    QList<QDate> dates;
+    const auto first = std::lower_bound(measures_.begin(), measures_.end(), from, [](const Measure &x, const QDate &date) { return x.when.date() < date; });
+    for (auto x = first; x != measures_.end(); ++x) {
+        const QDate date = x->when.date();
+        if (date > to) break;
+        if (dates.isEmpty() || dates.last() != date) dates << date;
     }
+    return dates;
+}
 
-    // will be empty if none found
-    return;
+// they are in the order they were taken
+const Measure *
+MeasuresGroup::lastBy(QDate date) const
+{
+    if (!date.isValid()) return NULL;
+    const auto after = std::upper_bound(measures_.begin(), measures_.end(), date,
+                                        [](const QDate &date, const Measure &x) { return date < x.when.date(); });
+    return after == measures_.begin() ? NULL : &*(after - 1);
 }
 
 double

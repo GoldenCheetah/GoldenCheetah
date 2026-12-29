@@ -16,6 +16,7 @@
  * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
+#include "UserChart.h"
 #include "GoldenCheetah.h"
 #include "MainWindow.h"
 #include "GcOverlayWidget.h"
@@ -24,7 +25,10 @@
 #include "Settings.h"
 #include "Utils.h"
 #include "mvjson.h"
-#include "LTMSettings.h"
+#include "RideMetric.h"
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include "ChartHost.h"
 #include "ChartProperties.h"
 #include "Surface.h"
@@ -1134,8 +1138,8 @@ GcChartWindow::exportChartToCloudDB()
         return;
     }
 
-    // block upload if LTM chart has User Metric
-    if ( chart.ChartType.toInt() == GcWindowTypes::LTM && chartHasUserMetrics()) {
+    // block upload if it has a User Metric, and was an LTM chart
+    if (chartHasUserMetrics()) {
 
         QMessageBox::information(0, tr("Upload not possible"), tr("Charts containing user defined metrics cannot be uploaded to the GoldenCheetah Cloud."));
         return;
@@ -1174,31 +1178,32 @@ GcChartWindow::exportChartToCloudDB()
     }
 }
 
+// One that was an LTM chart, which is now a User Chart of trends, says so by the names in its formulas and its settings
 bool
 GcChartWindow::chartHasUserMetrics() {
 
-    // iterate over chart properties
-    const QMetaObject *m = metaObject();
+    GenericChartInfo chart;
+    QList<GenericSeriesInfo> all;
+    QList<GenericAxisInfo> axes;
+    UserChart::read(property("settings").toString(), chart, all, axes);
+    if (chart.kind != "trend") return false;
 
-    for (int i=0; i<m->propertyCount(); i++) {
-        QMetaProperty p = m->property(i);
-        if (p.isUser()) {
-            if (QString(p.typeName()) == "LTMSettings") {
-                LTMSettings x = p.read(this).value<LTMSettings>();
-                foreach (MetricDetail metricDetail, x.metrics) {
-                    // check first if it's a RideMetric
-                    if (metricDetail.metric) {
-                        const RideMetric *m = metricDetail.metric;
-                        if (m->isUser()) {
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
+    QStringList names { chart.filter };
+    const auto chosen = [&](const QHash<QString, QVariant> &values) { for (const QVariant &value : values) names << value.toString(); };
+    chosen(chart.values);
+    for (const GenericSeriesInfo &series : std::as_const(all)) {
+        names << series.string1 << series.filter;
+        chosen(series.values);
     }
+    const QString used = names.join(" ");
 
+    const RideMetricFactory &factory = RideMetricFactory::instance();
+    for (const QString &symbol : factory.allMetrics()) {
+        const RideMetric *metric = factory.rideMetric(symbol);
+        if (!metric->isUser()) continue;
+        const QString name = DataFilter::nameOf(metric);
+        if (used.contains(QRegularExpression("(?<!\\w)" + QRegularExpression::escape(name) + "(?!\\w)", QRegularExpression::UseUnicodePropertiesOption))) return true;
+    }
     return false;
-
 }
 #endif

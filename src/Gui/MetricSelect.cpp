@@ -21,6 +21,7 @@
 #include "SpecialFields.h"
 #include "ActionButtonBox.h"
 #include "Colors.h"
+#include "DataFilter.h"
 
 
 MetricSelect::MetricSelect(QWidget *parent, Context *context, int scope)
@@ -32,9 +33,7 @@ MetricSelect::MetricSelect(QWidget *parent, Context *context, int scope)
         const RideMetricFactory &factory = RideMetricFactory::instance();
         foreach(QString name, factory.allMetrics()) {
             const RideMetric *m = factory.rideMetric(name);
-            QString text = m->internalName();
-            text = text.replace(' ','_');
-            if (text.startsWith("BikeScore")) text="BikeScore"; // stoopid tm sign in name ffs sean
+            const QString text = DataFilter::nameOf(m);
             listText << text;
             metricMap.insert(text, m);
         }
@@ -79,10 +78,7 @@ MetricSelect::setSymbol(QString symbol)
     // lets set as per normal...
     if (m) {
 
-        QString text = m->internalName();
-        text = text.replace(' ','_');
-        if (text.startsWith("BikeScore")) text="BikeScore"; // stoopid tm sign in name ffs sean
-        setText(text);
+        setText(DataFilter::nameOf(m));
         setWhatsThis(m->description());
     }
     // check it...

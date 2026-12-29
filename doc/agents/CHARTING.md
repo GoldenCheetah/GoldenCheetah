@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 to M7 signed off**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 to M8 signed off**. See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -311,17 +311,21 @@ x { trend(date, $group); }
 y { trend($metric, $group); }
 ```
 
-- There are seven kinds: `metric("Label", Name)`, `series("Label", POWER)`, `period("Label", week)`, `number("Label", 5, 1, 100)` with its limits, `tick("Label", 0)` and
+- There are eight kinds: `metric("Label", Name)`, `series("Label", POWER)`, `period("Label", week)`, `number("Label", 5, 1, 100)` with its limits, `tick("Label", 0)` and
   `choice("Label", 0, "First", "Second")`, which counts from 0, and `field("Label", "Sport")`, one of the
   fields of an activity, which is text. The first three are names, and can be used wherever the name could. The others are numbers.
+  The eighth is `pick("Label", sts, lts, "Long Term Stress", sts, "Short Term Stress")`: what it is to begin with, and then each it can be, with a label. They are all names, all text or all numbers, so what a function
+  takes as a name can be chosen without a formula for each. What is in brackets at the end of a label is its units, which are `$name.unit`.
 - They are resolved in the parsed program, before it is validated: a name takes the place of the parameter, and a number becomes a variable that can't be assigned to.
   So no function has to know of them, and a default is a double, though a decimal elsewhere in a formula is a float.
 - A parameter belongs to the **chart**, shared by every series (`$group`), or to **one series** (`$metric`). Those of the chart are declared apart from the series,
   as `{ parameters { ... } }`, with *Shared Options* on the Series tab. If both declare a name, the series uses its own.
 - They are on an *Options* tab, which comes first and is only there when something is declared. This was the first attempt, and is to be replaced by the design below.
 - Values are saved apart from the program, so a shipped program can be corrected without losing a user's settings, unless they have edited the program. One that is
-  the same as the default is not saved. **Still to build, with the conversion:** a series, and the shared options, are saved with the id of the shipped program
-  they came from. When a layout loads, the program with that id is used in place of the saved one. Editing the program removes the id.
+  the same as the default is not saved. A curve is known for what it is by its program, less the labels in it, which are in
+  the language and units there were (`ChartCurve::find()`). When a chart is opened it has the labels of now, and an axis that is called something else by them keeps its settings.
+  So a label that a user wrote in a program that is otherwise ours is replaced, as nothing tells it from a translation. **Not built:** an id that is saved with a series, so that a shipped program
+  that is corrected takes the place of a saved one. Nothing needs it until a program is corrected after a release, and it can be added then.
 - **A setting is a parameter only if we would change it in a chart we ship.** Power Duration has 39 saved settings. In the 7 CP and CV charts we ship, heat,
   effort, delta and percent are never on. Off in ours does not prove unused, so what is dropped goes in the release notes.
 - A `setup` program that runs once before the series can wait. `curve()` already lets one series use another's results.
@@ -373,7 +377,7 @@ in a formula do not see it, as they do not see what is compared. What a page lea
 `pagefilter` and follows it in everything. One saved without it is as it was, or its numbers would change without a word.
 
 **Drawing to add, once for every chart:** zone bands, colour and size by value, labels on the highest few points, results panels, linked zoom, time labels on a log
-axis. `ChartSpec` can already describe bands and colours for each point, which User Chart does not offer.
+axis. A User Chart in Trends can have power zones as bands (`zones`), and marks on its highest and lowest points. Bands of anything else, and colours for each point, `ChartSpec` can describe and User Chart does not offer.
 
 **Retiring a chart.** Its window id stays reserved, and a saved chart is converted when its layout loads. Only the new settings are saved. An older release
 need not be able to show the chart (Mark, 24 December 2026). The old code goes only when the values match M0, the chart is no slower than its baseline, and Mark has signed off. Formulas are interpreted, so
@@ -837,7 +841,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M6** | Overview on `ChartPage` | QtCharts removed. **Earliest point to merge** | L | Signed off | 24 December 2026 |
 | **M6a** | Overview layout, handling and style | Tiles that are easy to place and resize, and look their best. **A prototype to play with comes first** | L | Signed off | 24 December 2026 |
 | **M7** | Parameters and `trend()`. Scatter, HrPw, PfPv, Histogram | First built-in charts retired for User Charts (4.5) | XL | Signed off | 25 December 2026 |
-| **M8** | LTM | Trends as User Charts, saved charts converted | XL | In progress | |
+| **M8** | LTM | Trends as User Charts, saved charts converted | XL | Signed off, but for Part 19 | 29 December 2026 |
 | **M9** | Power Duration | Several simple charts instead of one with every option | L | Not started | |
 | **M10** | AllPlot, Aerolab, TreeMap, small charts | A decision for each: User Chart, port or drop. Then the work | XL | Not started | |
 | **M11** | Tabs, tiles, Train | qwt removed | L | Not started | |
@@ -866,6 +870,9 @@ Asked for by Mark, 28 December 2026, after the reviews of parts 1 to 17 found ab
 
 1. **Review all of it.** Reviewers that did not write the code read every file that the milestone changed, and list those they did not read. Between them they look at values, speed, what was written again, how it fits together,
    lifetimes and threads, and tests. A milestone with a commit for each chart can have a review for each, which is smaller and finds things sooner.
+   **One reviewer has only this to do: shared components** (Mark, 28 December 2026). For every function, class and block that was added, they look for what already does it: in this code base, in the other new code, and in Qt, GSL, qwt,
+   the standard library and `contrib/`. Three things are not allowed, and the milestone is not squashed while there are any: code that was copied and pasted, a second version of something there is, and one of our own for what a library we depend on has.
+   They say what they searched for, and not only what they found. An exception needs a reason in the inventory, and Mark's agreement.
 2. **Write it all down**, in an inventory like `CHARTING-REVIEW.md`: a key, the finding, and its status. Each is looked up in the code before it counts. Suspected faults of memory are not put in public, but kept apart until they are confirmed.
 3. **Tell Mark** what was found and what is recommended, before any of it is changed.
 4. **Fix it.** Every item gets a row: what was done, where, and which check covers it, or that none does. What is not fixed gets a milestone or an issue.
@@ -876,7 +883,7 @@ Asked for by Mark, 28 December 2026, after the reviews of parts 1 to 17 found ab
 
 | | Rule | What happened |
 |---|---|---|
-| 1 | Look for it first, in this code base, Qt, GSL, the standard library and `contrib/`. Use it, or make one shared version and move the others to it | A linear fit was written with GSL linked, and rules to combine a metric were in six places that disagreed |
+| 1 | Look for it first, in this code base, Qt, GSL, the standard library and `contrib/`. Use it, or make one shared version and move the others to it. Never copy and paste, and never write what a library we depend on has | A linear fit was written with GSL linked, and rules to combine a metric were in six places that disagreed |
 | 2 | Use the values that are cached. The table *What a formula gets its values from* (11.4) says where they are, and is added to | `bests()` opened the file of every activity, twice for each curve (S2) |
 | 3 | What is kept has everything it depends on in its key: filter, dates, athlete, units, parameters. One function forgets it, and every way in calls that | V5, V74, V75, V76 |
 | 4 | What is kept for longer than its owner has a copy or a guarded pointer, and what another thread writes has a lock | V17, V18, V24 |
@@ -926,7 +933,7 @@ reverted, on its own. Each has to build and pass the tests of its charts. M8 to 
 M12 was added after Part 5, M6a after Part 6, translation during M7, the design system during M8, and a part for each chart, so there are now 28 parts. Titles keep "of 18" until they are all renumbered, as below.
 
 **Fixes found on the way that are not part of the plan keep commits of their own**, so that the history shows them. They have plain titles
-with no part number, and go before the milestone they were found in. From M0:
+with no part number, and go before the milestone they were found in. One that needs the code or the checks of that milestone goes after it, as seven do after Part 18. From M0:
 
 - Fix Python charts for athletes with missing dates
 - Fix drawing on the R graphics device (including drawing the page again after a resize)
@@ -957,14 +964,13 @@ If the number of parts changes, every title is renumbered in one go before the P
 **Breaks between sessions.** Work may stop at the end of a milestone, or at any other point, and continue in a new session with no memory
 of this one. Mark is asked at each milestone. Before stopping, everything is committed on the branch and the handover below is updated.
 
-> **Handover, 28 December 2026**
+> **Handover, 29 December 2026**
 >
-> - **Where we are:** M0 to M7 are signed off and squashed, M7 as a commit for each chart (11.2). See 11.4.
-> - **Now:** M8, LTM (4.5, and the table in 11.3). The proof of the values and their speed is done (11.4, M8): `ltmProgram()` in `unittests/Charts/baseline/ltm.h` makes a formula of any curve.
->   Left to do: what is drawn on top (trend lines, labels on the highest few points, markers of seasons, events and today), "Add metric", the converter for `LTMSettings`, which can start
->   from `ltmProgram()`. The charts of the sidebar are converted when they are opened, and averages of a measure leave out days without one (all decided, 11.4). A commit for each part (11.2).
->   **Planned activities (V71, A22) are done**, see 11.4. Next are the other items that the review left for M8: V14, V77, V78, S32, A21, T5 and T32 to T34.
->   **M8 is reviewed, fixed and reviewed again before it is squashed**, and is built by the ten rules in 11.2, *Review, fix, review*.
+> - **Where we are:** M0 to M8 are signed off and squashed, M7 as a commit for each chart (11.2). See 11.4.
+> - **Now:** Part 19, which removes LTM. Its values are first kept for the tests, as `was.json` has those of M7, because the part `ltm` compares with LTM's own code. What others share is moved before the rest goes: `LTMToolTip` and
+>   `LTMCanvasPicker` (AllPlot, Aerolab), `LTMPopup` (TreeMap, User Chart), `LTMTool.h` (`DataFilterEdit`, user metrics), `LTMSettings` (what converts saved charts), `LTMOutliers` and `LTMTrend`. `LTMTrend` stays until M9, as the power duration charts use it.
+> - **Then:** before M9 is planned, Mark wants to talk about analytic apps with controls on the screen, and about the draft of the design system (M13).
+> - **Fixes that are also PRs for 3.9:** #5042, #5044, #5048 and #5050. When they are merged, the rebase on `master` meets them again here.
 >   Start with `Charts/ChartKinds.cpp`, where the kinds of chart are, `Charts/RetiredCharts.h`, which converts saved ones, and `Core/FormulaParameters.h`.
 > - **Parts 1 to 17 were reviewed from 26 to 28 December, and that is closed.** `doc/agents/CHARTING-REVIEW.md` is the inventory: all that was found, what was done about each and what checks it, and what goes to M8, M9, M11 and M13.
 >   Add to it if the review is done again. 11.4 (M8) has the table of where values come from.
@@ -1162,8 +1168,13 @@ every chart, so the design is applied in one place. Mark has begun a prototype, 
 - **What it sets:** colors for light and dark, those of series and zones, type, line widths, spacing, axes and grid, legend, hover, selection, and how things move.
 - **Where it goes:** `ChartEngine::Theme`, filled by `GCColor::chartTheme()`. A chart, a kind of chart or a tile has no color or size of its own that belongs in there. What has one now is
   listed first.
+- **Colors that are fixed in the code today** (Mark, 29 December 2026: there are to be none). Ours: the eight of `ChartNames::palette()`, for curves with no color anywhere else, and the grey of what is compared in `TileCompare.cpp`.
+  Kept as they were in what we converted: red for events and for today in `UserChart::addLines()`, grey for what is hidden in the legend and for the text of tiles (`GenericChart.cpp`, `OverviewItems.cpp`, `ChartSpace.cpp`), the lines of a Voronoi
+  diagram, blue and brown in the workout wizard, and red for a slice without a color. The defaults of `ChartEngine::Theme` are only there until one is set.
 - **To agree from the prototype, before any code:** whether it is for charts only or for the tiles and windows around them too, what becomes of the themes and colors that the user can
   set today, and whether a color saved with a chart is kept. I would keep those that the user chose, and change only the defaults.
+- **How settings are edited and managed is part of it** (Mark, 28 December 2026), and will be quite a departure from the modal dialog with tabs. Until then a new setting gets a plain control there and no more. A setting is
+  saved with the chart (`UserChart::write()` and `read()`), and nothing that draws knows of the dialog, so that it can be replaced without a change to what is saved.
 - **From the review:** D9, one way to pick a metric in the settings of tiles, where there are `DataPicker` and `MetricSelect` (Mark, 27 December 2026).
 - The prototype is judged with real rides, on a small tile as well as a large chart, in light and dark, and for those who can't tell all colors apart.
 
@@ -2064,7 +2075,13 @@ with `--only '^bars$'`. 408 files recorded from other charts are the same as in 
 
 **Not checked yet:** other settings of each chart, compare, and rides with gaps or not recorded every second.
 
-#### M8 results so far
+#### M8 results: signed off by Mark, 29 December 2026
+
+Mark used a build with ChartTest, and with a copy of a real athlete with years of activities: "the speed is terrific". Found by it, and fixed before the squash:
+
+- A click on an activity in Trends only went to it once Activities had been opened. `Context::viewActivity()` is what everything that is clicked calls now, Calendar and the like too. In `master` as well (#5047).
+- When we start in Trends, its first page had no dates, so *PMC* and *Scatter PMC* on the Overview were empty and others showed everything. In `master` as well (#5049).
+- The axis of the Equipment chart had no name, so its legend had an entry without one. A layout that is saved keeps it like that until it is reset.
 
 **The proof, 26 December 2026.** Every curve of every LTM chart in the repository, those we ship, those of `charts.xml` and those in `test/charts`, is worked out by LTM's own code and by a
 formula, by day, week and month. Then by week with a filter in the sidebar, and for a range that starts in the middle of a week. One curve of each type also has a filter of its own, and it is checked that
@@ -2094,19 +2111,63 @@ What it took, none of which was there:
 
 | | LTM | User Chart | With a filter: LTM | User Chart |
 |---|---|---|---|---|
-| 3 curves of PMC | 0.5 | 0.3 | 1.2 | 0.7 |
-| 4 curves of bests, the first time | 111 | 108 | 67 | 1.9 |
-| and after that | 99 | 1.4 | 65 | 1.9 |
-| 5 metrics | 1.9 | 1.5 | 1.7 | 1.6 |
-| 2 formulas | 3.4 | 11.4 | 2.4 | 7.7 |
+| 3 curves of PMC | 0.5 | 0.5 | 1.1 | 0.9 |
+| 4 curves of bests, the first time | 109 | 1.8 | 0.9 | 2.2 |
+| and after that | 1.1 | 1.6 | 0.8 | 2.2 |
+| 5 metrics | 1.8 | 1.5 | 1.7 | 1.8 |
+| 2 measures, with a reading each day | 1.0 | 1.4 | 1.0 | 1.6 |
+| 2 estimates | 0.1 | 0.6 | 0.2 | 1.0 |
+| Banister | 0.1 | 0.4 | 0.1 | 0.4 |
+| Performances | 6.6 | 0.2 | 6.8 | 0.6 |
+| 2 formulas | 3.4 | 11.3 | 2.4 | 8.0 |
+
+Bests are kept for the athlete (`RideFileCache::bestOf()`), which LTM uses too, and it is run first here. Before that it took 99 ms each time.
 
 A formula takes about 2 us for each activity, and what LTM has around one takes less than that.
+
+Selecting each of the 39 charts of `charts.xml` in the sidebar, on that athlete with all ten years, and drawing it, takes a User Chart 6 ms on average and 22 at most (*KPI Tracker*). LTM took 356 ms, and 1951 at most, mostly for bests. None is slower than LTM, which the same part checks. An earlier 3 ms was of too few dates.
 
 **Decided for the rest of M8** (Mark, 27 December 2026):
 
 - **Charts saved in the sidebar** (`charts.xml`): the list stays, and each is converted when it is opened.
-- **Curves of a formula of the user** may take up to 5 times what LTM does, and no more than 16 ms for a chart with a long history (Mark, 28 December 2026). All others are to be no slower. Making formulas quicker is moved to M11.
-- **The average of a measure** leaves out days without one. LTM counts them as 0. This replaces "That is kept" above, and goes in "Numbers that change" when it is done.
+- **Curves of a formula of the user** may take up to 5 times what LTM does, and no more than 16 ms for a chart with a long history (Mark, 28 December 2026). All others are to be no slower, which the tests take as 1.5 times what LTM does and 1 ms, as most take less than that. Making formulas quicker is moved to M11.
+- **The average of a measure** leaves out days without one. LTM counts them as 0. This replaces "That is kept" above. The converter asks for it with `measures(group, field, readings, units)`: only the days that have one, in the units of the user. Without those `measures()` is as it was, metric and with a weight carried forward.
+
+**The converter** is `LTMConvert`: `curve()` for a `MetricDetail` and `chart()` for `LTMSettings`. All 68 charts in the repository, with 261 curves, convert, save and load, and no curve is left out.
+
+- A curve of a metric is as a new one is, with a control for the metric and an axis of times for one that is a time. All others are formulas, grouped by `$group`, which is a setting of the chart.
+- **A curve has a filter of its own** (`filter` of a series), as in LTM. It adds to that of the chart, the page and the sidebar, and can be a search. It is in the dialog of a curve.
+- **An axis can always have zero on it** (`zero`), with room above the highest for a label. It is in the dialog of an axis. Those of LTM did, but for the third and the fourth y axis, which were fitted to the data, so W' in "CP History" is.
+- **On top of a curve**, each an option of it in its dialog: a trend line (linear, quadratic, moving average, average), marks on the highest and lowest few with their values, only of peaks and troughs where it says so (as LTM did for a PMC), and on outliers. `GenericChart::onTop()` works them out, with `gsl_multifit_linear()` for a quadratic one, `LTMTrend` and `LTMOutliers`, and the engine draws them as `MarkerSpec::Segments` and `Points`.
+- **Bars can be shaded** (`shaded`), as those of LTM were when not stacked: half as bright at the top of the plot, and a little transparent at the bottom. Those of any other chart are flat as before.
+- **A line can have a gap** where there were zeros (`gaps`), as LTM had for measures, estimates and Banister. A sample with none on either side has no line, so measures that are days apart show only what is on top of them, as in LTM.
+- A curve can be **hidden until it is clicked** in the legend (`hidden`), as LTM saved it.
+- The number a chart was grouped by is not in the settings of the older presets, which have any number at all there. It is the window that knows.
+- All 257 curves that can be told apart by name are compared with what LTM draws: lines, bars, symbols, fill, where the axis starts, trend lines and what is marked.
+- Sticks are bars, and the symbols that a User Chart does not have are circles. Where some bars were stacked, all are.
+- `trend(date, ...)` for a range with both ends no longer goes through the activities, which it did not need.
+- Different: a linear trend and an average are of all there is, where LTM left out the last (its count was the place of the last one), so they move. The moving average is not a period late. A mark whose value would be over another of the same curve has none. Where a chart marks both the highest and the lowest, LTM worked out the lowest and did not show them. They are shown now, on 20 of the 257 curves that are compared. "Date" is in the legend, as in any User Chart, with that under the pointer.
+- **Seasons, events and today** are lines up the chart (`events` and `today` of a chart, in its layout tab). Four of the charts we ship have events, which is a setting of the window and not in `LTMSettings`. They are not there when comparing. Leaving out zeros no longer leaves out their dates, so the axis goes to the end of the range.
+- **Saved LTM windows open as User Charts**: `RetiredLTM`, which a Performance Manager is too. One that followed the list in the sidebar still does (`preset` of a chart). What could not be converted is said in the notes of the chart.
+- **The list of charts in the sidebar** is edited with the settings of a User Chart. In `charts.xml` one that was changed, or is new, has its settings in the attribute `userchart` (`LTMSettings::chart`), and what LTM saved stays beside it, as an older release only reads that. One that was not changed is saved as it was. `LTMConvert::settings()` is what either is.
+- **Axes in the color of the theme** (`plain` of an axis), as LTM had them. Without it an axis has the color of its curve, as in any other User Chart, whatever color was saved with it.
+- A chart that was LTM and has a user metric in a formula, a setting or a filter still can't be uploaded.
+- No chart in the repository has a quadratic trend (the test makes one, and compares the kind of each trend line with LTM), outliers, smoothing or a hidden curve, and none is shown with zones shaded, as a table or as a stack of plots. A baseline is only set for lines that are not filled, where it does nothing.
+- **A curve without a formula can be all that LTM had** (M8): *Curve of* in its dialog is a metric, a best, stress (PMC), an estimate, performances, Banister or a measure. Each is a program of `ChartCurve`, with what can be chosen as `parameters { }`,
+  and the converter uses the same ones, so a converted curve can be changed there too. It is told by its program, so one that was edited is a formula of the user's.
+- `bests()` can be of `XPOWER` and `VAM`, which no activity has samples of. LTM had them, and a chart that did was converted to a formula that could not be read. No chart in the repository has one.
+- **A smooth line** (`smooth` of a series) is a curve through all its points, fitted by qwt as in LTM, and drawn in place of the line (`SeriesSpec::drawn`). What is read and selected is still the points.
+- **A baseline** (`base` of a series) is where bars that are not stacked start, and what fills a line.
+- **Power zones are shaded** (`zones` of a chart) where a curve has an axis named watts and there are dates along it: each range of zones from the period it starts in until the next, with the names of those in the middle.
+  It is a `BandSpec` with an extent along the other axis. Not by time of day, and not when comparing.
+- **A chart can be shown as a table** (`table` of a chart), with a row for each period, or for each place on every x axis it has, and the highest and lowest marked as on the chart: `ChartTable`. Days with nothing on them are left out. It has all values, also of a curve that is hidden. Not on a tile, and not when comparing.
+  *Export Chart Data...* in the menu of any User Chart saves the same as CSV, with ISO dates.
+- **A click on a point lists the activities of its period**, with the `LTMPopup` that LTM had, for a chart whose curves are grouped by an option of it. A point that is of one activity still selects that.
+- Not kept: how wide a stack of plots is, as they share the room there is, and lines for seasons when comparing.
+- **The *Banister Model* panel is dropped** (Mark, 28 December 2026), as is the one like it over the CP chart, with M9. It slid over an LTM chart with a Banister curve, showed the peak and the error of the fit, and had the only controls
+  for the two decays (`Banister::setDecay()`), which were not saved. The curves stay, with the decays that they always began with.
+- **Before M9 is planned** (Mark, 28 December 2026): what to do about apps for analysis, with controls on the screen, that are more than a chart. The CP chart and the Banister model are such. Mark will show a draft of the design system (M13), to decide whether these go
+  together or come after it.
 
 #### What a formula gets its values from
 
@@ -2124,10 +2185,16 @@ Anything new uses what is in this table, or adds to it. It does not work the sam
 | Which activities | `DataFilterRuntime::activities()`, for every function about many of them: what is filtered, `activities()`, the dates, and none that are planned unless a filter says so |
 | What is filtered | `DataFilterRuntime::activityFilter()`. That is `only`, which `UserChart::refresh()` sets once for all curves of a chart that has a filter or follows its page, and `ChartSpace::filters()` for a tile. Without it, it is `DataFilter::filtersOf()` |
 | What is kept while a program runs | `DataFilterRuntime`, and `begin()` forgets it. Whatever runs a program calls that first |
-| What a metric is called | `DataFilter::formulaNames()` |
+| What a metric is called | `DataFilter::nameOf()`, and `metricNamed()` for the metric of a name. `formulaNames()` is all of them |
 
 **Numbers that change** in charts, tiles and summaries that are there already:
 
+- The average of a measure in LTM, by week or more, is of the days that have a reading once the chart is converted. It counted the others as 0, or for a weight as the last there was.
+- By time of day in a chart that was LTM, the average of a metric is that of its activities, weighted as it is by day. LTM had the value of the last one. The lowest is the lowest, where LTM's was never above 0.
+- A best of speed in a chart that was LTM is in the units of the user. It was always in kph.
+- A curve in Trends is worked out again when metrics or estimates are, an activity is added, saved or deleted, or seasons and events change. A User Chart was not, until something else did.
+- *All Dates* starts and ends with the activities in any chart in Trends that is grouped by an option of it, where its dates go on for more than a year.
+- Comparing zones with their limits, the labels have only the names when the limits are not the same for all. They had those of the first.
 - A summary of a metric whose rule is the lowest value was never above 0, one of a standard deviation was a sum, and a missing value counted as -255 for all but the average temperature.
 - A tile of a metric that is a standard deviation or a mean square root had the average.
 - `bests()`, and `meanmax()` and `dist()` for dates, follow `activities()`.
@@ -2168,7 +2235,7 @@ called "(blank)", and names that only differ by a space are one. HrPw has no str
 
 What the reviews found, what was done about each, and what is left for M8, M9, M11 and M13, is in `doc/agents/CHARTING-REVIEW.md`.
 
-**Not checked yet:** all that is drawn on top of the curves, units that are not metric in LTM (a measure is in those of the user in LTM, but `measures()` is always metric, so the converter has to convert), and a real athlete with a long history.
+**Not checked yet:** where a trend line of ours is beside that of LTM, as only its kind, color and width are compared, values that are not in metric units, but for measures. A real athlete with a long history was only looked at by Mark, and not compared with LTM.
 
 ### 11.5 If we stop early
 

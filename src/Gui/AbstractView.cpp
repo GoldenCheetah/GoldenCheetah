@@ -32,7 +32,7 @@
 
 #include "Settings.h"
 #include "GcUpgrade.h"
-#include "LTMWindow.h"
+#include "RetiredCharts.h"
 
 const int SIDEBAR_DEFAULT_WIDTH=200;
 
@@ -956,16 +956,14 @@ bool ViewParser::endElement( const QString&, const QString&, const QString &qNam
 
             // translate the LTM settings
             for (int i=0; i<page->charts.count(); i++) {
-                // find out if it's an LTMWindow via dynamic_cast
-                LTMWindow* ltmW = dynamic_cast<LTMWindow*> (page->charts[i]);
+                // those that were LTM charts still know what of
+                RetiredLTM* ltmW = dynamic_cast<RetiredLTM*> (page->charts[i]);
                 if (ltmW) {
-                    // the current chart is an LTMWindow, let's translate
-
                     // now get the LTMMetrics
-                    LTMSettings workSettings = ltmW->getSettings();
+                    LTMSettings workSettings = ltmW->curves();
                     // replace name and unit for translated versions
                     workSettings.translateMetrics(GlobalContext::context()->useMetricUnits);
-                    ltmW->applySettings(workSettings);
+                    ltmW->setCurves(workSettings);
                 }
             }
         }

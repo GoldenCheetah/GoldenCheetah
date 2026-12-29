@@ -6,8 +6,10 @@
 #include "Specification.h"
 
 #include <QDate>
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
+#include <QTimer>
 #include <QVector>
 
 class Context;
@@ -64,13 +66,18 @@ class ChartHost : public QObject
             Theme = 0x200,
             Units = 0x400,
             Settings = 0x800,           // anything else that can be configured
-            Stale = 0x1000              // it happened while the chart was hidden
+            Stale = 0x1000,             // it happened while the chart was hidden
+            Values = 0x2000             // metrics, estimates, activities, or seasons and their events
         };
 
         ChartHost(GcChartWindow *window, Context *context);
 
         // which changes to be told about
         void watch(int changes) { watching = changes; }
+
+        // While metrics are worked out or activities are imported the values change all the time, and a chart
+        // is told of the first and then once in so many ms
+        void setPause(int ms) { pause = ms; }
 
         // from the ride or dates selected, or from what is being compared
         SubjectSet subjects(bool dates) const;
@@ -98,6 +105,7 @@ class ChartHost : public QObject
     private:
 
         void tell(int what);
+        void valuesChanged(bool last);
         void deliver();
         void showNotice();
         void placeNotice();
@@ -105,7 +113,9 @@ class ChartHost : public QObject
         GcChartWindow *window;
         Context *context;
         QLabel *notice = NULL;
-        int watching = 0, pending = 0, generation = 0;
+        int watching = 0, pending = 0, generation = 0, pause = 5000;
+        QTimer later;                   // for the values that have changed since
+        QElapsedTimer told;
 };
 
 #endif

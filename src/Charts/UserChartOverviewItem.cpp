@@ -83,7 +83,7 @@ UserChartOverviewItem::donut(ChartSpace *parent, QString name, QString symbol, Q
 
     UserChartOverviewItem *item = new UserChartOverviewItem(parent, name, blank());
     item->chart->chartinfo.scale = 3.1;
-    item->chart->become("breakdown", { { "$metric", metric ? metric->internalName().replace(" ", "_") : symbol }, { "$field", field } }, {}, { 0, false, QString(), true });
+    item->chart->become("breakdown", { { "$metric", metric ? DataFilter::nameOf(metric) : symbol }, { "$field", field } }, {}, { 0, false, QString(), true });
     item->rename(name);
     return item;
 }

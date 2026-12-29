@@ -25,7 +25,6 @@
 #include "Context.h"
 #include "RideMetadata.h"
 #include "LTMPopup.h"
-#include "GcPane.h"
 #include "SpecialFields.h"
 #include "Specification.h"
 
@@ -158,10 +157,7 @@ class TreeMapWindow : public GcChartWindow
         TMSettings settings;
         DateSettingsEdit *dateSetting;
 
-        // popup - the GcPane to display within
-        //         and the LTMPopup contents widdget
-        GcPane *popup;
-        LTMPopup *ltmPopup;
+        LTMPopupWindow popup; // the activities of a cell
 
         // local state
         bool active;

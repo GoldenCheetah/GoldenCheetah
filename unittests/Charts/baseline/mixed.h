@@ -49,13 +49,7 @@ void testMixed(Context *context, RideItem *ride, Results &results)
     results.check("there is a mix of activities", twice > 5 && planned.count() == 4 && of([](RideItem *i) { return i->isRun; }) > 5 && of([](RideItem *i) { return i->isSwim; }) > 5 && of([](RideItem *i) { return i->isBike; }) > 5,
                   QString("%1 done, %2 days with two, %3 planned").arg(done.count()).arg(twice).arg(planned.count()));
 
-    const auto run = [&](const QString &y, RideItem *item = NULL) {
-        UserChartData data(context, NULL, "{ y { " + y + "; } }", item == NULL);
-        if (data.program->getErrors().count()) results.check(y + " can be read", false, data.program->getErrors().join("; "));
-        else data.compute(item ? item : ride, Specification(), winter);
-        return data.y.asNumeric();
-    };
-    const auto near = [](double a, double b) { return std::abs(a-b) <= 1e-9 * qMax(1.0, std::abs(b)); };
+    const auto run = [&](const QString &y, RideItem *item = NULL) { return valueOf(context, item ? item : ride, y, winter, item == NULL).asNumeric(); };
 
     // the first day of each period there is, found by going through the days
     const auto starts = [&](const QString &period) {
@@ -83,23 +77,22 @@ void testMixed(Context *context, RideItem *ride, Results &results)
             QStringList differ, others;
             for (const QString &symbol : factory.allMetrics()) {
                 const RideMetric *metric = factory.rideMetric(symbol);
-                const QString name = metric->internalName().replace(" ", "_");
-                DataFilter known(NULL, context);
-                if (metric->type() == RideMetric::StdDev || known.rt.lookupMap.value(name) != symbol || known.check("{ y { trend(" + name + ", day); } }").count()) continue;
+                const QString name = inFormula(context, metric);
+                if (metric->type() == RideMetric::StdDev || name.isEmpty()) continue;
                 const QVector<double> got = run("trend(" + name + ", " + period + ")");
                 compared++;
                 if (got.count() != periods.count()) { differ << QString("%1 has %2 and not %3").arg(name).arg(got.count()).arg(periods.count()); continue; }
                 for (int i=0; i<got.count(); i++) {
                     const double want = together(metric, in(periods, i, done), metricUnits);
                     if (want) values++;
-                    if (!near(got[i], want)) { differ << QString("%1 [%2] %3 not %4").arg(name).arg(periods[i].toString(Qt::ISODate)).arg(got[i]).arg(want); break; }
+                    if (!closeTo(got[i], want)) { differ << QString("%1 [%2] %3 not %4").arg(name).arg(periods[i].toString(Qt::ISODate)).arg(got[i]).arg(want); break; }
                 }
                 if (period != "all") continue;
                 Specification spec;
                 spec.setDateRange(winter);
                 spec.setPlanFilter(PlanFilterType::IncludeIfChosen); // as TileSubject has it
                 const double one = context->athlete->rideCache->aggregate(metric, spec, true), want = together(metric, done, true);
-                if (!near(one, want)) others << QString("%1 %2 not %3").arg(name).arg(one).arg(want);
+                if (!closeTo(one, want)) others << QString("%1 %2 not %3").arg(name).arg(one).arg(want);
             }
             results.check("every metric by " + period + " over New Year, as from the activities" + units, differ.isEmpty() && compared > 200 && values > 200, QString("%1 metrics, %2 values. ").arg(compared).arg(values) + differ.join(", ").left(900));
             if (period == "all") results.check("and what tiles and summaries have", others.isEmpty(), others.join(", ").left(900));
@@ -125,11 +118,10 @@ void testMixed(Context *context, RideItem *ride, Results &results)
         QStringList some;
         QList<RideItem*> kept;
         for (int i=0; i<done.count(); i++) if (i % 3) { some << done[i]->fileName; kept << done[i]; }
-        context->ishomefiltered = true;
-        context->homeFilters = some;
+        const Filtered guard(context, some);
         for (const char *symbol : { "total_distance", "average_hr", "max_power" }) {
             const RideMetric *metric = factory.rideMetric(symbol);
-            const QString name = metric->internalName().replace(" ", "_");
+            const QString name = DataFilter::nameOf(metric);
             UserChart chart(NULL, context, true);
             chart.resize(400, 300);
             chart.show();
@@ -139,13 +131,11 @@ void testMixed(Context *context, RideItem *ride, Results &results)
             const QList<QDate> months = starts("month");
             bool same = got.count() == months.count(), differs = false;
             for (int i=0; same && i<months.count(); i++) {
-                same = near(got[i], together(metric, in(months, i, kept), true));
-                differs |= !near(got[i], together(metric, in(months, i, done), true));
+                same = closeTo(got[i], together(metric, in(months, i, kept), true));
+                differs |= !closeTo(got[i], together(metric, in(months, i, done), true));
             }
             results.check("trend() of " + name + " is of the activities that the page is filtered to", same && differs, QString::number(got.count()));
         }
-        context->ishomefiltered = false;
-        context->homeFilters.clear();
     }
 
     // time in zone, of a sport each, against what is known of each activity
@@ -157,7 +147,7 @@ void testMixed(Context *context, RideItem *ride, Results &results)
         QStringList said;
         bool same = got.count() == want.count();
         int some = 0;
-        for (int z=0; z<want.count(); z++) { same &= near(got.value(z), want[z]); some += want[z] > 0; said << QString("%1 and %2").arg(got.value(z)).arg(want[z]); }
+        for (int z=0; z<want.count(); z++) { same &= closeTo(got.value(z), want[z]); some += want[z] > 0; said << QString("%1 and %2").arg(got.value(z)).arg(want[z]); }
         results.check("zones() of " + series + " are those of the activities", same && some > 2, said.join(", "));
     }
 
@@ -170,7 +160,7 @@ void testMixed(Context *context, RideItem *ride, Results &results)
         item->metrics()[index] = was + 1000;
         const double after = kept.evaluate(item, NULL).number();
         item->metrics()[index] = was;
-        results.check("a formula that is kept sees that an activity has changed", before > 0 && near(after, before + 1000), QString("%1 then %2").arg(before).arg(after));
+        results.check("a formula that is kept sees that an activity has changed", before > 0 && closeTo(after, before + 1000), QString("%1 then %2").arg(before).arg(after));
     }
 
     // nor does one in the search box, whichever way it is run again
@@ -218,7 +208,7 @@ void testMixed(Context *context, RideItem *ride, Results &results)
     // zones with their limits, which changed on New Year's Day. Those that are compared share the names of the first, or
     // each would have a place of its own
     {
-        QHash<QString, QStringList> shared;
+        QHash<QString, DataFilterRuntime::ZoneLabels> shared;
         const auto labels = [&](QDate from, QDate to, bool comparing) {
             UserChartData data(context, NULL, "{ y { 1; } x { zones(power, label); } }", true);
             if (comparing) data.rt->zoneLabels = &shared;
@@ -252,13 +242,77 @@ void testMixed(Context *context, RideItem *ride, Results &results)
             const UserChartData *data = static_cast<UserChartData*>((chart.*get(UserChartSeries())).value(0).user1);
             return data ? Result(data->x).asString() : QVector<QString>();
         };
+        // what is written along the axis, which is only known when all of them are
+        const auto written = [&]() {
+            settle(50);
+            for (const ChartEngine::AxisSpec &a : engines(&chart).value(0).scene()->spec().axes) if (!a.vertical) return a.categories;
+            return QStringList();
+        };
         const QVector<QString> both = drawn();
+        const QStringList differ = written();
+        const QDate newYear = context->compareDateRanges[1].start, end = context->compareDateRanges[1].end;
+        context->compareDateRanges[1].start = QDate(2025,11,10);
+        context->compareDateRanges[1].end = QDate(2025,12,28);
+        drawn();
+        const QStringList agree = written();
+        context->compareDateRanges[1].start = newYear;
+        context->compareDateRanges[1].end = end;
         context->compareDateRanges[0].checked = false;
         const QVector<QString> alone = drawn();
         context->isCompareDateRanges = false;
         context->compareDateRanges.clear();
         results.check("one that is compared by itself has limits of its own", both == before && alone == after, both.value(1) + " then " + alone.value(1));
+        QStringList names, limits;
+        for (const QString &label : before) { names << label.section(' ', 0, 0); limits << label; }
+        results.check("zones that are compared have no limits when those differ", differ == names, differ.join(", ") + " not " + names.join(", "));
+        results.check("and have them when they don't", agree == limits, agree.join(", ") + " not " + limits.join(", "));
         results.check("zones that are compared are beside each other", before.count() == 7 && before != after && first == before && second == before, before.value(1) + ", " + after.value(1) + " and " + second.value(1));
+    }
+
+    // two things of the zones in one program, when there were more zones earlier than there are now
+    {
+        const int index = factory.rideMetric("time_in_zone_L9")->index();
+        RideItem *item = done.first();
+        const double was = item->metrics()[index];
+        item->metrics()[index] = 500;
+        UserChartData data(context, NULL, "{ x { zones(power, label); } y { zones(power, seconds); } }", true);
+        data.compute(ride, Specification(), winter);
+        const QVector<QString> labels = data.x.asString();
+        const QVector<double> seconds = data.y.asNumeric(), alone = run("zones(power, seconds)");
+        item->metrics()[index] = was;
+        results.check("zones there are no more have their time, and a number", labels.count() == 9 && seconds.count() == 9 && labels.value(8) == "9" && seconds.value(8) == 500 && seconds == alone && labels.value(0).contains("-"),
+                      QString("%1 and %2, %3").arg(labels.count()).arg(seconds.count()).arg(labels.value(8)));
+    }
+
+    // Measures: there is one every third day from 1 November. A weight is carried forward to the next, and others are not
+    {
+        QList<double> weights;
+        const QList<Measure> &all = context->athlete->measures->getGroup(Measures::BodySymbol)->measures();
+        for (const Measure &m : all) if (winter.pass(m.when.date())) weights << m.values[0];
+        const int days = winter.from.daysTo(winter.to) + 1;
+        const QVector<double> every = run("measures(\"Body\", \"WEIGHTKG\")"), some = run("measures(\"Body\", \"WEIGHTKG\", readings)"), dates = run("measures(\"Body\", \"date\", readings)");
+        results.check("a weight is carried forward", every.count() == days && !every.contains(0), QString::number(every.count()));
+        results.check("but not when readings are asked for", weights.count() > 20 && QList<double>(some.begin(), some.end()) == weights && dates.count() == weights.count(), QString("%1 and %2 of %3").arg(some.count()).arg(dates.count()).arg(weights.count()));
+        const QVector<double> hrv = run("measures(\"Hrv\", \"RMSSD\")");
+        results.check("and others have none for the days between", hrv.count() == days && hrv.count(0) == days - run("measures(\"Hrv\", \"RMSSD\", readings)").count(), QString::number(hrv.count(0)));
+
+        GlobalContext::context()->useMetricUnits = false;
+        const QVector<double> pounds = run("measures(\"Body\", \"WEIGHTKG\", readings, units)"), kilos = run("measures(\"Body\", \"WEIGHTKG\", readings)");
+        GlobalContext::context()->useMetricUnits = true;
+        results.check("in the units of the user if they are asked for", kilos == some && pounds.count() == some.count() && std::abs(pounds.value(0) / some.value(0, 1) - 2.2046) < 0.001 && run("measures(\"Body\", \"WEIGHTKG\", readings, units)") == some, QString("%1 and %2").arg(pounds.value(0)).arg(some.value(0)));
+        results.check("nothing else can be asked for", DataFilter(NULL, context, "measures(\"Body\", \"WEIGHTKG\", reading)").getErrors().count() > 0);
+
+        // the last of a day that has two, and none before the first
+        MeasuresGroup *group = context->athlete->measures->getGroup(Measures::BodySymbol);
+        QList<Measure> kept = group->measures(), more = kept;
+        Measure late = kept[5];
+        late.when = QDateTime(kept[5].when.date(), QTime(23,59,59));
+        late.values[0] = 99;
+        more << late;
+        group->setMeasures(more);
+        const double last = group->getFieldValue(late.when.date()), next = group->getFieldValue(late.when.date().addDays(1)), first = group->getFieldValue(kept[0].when.date().addDays(-1));
+        group->setMeasures(kept);
+        results.check("the last reading of a day counts", last == 99 && next == 99 && first == 0, QString("%1, %2, %3").arg(last).arg(next).arg(first));
     }
 
     // bars of a time, beside those of a distance, have an axis of times

@@ -74,6 +74,12 @@ class GenericAnnotationInfo {
         double slope, intercept, r2;
 };
 
+// a line up the chart at a place on an x axis, which is not of any series. The color is of its text
+struct GenericLine { QString axis; double at; QString text; Qt::PenStyle style; QColor color; };
+
+// a part of a y axis that is shaded, from one place along the x axis to another. See ChartEngine::BandSpec
+struct GenericBand { QString yaxis; double from, to; QString xaxis; double start, stop; QColor color; QString text; };
+
 // keeping track of the series info
 class GenericSeriesInfo {
 
@@ -101,6 +107,7 @@ class GenericSeriesInfo {
         void *user1, *user2, *user3, *user4;
         QString string1, string2, string3, string4;
         QHash<QString, QVariant> values; // of the parameters its program declares
+        QString filter; // in trends, of the activities it is of, besides those of the chart. As that of the chart is
 
         // properties, from setCurve(...)
         QString name;
@@ -141,6 +148,17 @@ class GenericSeriesInfo {
         QString nameis, xis, yis;
         bool colorfollows = false, drawfollows = false;
         bool skipzeros = false; // when it is a line
+        bool gaps = false; // where those zeros were, rather than a line across
+        bool shaded = false; // bars that are not stacked are darker towards the top
+        bool hidden = false; // until it is clicked on the legend
+        bool smooth = false; // a curve through the points, when it is a line
+        double base = 0; // where bars start that are not stacked, and what fills a line
+
+        // what is drawn on top of it
+        enum TrendLine { NoTrend, Linear, Quadratic, Moving, Mean };
+        int trendline = NoTrend;
+        int highest = 0, lowest = 0, outliers = 0; // how many are marked
+        bool peaks = false; // the highest and lowest are only of peaks and troughs
         bool barlabels = false; // datalabels are over bars too. They were not once, so a chart may have them ticked and show none
 };
 
@@ -172,6 +190,10 @@ class GenericChartInfo {
 
         QString title;
         QString description;
+        bool preset = false; // in trends, it is what is selected in the list of charts in the sidebar
+        bool zones = false; // in trends, power zones are shaded where there is an axis of watts
+        bool table = false; // it is shown as a table
+        bool events = false, today = false; // in trends, lines where seasons start and at the events in them, and today
 
         int type;
         bool animate;
@@ -280,6 +302,8 @@ class GenericAxisInfo {
         QString labelcolorstring, axiscolorstring;
         QStringList categories;
         QString title; // when it is not the name
+        bool zero = false; // always has zero on it, when it is not fixed
+        bool plain = false; // in the color of the theme, whatever that of its series
 
         // aggregation and smoothing
         double smooth;
@@ -330,12 +354,24 @@ class GenericChart : public QWidget {
         // what the axis just configured counts, in place of its name
         void setAxisTitle(QString title) { if (!newAxes.isEmpty()) newAxes.last().title = title; }
 
+        // and whether it always has zero on it
+        void setAxisZero(bool zero) { if (!newAxes.isEmpty()) newAxes.last().zero = zero; }
+
+        void addLine(const GenericLine &line) { newLines << line; }
+        void addBand(const GenericBand &band) { newBands << band; }
+
+        // where the highest and then the lowest of a series are in it, as many as it asks for
+        static QVector<int> extremes(const GenericSeriesInfo &series, const QVector<double> &y);
+
         // plot background
         void setBackgroundColor(QColor);
 
         // to draw on a tile, in this much room, rather than in here
         void setTile(ChartEngine::ChartGroup *group, std::function<bool()> seen);
         void setTileSize(QSizeF size);
+
+        // what comes next is another chart, so the curves that are hidden now are not hidden in it
+        void becomeAnother() { number++; }
 
         // post processing clean up / add decorations / helpers etc
         void finaliseChart();
@@ -345,6 +381,11 @@ class GenericChart : public QWidget {
 
         // go to the ride a sample came from, if we were told
         void sampleClicked(int plot, QString series, int sample);
+
+    signals:
+
+        // On a sample that is not of one activity. X is as the chart has it, which is the place along the axis of a bar
+        void pointClicked(QString series, int sample, double x);
 
     protected:
 
@@ -356,6 +397,7 @@ class GenericChart : public QWidget {
         bool stack; // stack series instead of on same chart
         int orientation; // layout horizontal or vertical
         double scale;
+        int number = 0; // of this chart, among those that it has been
         QColor bgcolor;
 
         // which series share a plot, and what that plot is to show
@@ -368,6 +410,8 @@ class GenericChart : public QWidget {
         // to see the whole picture
         QList<GenericSeriesInfo> newSeries;
         QList<GenericAxisInfo> newAxes;
+        QVector<GenericLine> newLines;
+        QVector<GenericBand> newBands;
 
         // active plots
         QList<ChartEngine::ChartSpec> currentPlots;

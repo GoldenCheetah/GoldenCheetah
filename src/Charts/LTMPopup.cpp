@@ -267,7 +267,6 @@ LTMPopup::setData(LTMSettings &settings, QDate start, QDate end, QTime time)
     }
 
     // Summary Metrics.data is always available and thus perfect find the rides eligible for the list
-    int i = 0;
     foreach(RideItem *item, context->athlete->rideCache->rides()) {
 
         if (!settings.specification.pass(item)) continue;
@@ -304,7 +303,9 @@ LTMPopup::setData(LTMSettings &settings, QDate start, QDate end, QTime time)
                  } else if (d.type == METRIC_BEST) {
 
                      // bests are only available if a METRIC_BEST exists
-                     RideBest bests = settings.bests->at(i);
+                     // but not for an activity that has none worked out yet
+                     RideBest bests;
+                     for (const RideBest &best : std::as_const(*settings.bests)) if (best.getFileName() == item->fileName) { bests = best; break; }
 
                      // and are not considered as standard metrics for rounding, so do it here with precision 0
                      double v = bests.getForSymbol(d.bestSymbol);
@@ -319,7 +320,6 @@ LTMPopup::setData(LTMSettings &settings, QDate start, QDate end, QTime time)
              }
              count++;
          }
-         i++;
     }
 
     // make em all visible!
@@ -585,3 +585,19 @@ LTMPopup::eventFilter(QObject * /*object*/, QEvent *e)
     }
     return false;
 }
+
+LTMPopup *
+LTMPopupWindow::popup(Context *context)
+{
+    if (!window) {
+        window = new GcPane();
+        in = new LTMPopup(context);
+        QVBoxLayout *layout = new QVBoxLayout();
+        layout->addWidget(in);
+        window->setLayout(layout);
+    }
+    return in;
+}
+
+void LTMPopupWindow::show() { if (window) window->show(); }
+QWidget *LTMPopupWindow::widget() const { return window; }

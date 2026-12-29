@@ -24,7 +24,7 @@
 #include "AerolabWindow.h"
 #include "AllPlotWindow.h"
 #include "CriticalPowerWindow.h"
-#include "LTMWindow.h"
+#include "LTMSettings.h"
 #include "VideoWindow.h"
 #include "RideEditor.h"
 #include "RideNavigator.h"
@@ -194,8 +194,9 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
     case GcWindowTypes::Distribution: returning = new RetiredDistribution(context); id=GcWindowTypes::UserTrends; break; // now a User Chart, in Plan too - note id gets reset
     case GcWindowTypes::PerformanceManager: 
             {
-                // the old PMC is deprecated so we return an LTM with PMC curves and default settings
-                returning = new LTMWindow(context);
+                // the old PMC is deprecated so we return a User Chart with PMC curves and default settings - note id gets reset
+                returning = new RetiredLTM(context);
+                id = GcWindowTypes::UserTrends;
 
                 // a PMC LTM Setting
                 QString value = "AAAACgBQAE0AQwArACsAAAAIADIAMAAwADkAJXS3AAAAAP8AJXZBAAAAAP8AAAABAAH///////////////8AAAALAAAAAwAAAAIAAAAAEgBzAGsAaQBiAGEAXwBzAHQAcwAAAC4AUwBrAGkAYgBhACAAUwBoAG8AcgB0ACAAVABlAHIAbQAgAFMAdAByAGUAcwBzAAAALgBTAGsAaQBiAGEAIABTAGgAbwByAHQAIABUAGUAcgBtACAAUwB0AHIAZQBzAHMAAAAMAFMAdAByAGUAcwBzAAAAAAABAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAQAAfyr8IRwk//////////8B/////wAA//8AAAAAAAA/8AAAAAAAAAAAAAAB//8AAAAAAAAAAAAAAAAAAAAAAgAADhD/////AAAACv////8AAAAAAAAAAAwAMgAgAFAAYQByAG0AAAAAAAAD5wAADhAAAAAAAgAAAAASAHMAawBpAGIAYQBfAGwAdABzAAAALABTAGsAaQBiAGEAIABMAG8AbgBnACAAVABlAHIAbQAgAFMAdAByAGUAcwBzAAAALABTAGsAaQBiAGEAIABMAG8AbgBnACAAVABlAHIAbQAgAFMAdAByAGUAcwBzAAAADABTAHQAcgBlAHMAcwAAAAAAAQAAAAAAAAAAAAAAAAEAAABYAAAAAwAAAEoAAAAbAAAAFP//////////Af//AAD/////AAAAAAAAP/AAAAAAAAAAAAAAAf//AAAAAAAAAAAAAAAAAAAAAAIAAA4Q/////wAAAAoAAAAAAAAAAAAAAAAMADIAIABQAGEAcgBtAAAAAAAAA+cAAA4QAAAAAAIAAAAAEABzAGsAaQBiAGEAXwBzAGIAAAAoAFMAawBpAGIAYQAgAFMAdAByAGUAcwBzACAAQgBhAGwAYQBuAGMAZQAAACgAUwBrAGkAYgBhACAAUwB0AHIAZQBzAHMAIABCAGEAbABhAG4AYwBlAAAADABTAHQAcgBlAHMAcwAAAAAAAAAAAADAjzgAAAAAAAH////A////wP///8AAAH//AAAAAP//////////Af//VVX//wAAAAAAAAAAP/AAAAAAAAAAAAAAAf//AAAAAAAAAAAAAAAAAQAAAAIAAA4Q/////wAAAAr/////AAAAAAEAAAAMADIAIABQAGEAcgBtAAAAAAAAA+cAAA4QAAAAAAAAAg==";
@@ -209,7 +210,7 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
                 returning->setProperty("settings", QVariant().fromValue<LTMSettings>(x));
             }
             break;
-    case GcWindowTypes::LTM: returning = new LTMWindow(context); break;
+    case GcWindowTypes::LTM: returning = new RetiredLTM(context); id=GcWindowTypes::UserTrends; break; // now a User Chart, in Plan too - note id gets reset
     case GcWindowTypes::Model: returning = new GcChartWindow(context); break;
     case GcWindowTypes::PfPv: returning = new RetiredPfPv(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
     case GcWindowTypes::HrPw: returning = new RetiredHrPw(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset

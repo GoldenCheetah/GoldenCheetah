@@ -210,8 +210,10 @@ public:
     struct ZoneTimes { QString prefix; FilterSet filters; DateRange range; QVector<double> seconds; };
     QList<ZoneTimes> zoneTimes;
 
-    // what each zone is called with its limits, by the first of those that are compared, or they would have a place each
-    QHash<QString, QStringList> *zoneLabels = nullptr;
+    // What each zone is called with its limits, by the first of those that are compared, or they would have a place each.
+    // When the limits are not the same for all, whoever compares them has to use the names alone
+    struct ZoneLabels { QStringList labels, names; bool differ = false; };
+    QHash<QString, ZoneLabels> *zoneLabels = nullptr;
 
     // Whatever runs a program does this first, or it has what was kept the last time. Not for the indexes
     // below, which are where the last sample was found when it is run for one after another
@@ -281,6 +283,8 @@ class DataFilter : public QObject
 
         // RideItem always available and supplies th context
         Result evaluate(RideItem *rideItem, RideFilePoint *p);
+        Result run(RideItem *rideItem, RideFilePoint *p); // the same, but what was kept for the one before counts
+        QStringList matches(); // all the activities that it is true of
         Result evaluate(DateRange dr, QString filter="");
         Result evaluate(Specification spec, DateRange dr);
 
@@ -288,7 +292,16 @@ class DataFilter : public QObject
         // or the last in the range if none is, or the last there is. NULL when the athlete has none.
         static RideItem *activityFor(const Context *context, DateRange dr);
         static FilterSet filtersOf(const Context *context); // what is filtered now, by the search box and the sidebar
-        static const RideMetric *metricNamed(const QString &name); // by its name in formulas, or NULL
+
+        // What a metric is called in formulas, the metric of such a name or NULL, and what the parser makes of it, as one has a trademark
+        static QString nameOf(const RideMetric *metric);
+        static const RideMetric *metricNamed(const QString &name);
+        static QString parsedName(const QString &name);
+
+        // what bests() can be of, by name. That is any data series, and two that there are no samples of
+        static QList<QPair<QString, QString>> models(Context *context); // code and name of those for power that estimates are of
+        static RideFile::SeriesType bestSeries(const QString &name);
+        static QString bestName(RideFile::SeriesType series);
         static void formulaNames(QMap<QString,QString> &names, QMap<QString,bool> &numeric);
         QStringList getErrors() { return errors; };
         void colorSyntax(QTextDocument *content, int pos, bool dark = false);

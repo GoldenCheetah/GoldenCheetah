@@ -62,7 +62,7 @@ fragile or easy to get wrong, it is called out under *Hazards*.
   multimedia multimediawidgets webenginecore webenginewidgets webchannel
   positioning webenginequick core5compat bluetooth charts opengl`.
   **QtWebEngine is required** — there is no build without it (it is used by
-  Context, OAuth login, maps, LTM summaries, web/HTML/video charts).
+  Context, OAuth login, maps, summaries, web/HTML/video charts).
 - GSL (`GSL_INCLUDES`/`GSL_LIBS`; not checked by qmake, fails at compile time if absent).
 - libical (`ICAL_INSTALL`; qmake `error()` if absent, mandatory since v3.9).
 - zlib (`LIBZ_LIBS`), flex, bison, bundled qwt.
@@ -289,16 +289,23 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   widget shown in the per-tab Chart Settings dialog.
 - **Rendering stacks** — four are in use:
   - **ChartEngine** (`src/ChartEngine/`, GPU through `QRhiWidget`): User Charts, in a
-    chart window or on an Overview, Python and R charts that use `GC.setChart`, in a
+    chart window or on an Overview, all charts in Trends that were LTM, Python and R charts that use `GC.setChart`, in a
     chart window only, the Overview and athlete view, and the plots in the workout and device
     wizards. New charts go here
-  - **qwt**: Activity (`AllPlot`), Trends (`LTMPlot`), Power Duration (`CPPlot`),
+  - **qwt**: Activity (`AllPlot`), Power Duration (`CPPlot`),
     histograms, scatter, Aerolab and several Train plots. qwt is also used
     outside charts: `PDModel` (Metrics), W'bal smoothing (`WPrime`) and
     `RideFile::resample`
   - **QGraphicsView/QPainter**: TreeMap, R canvas
-  - **QtWebEngine**: maps (Leaflet + OSM, QWebChannel bridge), LTM data summary,
+  - **QtWebEngine**: maps (Leaflet + OSM, QWebChannel bridge),
     Web/HTML/Video charts, web-mode Python charts
+
+  **Charts that are retired** open as User Charts: a class in `Charts/RetiredCharts` has the
+  properties that the old one saved and makes the settings of a User Chart of them. For LTM that is
+  `RetiredLTM`, and `Charts/LTMConvert` turns its curves (`LTMSettings`) into formulas. The curves
+  that a chart in Trends can have without the user writing a formula are in `Charts/ChartCurves`,
+  and `Charts/ChartTable` is a chart shown as a table. `LTMPlot`, `LTMWindow` and `LTMTool` are only
+  left for the tests to compare with, and what others share. Don't add to them.
 
   `doc/agents/CHARTING.md` is the strategy for unifying these, which is under way.
   User, Python and R charts are described by a `ChartSpec` (`ChartEngine/ChartSpec.h`),
@@ -453,7 +460,7 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
 Things in the current design that make changes risky. They are structural,
 not bug reports.
 - **Order dependence.** Metric indices depend on static-init order; layout
-  properties are applied in file order (`LTMWindow` requires one property last);
+  properties are applied in file order (`RetiredLTM` needs the settings of its curves last);
   DataFilter functions dispatch by table position.
 - **Core is coupled to the GUI.** `Context` creates a `QWebEngineProfile`,
   `RideCache.h` includes `MainWindow.h`, and `Athlete` can show dialogs. Core

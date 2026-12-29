@@ -225,5 +225,6 @@ class Zones : public QObject
 };
 
 QColor zoneColor(int zone, int num_zones);
+QColor zoneShade(int zone, int num_zones); // of what is behind a curve, which is paler
 
 #endif // _Zones_h

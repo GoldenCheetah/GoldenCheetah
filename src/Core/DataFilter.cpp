@@ -248,7 +248,7 @@ static struct {
 
     { "cumsum", 1 },  // cumsum(v) - returns a vector of cumulative sum for vector v
 
-    { "measures", 2 }, // measures(group, field|date) - returns vector of measures; where group
+    { "measures", 0 }, // measures(group, field|date [, readings] [, units]) - returns vector of measures; where group
                        // is the class of measures e.g. "Hrv" or "Body", and field is the field
                        // name you want to retrieve e.g. "WeightKg" for "Body" and "RMSSD" for "Hrv"
 
@@ -307,7 +307,7 @@ static struct {
     { "resample", 3 },     // resample(old, new, vector) returns the vector resampled from old sample durations
                           // to new sample durations.
 
-    { "estimates", 0 }, // estimates(model, (cp|ftp|w'|pmax|ei|vo2max|x|date) [, perkg]) - as per estimate above but returns a
+    { "estimates", 0 }, // estimates(model, (cp|ftp|w'|pmax|ei|vo2max|x|date) [, perkg|total]) - as per estimate above but returns a
                         // vector for all estimates for the curently selected date range. perkg is for those by weight.
 
     { "rank", 2 }, // rank(ascend|descend, list) - returns ranks for the list
@@ -428,23 +428,31 @@ static struct {
                           // as "Sport", by the rule of the metric and the largest first, or what those are called. "" is
                           // for the activities that say nothing
 
-    { "performances", 0 }, // performances(date|index|duration|power [, tests] [, weekly] [, submaximal]) - a vector with a value for each day
+    { "performances", 0 }, // performances(date|index|duration|power [, tests] [, weekly] [, submaximal] [, none]) - a vector with a value for each day
                           // of the date range that has a performance: the best test of that day or, if there is none, the best of the week
-                          // when that is what is asked for. Tests and the best of each week if nothing is said
+                          // when that is what is asked for. Tests and the best of each week if nothing is said, and none adds nothing
 
     // add new ones above this line
     { "", -1 }
 };
 
+QList<QPair<QString, QString>> DataFilter::models(Context *context)
+{
+    QList<QPair<QString, QString>> returning;
+    const auto add = [&](const PDModel &model) { returning << qMakePair(const_cast<PDModel&>(model).code(), const_cast<PDModel&>(model).name()); };
+
+    add(CP2Model(context));
+    add(CP3Model(context));
+    //add(MultiModel(context)); disabled in v3.6
+    add(ExtendedModel(context));
+    //add(WSModel(context)); disabled in v3.6
+    return returning;
+}
+
 static QStringList pdmodels(Context *context)
 {
     QStringList returning;
-
-    returning << CP2Model(context).code();
-    returning << CP3Model(context).code();
-    //returning << MultiModel(context).code(); disabled in v3.6
-    returning << ExtendedModel(context).code();
-    //returning << WSModel(context).code(); disabled in v3.6
+    for (const auto &model : DataFilter::models(context)) returning << model.first;
     return returning;
 }
 
@@ -2544,7 +2552,7 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                 } else if (leaf->function == "conversion") {
 
                     const QString symbol = leaf->fparms.count() == 1 && leaf->fparms[0]->type == Leaf::Symbol ? *(leaf->fparms[0]->lvalue.n) : QString();
-                    leaf->seriesType = RideFile::seriesForSymbol(symbol);
+                    leaf->seriesType = DataFilter::bestSeries(symbol);
                     if (leaf->seriesType == RideFile::none && df->lookupMap.value(symbol,"") == "") {
                         leaf->inerror = true;
                         DataFiltererrors << QString(tr("conversion(SERIES|metric), SERIES should be SPEED, DISTANCE, ALTITUDE etc."));
@@ -2560,7 +2568,7 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
 
                 } else if (leaf->function == "performances") {
 
-                    static const QStringList wants { "date", "index", "duration", "power" }, kinds { "tests", "weekly", "submaximal" };
+                    static const QStringList wants { "date", "index", "duration", "power" }, kinds { "tests", "weekly", "submaximal", "none" };
                     bool ok = leaf->fparms.count() > 0;
                     for (int i=0; i<leaf->fparms.count(); i++) {
                         ok = ok && leaf->fparms[i]->type == Leaf::Symbol && (i ? kinds : wants).contains(*(leaf->fparms[i]->lvalue.n));
@@ -2678,7 +2686,7 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                             leaf->seriesType = RideFile::none; // ok, want date
                         } else {
                             po = 1;
-                            leaf->seriesType = RideFile::seriesForSymbol(symbol); // set the series type, used on execute.
+                            leaf->seriesType = DataFilter::bestSeries(symbol); // set the series type, used on execute.
                             if (leaf->seriesType==RideFile::none) {
                                 leaf->inerror = true;
                                 DataFiltererrors << QString(tr("invalid series name '%1'").arg(symbol));
@@ -2713,11 +2721,19 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
 
                 } else if (leaf->function == "measures") {
 
-                    if (leaf->fparms.count() != 2) {
+                    if (leaf->fparms.count() < 2) {
                        leaf->inerror = true;
                        DataFiltererrors << QString(tr("measures(group, field) - must have group and field parameters."));
 
                     } else {
+
+                        // then what else is asked for
+                        for (int i=2; i<leaf->fparms.count(); i++) {
+                            static const QStringList options = { "readings", "units" };
+                            if (leaf->fparms[i]->type == Leaf::Symbol && options.contains(*(leaf->fparms[i]->lvalue.n))) continue;
+                            leaf->inerror = true;
+                            DataFiltererrors << QString(tr("measures(group, field [, readings] [, units]) - only those can follow the field."));
+                        }
 
                         // check first field is group...
                         int group=-1;
@@ -3361,9 +3377,9 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                         if (leaf->fparms.count() != 2 && leaf->fparms.count() != 3) {
                             leaf->inerror = true;
                             DataFiltererrors << QString(tr("function '%1' expects %2 parameter(s) not %3")).arg(name).arg("2-3").arg(leaf->fparms.count());
-                        } else if (leaf->fparms.count() == 3 && (leaf->fparms[2]->type != Leaf::Symbol || *(leaf->fparms[2]->lvalue.n) != "perkg")) {
+                        } else if (leaf->fparms.count() == 3 && (leaf->fparms[2]->type != Leaf::Symbol || !QStringList({ "perkg", "total" }).contains(*(leaf->fparms[2]->lvalue.n)))) {
                             leaf->inerror = leaf->fparms[2]->inerror = true;
-                            DataFiltererrors << QString(tr("the third parameter of estimates can only be perkg"));
+                            DataFiltererrors << QString(tr("the third parameter of estimates can only be perkg or total"));
                         }
                     }
                     if (leaf->fparms.count() > 0) {
@@ -3613,13 +3629,30 @@ DataFilter::~DataFilter()
     gsl_rng_free(r);
 }
 
+QStringList DataFilter::matches()
+{
+    QStringList returning;
+    const bool chooses = choosesPlanned();
+    rt.begin(); // once, as what it keeps for some dates is the same for each of them
+    foreach (RideItem *item, context->athlete->rideCache->rides()) {
+        Result result = run(item, NULL);
+        if (result.isNumber && result.number()) FilterSet::add(returning, item, chooses);
+    }
+    return returning;
+}
+
 Result DataFilter::evaluate(RideItem *item, RideFilePoint *p)
+{
+    rt.begin();
+    return run(item, p);
+}
+
+Result DataFilter::run(RideItem *item, RideFilePoint *p)
 {
     if (!item || !treeRoot || errors.count())
         return Result(0);
 
-    rt.begin();
-
+    rt.stack = 0;
     Result res(0);
 
     // if we are a set of functions..
@@ -3799,20 +3832,8 @@ QStringList DataFilter::parseFilter(Context *context, QString query, QStringList
         //treeRoot->print(0,NULL);
         emit parseGood();
 
-        // clear current filter list
-        filenames.clear();
-        rt.begin();
-        const bool chooses = choosesPlanned();
-
-        // get all fields...
-        foreach(RideItem *item, context->athlete->rideCache->rides()) {
-
-            // evaluate each ride...
-            Result result = treeRoot->eval(&rt, treeRoot, Result(0), 0,item, NULL);
-            if (result.isNumber && result.number()) {
-                FilterSet::add(filenames, item, chooses);
-            }
-        }
+        errors.clear(); // of the one before
+        filenames = matches();
         emit results(filenames);
         if (list) *list = filenames;
     }
@@ -3827,19 +3848,7 @@ DataFilter::dynamicParse()
     if (rt.isdynamic) {
         // need to reapply on current state
 
-        // clear current filter list
-        filenames.clear();
-        rt.begin();
-        const bool chooses = choosesPlanned();
-
-        // get all fields...
-        foreach(RideItem *item, context->athlete->rideCache->rides()) {
-
-            // evaluate each ride...
-            Result result = treeRoot->eval(&rt, treeRoot, Result(0), 0, item, NULL);
-            if (result.isNumber && result.number())
-                FilterSet::add(filenames, item, chooses);
-        }
+        filenames = matches();
         emit results(filenames);
         if (list) *list = filenames;
     }
@@ -3907,13 +3916,41 @@ DataFilter::formulaNames(QMap<QString,QString> &names, QMap<QString,bool> &numer
     numeric = types;
 }
 
+static const QHash<QString, RideFile::SeriesType> gl_onlybests { { "XPOWER", RideFile::xPower }, { "VAM", RideFile::vam } };
+
+RideFile::SeriesType
+DataFilter::bestSeries(const QString &name)
+{
+    return gl_onlybests.value(name, RideFile::seriesForSymbol(name));
+}
+
+QString
+DataFilter::bestName(RideFile::SeriesType series)
+{
+    return gl_onlybests.key(series, RideFile::symbolForSeries(series));
+}
+
+static const QString gl_trademark("&#8482;");
+
+QString
+DataFilter::parsedName(const QString &name)
+{
+    return name == "BikeScore" ? name + gl_trademark : name;
+}
+
+QString
+DataFilter::nameOf(const RideMetric *metric)
+{
+    return metric->internalName().replace(" ", "_").remove(gl_trademark);
+}
+
 const RideMetric *
 DataFilter::metricNamed(const QString &name)
 {
     QMap<QString,QString> names;
     QMap<QString,bool> numeric;
     formulaNames(names, numeric);
-    return RideMetricFactory::instance().rideMetric(names.value(name));
+    return RideMetricFactory::instance().rideMetric(names.value(parsedName(name)));
 }
 
 void DataFilter::configChanged(qint32)
@@ -4273,8 +4310,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 else {
                     if (e && m) {
                         if (wantname)
-                            if (e->name().startsWith("BikeScore")) list << QString("BikeScore");
-                            else list << e->name();
+                            list << e->name().remove(gl_trademark);
                         else if (wantunit) list << e->units(GlobalContext::context()->useMetricUnits);
                         else {
                             // get metric value then convert to string
@@ -4315,13 +4351,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             }
 
             // get a filter list
-            QStringList filters;
-            const bool chooses = filter.choosesPlanned();
-            foreach(RideItem *ride, m->context->athlete->rideCache->rides()) {
-
-                Result r = filter.evaluate(ride, NULL);
-                if (r.number()) FilterSet::add(filters, ride, chooses);
-            }
+            const QStringList filters = filter.matches();
             Specification spec = s;
             spec.addMatches(filters);
 
@@ -4628,6 +4658,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             // There may have been more zones earlier in the range than there are at the end of it,
             // and the time in those counts too. They have no name or limits now
             int named = nzones;
+            QStringList names; // of those that a label is made of
             QVector<double> seconds;
             if (field != "units" && field != "polarized" && field != "from" && (d != DateRange() || field == "seconds" || field == "time" || field == "percent")) {
                 const auto known = std::find_if(df->zoneTimes.constBegin(), df->zoneTimes.constEnd(), [&](const DataFilterRuntime::ZoneTimes &t) {
@@ -4696,6 +4727,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     else if (field == "color") strings << zoneColor(n, named).name();
 
                     else if (field == "label") {
+                        names << name;
                         const auto text = [&](double v) { return series == "pace" ? pacezones->kphToPaceString(v, metricpace) : QString::number(v); };
                         strings << (n == named-1 ? QString("%1 %2+").arg(name, text(low)) : QString("%1 %2-%3").arg(name, text(low), text(high)));
                     }
@@ -4719,10 +4751,14 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             // those that are compared are beside each other, whatever the limits of each are
             if (field == "label" && df->zoneLabels) {
-                QStringList &shared = (*df->zoneLabels)[series];
+                DataFilterRuntime::ZoneLabels &shared = (*df->zoneLabels)[series];
                 for (int n=0; n<strings.count(); n++) {
-                    if (n < shared.count()) strings[n] = shared[n];
-                    else shared << strings[n];
+                    if (n >= shared.labels.count()) {
+                        shared.labels << strings[n];
+                        shared.names << (n < names.count() ? names[n] : strings[n]);
+                    }
+                    shared.differ |= shared.labels[n] != strings[n];
+                    strings[n] = shared.labels[n];
                 }
             }
 
@@ -5707,10 +5743,13 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 const auto isDay = [](double day) { return day >= 0 && day < 200000; }; // to the year 2447
                 for (double day : days) if (isDay(day)) until(earliest.addDays(day));
 
+                // days alone have no time, and are not all at midnight
+                const bool timed = kind != Periods::TimeOfDay || std::any_of(days.constBegin(), days.constEnd(), [](double day) { return day != floor(day); });
+
                 Periods periods(kind, from, to);
                 Trend trend(periods.count(), static_cast<RideMetric::MetricType>(Trend::rules().indexOf(*(leaf->fparms[3]->lvalue.n))), true);
                 for (int i=0; i<values.count() && i<days.count(); i++) {
-                    if (!isDay(days[i])) continue;
+                    if (!timed || !isDay(days[i])) continue;
 
                     // a part of a day is its time. Not as a QDateTime, which looks up the time zone each time
                     const double day = floor(days[i]);
@@ -5719,17 +5758,20 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 return result(trend.values());
             }
 
-            Specification spec = df->activities(m->context, s, d);
+            const QString symbol = *(leaf->fparms[0]->lvalue.n);
 
+            // the dates of a range that has both ends are the same whatever is in it
             QVector<RideItem*> rides;
-            foreach (RideItem *ride, m->context->athlete->rideCache->rides()) {
-                if (!s.pass(ride) || !spec.pass(ride)) continue;
-                rides << ride;
-                until(ride->dateTime.date());
+            if (symbol != "date" || !from.isValid() || !to.isValid()) {
+                Specification spec = df->activities(m->context, s, d);
+                foreach (RideItem *ride, m->context->athlete->rideCache->rides()) {
+                    if (!s.pass(ride) || !spec.pass(ride)) continue;
+                    rides << ride;
+                    until(ride->dateTime.date());
+                }
             }
 
             Periods periods(kind, from, to);
-            const QString symbol = *(leaf->fparms[0]->lvalue.n);
             if (symbol == "date") {
                 QVector<double> starts(periods.count());
                 for (int i=0; i<starts.count(); i++) starts[i] = kind == Periods::TimeOfDay ? i : earliest.daysTo(periods.start(i));
@@ -6026,23 +6068,29 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             int field = m->context->athlete->measures->getFieldSymbols(group).indexOf(field_symbol);
             if (field < 0) wantdate = true;
 
+            // only the days that have a reading, or every day with a weight carried forward to the next
+            // and in the units of the user, or metric
+            bool readings=false, units=false;
+            for (int i=2; i<leaf->fparms.count(); i++) (*(leaf->fparms[i]->lvalue.n) == "readings" ? readings : units) = true;
+            const bool metric = !units || GlobalContext::context()->useMetricUnits;
+
             // what dates do we have measures for ?
-            QDate firstDate = m->context->athlete->measures->getStartDate(group);
-            QDate lastDate = m->context->athlete->measures->getEndDate(group);
+            const Measures *measures = m->context->athlete->measures;
+            QDate firstDate = measures->getStartDate(group);
+            QDate lastDate = measures->getEndDate(group);
 
             // get measures
             if (firstDate == QDate() || lastDate == QDate()) return returning;
 
-            for(QDate date=firstDate; date <= lastDate; date=date.addDays(1)) {
-
-                if (!spec.pass(date)) continue;
-                double value;
-                if (wantdate) value = earliest.daysTo(date);
-                else value = m->context->athlete->measures->getFieldValue(group,date,field);
-
-                returning.number() += value;
-                returning.asNumeric() << value;
-            }
+            QVector<double> values;
+            const auto add = [&](QDate date) {
+                if (!spec.pass(date)) return;
+                values << (wantdate ? earliest.daysTo(date) : measures->getFieldValue(group, date, field, metric));
+                returning.number() += values.last();
+            };
+            if (readings) for (const QDate &date : m->context->athlete->measures->getGroup(group)->getReadingDates(firstDate, lastDate)) add(date);
+            else for (QDate date=firstDate; date <= lastDate; date=date.addDays(1)) add(date);
+            returning.asNumeric() = values;
             return returning;
         }
 
@@ -6141,9 +6189,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     }
 
                     // use a season meanmax
-                    Specification spec = s;
-                    FilterSet fs = spec.filterSet();
-                    fs.addFilters(df->activityFilter(m->context));
+                    FilterSet fs = df->activities(m->context, s, DateRange(from, to)).filterSet();
                     RideFileCache bestsCache(m->context, from, to, false, QStringList(), true, NULL, &fs);
 
                     // get meanmax, unless its efforts, where we do rather more...
@@ -6558,9 +6604,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             } else {
 
-                Specification spec = s;
-                FilterSet fs = spec.filterSet();
-                fs.addFilters(df->activityFilter(m->context));
+                FilterSet fs = df->activities(m->context, s, d).filterSet();
                 RideFileCache bestsCache(m->context, d.from, d.to, false, QStringList(), true, NULL, &fs);
                 if (want == "bins") {
 
@@ -7971,7 +8015,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                         m->context->athlete->rideCache->getRideTypeCounts(spec, nActivities, nRides, nRuns, nSwims, sport);
                         if (sport.isEmpty()) sport = "Bike"; // default to Bike estimates for backward compatibility
 
-                        const bool perkg = leaf->fparms.count() == 3;
+                        const bool perkg = leaf->fparms.count() == 3 && *(leaf->fparms[2]->lvalue.n) == "perkg";
 
                         // date range, returning a vector
                         foreach(PDEstimate pde, m->context->athlete->getPDEstimates()) {

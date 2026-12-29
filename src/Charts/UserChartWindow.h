@@ -32,6 +32,7 @@ class UserChartWindow : public GcChartWindow {
     // settings are maintained by the userchart widget, we are just a wrapper to include in a perspective.
     Q_PROPERTY(QString settings READ settings WRITE applySettings USER true)
     Q_PROPERTY(QString color READ readColor USER false)
+    Q_PROPERTY(bool preset READ preset USER false)
 
     public:
 
@@ -42,12 +43,19 @@ class UserChartWindow : public GcChartWindow {
         void applySettings(QString x) { chart->applySettings(x); }
         bool isCompare() const override { return chart->comparing(); }
         bool isChoosing() const override { return settingsTool_->isBlank(); }
+        bool preset() const { return chart->chartinfo.preset; }
         QString readColor() const { return chart->chartinfo.bgcolor.name(); }
 
     public slots:
 
         // watch color changes
         void configChanged();
+
+        // what it shows, as CSV
+        void exportData();
+
+        // another one is selected in the sidebar
+        void presetSelected(int index);
 
         // redraw, see ChartHost::Change
         void refresh(int what);

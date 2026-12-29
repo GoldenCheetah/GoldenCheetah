@@ -86,13 +86,7 @@ SearchFilterBox::matches(Context *context, QString filter)
     // search or filter then.......
     if (mode == SearchBox::Filter) {
 
-        DataFilter df(NULL, context, spec);
-        const bool chooses = df.choosesPlanned();
-        foreach(RideItem *item, context->athlete->rideCache->rides()) {
-            Result res = df.evaluate(item, NULL);
-            if (res.isNumber && res.number())
-                FilterSet::add(returning, item, chooses);
-        }
+        returning = DataFilter(NULL, context, spec).matches();
     }
 
     if (mode == SearchBox::Search) {
@@ -107,6 +101,7 @@ SearchFilterBox::matches(Context *context, QString filter)
 bool 
 SearchFilterBox::isNull(QString filter) // is the filter null ?
 {
+    filter = filter.trimmed(); // a chart file ends any text with a space
     if (filter == "filter:" || filter == "search:" || filter == "") return true;
     else return false;
 }

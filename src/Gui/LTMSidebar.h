@@ -84,6 +84,7 @@ class LTMSidebar : public QWidget
         void presetPopup();
         void presetMoved(QTreeWidgetItem *, int, int);
         void addPreset();
+        bool setupPreset(LTMSettings &preset); // with the dialog, and false when that is cancelled
         void editPreset();
         void deletePreset();
         void resetPreset();

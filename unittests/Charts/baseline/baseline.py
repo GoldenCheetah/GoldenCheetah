@@ -132,7 +132,9 @@ def missing(results, write):
     if write: listed.write_text(''.join(f'{c}\t{len(w)}\n' for c, w in sorted(ran.items())))
     wanted = {c: int(n) for c, n in (l.split('\t') for l in listed.read_text().splitlines())}
     fewer = [f'{c}: {len(ran.get(c, ()))} checks, and not {n}' for c, n in wanted.items() if len(ran.get(c, ())) < n]
-    print('\n'.join(fewer + [f'{sum(map(len, ran.values()))} different checks of {len(ran)} charts, {len(fewer)} with checks missing']))
+    more = [f'{c}: {len(w)} checks, and only {wanted.get(c, 0)} are listed, see --write' for c, w in sorted(ran.items()) if len(w) > wanted.get(c, 0)]
+    fewer += more
+    print('\n'.join(fewer + [f'{sum(map(len, ran.values()))} different checks of {len(ran)} charts, {len(fewer)} with checks missing or not listed']))
     return fewer
 
 def compare(old, new):
@@ -166,5 +168,5 @@ args = p.parse_args()
 if args.missing: sys.exit(1 if missing(args.missing, args.write) else 0)
 if args.compare: sys.exit(1 if compare(*args.compare) else 0)
 if not args.results: p.error('say where to put the results')
-if args.test and not args.part and (args.only or '').strip('^$') in ('zones', 'ltm', 'mixed', 'planned', 'history'): p.error(f'{args.only} is only checked with --part, as it changes the athlete, or needs one of its own')
+if args.test and not args.part and (args.only or '').strip('^$') in ('zones', 'ltm', 'mixed', 'planned', 'history', 'saved'): p.error(f'{args.only} is only checked with --part, as it changes the athlete, or needs one of its own')
 record(args.athletes, args.results, args.only, args.times, args.test, args.build, args.part)

@@ -253,6 +253,10 @@ class LTMSettings {
 
         LTMTool *ltmTool;
         QString field1, field2;
+
+        // The settings of the User Chart it is since it was edited in the sidebar, or empty. All of the above is then as it
+        // was before. It is only in charts.xml, beside the rest, where an older release does not look
+        QString chart;
 };
 Q_DECLARE_METATYPE(LTMSettings);
 

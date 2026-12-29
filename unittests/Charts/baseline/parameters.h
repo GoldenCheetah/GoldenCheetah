@@ -5,11 +5,19 @@
 // The checks of the parameters of a program, see 4.5 of CHARTING.md: what may be declared, that a
 // value gives what writing it in the program would, and the controls for them. Included by baseline.cpp.
 
+#include "ChartOptions.h"
 #include "FormulaParameters.h"
 #include "UserChart.h"
 #include "UserChartData.h"
 
 READER(UserChartSeries, QList<GenericSeriesInfo> UserChart::*, &UserChart::seriesinfo)
+
+#include "UserChartWindow.h"
+
+#ifdef GC_HAS_CLOUD_DB
+using HasUserMetricsCall = bool (GcChartWindow::*)();
+READER(HasUserMetrics, HasUserMetricsCall, &GcChartWindow::chartHasUserMetrics)
+#endif
 
 namespace {
 
@@ -52,6 +60,22 @@ void testParameters(Context *context, RideItem *ride, Results &results)
     same("a tick", run(with("$t <- tick(\"On\", 0);", "$t + 1;"), Values { { "$t", 1 } }), "2");
     same("a choice", run(with("$c <- choice(\"Show\", 1, \"Time\", \"Percent\");", "$c = 1 ? 10 : 20;")), "10");
     same("a choice there is no longer", run(with("$c <- choice(\"Show\", 1, \"Time\", \"Percent\");", "$c + 1;"), Values { { "$c", 7 } }), "2");
+    {
+        const QString name = "$k <- pick(\"Of\", POWER, HEARTRATE, \"Heart\", POWER, \"Power (watts)\");", number = "$k <- pick(\"In\", 60, 1, \"second\", 60, \"minute\");", text = "$k <- pick(\"By\", \"b\", \"a\", \"First\", \"b\", \"Second\");";
+        same("one of some names", run(with(name, "samples($k);")), run("{ y { samples(POWER); } }"));
+        same("and another of them", run(with(name, "samples($k);"), Values { { "$k", "HEARTRATE" } }), run("{ y { samples(HEARTRATE); } }"));
+        same("one that is not among them", run(with(name, "samples($k);"), Values { { "$k", "CADENCE" } }), run("{ y { samples(POWER); } }"));
+        same("one of some numbers", run(with(number, "$k*2;")) + run(with(number, "$k*2;"), Values { { "$k", 1 } }), "1202");
+        same("one of some text", run(with(text, "$k = \"b\" ? 1 : 2;")) + run(with(text, "$k = \"b\" ? 1 : 2;"), Values { { "$k", "a" } }), "12");
+        fails("one that starts as none of them", with("$k <- pick(\"Of\", CADENCE, POWER, \"Power\");", "samples($k);"), "$k is not declared as it should be");
+        fails("one without a label", with("$k <- pick(\"Of\", POWER, POWER);", "samples($k);"), "$k is not declared as it should be");
+        fails("one of names and numbers", with("$k <- pick(\"Of\", POWER, POWER, \"Power\", 5, \"Five\");", "samples($k);"), "$k is not declared as it should be");
+        FormulaParameters p { FormulaParameters::in("{ parameters { " + name + " $z <- tick(\"Shade\", 1); needs($z, $k, POWER); } }"), {} };
+        const bool on = p.isOn(p.declared.value(1));
+        const QString says = ChartNames::resolve("$k, $k.unit", p, FormulaParameters());
+        p.values.insert("$k", "HEARTRATE");
+        results.check("it has a label and units, and another may need it", on && !p.isOn(p.declared.value(1)) && says == "Power, watts" && ChartNames::resolve("$k,$k.unit", p, FormulaParameters()) == "Heart,", says);
+    }
     same("a parameter is not the variable of that name", run("{ parameters { " + n + " } init { n <- 3; } y { c($n, n); } }"), QString::number(0.05, 'g', 17) + " 3");
 
     // the first of Anscombe's four, and what is published for it. The engine is checked with the same
@@ -130,6 +154,27 @@ void testParameters(Context *context, RideItem *ride, Results &results)
         settings.program = "{ value { 1; } }";
         factory.addMetric(UserMetric(context, settings));
         results.check("can be used once it is", !run("{ y { Made_For_This; } }").startsWith("not run"), run("{ y { Made_For_This; } }"));
+#ifdef GC_HAS_CLOUD_DB
+        // a chart that uses it can't be uploaded, wherever it says so
+        {
+            QStringList wrong;
+            UserChartWindow window(context, true);
+            for (int where=0; where<5; where++) {
+                GenericChartInfo info;
+                info.kind = "trend";
+                GenericSeriesInfo one;
+                one.name = "One";
+                one.string1 = "{ x { 1; } y { 1; } }";
+                if (where == 1) one.string1 = "{ x { 1; } y { Made_For_This; } }";
+                if (where == 2) one.filter = "filter:Made_For_This > 0";
+                if (where == 3) info.filter = "filter:Made_For_This > 0";
+                if (where == 4) one.values.insert("$metric", "Made_For_This");
+                window.applySettings(UserChart::write(info, { one }, {}));
+                if ((static_cast<GcChartWindow&>(window).*get(HasUserMetrics()))() != (where > 0)) wrong << QString::number(where);
+            }
+            results.check("a chart with a metric of the user's is known, from its formulas, filters and settings", wrong.isEmpty(), wrong.join(", "));
+        }
+#endif
         factory.removeUserMetrics();
         fails("and not once it has gone", "{ y { Made_For_This; } }", "Made_For_This");
     }
@@ -152,7 +197,7 @@ void testParameters(Context *context, RideItem *ride, Results &results)
         results.check("they show what was saved, or the default", number->value() == 0.5 && !tick->isChecked());
         results.check("a number has the decimals it needs", number->decimals() == 2);
         int told = 0;
-        QObject::connect(&chart, &UserChart::userChartConfigChanged, &chart, [&]() { told++; });
+        const auto counting = QObject::connect(&chart, &UserChart::userChartConfigChanged, &chart, [&]() { told++; });
         const auto saved = [&]() { return QJsonDocument::fromJson(chart.settings().toUtf8()).object()["values"].toObject(); };
         tick->setChecked(true);
         results.check("the chart is told of a change", told == 1, QString::number(told));
@@ -162,6 +207,7 @@ void testParameters(Context *context, RideItem *ride, Results &results)
         const QString before = chart.settings();
         chart.applySettings(before);
         results.check("settings are the same once read back", chart.settings() == before);
+        QObject::disconnect(counting); // what it counts in goes here
     }
     chart.applySettings("{\"title\":\"T\",\"type\":1}");
     results.check("a chart without any shows none", options->isHidden());

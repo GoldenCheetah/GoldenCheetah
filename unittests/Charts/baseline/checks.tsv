@@ -53,18 +53,18 @@ bars	19
 dates	19
 device wizard	2
 distribution	41
-filter	22
+filter	23
 histogram	43
-history	10
-host	6
+history	20
+host	12
 hrpw	21
-ltm	60
-mixed	40
-parameters	53
+ltm	153
+mixed	49
+parameters	64
 pfpv	29
-planned	39
+planned	42
 scatter	33
-settings	125
+settings	135
 src/Resources/charts/analysis-histogram.gchart	1
 src/Resources/charts/analysis-hrpw.gchart	1
 src/Resources/charts/analysis-pfpv.gchart	1
@@ -141,7 +141,7 @@ trends compared Was Distribution of a metric	9
 trends compared Weekly	10
 trends compared Weekly bars	9
 trends compared Zones	8
-trends compared tiles	13
+trends compared tiles	15
 trends host	7
 trends-0-00-Overview	35
 trends-0-04-Power engine	14
@@ -155,4 +155,4 @@ trends-4-01-User_Charts_on_Overview tile Zones	3
 trends-4-02-Rides engine	2
 trends-9-00-Every_tile	39
 workout wizard	3
-zones	176
+zones	177

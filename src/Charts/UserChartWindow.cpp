@@ -33,6 +33,7 @@
 #include "HelpWhatsThis.h"
 
 #include <limits>
+#include <QAction>
 #include <QScrollArea>
 #include <QDialog>
 
@@ -46,6 +47,14 @@ UserChartWindow::UserChartWindow(Context *context, bool rangemode) : GcChartWind
 
     // the config
     settingsTool_ = chart->settingsTool();
+
+    // the menu is made from these when it has its controls
+    QAction *settings = new QAction(tr("Chart Settings..."), this);
+    addAction(settings);
+    connect(settings, &QAction::triggered, this, &UserChartWindow::showControls);
+    QAction *save = new QAction(tr("Export Chart Data..."), this);
+    addAction(save);
+    connect(save, &QAction::triggered, this, &UserChartWindow::exportData);
     setControls(settingsTool_);
 
     // layout
@@ -56,11 +65,12 @@ UserChartWindow::UserChartWindow(Context *context, bool rangemode) : GcChartWind
     main->addWidget(chart);
 
     // when a ride or date range is selected, or anything that filters them changes
-    if (rangemode) host()->watch(ChartHost::Dates | ChartHost::Filters | ChartHost::PerspectiveFilter | ChartHost::PerspectiveChanged | ChartHost::CompareDates);
+    if (rangemode) host()->watch(ChartHost::Dates | ChartHost::Filters | ChartHost::PerspectiveFilter | ChartHost::PerspectiveChanged | ChartHost::CompareDates | ChartHost::Values);
     else host()->watch(ChartHost::Ride | ChartHost::PerspectiveChanged | ChartHost::CompareIntervals);
     connect(host(), SIGNAL(changed(int)), this, SLOT(refresh(int)));
     connect(host(), SIGNAL(configChanged(qint32)), this, SLOT(configChanged()));
 
+    if (rangemode) connect(context, &Context::presetSelected, this, &UserChartWindow::presetSelected);
     connect(chart, SIGNAL(userChartConfigChanged()), this, SLOT(configChanged()));
 
     // it is called what it is, until it is given a name
@@ -69,6 +79,20 @@ UserChartWindow::UserChartWindow(Context *context, bool rangemode) : GcChartWind
         if (is == "" || is == tr("User Chart") || is == from) setTitle(to);
     });
     connect(settingsTool_, &UserChartSettings::choosingKind, this, &GcWindow::choosing);
+}
+
+void
+UserChartWindow::exportData()
+{
+    Utils::saveCSV(this, tr("Save Chart Data as CSV"), title(), chart->rows());
+}
+
+void
+UserChartWindow::presetSelected(int index)
+{
+    if (!preset() || index < 0 || index >= context->athlete->presets.count()) return;
+    chart->showPreset(index);
+    setProperty("subtitle", context->athlete->presets.at(index).name);
 }
 
 void
@@ -96,6 +120,7 @@ UserChartWindow::refresh(int what)
         what |= rangemode ? ChartHost::Dates : ChartHost::Ride;
     }
 
+    if (what & ChartHost::Values) chart->setStale();
     if (what & ChartHost::Dates) chart->setDateRange(dateRange());
     else if (what & ChartHost::Ride) {
         // it only redraws for another ride, unless we know better

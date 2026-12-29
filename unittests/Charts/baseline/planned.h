@@ -5,6 +5,10 @@
 // An activity that is planned counts only where a filter says which are, and one that was done as planned counts once.
 // With the athlete of mixed.py, where one of each has the same file name. Included by baseline.cpp, after mixed.h.
 
+#include "TreeMapPlot.h"
+
+READER(TreeMapRoot, TreeMap *TreeMapPlot::*, &TreeMapPlot::root)
+
 namespace {
 
 void testPlanned(Context *context, RideItem *ride, Results &results)
@@ -13,7 +17,6 @@ void testPlanned(Context *context, RideItem *ride, Results &results)
     const RideMetricFactory &factory = RideMetricFactory::instance();
     QList<RideItem*> done, planned;
     for (RideItem *item : context->athlete->rideCache->rides()) if (winter.pass(item->dateTime.date())) (item->planned ? planned : done) << item;
-    const auto equal = [](double a, double b) { return std::abs(a-b) <= 1e-9 * qMax(1.0, std::abs(b)); };
 
     RideItem *asPlanned = NULL, *asDone = NULL;
     for (RideItem *p : planned) for (RideItem *d : done) if (p->fileName == d->fileName) { asPlanned = p; asDone = d; }
@@ -22,14 +25,8 @@ void testPlanned(Context *context, RideItem *ride, Results &results)
     const RideMetric *metric = factory.rideMetric("total_distance");
     const auto sum = [&](const QList<RideItem*> &items) { return together(metric, items, true); };
     const double justDone = sum(done), justPlanned = sum(planned), all = justDone + justPlanned;
-    const auto is = [&](const QString &what, double got, double want) { results.check(what, equal(got, want), QString("%1 not %2").arg(got).arg(want)); };
-    const auto total = [&](const QString &y) {
-        UserChartData data(context, NULL, "{ y { " + y + "; } }", true);
-        if (data.program->getErrors().count()) { results.check(y + " can be read", false, data.program->getErrors().join("; ")); return -1.0; }
-        data.compute(ride, Specification(), winter);
-        const QVector<double> v = data.y.asNumeric();
-        return v.isEmpty() ? data.y.number() : std::accumulate(v.begin(), v.end(), 0.0);
-    };
+    const auto is = [&](const QString &what, double got, double want) { results.check(what, closeTo(got, want), QString("%1 not %2").arg(got).arg(want)); };
+    const auto total = [&](const QString &y) { return valueOf(context, ride, y, winter, true).number(); };
     is("trend() is of those that are done", total("trend(Distance, week)"), justDone);
     is("and of those that are planned if a filter says so", total("activities(\"isPlanned = 1\", trend(Distance, week))"), justPlanned);
     is("or not planned", total("activities(\"isPlanned = 0\", trend(Distance, week))"), justDone);
@@ -54,12 +51,8 @@ void testPlanned(Context *context, RideItem *ride, Results &results)
 
     // from the sidebar, a chart and a tile, where only the names of the activities are left of a filter
     const auto filtered = [&](const QString &filter, const QString &y) {
-        context->ishomefiltered = true;
-        context->homeFilters = SearchFilterBox::matches(context, filter);
-        const double got = total(y);
-        context->ishomefiltered = false;
-        context->homeFilters.clear();
-        return got;
+        const Filtered guard(context, SearchFilterBox::matches(context, filter));
+        return total(y);
     };
     is("a filter in the sidebar", filtered("filter:Distance > 0", "trend(Distance, week)"), justDone);
     is("one of those that are planned", filtered("filter:isPlanned = 1", "trend(Distance, week)"), justPlanned);
@@ -81,8 +74,8 @@ void testPlanned(Context *context, RideItem *ride, Results &results)
     is("a chart with a filter", chart("filter:Distance > 0"), justDone);
     is("a chart of those that are planned", chart("filter:isPlanned = 1"), justPlanned);
 
-    const auto tiles = [&](const QString &filter) {
-        OverviewWindow page(context, OverviewScope::TRENDS);
+    const auto tiles = [&](const QString &filter, OverviewScope scope = OverviewScope::TRENDS) {
+        OverviewWindow page(context, scope);
         page.resize(1200, 900);
         page.show();
         ChartSpace *space = page.findChild<ChartSpace*>();
@@ -101,9 +94,27 @@ void testPlanned(Context *context, RideItem *ride, Results &results)
     const QString without = tiles(""), with = tiles("filter:isPlanned = 1");
     results.check("tiles are of those that are done", without == both(justDone), without + " not " + both(justDone));
     results.check("and of those that are planned if their filter says so", with == both(justPlanned), with + " not " + both(justPlanned));
+    const QString plan = tiles("", OverviewScope::PLAN), planOnly = tiles("filter:isPlanned = 1", OverviewScope::PLAN);
+    results.check("an Overview in Plan is the same", plan == both(justDone) && planOnly == both(justPlanned), plan + " and " + planOnly);
+
+    // TreeMap has the filter of the sidebar
+    const auto treemap = [&](const QString &filter) {
+        const Filtered guard(context, filter.isEmpty() ? QStringList() : SearchFilterBox::matches(context, filter), !filter.isEmpty());
+        TreeMapWindow map(context);
+        map.resize(600, 400);
+        map.show();
+        map.setProperty("metric", "total_distance");
+        map.setProperty("dateRange", QVariant::fromValue<DateRange>(winter));
+        settle(50);
+        map.refresh();
+        TreeMapPlot *plot = map.findChild<TreeMapPlot*>();
+        return plot ? (plot->*get(TreeMapRoot()))->value : -1;
+    };
+    is("TreeMap", treemap(""), justDone);
+    is("TreeMap of those that are planned", treemap("filter:isPlanned = 1"), justPlanned);
 
     // LTM, while it is there
-    if (LTMPlot *plot = context->mainWindow->findChild<LTMPlot*>()) {
+    if (LTMPlot *plot = ltmPlot(context->mainWindow, context)) {
         LTMSettings settings, *was = plot->*get(LTMPlotSettings());
         plot->*get(LTMPlotSettings()) = &settings;
         settings.start = QDateTime(winter.from, QTime(0,0));
@@ -146,10 +157,10 @@ void testPlanned(Context *context, RideItem *ride, Results &results)
         stress.symbol = "coggan_tss";
         stress.stressType = STRESS_PLANNED_STS;
         const double unfiltered = curve(stress, ""), some = curve(stress, "filter:BikeStress >= 0");
-        results.check("LTM: what is planned in a PMC is there with a filter", unfiltered > 0 && equal(some, unfiltered), QString("%1 and %2").arg(some).arg(unfiltered));
+        results.check("LTM: what is planned in a PMC is there with a filter", unfiltered > 0 && closeTo(some, unfiltered), QString("%1 and %2").arg(some).arg(unfiltered));
         plot->*get(LTMPlotSettings()) = was;
     } else results.check("there is an LTM chart for what is planned", false);
-    results.check("what is planned is in the PMC", total("pmc(BikeStress, stress, planned)") > 0 && equal(total("activities(\"BikeStress >= 0\", pmc(BikeStress, stress, planned))"), total("pmc(BikeStress, stress, planned)")));
+    results.check("what is planned is in the PMC", total("pmc(BikeStress, stress, planned)") > 0 && closeTo(total("activities(\"BikeStress >= 0\", pmc(BikeStress, stress, planned))"), total("pmc(BikeStress, stress, planned)")));
 
     // what is in two filters, by the names that are left of them
     {

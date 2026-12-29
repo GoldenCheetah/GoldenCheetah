@@ -6,6 +6,7 @@
 
 #include "LTMSettings.h"
 #include "LTMChartParser.h"
+#include "LTMConvert.h"
 
 #include <QBuffer>
 #include <QDirIterator>
@@ -269,6 +270,30 @@ QStringList lost(const Properties &from, const Properties &to)
     return list;
 }
 
+// An LTM chart is now a User Chart, with all that it was saved with. What its curves become is in ltm.h. Those settings are
+// taken out of what it was, so that all others are still compared
+QStringList becameTrend(Properties &was, const Properties &now, const QString &id)
+{
+    QStringList wrong;
+    const auto had = [&](const char *name) { return was.value(name).second; };
+    const QJsonObject is = toJson(now.value("settings").second);
+    const LTMSettings curves = decode(QByteArray::fromBase64(had("settings").toLatin1()));
+    if (id != "45" || is["kind"].toString().trimmed() != "trend") wrong << "is not a User Chart of its kind";
+    QStringList names;
+    for (const QJsonValue &v : is["SERIES"].toArray()) names << v.toObject()["name"].toString().trimmed();
+    if (names.isEmpty() || names.count() != curves.metrics.count()) wrong << QString("has %1 curves of %2").arg(names.count()).arg(curves.metrics.count());
+    const QString group = is["values"].toObject()["$group"].toString("week").trimmed();
+    if (was.contains("bin") && group != LTMConvert::period(had("bin").toInt() + 1)) wrong << "is grouped by " + group;
+    if (was.contains("legend") && (is["legendpos"].toInt() == ChartEngine::ChartSpec::Nowhere) != (had("legend") == "0")) wrong << "legend";
+    for (const char *name : { "events", "preset", "stack" }) if (was.contains(name) && is[name].toBool() != (had(name) == "1")) wrong << name;
+    if (is["zones"].toBool() != (had("shade") == "1") || is["table"].toBool() != (had("data") == "1")) wrong << "zones or table";
+    const QJsonObject dates = is["dates"].toObject();
+    if (was.contains("useSelected") && dates["mode"].toInt() != had("useSelected").toInt()) wrong << "dates";
+    if (SearchFilterBox::isNull(had("filter")) ? is["filter"].toString().trimmed() != "" : is["filter"].toString().trimmed() != had("filter").trimmed()) wrong << "filter";
+    for (const char *gone : { "settings", "preset", "bin", "shade", "data", "stack", "stackWidth", "legend", "events", "banister", "filter", "fromDate", "toDate", "startDate", "lastN", "lastNX", "prevN", "useSelected" }) was.remove(gone);
+    return wrong;
+}
+
 // what was saved, kept in the results so that two builds can be compared to the byte
 void keep(QString text)
 {
@@ -310,6 +335,10 @@ QStringList saveAgain(Context *context, QString xml, int type, QString folder)
             for (const QString &gone : b.gone) was[i].remove(gone);
             was[i].remove("(id)");
             break;
+        }
+        if (was[i].value("(id)").second == "7") {
+            for (const QString &wrong : becameTrend(was[i], now[i], now[i].value("(id)").second)) problems << was[i].value("(title)").second + ": " + wrong;
+            was[i].remove("(id)");
         }
         foreach (QString problem, lost(was[i], now[i])) problems << (i ? was[i].value("(title)").second + ": " : "") + problem;
     }
@@ -395,6 +424,10 @@ void testDefinitions(Context *context)
                 a.insert(name, { p < 0 ? "" : meta->property(p).typeName(), properties[name] });
             }
             foreach (QString name, now.keys()) b.insert(name, { "", now[name] });
+            if (a.value("TYPE").second == "7") {
+                problems << becameTrend(a, b, b.value("TYPE").second);
+                a.remove("TYPE");
+            }
             problems << lost(a, b);
         }
         results.check("a chart loads, and saves as it was", problems.isEmpty(), problems.join("; "));

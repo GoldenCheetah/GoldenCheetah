@@ -6,6 +6,7 @@
 // that starts on the first day of a week, and what LTM does not do. Included by baseline.cpp.
 
 #include "LTMPlot.h"
+#include "LTMWindow.h"
 #include "Trend.h"
 #include "UserChartData.h"
 
@@ -15,23 +16,31 @@ typedef void (LTMPlot::*LTMData)(Context *, LTMSettings *, MetricDetail, QVector
 READER(LTMPlotData, LTMData, &LTMPlot::createMetricData)
 READER(LTMPlotSettings, LTMSettings *LTMPlot::*, &LTMPlot::settings)
 
+// Nothing in the app opens one any more, so there is one to compare with that is never seen
+inline LTMPlot *ltmPlot(QWidget *window, Context *context)
+{
+    LTMWindow *ltm = window->findChild<LTMWindow*>("compared");
+    if (!ltm) {
+        ltm = new LTMWindow(context);
+        ltm->setObjectName("compared");
+        ltm->setParent(window);
+        ltm->hide();
+    }
+    return ltm->findChild<LTMPlot*>();
+}
+
 namespace {
 
 void testTrend(QWidget *window, Context *context, RideItem *ride, Results &results)
 {
     const DateRange range(QDate(2026,6,22), QDate(2026,12,21), "Baseline");
-    const auto run = [&](const QString &y, const DateRange &over) {
-        UserChartData data(context, NULL, "{ y { " + y + " } }", true);
-        if (data.program->getErrors().count()) fprintf(stderr, "%s: %s\n", y.toUtf8().constData(), data.program->getErrors().join("; ").toUtf8().constData());
-        else data.compute(ride, Specification(), over);
-        return data.y.asNumeric();
-    };
+    const auto run = [&](const QString &y, const DateRange &over) { return valueOf(context, ride, y, over, true).asNumeric(); };
     const auto text = [](const QVector<double> &v) { QStringList s; for (double x : v) s << QString::number(x); return s.join(" "); };
     const auto is = [&](const char *what, const QVector<double> &got, const QVector<double> &want) {
         results.check(what, got == want, text(got).left(200) + ", not " + text(want).left(200));
     };
 
-    LTMPlot *plot = window->findChild<LTMPlot*>();
+    LTMPlot *plot = ltmPlot(window, context);
     results.check("there is an LTM chart to compare with", plot != NULL);
     if (plot) {
         const RideMetricFactory &factory = RideMetricFactory::instance();
@@ -48,11 +57,8 @@ void testTrend(QWidget *window, Context *context, RideItem *ride, Results &resul
             QStringList differ, others;
             foreach (const QString &symbol, factory.allMetrics()) {
                 const RideMetric *metric = factory.rideMetric(symbol);
-                const QString name = metric->internalName().replace(" ", "_");
-                DataFilter known(NULL, context);
-                if (known.rt.lookupMap.value(name) != symbol) continue;
-                // some have signs that a formula can't have
-                if (known.check("{ y { trend(" + name + ", day); } }").count()) continue;
+                const QString name = inFormula(context, metric);
+                if (name.isEmpty()) continue;
 
                 MetricDetail detail;
                 detail.symbol = symbol;
@@ -381,6 +387,19 @@ void testFilter(Context *context, Results &results)
         athlete->forgetBests(day, item->fileName);
         results.check("bests are forgotten when an activity changes", before && kept(day) == 0 && kept(other) == 1 && athlete->bests[{ -1, -1 }].keys() == QStringList("another"), QString("%1 and %2").arg(kept(day)).arg(kept(other)));
         athlete->bests.remove({ -1, -1 });
+
+        // and moving one forgets those of the day it was, and of the day it is
+        RideItem *moves = athlete->rideCache->rides()[1];
+        const QDateTime from = moves->dateTime, to = from.addDays(-2000);
+        const QString was = moves->fileName;
+        RideFileCache here(context, from.date(), from.date()), there(context, to.date(), to.date()), third(context, other, other);
+        athlete->bests[{ -1, -1 }] = { { was, 1 }, { "another", 2 } };
+        const bool ready = kept(from.date()) == 1 && kept(to.date()) == 1;
+        const auto moved = athlete->rideCache->moveActivity(moves, to);
+        results.check("and those of both dates when it is moved", moved.success && ready && moves->fileName != was && kept(from.date()) == 0 && kept(to.date()) == 0 && kept(other) == 1 && !athlete->bests[{ -1, -1 }].contains(was) && athlete->bests[{ -1, -1 }].contains("another"),
+                      moved.error + QString(" %1, %2 and %3").arg(kept(from.date())).arg(kept(to.date())).arg(kept(other)));
+        athlete->bests.remove({ -1, -1 });
+        athlete->rideCache->moveActivity(moves, from);
     }
 
     UserChart ride(NULL, context, false);

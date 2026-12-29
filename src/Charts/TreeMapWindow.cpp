@@ -16,6 +16,7 @@
  * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
+#include "DataFilter.h"
 #include "TreeMapWindow.h"
 #include "LTMTool.h"
 #include "TreeMapPlot.h"
@@ -79,13 +80,6 @@ TreeMapWindow::TreeMapWindow(Context *context) :
     //title->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
 
     // widgets
-
-    // setup the popup widget
-    popup = new GcPane();
-    ltmPopup = new LTMPopup(context);
-    QVBoxLayout *popupLayout = new QVBoxLayout();
-    popupLayout->addWidget(ltmPopup);
-    popup->setLayout(popupLayout);
 
     // controls
     field1 = new QComboBox(this);
@@ -173,7 +167,6 @@ TreeMapWindow::TreeMapWindow(Context *context) :
 
 TreeMapWindow::~TreeMapWindow()
 {
-    delete popup;
 }
 
 void
@@ -248,9 +241,7 @@ TreeMapWindow::refresh()
         }
 
         // set the specification
-        FilterSet fs;
-        fs.addFilter(context->isfiltered, context->filters);
-        fs.addFilter(context->ishomefiltered, context->homeFilters);
+        FilterSet fs = DataFilter::filtersOf(context);
         if (myPerspective) fs.addFilter(myPerspective->isFiltered(), myPerspective->filterlist(dr));
         settings.specification.setFilterSet(fs);
         settings.specification.setPlanFilter(PlanFilterType::IncludeIfChosen);
@@ -320,8 +311,8 @@ TreeMapWindow::cellClicked(QString f1, QString f2)
     const RideMetricFactory &factory = RideMetricFactory::instance();
     const RideMetric *metric = factory.rideMetric(settings.symbol);
 
-    ltmPopup->setData(spec, metric, QString(tr("%1 activities")).arg(count));
-    popup->show();
+    popup.popup(context)->setData(spec, metric, QString(tr("%1 activities")).arg(count));
+    popup.show();
 
 }
 

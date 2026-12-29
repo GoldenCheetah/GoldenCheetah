@@ -4176,12 +4176,7 @@ class LTMPlotBackground: public QwtPlotItem
                     r.setLeft(left);
                     r.setRight(right);
 
-                    QColor shading_color = zoneColor(z, num_zones);
-                    shading_color.setHsv(
-                        shading_color.hue(),
-                        shading_color.saturation() / 4,
-                        shading_color.value()
-                        );
+                    QColor shading_color = zoneShade(z, num_zones);
                     r.setBottom(yMap.transform(zone_lows[z]));
                     if (z + 1 < num_zones)
                         r.setTop(yMap.transform(zone_lows[z + 1]));

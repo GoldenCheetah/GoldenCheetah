@@ -28,7 +28,13 @@
 #include "ChartOptions.h"
 #include "ChartWidget.h"
 #include "Voronoi.h"
+#include "LTMOutliers.h"
+#include "LTMTrend.h"
 
+#include <gsl/gsl_math.h>
+#include <gsl/gsl_multifit.h>
+#include <gsl/gsl_poly.h>
+#include <qwt_spline_curve_fitter.h>
 #include <algorithm>
 #include <limits>
 #include <QVBoxLayout>
@@ -129,6 +135,8 @@ GenericChart::initialiseChart(QString title, int type, bool animate, int legendp
     // store info as its passed to us
     newSeries.clear();
     newAxes.clear();
+    newLines.clear();
+    newBands.clear();
 
     return true;
 }
@@ -213,6 +221,167 @@ static Dataset::Handle samples(const GenericSeriesInfo &series, bool onlyy, cons
     if (series.dates.count() >= count && !series.dates.isEmpty()) columns.push_back(column(series.dates, count));
     else if (series.pointcolors.count() == count && count) columns.push_back(column(series.pointcolors, count)); // not when comparing, see describe()
     return Dataset::make(std::move(columns), keys, series.fseries);
+}
+
+// A line through what a series shows, from one end of the chart to the other where it can be
+static QVector<QLineF> trendline(const GenericSeriesInfo &series, const QVector<double> &x, const QVector<double> &y, double from, double to)
+{
+    QVector<QLineF> lines;
+    const int n = x.count();
+    if (n < (series.trendline == GenericSeriesInfo::Moving ? 6 : series.trendline == GenericSeriesInfo::Quadratic ? 4 : 3)) return lines;
+
+    // from the first, as days are large numbers to have the squares of
+    QVector<double> at = x;
+    for (double &v : at) v -= x[0];
+    QPolygonF points;
+    const auto along = [&](double from, double to, std::function<double(double)> of) {
+        for (int i=0; i<=100; i++) {
+            const double v = from + (to - from) * i / 100;
+            points << QPointF(v + x[0], of(v));
+        }
+    };
+    switch (series.trendline) {
+    case GenericSeriesInfo::Linear:
+    case GenericSeriesInfo::Mean: {
+        LTMTrend fit(at.constData(), y.constData(), n);
+        const double mean = fit.getYavg();
+        along(from - x[0], to - x[0], [&](double v) { return series.trendline == GenericSeriesInfo::Mean ? mean : fit.getYforX(v); });
+        break;
+    }
+    case GenericSeriesInfo::Quadratic: {
+        // a + b*x + c*x^2, of x as a part of all there is
+        const double all = at.last() > 0 ? at.last() : 1;
+        gsl_matrix *in = gsl_matrix_alloc(n, 3), *cov = gsl_matrix_alloc(3, 3);
+        gsl_vector *found = gsl_vector_alloc(3);
+        for (int i=0; i<n; i++) for (int k=0; k<3; k++) gsl_matrix_set(in, i, k, gsl_pow_int(at[i] / all, k));
+        const gsl_vector_const_view out = gsl_vector_const_view_array(y.constData(), n);
+        gsl_multifit_linear_workspace *work = gsl_multifit_linear_alloc(n, 3);
+        double chisq;
+        gsl_multifit_linear(in, &out.vector, found, cov, &chisq, work);
+        along(0, at.last(), [&](double v) { return gsl_poly_eval(found->data, 3, v / all); });
+        gsl_multifit_linear_free(work);
+        gsl_vector_free(found);
+        gsl_matrix_free(cov);
+        gsl_matrix_free(in);
+        break;
+    }
+    case GenericSeriesInfo::Moving: {
+        // Holt-Winters, over ten periods. One with nothing counts as the next that has something
+        const double alpha = 2.0 / 11, beta = 0.15;
+        double step = 0, s = y[0], b = 0;
+        for (int i=1; i<n; i++) if (at[i] > at[i-1] && (step == 0 || at[i] - at[i-1] < step)) step = at[i] - at[i-1];
+        if (step <= 0) return lines;
+        points << QPointF(x[0], s);
+        for (int i=1; i<n; i++) {
+            const int periods = qBound(1, qRound((at[i] - at[i-1]) / step), 10000);
+            for (int k=1; k<=periods; k++) {
+                const double was = s;
+                s = alpha * y[i] + (1 - alpha) * (s + b);
+                b = beta * (s - was) + (1 - beta) * b;
+                points << QPointF(x[i-1] + (x[i] - x[i-1]) * k / periods, s);
+            }
+        }
+        break;
+    }
+    }
+    for (int i=1; i<points.count(); i++) lines << QLineF(points[i-1], points[i]);
+    return lines;
+}
+
+// The highest and then the lowest of a series, by where they are in it
+QVector<int>
+GenericChart::extremes(const GenericSeriesInfo &series, const QVector<double> &y)
+{
+    QMap<double, int> sorted;
+    for (int i=0; i<y.count(); i++) {
+        if (y[i] == 0) continue;
+        const double before = y.value(i-1), after = y.value(i+1); // nothing comes after the last
+        if (!series.peaks || (i && ((before < y[i] && after < y[i]) || (before > y[i] && after > y[i])))) sorted.insert(y[i], i);
+    }
+    const QList<int> all = sorted.values();
+    QVector<int> found;
+    for (int i=0; i<series.highest && i<all.count(); i++) found << all[all.count() - 1 - i];
+    for (int i=0; i<series.lowest && i<all.count(); i++) if (!found.contains(all[i])) found << all[i];
+    return found;
+}
+
+// A curve through all the points, between those that are missing. It is fitted where a unit is about a pixel, as it is
+// made of lines that are as long as they can be without that being seen
+static Dataset::Handle smoothed(const GenericSeriesInfo &series)
+{
+    const int count = qMin(series.xseries.count(), series.yseries.count());
+    const auto there = [&](int i) { return std::isfinite(series.xseries[i]) && std::isfinite(series.yseries[i]); };
+    QPolygonF points;
+    for (int i=0; i<count; i++) if (there(i)) points << QPointF(series.xseries[i], series.yseries[i]);
+    const QRectF all = points.boundingRect();
+    const double w = all.width() > 0 ? 2000 / all.width() : 1, h = all.height() > 0 ? 2000 / all.height() : 1;
+    const QwtSplineCurveFitter fitter;
+    std::vector<double> x, y;
+    QPolygonF run;
+    const auto add = [&]() {
+        if (run.isEmpty()) return;
+        if (!x.empty()) { // there is a gap
+            x.push_back(x.back());
+            y.push_back(std::numeric_limits<double>::quiet_NaN());
+        }
+        for (const QPointF &p : run.count() > 2 ? fitter.fitCurve(run) : run) {
+            x.push_back(p.x() / w + all.left());
+            y.push_back(p.y() / h + all.top());
+        }
+        run.clear();
+    };
+    for (int i=0; i<count; i++) {
+        if (there(i)) run << QPointF((series.xseries[i] - all.left()) * w, (series.yseries[i] - all.top()) * h);
+        else add();
+    }
+    add();
+    return Dataset::make({ Column::make(std::move(x)), Column::make(std::move(y)) });
+}
+
+// what the user wants on top of a series. The ends are those of all that share its x axis
+static QVector<MarkerSpec> onTop(const GenericSeriesInfo &series, const QString &id, const QColor &color, bool bar, double from, double to)
+{
+    QVector<MarkerSpec> list;
+    if (!series.trendline && series.highest <= 0 && series.lowest <= 0 && series.outliers <= 0) return list;
+    QVector<double> x, y;
+    QVector<int> places;
+    for (int i=0; i<series.yseries.count() && (bar || i<series.xseries.count()); i++) {
+        const double at = bar ? i : series.xseries[i];
+        if (!std::isfinite(at) || !std::isfinite(series.yseries[i])) continue;
+        x << at;
+        y << series.yseries[i];
+        places << i;
+    }
+    MarkerSpec marker;
+    marker.series = id;
+    marker.id = id + " trend";
+    marker.kind = MarkerSpec::Segments;
+    marker.color = color.darker(200);
+    marker.width = 2;
+    marker.segments = trendline(series, x, y, from, to);
+    if (!marker.segments.isEmpty()) list << marker;
+
+    const auto mark = [&](const QString &what, const QVector<int> &which, double size, int alpha, bool values) {
+        if (which.isEmpty()) return;
+        MarkerSpec some;
+        some.series = id;
+        some.id = id + " " + what;
+        some.kind = MarkerSpec::Points;
+        some.color = color;
+        some.color.setAlpha(alpha);
+        some.size = series.symbol > 0 ? size * 2 : size;
+        some.values = values;
+        for (int i : which) some.samples << places[i];
+        list << some;
+    };
+    if (series.outliers > 0 && x.count() > 10 && series.outliers < x.count()) {
+        LTMOutliers ranked(x.data(), y.data(), x.count(), 10);
+        QVector<int> which;
+        for (int i=0; i<series.outliers; i++) which << ranked.getIndexForRank(i);
+        mark("outliers", which, 10, 50, false);
+    }
+    mark("extremes", GenericChart::extremes(series, y), 6, 200, !series.datalabels);
+    return list;
 }
 
 // what a program had to say about a series with annotate()
@@ -300,6 +469,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
     spec.theme = GCColor::chartTheme(bgcolor, scale);
     spec.scale = scale;
     spec.animate = animate;
+    spec.chart = number;
     spec.legend = legendpos < 0 || legendpos > 4 ? ChartSpec::Nowhere : static_cast<ChartSpec::Legend>(legendpos);
     spec.bars = type == GC_CHART_STACK ? ChartSpec::Stacked : type == GC_CHART_PERCENT ? ChartSpec::Percent : ChartSpec::Grouped;
 
@@ -337,6 +507,18 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
         }
     }
 
+    QHash<QString, QPair<double, double>> ends; // of each x axis
+    foreach (const GenericSeriesInfo &info, all) {
+        const bool bar = bars && isBar(info);
+        const auto reach = [&](double v) {
+            if (!std::isfinite(v)) return;
+            const auto found = ends.find(info.xname);
+            if (found == ends.end()) ends.insert(info.xname, { v, v });
+            else *found = { qMin(found->first, v), qMax(found->second, v) };
+        };
+        if (bar && !info.yseries.isEmpty()) { reach(-0.5); reach(info.yseries.count() - 0.5); }
+        if (!bar) for (double v : info.xseries) reach(v);
+    }
     foreach (const GenericSeriesInfo &info, all) {
 
         // standard colors are encoded 1,1,x - where x is the index into the colorset
@@ -375,12 +557,15 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
         series.width = int(info.size * scale); // whole pixels
         series.size = info.size * scale;
         series.legend = info.legend;
+        series.base = info.base;
+        series.hidden = info.hidden && info.legend; // or there is no way to see it
         series.values = info.datalabels && (info.barlabels || !(bars && isBar(info)));
 
         QStringList keys;
         const bool bar = bars && isBar(info);
         if (bar) {
             series.type = SeriesSpec::Bar;
+            series.shaded = info.shaded;
         } else if (type == GC_CHART_PIE) {
             series.type = SeriesSpec::Pie;
             for (int i=0; i<info.yseries.count(); i++) {
@@ -426,7 +611,39 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
         }
         spec.series << series;
         spec.markers << markers(info, series.id, overlaid ? color : spec.theme.marker);
+        if (info.smooth && !onlyy && type != GC_CHART_SCATTER && series.line != Qt::NoPen && !series.steps) {
+            // what is read and selected is still the samples
+            spec.series.last().drawn = smoothed(info);
+        }
+        if (type != GC_CHART_PIE) spec.markers << onTop(info, series.id, color, bar, ends[info.xname].first, ends[info.xname].second);
         if (spec.bands.isEmpty()) spec.bands = bands(info); // they are the same for all, or can't be told apart
+    }
+
+    for (const GenericBand &from : newBands) {
+        if (!find(from.yaxis) || !find(from.xaxis)) continue;
+        BandSpec band;
+        band.id = QString("band %1").arg(spec.bands.count());
+        band.axis = from.yaxis;
+        band.from = from.from;
+        band.to = from.to;
+        band.along = from.xaxis;
+        band.start = from.start;
+        band.stop = from.stop;
+        (from.text.isEmpty() ? band.color : band.text) = from.color;
+        band.label = from.text;
+        spec.bands << band;
+    }
+    for (const GenericLine &line : newLines) {
+        if (!find(line.axis)) continue;
+        MarkerSpec marker;
+        marker.id = QString("line %1").arg(spec.markers.count());
+        marker.axis = line.axis;
+        marker.at = line.at;
+        marker.label = line.text;
+        marker.line = line.style;
+        marker.color = spec.theme.marker;
+        marker.text = line.color;
+        spec.markers << marker;
     }
 
     // now what was said about the axes, if anything was. The first to be set wins
@@ -436,7 +653,8 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
         const GenericAxisInfo &info = newAxes[index];
 
         // -1 if not passed, for all of these
-        axis.zero = false;
+        axis.zero = info.zero;
+        if (info.zero) axis.margin = 0.1; // for what is written over the highest
         if (info.minx != -1 && std::isfinite(info.minx)) axis.from = info.minx;
         if (info.maxx != -1 && std::isfinite(info.maxx)) axis.to = info.maxx;
         if (axis.vertical && (info.align == 1 || info.align == 3)) axis.opposite = info.align == 3;
@@ -490,7 +708,12 @@ GenericChart::sampleClicked(int plot, QString series, int sample)
 {
     if (plot >= currentPlots.count()) return;
     const SeriesSpec *s = currentPlots[plot].find(series);
-    if (!s || sample >= s->data->origins().count()) return;
+    if (!s || sample < 0 || sample >= s->data->column(s->y)->count()) return;
+
+    if (sample >= s->data->origins().count()) { // it is not of one activity
+        emit pointClicked(series, sample, s->type == SeriesSpec::Bar ? sample : (*s->data->column(s->x))[sample]);
+        return;
+    }
 
     // click thru. We may be told to draw something else before this returns
     RideItem *ride = context->athlete->rideCache->getRide(s->data->origins().at(sample));
@@ -526,6 +749,8 @@ GenericChart::finaliseChart()
     // set current and wipe rest
     currentPlots = plots;
     newAxes.clear();
+    newLines.clear();
+    newBands.clear();
     newSeries.clear();
     setUpdatesEnabled(true);
 

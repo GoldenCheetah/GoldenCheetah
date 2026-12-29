@@ -429,7 +429,8 @@ ChartKindButton::paintEvent(QPaintEvent *)
     const double scale = (picture - 16 *dpiYFactor) / 48;
     painter.translate((width() - 90*scale)/2, 10 *dpiYFactor);
     painter.scale(scale, scale);
-    const QColor first("#4c93f0"), second("#f2a030");
+    const QStringList &colors = ChartNames::palette();
+    const QColor first(colors[0]), second(colors[1]);
     const auto bars = [&](const QVector<double> &heights, double w, double gap) {
         painter.setPen(Qt::NoPen);
         painter.setBrush(first);
@@ -468,7 +469,7 @@ ChartKindButton::paintEvent(QPaintEvent *)
         break;
     case ChartKind::Ring: {
             painter.setBrush(Qt::NoBrush);
-            const QColor of[] = { first, second, QColor("#5fb8a5"), QColor("#b58cf0") };
+            const QColor of[] = { first, second, QColor(colors[2]), QColor(colors[3]) };
             const int share[] = { 40, 28, 20, 12 };
             int from = 90*16;
             for (int i=0; i<4; i++) {
@@ -481,7 +482,7 @@ ChartKindButton::paintEvent(QPaintEvent *)
         break;
     case ChartKind::Shares: {
             painter.setPen(Qt::NoPen);
-            const QColor of[] = { QColor("#e05050"), first, second };
+            const QColor of[] = { QColor(colors[4]), first, second };
             const int share[] = { 60, 25, 15 };
             int from = 90*16;
             for (int i=0; i<3; i++) {

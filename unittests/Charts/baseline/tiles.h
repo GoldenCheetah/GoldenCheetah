@@ -913,17 +913,23 @@ void testComparedTiles(Perspective *page, Context *context, bool dates, const QL
 
     QVector<QMap<ChartSpaceItem*, QStringList>> alone;
     QStringList texts;
-    pick(subjects.last()); // so that the first is told of it afresh
-    foreach (const Compared &s, subjects) {
-        pick(s);
-        settle(1200);
-        QMap<ChartSpaceItem*, QStringList> says;
-        foreach (ChartSpaceItem *item, space->allItems()) says[item] = saysAlone(item);
-        alone << says;
-        texts << contents();
-    }
+    const auto lookAtEach = [&]() {
+        alone.clear();
+        texts.clear();
+        pick(subjects.last()); // so that the first is told of it afresh
+        foreach (const Compared &s, subjects) {
+            pick(s);
+            settle(1200);
+            QMap<ChartSpaceItem*, QStringList> says;
+            foreach (ChartSpaceItem *item, space->allItems()) says[item] = saysAlone(item);
+            alone << says;
+            texts << contents();
+        }
+    };
+    lookAtEach();
     look("alone");
 
+    bool ordered = true; // what is in a tile is in the same order
     auto check = [&](const QString &what, const QList<int> &which) {
         QStringList wrong, nothing;
         foreach (ChartSpaceItem *item, space->allItems()) {
@@ -943,8 +949,7 @@ void testComparedTiles(Perspective *page, Context *context, bool dates, const QL
                 // the user chart is checked in full in a window. One of one looks as it does when selected
                 if (item->type == OverviewItemType::USERCHART && which.count() == 1) is = saysAlone(item);
                 if (is.join("").isEmpty() && was.join("").isEmpty()) nothing << label(item) + " of " + subjects[which[i]].name;
-                is.sort();
-                was.sort();
+                if (!ordered) { is.sort(); was.sort(); }
                 // by date, a tile leaves out the first tenth of the days when it isn't comparing
                 if (item->type == OverviewItemType::ACTIVITIES) foreach (const QString &one, QStringList(is)) if (!was.contains(one) && was.count()) is.removeOne(one);
                 if (is != was) wrong << QString("%1 of %2: %3 and not %4").arg(label(item), subjects[which[i]].name, is.join(","), was.join(",")).left(200);
@@ -1022,6 +1027,7 @@ void testComparedTiles(Perspective *page, Context *context, bool dates, const QL
     results.check("what is compared can't be edited", !edits);
     if (auto table = static_cast<DataOverviewItem*>(tileOf(space, OverviewItemType::DATATABLE, [](ChartSpaceItem *i) { return static_cast<DataOverviewItem*>(i)->owners.count(); }))) {
         table->sort(1, Qt::DescendingOrder);
+        ordered = false;
         check("a table that is sorted still knows whose each row is", all);
     }
 
@@ -1062,6 +1068,22 @@ void testComparedTiles(Perspective *page, Context *context, bool dates, const QL
     QStringList was = texts[0].split('\n'), is = contents().split('\n'), differ;
     for (int i=0; i<qMax(was.count(), is.count()) && differ.count() < 6; i++) if (was.value(i) != is.value(i)) differ << QString("%1: %2 and not %3").arg(i).arg(is.value(i), was.value(i));
     results.check("each is as it was when comparing ends", differ.isEmpty(), differ.join("; "));
+
+    // the filter of the page is for what is compared too
+    if (dates) {
+        const auto without = alone;
+        page->setExpression("Distance > 40");
+        lookAtEach();
+        QStringList changed;
+        foreach (ChartSpaceItem *item, space->allItems()) if (alone[0][item] != without[0][item]) changed << label(item);
+        results.check("a filter on the page changes the tiles", changed.count() > 5, changed.join(", "));
+        compare(true);
+        settle(600);
+        check("and each has that when it is compared", all);
+        compare(false);
+        page->setExpression("");
+        settle(600);
+    }
 
     // whatever there is to show, it fits
     const QList<QFont> fonts { space->midfont, space->smallfont, space->tinyfont };

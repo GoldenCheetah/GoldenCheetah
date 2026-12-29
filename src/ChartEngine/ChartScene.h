@@ -93,6 +93,10 @@ public:
     Range range(const QString &axis) const; // where it is going to, or is
     Range shown(const QString &axis) const; // where it is now
     double opacity(const QString &series) const;
+    struct Beside { double wide = 0, aside = 0; int count = 1; };
+    Beside beside(const SeriesSpec &s) const; // how wide its bars are, how far from the middle of their places, and how many there are at each
+    int among(const SeriesSpec &s, int &count) const; // which it is of those of its type
+    QRectF labelAt(QPointF p, double up, double wide, double high) const; // above a point, or below it when that is beyond the plot
     Stats stats(const QString &series) const;
     QString readout(const QString &series) const; // its value in the legend, or empty. "" is the x axis
     Pick picked() const { return pick_; }   // under the pointer
@@ -133,7 +137,8 @@ private:
     void drawBars(DrawList &list, const SeriesSpec &series, double opacity) const;
     void drawPie(DrawList &list, const SeriesSpec &series, double opacity) const;
     void drawValues(DrawList &list, const SeriesSpec &series, double opacity) const;
-    void drawMarker(DrawList &list, const MarkerSpec &marker) const;
+    void drawMarker(DrawList &list, const MarkerSpec &marker, double down) const;
+    QVector<double> levelLabels() const; // how far down the label of each marker is, so that none is over another
     int cornered(Qt::Alignment corner, const MarkerSpec *before = nullptr) const;
     void drawFit(DrawList &list, const SeriesSpec &series, const Stats &fit, Range x, QColor color, double width, Dash dash) const;
     void layoutLegend(QRectF &space);
@@ -143,7 +148,8 @@ private:
     Stats measure(const SeriesSpec &series, Range x, Range y) const;
     void useLogs();
     void useSteps();
-    const Column::Handle &column(const SeriesSpec &series, int i, const QString &axis) const; // as it is drawn on that axis
+    const Column::Handle &column(const Dataset::Handle &data, int i, const QString &axis) const; // as it is drawn on that axis
+    const Column::Handle &column(const SeriesSpec &series, int i, const QString &axis) const { return column(series.data, i, axis); }
     static double toScale(const AxisSpec &axis, double value);
     static double fromScale(const AxisSpec &axis, double at);
     QString category(const AxisSpec &axis, int i) const;

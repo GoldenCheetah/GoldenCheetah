@@ -22,13 +22,10 @@
 #include "AbstractView.h"
 #include "Perspective.h"
 #include "ChartProperties.h"
-#include "LTMTool.h"
 #include "LTMSettings.h"
-#include "LTMWindow.h"
 #include "UserChartWindow.h"
 #include "Settings.h"
 #include "GcUpgrade.h" // for VERSION_CONFIG_PREFIX url to -layout.xml
-#include "LTMSettings.h" // for special case of edit LTM settings
 #include "Overview.h" // for special case of Overview defaults
 #include "ChartBar.h"
 #include "Utils.h"
@@ -1283,7 +1280,7 @@ Perspective::drawCursor()
     }
 }
 
-GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **here, bool sidebar, LTMSettings *use) : context(context), type(type), here(here), sidebar(sidebar)
+GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **here, const QString &name, const QString &settings) : context(context), type(type), here(here)
 {
     SSS;
     //setAttribute(Qt::WA_DeleteOnClose);
@@ -1331,12 +1328,13 @@ GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **h
         if (!title->isModified() || title->text().trimmed().isEmpty()) title->setText(name);
     });
 
-    // settings passed as we're editing LTM chart sidebar
-    // bit of a hack, but good enough for now.
-    if (type == GcWindowTypes::LTM && use) {
-        static_cast<LTMWindow*>(win)->applySettings(*use);
-        win->setProperty("title", use->name);
-        title->setText(use->name);
+    // one that is there already, in the list in the sidebar
+    if (!settings.isEmpty()) {
+        win->setProperty("settings", settings);
+        win->setProperty("opened", win->property("settings")); // to tell whether it was changed
+        win->setProperty("title", name);
+        title->setText(name);
+        title->setModified(true); // it has a name
     }
 
     // special case
@@ -1355,12 +1353,6 @@ GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **h
     buttons->addStretch();
     buttons->addWidget((cancel=new QPushButton(tr("Cancel"), this)));
     buttons->addWidget((ok=new QPushButton(tr("OK"), this)));
-
-    // no basic tab for library charts - remove once all in place.
-    if (sidebar) {
-        // hide the basic tab
-        static_cast<LTMWindow*>(win)->hideBasic();
-    }
 
     connect(ok, SIGNAL(clicked()), this, SLOT(okClicked()));
     connect(cancel, SIGNAL(clicked()), this, SLOT(cancelClicked()));
@@ -1516,19 +1508,15 @@ Perspective::presetSelected(int n)
         if (!currentStyle && tabbed->currentIndex() >= 0 && charts.count() > 0) {
 
             int index = tabbed->currentIndex();
-            GcWinID type = charts[index]->property("type").value<GcWinID>();
 
             // not on a 'library' chart
-            if (type != GcWindowTypes::LTM || static_cast<LTMWindow*>(charts[index])->preset() == false) {
+            if (!charts[index]->property("preset").toBool()) {
 
                 // find a 'library' chart
                 for(int n=0; n<charts.count(); n++) {
-                    GcWinID type = charts[n]->property("type").value<GcWinID>();
-                    if (type == GcWindowTypes::LTM) {
-                        if (static_cast<LTMWindow*>(charts[n])->preset() == true) {
-                            chartbar->setCurrentIndex(n);
-                            break;
-                        }
+                    if (charts[n]->property("preset").toBool()) {
+                        chartbar->setCurrentIndex(n);
+                        break;
                     }
                 }
             }

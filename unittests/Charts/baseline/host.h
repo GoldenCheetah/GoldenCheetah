@@ -100,6 +100,26 @@ void testVisibility(Context *context)
     chart->show();
     settle(100);
     results.check("nor at all when nothing changed", heard.isEmpty());
+
+    // values change many times in a row
+    heard.clear();
+    chart->host()->watch(ChartHost::Values);
+    chart->host()->setPause(1000); // so long that a busy computer is not late for what comes before it
+    for (int i=0; i<20; i++) context->notifyRefreshUpdate(QDate());
+    results.check("a chart is not told of values before all else has been", heard.isEmpty());
+    settle(100);
+    results.check("then of the first", heard == QList<int>{ ChartHost::Values }, QString("told %1").arg(QDebug::toString(heard)));
+    for (int i=0; i<20; i++) context->notifyRefreshUpdate(QDate());
+    settle(100);
+    results.check("not of those that follow at once", heard.count() == 1);
+    settle(1000);
+    results.check("but once for all of them, after a pause", heard.count() == 2, QString("told %1").arg(QDebug::toString(heard)));
+    context->notifyRefreshUpdate(QDate());
+    context->notifyRefreshEnd();
+    settle(50);
+    results.check("and without one when it has ended", heard.count() == 3, QString("told %1").arg(QDebug::toString(heard)));
+    settle(1100);
+    results.check("which is the last", heard.count() == 3, QString("told %1").arg(QDebug::toString(heard)));
 }
 
 }

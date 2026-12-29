@@ -1015,6 +1015,12 @@ QColor zoneColor(int z, int) {
     }
 }
 
+QColor zoneShade(int z, int num_zones)
+{
+    const QColor color = zoneColor(z, num_zones);
+    return QColor::fromHsv(color.hue(), color.saturation() / 4, color.value());
+}
+
 // delete a range, extend an adjacent (prior if available, otherwise next)
 // range to cover the same time period, then return the number of the new range
 // covering the date range of the deleted range or -1 if none left

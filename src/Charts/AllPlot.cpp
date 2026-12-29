@@ -139,12 +139,7 @@ class AllPlotBackground: public QwtPlotItem
                 for (int z = 0; z < num_zones; z ++) {
                     QRect r = rect.toRect();
 
-                    QColor shading_color = zoneColor(z, num_zones);
-                    shading_color.setHsv(
-                        shading_color.hue(),
-                        shading_color.saturation() / 4,
-                        shading_color.value()
-                        );
+                    QColor shading_color = zoneShade(z, num_zones);
                     r.setBottom(yMap.transform(zone_lows[z]));
                     if (z + 1 < num_zones)
                         r.setTop(yMap.transform(zone_lows[z + 1]));

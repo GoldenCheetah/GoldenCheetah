@@ -57,8 +57,21 @@ ChartNames::isMinutes(FormulaParameter::Kind kind, const QString &value)
 {
     const RideMetric *metric = kind == FormulaParameter::Metric ? DataFilter::metricNamed(value) : NULL;
     if (!metric) return false;
-    const QString units = metric->units(true);
-    return units == "minutes" || units == RideMetric::tr("minutes") || PaceZones::isPaceUnit(units);
+    return isMinutes(metric->units(true));
+}
+
+bool
+ChartNames::isMinutes(const QString &units)
+{
+    return isUnit(units, "minutes") || PaceZones::isPaceUnit(units);
+}
+
+bool
+ChartNames::isUnit(const QString &units, const char *what)
+{
+    if (units == what) return true;
+    for (const char *where : { "RideMetric", "LTMPlot", "LTMTool" }) if (units == QCoreApplication::translate(where, what)) return true;
+    return false;
 }
 
 bool
@@ -86,6 +99,13 @@ ChartNames::draw(FormulaParameter::Kind kind, const QString &value)
     return metric && metric->type() == RideMetric::Total ? GC_CHART_BAR : GC_CHART_LINE;
 }
 
+const QStringList &
+ChartNames::palette()
+{
+    static const QStringList colors { "#4c93f0", "#f2a030", "#5fb8a5", "#b58cf0", "#e0529c", "#74c476", "#8fa8c8", "#c49a6c" };
+    return colors;
+}
+
 QString
 ChartNames::color(FormulaParameter::Kind kind, const QString &value, const QStringList &taken)
 {
@@ -95,12 +115,12 @@ ChartNames::color(FormulaParameter::Kind kind, const QString &value, const QStri
     if (kind == FormulaParameter::Series) list << RideFile::colorFor(RideFile::seriesForSymbol(value)).name();
     else if (const RideMetric *metric = DataFilter::metricNamed(value)) {
         const QString units = metric->units(true);
-        if (units == RideMetric::tr("watts") || units == "watts") standard(CPOWER);
-        else if (units == RideMetric::tr("bpm") || units == "bpm") standard(CHEARTRATE);
-        else if (units == RideMetric::tr("rpm") || units == "rpm") standard(CCADENCE);
-        else if (units == RideMetric::tr("kph") || units == "kph") standard(CSPEED);
+        if (isUnit(units, "watts")) standard(CPOWER);
+        else if (isUnit(units, "bpm")) standard(CHEARTRATE);
+        else if (isUnit(units, "rpm")) standard(CCADENCE);
+        else if (isUnit(units, "kph")) standard(CSPEED);
     }
-    list << "#4c93f0" << "#f2a030" << "#5fb8a5" << "#b58cf0" << "#e0529c" << "#74c476" << "#8fa8c8" << "#c49a6c";
+    list << palette();
     for (const QString &c : list) if (!taken.contains(c, Qt::CaseInsensitive)) return c;
     return list.first();
 }
@@ -135,7 +155,16 @@ ChartNames::resolve(const QString &text, const FormulaParameters &own, const For
         }
         case FormulaParameter::Field: out += title(p->kind, value.toString()); break;
         case FormulaParameter::Period: out += FormulaParameter::periodName(value.toString()); break;
-        case FormulaParameter::Choice: out += p->choices.value(value.toInt()); break;
+        case FormulaParameter::Choice: out += p->choice(value); break;
+        case FormulaParameter::Pick: {
+            // the units are in brackets, if it has any and it is not turned off
+            static const QRegularExpression brackets("^(.*\\S)\\s*\\(([^()]*)\\)$");
+            const QString label = p->choice(value);
+            const QRegularExpressionMatch in = brackets.match(label);
+            const QString name = in.hasMatch() ? in.captured(1) : label, unit = where.isOn(*p) ? in.captured(2) : QString();
+            out += m.captured(2).isEmpty() ? name : m.captured(2) == ".axis" && unit.isEmpty() ? name : unit;
+            break;
+        }
         default: out += QString::number(value.toDouble()); break;
         }
     }
@@ -199,7 +228,7 @@ DataPicker::DataPicker(FormulaParameter::Kind kind, const QString &value, bool o
         const RideMetricFactory &factory = RideMetricFactory::instance();
         for (int i=0; i<factory.metricCount(); i++) {
             const RideMetric *metric = factory.rideMetric(factory.metricName(i));
-            const QString name = metric->internalName().replace(" ", "_");
+            const QString name = DataFilter::nameOf(metric);
             if (factory.metricName(i).startsWith("compatibility_") && name != value) continue;
             add(name, metric->description());
             known |= name == value;
@@ -316,7 +345,8 @@ ChartOptions::reason(const FormulaParameter &p) const
 
     switch (other->kind) {
     case FormulaParameter::Tick:   return (is.toDouble() != 0 ? tr("Not with \"%1\"") : tr("Only with \"%1\"")).arg(other->label);
-    case FormulaParameter::Choice: return tr("Not for %1").arg(other->choices.value(is.toInt()));
+    case FormulaParameter::Pick:
+    case FormulaParameter::Choice: return tr("Not for %1").arg(other->choice(is));
     case FormulaParameter::Period: return tr("Not for %1").arg(FormulaParameter::periodName(is.toString()));
     case FormulaParameter::Number: return tr("Not for %1").arg(is.toString());
     default:                       return tr("Not for %1").arg(ChartNames::title(other->kind, is.toString()));
@@ -389,7 +419,7 @@ ChartOptions::control(const FormulaParameter &p, bool open)
     if (p.kind == FormulaParameter::Period) {
         for (const QString &id : FormulaParameter::periods()) combo->addItem(FormulaParameter::periodName(id), id);
     } else {
-        for (int i=0; i<p.choices.count(); i++) combo->addItem(p.choices[i], double(i));
+        for (int i=0; i<p.choices.count(); i++) combo->addItem(p.choices[i], p.kind == FormulaParameter::Pick ? p.picks[i] : QVariant(double(i)));
     }
     combo->setCurrentIndex(qMax(0, combo->findData(value)));
     connect(combo, &QComboBox::currentIndexChanged, this, [set, combo](int i) { set(combo->itemData(i)); });

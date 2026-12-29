@@ -3,6 +3,7 @@
 #ifndef GC_RetiredCharts_h
 #define GC_RetiredCharts_h
 
+#include "LTMSettings.h"
 #include "UserChartWindow.h"
 
 // Charts that had code of their own, and are now a kind of User Chart, see 4.5 of doc/agents/CHARTING.md.
@@ -205,6 +206,88 @@ class RetiredDistribution : public RetiredHistogram
         DateSetting dates_;
         QString filter_, color_ = "#0000ff", x_ = "workout_time", y_ = "ride_count"; // as a new one was
         bool data_ = true;
+};
+
+// Trends, and the Performance Manager before that. See LTMConvert
+class RetiredLTM : public UserChartWindow
+{
+    Q_OBJECT
+
+    // the sliders for Banister were never of the chart, and there is room for a stack without saying how much
+    Q_PROPERTY(bool preset READ followsSidebar WRITE setPreset USER false)
+    Q_PROPERTY(int bin READ bin WRITE setBin USER false)
+    Q_PROPERTY(bool shade READ shade WRITE setShade USER false)
+    Q_PROPERTY(bool data READ data WRITE setData USER false)
+    Q_PROPERTY(bool stack READ stack WRITE setStack USER false)
+    Q_PROPERTY(int stackWidth READ stackWidth WRITE setStackWidth USER false)
+    Q_PROPERTY(bool legend READ legend WRITE setLegend USER false)
+    Q_PROPERTY(bool events READ events WRITE setEvents USER false)
+    Q_PROPERTY(bool banister READ banister WRITE setBanister USER false)
+    Q_PROPERTY(QString filter READ filter WRITE setFilter USER false)
+    Q_PROPERTY(QDate fromDate READ fromDate WRITE setFromDate USER false)
+    Q_PROPERTY(QDate toDate READ toDate WRITE setToDate USER false)
+    Q_PROPERTY(QDate startDate READ startDate WRITE setStartDate USER false)
+    Q_PROPERTY(int lastN READ lastN WRITE setLastN USER false)
+    Q_PROPERTY(int lastNX READ lastNX WRITE setLastNX USER false)
+    Q_PROPERTY(int prevN READ prevN WRITE setPrevN USER false)
+    Q_PROPERTY(LTMSettings settings READ curves WRITE setCurves USER false)
+    Q_PROPERTY(int useSelected READ useSelected WRITE setUseSelected USER false)
+
+    public:
+
+        RetiredLTM(Context *context) : UserChartWindow(context, true), context(context) { become("trend", {}); }
+
+        bool followsSidebar() const { return known_ ? preset() : preset_; }
+        void setPreset(bool x) { preset_ = x; convert(); }
+        int bin() const { return curves_.groupBy - 1; }
+        void setBin(int x) { curves_.groupBy = x + 1; convert(); }
+        bool shade() const { return shade_; }
+        void setShade(bool x) { shade_ = x; convert(); }
+        bool data() const { return data_; }
+        void setData(bool x) { data_ = x; convert(); }
+        bool stack() const { return curves_.stack; }
+        void setStack(bool x) { curves_.stack = x; convert(); }
+        int stackWidth() const { return stackWidth_; }
+        void setStackWidth(int x) { stackWidth_ = x; }
+        bool legend() const { return curves_.legend; }
+        void setLegend(bool x) { curves_.legend = x; convert(); }
+        bool events() const { return curves_.events; }
+        void setEvents(bool x) { curves_.events = x; convert(); }
+        bool banister() const { return banister_; }
+        void setBanister(bool x) { banister_ = x; }
+        QString filter() const { return filter_; }
+        void setFilter(QString x) { filter_ = x; limit(dates_, filter_); }
+        QDate fromDate() const { return dates_.from; }
+        void setFromDate(QDate x) { dates_.from = x; limit(dates_, filter_); }
+        QDate toDate() const { return dates_.to; }
+        void setToDate(QDate x) { dates_.to = x; limit(dates_, filter_); }
+        QDate startDate() const { return dates_.start; }
+        void setStartDate(QDate x) { dates_.start = x; limit(dates_, filter_); }
+        int lastN() const { return dates_.lastN; }
+        void setLastN(int x) { dates_.lastN = x; limit(dates_, filter_); }
+        int lastNX() const { return dates_.lastNX; }
+        void setLastNX(int x) { dates_.lastNX = x; limit(dates_, filter_); }
+        int prevN() const { return dates_.prevN; }
+        void setPrevN(int x) { dates_.prevN = x; limit(dates_, filter_); }
+        int useSelected() const { return dates_.mode; }
+        void setUseSelected(int x) { dates_.mode = x; limit(dates_, filter_); }
+
+        // the window is what says how they are grouped, and all else that is not of the curves
+        LTMSettings curves() const { return curves_; }
+        void setCurves(LTMSettings x);
+
+    private:
+
+        static LTMSettings asNew();
+        void convert();
+
+        Context *context;
+        LTMSettings curves_ = asNew();
+        bool known_ = false; // which may be that there are none
+        DateSetting dates_;
+        QString filter_;
+        bool preset_ = false, shade_ = false, data_ = false, banister_ = true;
+        int stackWidth_ = 3;
 };
 
 #endif

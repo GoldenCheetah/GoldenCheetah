@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "RetiredCharts.h"
+#include "LTMConvert.h"
 #include "RideMetric.h"
+#include "SearchFilterBox.h"
 
 #include <cmath>
 
@@ -70,8 +72,46 @@ RetiredDistribution::convert()
         RetiredHistogram::convert();
         return;
     }
-    const auto called = [](const RideMetric *metric) { return metric->internalName().replace(" ", "_"); };
     // it was a number of the smallest steps, of at most two decimals
     const double least = 1 / pow(10, std::min(x->precision(), 2)), bin = std::max(1.0, round(bin_/least)) * least;
-    become("distribution", { { "$x", called(x) }, { "$y", called(y) }, { "$bin", bin }, { "$zeros", 0 } }, {}, { 0, false, color_, false });
+    become("distribution", { { "$x", DataFilter::nameOf(x) }, { "$y", DataFilter::nameOf(y) }, { "$bin", bin }, { "$zeros", 0 } }, {}, { 0, false, color_, false });
+}
+
+LTMSettings
+RetiredLTM::asNew()
+{
+    LTMSettings none;
+    none.groupBy = LTM_DAY;
+    none.legend = true;
+    none.events = none.stack = false;
+    return none;
+}
+
+void
+RetiredLTM::setCurves(LTMSettings x)
+{
+    x.groupBy = curves_.groupBy;
+    x.legend = curves_.legend;
+    x.events = curves_.events;
+    x.stack = curves_.stack;
+    curves_ = x;
+    known_ = true;
+    convert();
+}
+
+void
+RetiredLTM::convert()
+{
+    if (!known_) return; // it is not there yet
+    GenericChartInfo info;
+    QList<GenericSeriesInfo> series;
+    QList<GenericAxisInfo> axes;
+    LTMConvert::chart(context, curves_, info, series, axes);
+    info.preset = preset_;
+    info.stack = curves_.stack;
+    info.zones = shade_;
+    info.table = data_;
+    info.dates = dates_;
+    info.filter = SearchFilterBox::isNull(filter_) ? QString() : filter_;
+    applySettings(UserChart::write(info, series, axes));
 }
