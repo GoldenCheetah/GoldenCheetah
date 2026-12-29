@@ -2068,6 +2068,7 @@ UserChartSettings::edit(GenericSeriesInfo &series, int index)
 
     EditUserSeriesDialog dialog(context, rangemode, series, shared(), colors, grouped);
     if (!dialog.exec()) return false;
+    series.user1 = index < 0 ? NULL : seriesinfo[index].user1; // the chart may have been drawn meanwhile, which makes another
     nameApart(series, index);
     if (index < 0) seriesinfo.append(series);
     else seriesinfo[index] = series;

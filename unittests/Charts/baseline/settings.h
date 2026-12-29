@@ -143,6 +143,24 @@ void testSettings(Context *context, Results &results)
     chart.applySettings(saved);
     results.check("settings are the same once read back", chart.settings() == saved);
 
+    // The chart may be drawn again while the window is open, which makes another program. The one before goes
+    // after that, or both could be at the same address
+    void *drawn = NULL;
+    inWindow([&]() { emit curves->edited(1); }, [&](EditUserSeriesDialog *d) {
+        void *&data = (chart.*get(UserChartSeries()))[1].user1;
+        UserChartData *before = static_cast<UserChartData*>(data);
+        data = NULL;
+        chart.refresh();
+        drawn = data;
+        delete before;
+        chart.hide(); // so that it is not drawn once more
+        titled<QPushButton>(d, "OK")->click();
+    });
+    results.check("a curve that was drawn while it was edited keeps what was drawn", drawn && series(1).user1 == drawn);
+    (chart.*get(UserChartSeries()))[1].user1 = drawn;
+    chart.show();
+    chart.refresh();
+
     // times
     inWindow([&]() { emit curves->edited(0); }, [&](EditUserSeriesDialog *d) {
         d->findChild<DataPicker*>()->choose("Duration");
