@@ -70,6 +70,11 @@ bool
 ChartNames::isUnit(const QString &units, const char *what)
 {
     if (units == what) return true;
+    // the last two are gone, but charts were saved with what they called units. lupdate drops the words of a class that no longer
+    // has them, and a release is built after it, so they are named here
+    static const char *const kept[] = { QT_TRANSLATE_NOOP("LTMPlot", "minutes"), QT_TRANSLATE_NOOP("LTMPlot", "seconds"), QT_TRANSLATE_NOOP("LTMPlot", "hours"),
+                                        QT_TRANSLATE_NOOP("LTMPlot", "watts"), QT_TRANSLATE_NOOP("LTMPlot", "Ramp"), QT_TRANSLATE_NOOP("LTMTool", "Ramp") };
+    Q_UNUSED(kept)
     for (const char *where : { "RideMetric", "LTMPlot", "LTMTool" }) if (units == QCoreApplication::translate(where, what)) return true;
     return false;
 }

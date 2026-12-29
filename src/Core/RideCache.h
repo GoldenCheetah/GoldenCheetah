@@ -34,7 +34,6 @@
 # include <QtConcurrent>
 
 class Context;
-class LTMPlot;
 class RideCacheRefreshThread;
 class Specification;
 class AthleteBest;
@@ -206,7 +205,6 @@ class RideCache : public QObject
 
         friend class ::Athlete;
         friend class ::MainWindow; // save dialog
-        friend class ::LTMPlot; // get weekly performances
         friend class ::Banister; // get weekly performances
         friend class ::Leaf; // get weekly performances
         friend class ::RideCacheRefreshThread;

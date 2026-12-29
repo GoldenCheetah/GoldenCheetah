@@ -54,6 +54,9 @@ class UserChartWindow : public GcChartWindow {
         // what it shows, as CSV
         void exportData();
 
+        // add what it is now to the list of charts in the sidebar
+        void addToSidebar();
+
         // another one is selected in the sidebar
         void presetSelected(int index);
 

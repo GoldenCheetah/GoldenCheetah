@@ -54,8 +54,6 @@
 #include <QStyle>
 #include <QScrollBar>
 
-// tooltip
-
 // help
 #include "HelpWhatsThis.h"
 
@@ -115,8 +113,6 @@ AllPlotWindow::AllPlotWindow(Context *context) :
     custom = new QWidget(this);
     st->addTab(custom, tr("User Data"));
     custom->setContentsMargins(20 *dpiXFactor,20 *dpiYFactor,20 *dpiXFactor,20 *dpiYFactor);
-    //HelpWhatsThis *curvesHelp = new HelpWhatsThis(custom);
-    //custom->setWhatsThis(curvesHelp->getWhatsThisText(HelpWhatsThis::ChartTrends_MetricTrends_Config_Curves));
     QVBoxLayout *customLayout = new QVBoxLayout(custom);
     customLayout->setContentsMargins(0,0,0,0);
     customLayout->setSpacing(5 *dpiXFactor);

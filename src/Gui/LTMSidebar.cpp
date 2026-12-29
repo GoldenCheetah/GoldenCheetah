@@ -37,6 +37,7 @@
 #include "LTMConvert.h"
 #include "LTMChartParser.h" // for LTMChartParser::serialize && ChartTreeView
 
+#include <QFileDialog>
 #include <QApplication>
 #include <QScrollBar>
 #include <QtGui>

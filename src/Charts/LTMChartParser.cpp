@@ -18,7 +18,6 @@
 
 #include "LTMChartParser.h"
 #include "LTMSettings.h"
-#include "LTMTool.h"
 #include "Athlete.h"
 #include "Utils.h"
 

@@ -22,9 +22,9 @@
 
 #include <QXmlDefaultHandler>
 #include <QDialog>
+#include <QTreeWidget>
 
 #include "LTMSettings.h"
-#include "LTMTool.h"
 
 class LTMChartParser : public QXmlDefaultHandler
 {

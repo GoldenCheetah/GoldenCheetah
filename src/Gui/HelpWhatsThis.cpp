@@ -191,16 +191,6 @@ HelpWhatsThis::getText(GCHelp chapter) {
         return text.arg("Menu%20Bar_Help").arg(tr("Help options of GoldenCheetah"));
 
     // Charts
-    case ChartTrends_MetricTrends:
-        return text.arg("ChartTypes_Trends#metric-trends").arg(tr("Full configurable chart type to track performance and trends for metrics, user-definable best durations and model estimates"));
-    case ChartTrends_MetricTrends_Config_Basic:
-        return text.arg("ChartTypes_Trends#basic-settings").arg(tr("Date range, data grouping settings which apply to a single chart"));
-    case ChartTrends_MetricTrends_Config_Preset:
-        return text.arg("ChartTypes_Trends#presets").arg(tr("Predefined sets of curves which can be applied as chart definition, or as starting point for individual adjustments"));
-    case ChartTrends_MetricTrends_Config_Curves:
-        return text.arg("ChartTypes_Trends#curves").arg(tr("Curves which are plotted for the specific chart - based on presets or individually added and modified here"));
-    case ChartTrends_MetricTrends_Curves_Settings:
-        return text.arg("ChartTypes_Trends#curves-details").arg(tr("Individual curve configuration"));
     case ChartTrends_MetricTrends_User_Data:
         return text.arg("ChartTypes_Trends#user-data").arg(tr("User defined formulas"));
 

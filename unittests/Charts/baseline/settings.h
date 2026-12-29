@@ -4,6 +4,7 @@
 
 // The checks of the settings of a User Chart, made as the user would. Included by baseline.cpp.
 
+#include "DataFilterEdit.h"
 #include "UserChart.h"
 #include "ChartCurves.h"
 #include "ChartOptions.h"

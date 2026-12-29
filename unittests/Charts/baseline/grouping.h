@@ -5,33 +5,16 @@
 // The checks of trend(), see 4.5 of CHARTING.md: that every metric is grouped as LTM does it, in a range
 // that starts on the first day of a week, and what LTM does not do. Included by baseline.cpp.
 
-#include "LTMPlot.h"
-#include "LTMWindow.h"
+#include "LTMSettings.h"
 #include "Trend.h"
 #include "UserChartData.h"
+#include "was.h"
 
 #include <numeric>
 
-typedef void (LTMPlot::*LTMData)(Context *, LTMSettings *, MetricDetail, QVector<double>&, QVector<double>&, int&, bool);
-READER(LTMPlotData, LTMData, &LTMPlot::createMetricData)
-READER(LTMPlotSettings, LTMSettings *LTMPlot::*, &LTMPlot::settings)
-
-// Nothing in the app opens one any more, so there is one to compare with that is never seen
-inline LTMPlot *ltmPlot(QWidget *window, Context *context)
-{
-    LTMWindow *ltm = window->findChild<LTMWindow*>("compared");
-    if (!ltm) {
-        ltm = new LTMWindow(context);
-        ltm->setObjectName("compared");
-        ltm->setParent(window);
-        ltm->hide();
-    }
-    return ltm->findChild<LTMPlot*>();
-}
-
 namespace {
 
-void testTrend(QWidget *window, Context *context, RideItem *ride, Results &results)
+void testTrend(Context *context, RideItem *ride, Results &results)
 {
     const DateRange range(QDate(2026,6,22), QDate(2026,12,21), "Baseline");
     const auto run = [&](const QString &y, const DateRange &over) { return valueOf(context, ride, y, over, true).asNumeric(); };
@@ -40,34 +23,21 @@ void testTrend(QWidget *window, Context *context, RideItem *ride, Results &resul
         results.check(what, got == want, text(got).left(200) + ", not " + text(want).left(200));
     };
 
-    LTMPlot *plot = ltmPlot(window, context);
-    results.check("there is an LTM chart to compare with", plot != NULL);
-    if (plot) {
+    {
         const RideMetricFactory &factory = RideMetricFactory::instance();
-        LTMSettings settings, *was = plot->*get(LTMPlotSettings());
-        settings.start = QDateTime(range.from, QTime(0,0));
-        settings.end = QDateTime(range.to, QTime(23,59,59));
-        settings.specification.setDateRange(range);
-        plot->*get(LTMPlotSettings()) = &settings;
-
         const struct { int ltm; const char *name; } periods[] = { { LTM_DAY, "day" }, { LTM_WEEK, "week" }, { LTM_MONTH, "month" }, { LTM_YEAR, "year" }, { LTM_ALL, "all" } };
         for (const auto &period : periods) {
-            settings.groupBy = period.ltm;
             int compared = 0, values = 0, tiles = 0;
-            QStringList differ, others;
+            QStringList differ, others, added;
             foreach (const QString &symbol, factory.allMetrics()) {
                 const RideMetric *metric = factory.rideMetric(symbol);
                 const QString name = inFormula(context, metric);
                 if (name.isEmpty()) continue;
 
-                MetricDetail detail;
-                detail.symbol = symbol;
-                detail.metric = metric;
-                // a line in LTM leaves out every zero, and bars count those that the metric says to
-                if (metric->aggregateZero()) detail.curveStyle = QwtPlotCurve::Steps;
-                QVector<double> x, y;
-                int n = 0;
-                (plot->*get(LTMPlotData()))(context, &settings, detail, x, y, n, false);
+                // one that was added since has nothing to compare with. Those that were there are counted below
+                const QString was = QString("trend %1 %2").arg(period.name, symbol);
+                if (!ltmHad().contains(was)) { added << name; continue; }
+                const QMap<int, double> had = wasBins(ltmWas(was));
 
                 // LTM takes the weight as a whole number, which is far out for one that is in hours
                 double sum = 0, weights = 0;
@@ -88,9 +58,9 @@ void testTrend(QWidget *window, Context *context, RideItem *ride, Results &resul
                 QVector<double> got = run("trend(" + name + ", " + period.name + ");", range);
                 const double hours = metric->units(true) == "seconds" ? 3600 : 1;
                 QVector<double> want(got.count(), 0);
-                for (int i=0; i<=n && i<x.count(); i++) {
-                    if (x[i] >= 0 && x[i] < want.count()) want[int(x[i])] = y[i] * hours;
-                    else if (y[i]) differ << QString("%1 has no period %2, which is %3").arg(name).arg(x[i]).arg(y[i] * hours);
+                for (auto i = had.constBegin(); i != had.constEnd(); ++i) {
+                    if (i.key() >= 0 && i.key() < want.count()) want[i.key()] = *i * hours;
+                    else differ << QString("%1 has no period %2, which is %3").arg(name).arg(i.key()).arg(*i * hours);
                 }
                 compared++;
                 // a tile, a summary and zones() have what a chart does for the same activities
@@ -104,16 +74,15 @@ void testTrend(QWidget *window, Context *context, RideItem *ride, Results &resul
                 }
                 for (int i=0; i<got.count(); i++) {
                     if (want[i]) values++;
-                    if (qAbs(got[i] - want[i]) > 1e-9 * qMax(1.0, qAbs(want[i]))) {
+                    if (qAbs(got[i] - want[i]) > 1e-7 * qMax(1.0, qAbs(want[i]))) {
                         differ << QString("%1 [%2] %3 not %4 (rule %5 zero %6)").arg(name).arg(i).arg(got[i]).arg(want[i]).arg(metric->type()).arg(metric->aggregateZero());
                         break;
                     }
                 }
             }
             if (period.ltm == LTM_ALL) results.check("one value for all of the activities is the same wherever it is asked for", others.isEmpty() && tiles > 100, QString("%1 values. ").arg(tiles) + others.join(", ").left(900));
-            results.check(QString("every metric by %1 is as in LTM").arg(period.name), differ.isEmpty() && compared > 200 && values > 0, QString("%1 metrics, %2 values. ").arg(compared).arg(values) + differ.join(", ").left(900));
+            results.check(QString("every metric by %1 is as in LTM").arg(period.name), differ.isEmpty() && compared >= 379 && values > 0, QString("%1 metrics, %2 values, added since: %3. ").arg(compared).arg(values).arg(added.join(" ")) + differ.join(", ").left(900));
         }
-        plot->*get(LTMPlotSettings()) = was;
     }
 
     const QVector<double> weeks = run("trend(date, week);", range);

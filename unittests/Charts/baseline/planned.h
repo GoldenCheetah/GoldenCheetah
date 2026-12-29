@@ -113,53 +113,6 @@ void testPlanned(Context *context, RideItem *ride, Results &results)
     is("TreeMap", treemap(""), justDone);
     is("TreeMap of those that are planned", treemap("filter:isPlanned = 1"), justPlanned);
 
-    // LTM, while it is there
-    if (LTMPlot *plot = ltmPlot(context->mainWindow, context)) {
-        LTMSettings settings, *was = plot->*get(LTMPlotSettings());
-        plot->*get(LTMPlotSettings()) = &settings;
-        settings.start = QDateTime(winter.from, QTime(0,0));
-        settings.end = QDateTime(winter.to, QTime(23,59,59));
-        settings.groupBy = LTM_MONTH;
-        settings.specification.setDateRange(winter);
-        QList<RideBest> none;
-        settings.bests = &none;
-        const auto curve = [&](MetricDetail m, const QString &filter, const QString &sidebar = "") {
-            m.datafilter = filter;
-            m.curveStyle = QwtPlotCurve::Steps;
-            settings.metrics = { m };
-            settings.specification.setFilterSet(sidebar.isEmpty() ? FilterSet() : FilterSet(true, SearchFilterBox::matches(context, sidebar)));
-            QVector<double> x, y;
-            int n = -1;
-            (plot->*get(LTMCurveData()))(context, &settings, m, x, y, n, false);
-            double sum = 0;
-            for (int i=0; i<=n && i<y.count(); i++) sum += y[i];
-            return sum;
-        };
-        MetricDetail distance;
-        distance.type = METRIC_DB;
-        distance.symbol = "total_distance";
-        distance.metric = metric;
-        is("LTM: a metric", curve(distance, ""), justDone);
-        is("LTM: with a filter", curve(distance, "filter:Distance > 0"), justDone);
-        is("LTM: of those that are planned", curve(distance, "filter:isPlanned = 1"), justPlanned);
-        is("LTM: from the sidebar", curve(distance, "", "filter:isPlanned = 1"), justPlanned);
-        MetricDetail formula;
-        formula.type = METRIC_FORMULA;
-        formula.formulaType = RideMetric::Total;
-        formula.formula = "Distance";
-        is("LTM: a formula", curve(formula, ""), justDone);
-        formula.formula = "Distance * isPlanned";
-        is("LTM: one that asks which are planned", curve(formula, ""), justPlanned);
-
-        // the PMC keeps those that are planned apart by itself, and a filter must not take them out of it
-        MetricDetail stress;
-        stress.type = METRIC_STRESS;
-        stress.symbol = "coggan_tss";
-        stress.stressType = STRESS_PLANNED_STS;
-        const double unfiltered = curve(stress, ""), some = curve(stress, "filter:BikeStress >= 0");
-        results.check("LTM: what is planned in a PMC is there with a filter", unfiltered > 0 && closeTo(some, unfiltered), QString("%1 and %2").arg(some).arg(unfiltered));
-        plot->*get(LTMPlotSettings()) = was;
-    } else results.check("there is an LTM chart for what is planned", false);
     results.check("what is planned is in the PMC", total("pmc(BikeStress, stress, planned)") > 0 && closeTo(total("activities(\"BikeStress >= 0\", pmc(BikeStress, stress, planned))"), total("pmc(BikeStress, stress, planned)")));
 
     // what is in two filters, by the names that are left of them

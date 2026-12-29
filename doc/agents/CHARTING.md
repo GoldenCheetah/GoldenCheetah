@@ -59,6 +59,8 @@ The approach in six points:
 
 These are places where the evidence points somewhere other than the obvious plan.
 
+What the sections from here to 9 say of the charts we have is as it was when this was written, in December 2026. QtCharts, LTM and the charts of M7 are gone since, see 11.1.
+
 **The shim should not look like qwt.** A wrapper that imitates `QwtPlot` would be quick to write and would preserve the mess.
 The problem is not the calls into qwt. It is that data preparation, settings, compare logic and drawing are all mixed inside
 `QwtPlot` subclasses. `LTMPlot` holds ten `create…Data` functions [V] (about 1,300 lines) that filter, convert and aggregate.
@@ -841,7 +843,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M6** | Overview on `ChartPage` | QtCharts removed. **Earliest point to merge** | L | Signed off | 24 December 2026 |
 | **M6a** | Overview layout, handling and style | Tiles that are easy to place and resize, and look their best. **A prototype to play with comes first** | L | Signed off | 24 December 2026 |
 | **M7** | Parameters and `trend()`. Scatter, HrPw, PfPv, Histogram | First built-in charts retired for User Charts (4.5) | XL | Signed off | 25 December 2026 |
-| **M8** | LTM | Trends as User Charts, saved charts converted | XL | Signed off, but for Part 19 | 29 December 2026 |
+| **M8** | LTM | Trends as User Charts, saved charts converted | XL | Signed off | 29 December 2026 |
 | **M9** | Power Duration | Several simple charts instead of one with every option | L | Not started | |
 | **M10** | AllPlot, Aerolab, TreeMap, small charts | A decision for each: User Chart, port or drop. Then the work | XL | Not started | |
 | **M11** | Tabs, tiles, Train | qwt removed | L | Not started | |
@@ -967,8 +969,7 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 > **Handover, 29 December 2026**
 >
 > - **Where we are:** M0 to M8 are signed off and squashed, M7 as a commit for each chart (11.2). See 11.4.
-> - **Now:** Part 19, which removes LTM. Its values are first kept for the tests, as `was.json` has those of M7, because the part `ltm` compares with LTM's own code. What others share is moved before the rest goes: `LTMToolTip` and
->   `LTMCanvasPicker` (AllPlot, Aerolab), `LTMPopup` (TreeMap, User Chart), `LTMTool.h` (`DataFilterEdit`, user metrics), `LTMSettings` (what converts saved charts), `LTMOutliers` and `LTMTrend`. `LTMTrend` stays until M9, as the power duration charts use it.
+> - **LTM is gone**, in Part 19. What it gave for ChartTest is kept in `unittests/Charts/baseline/ltm.json`, for the tests to compare with (11.4, M8). `LTMTrend` stays until M9, as the power duration charts use it.
 > - **Then:** before M9 is planned, Mark wants to talk about analytic apps with controls on the screen, and about the draft of the design system (M13).
 > - **Fixes that are also PRs for 3.9:** #5042, #5044, #5048 and #5050. When they are merged, the rebase on `master` meets them again here.
 >   Start with `Charts/ChartKinds.cpp`, where the kinds of chart are, `Charts/RetiredCharts.h`, which converts saved ones, and `Core/FormulaParameters.h`.
@@ -2231,11 +2232,25 @@ called "(blank)", and names that only differ by a space are one. HrPw has no str
 - Only the names of files are left of a filter, and one that was done can have the name of the one that was planned. A filter that says `isPlanned` lists the folder of each too (`FilterSet::add()`), which also is how it is known to choose.
   One that doesn't say goes by the name alone, as all did, so an activity passes if the one that was planned does and has the same name. Listing the folders always would make every filter twice as long, and calendars search it for each activity.
 
-**Still written more than once:** `UserChart::groupBy()` (#4998) and `LTMPlot`, which goes when LTM does.
+**The old version is removed**, in Part 19: `LTMPlot`, `LTMWindow`, `LTMTool`, `LTMTrend2` and `EditChartDialog`, with the panel for a Banister model. Its id stays taken, and saved charts are still converted.
+
+- What others use was moved before that, unchanged: `LTMToolTip` to a header of its own, and `DataFilterEdit` to its own files.
+- `Banister::setDecay()` and `getPeakPerf()` were only called by the panel. They are kept for what comes in its place.
+- What LTM gave for ChartTest was written to `unittests/Charts/baseline/ltm.json` by a build of `7409a5fed`, the last that was pushed with it: 3,794 entries, of every metric by each period, every curve of every chart by period but for measures, with
+  a filter and from the middle of a week, and how each curve is drawn. It can't be made again without that build, and the code that wrote it is not in the repository. It has 9 digits, so values are compared to 1 in 10 million, where they were to 1 in a billion.
+- It was compared with LTM itself on another copy of the athlete before LTM was removed. All are the same but for the sum of `activity_crc`, by 4 in 100 million, which is a checksum and not yet there when metrics are first worked out.
+  Metrics are rounded when they are read back, by more than is allowed for, so the checks start without those that were saved.
+- **Times are now compared with those that LTM took on Mark's Mac on 29 December 2026**, for 79 and for 3,002 activities, with the same limits, and the fastest of a few runs of ours counts against the middle one of LTM, which is less strict than before. On another machine they mean less. `long.py` makes the athlete with 3,002.
+- Nine checks went with it: seven of what LTM itself did with the activities that are planned, one that there was an LTM to compare with, and one that a filter changes what LTM has. Nor are there pictures of LTM beside ours.
+- **What LTM called its units is still looked up**, in `ChartNames::isUnit()`, as charts were saved with it. AppVeyor runs `lupdate` before it builds, which drops the words of a class that is gone, so they are named there with
+  `QT_TRANSLATE_NOOP`. Tried with `lupdate` and the German translation: without that all six are dropped. No check covers it, as the tests don't build translations.
+- *Add Current* put the chart on a page in the list of the sidebar. A User Chart in Trends or Plan has *Add to Sidebar* in its menu for that. The list is only shown in Trends.
+
+**Still written more than once:** `UserChart::groupBy()` (#4998).
 
 What the reviews found, what was done about each, and what is left for M8, M9, M11 and M13, is in `doc/agents/CHARTING-REVIEW.md`.
 
-**Not checked yet:** where a trend line of ours is beside that of LTM, as only its kind, color and width are compared, values that are not in metric units, but for measures. A real athlete with a long history was only looked at by Mark, and not compared with LTM.
+**Not checked yet:** where a trend line of ours is beside that of LTM, as only its kind, color and width were compared, which now needs a build of `7409a5fed`, values that are not in metric units, but for measures. A real athlete with a long history was only looked at by Mark, and not compared with LTM.
 
 ### 11.5 If we stop early
 

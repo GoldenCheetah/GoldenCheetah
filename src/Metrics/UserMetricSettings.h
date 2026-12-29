@@ -30,7 +30,7 @@
 #include <QComboBox>
 #include <QCheckBox>
 
-// defined in LTMTool
+// defined in DataFilterEdit.h
 class Context;
 class DataFilterEdit;
 

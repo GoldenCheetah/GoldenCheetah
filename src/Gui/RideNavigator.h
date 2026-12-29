@@ -44,7 +44,6 @@ class DataFilter;
 class GcMiniCalendar;
 class SearchBox;
 class ActivityTreeView;
-class EditMetricDetailDialog;
 class EditUserDataDialog;
 class EditUserMetricDialog;
 class EditUserSeriesDialog;

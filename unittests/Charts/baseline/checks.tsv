@@ -58,11 +58,11 @@ histogram	43
 history	20
 host	12
 hrpw	21
-ltm	153
+ltm	155
 mixed	49
 parameters	64
 pfpv	29
-planned	42
+planned	35
 scatter	33
 settings	135
 src/Resources/charts/analysis-histogram.gchart	1
@@ -129,7 +129,7 @@ test/charts/VO2_Scores.gchart	1
 test/charts/W'bal Sum.gchart	1
 test/charts/WattOverDuration-PythonCompare.gchart	1
 test/charts/eCP (LM).gchart	1
-trend	35
+trend	34
 trends compared Days	10
 trends compared Days percent	8
 trends compared Monthly stack	8

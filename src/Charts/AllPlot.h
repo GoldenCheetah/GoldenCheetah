@@ -105,7 +105,7 @@ class CurveColors : public QObject
             // by hiding any labels with the same color, a bit of a
             // hack but works largely and avoids having to integrate
             // with the plot object to understand the relationship between
-            // labels and curves (which is only really known by LTMPlot)
+            // labels and curves (which is only really known by the plot)
             QList<QColor> shown;
 
             // make all the curves visible (that should be)
@@ -235,7 +235,7 @@ class CurveColors : public QObject
             // by hiding any labels with the same color, a bit of a
             // hack but works largely and avoids having to integrate
             // with the plot object to understand the relationship between
-            // labels and curves (which is only really known by LTMPlot)
+            // labels and curves (which is only really known by the plot)
             QList<QColor> shown;
 
             // hide curves that are not ours

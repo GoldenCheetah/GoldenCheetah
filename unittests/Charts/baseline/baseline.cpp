@@ -408,10 +408,10 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "compare.h"
 #include "tiles.h"
 #include "parameters.h"
+#include "was.h"
 #include "grouping.h"
 #include "bars.h"
 #include "settings.h"
-#include "was.h"
 #include "pfpv.h"
 #include "scatter.h"
 #include "hrpw.h"
@@ -661,7 +661,7 @@ void run(MainWindow *window, Context *context)
     }
     if (testing && QRegularExpression(only).match("trend").hasMatch()) {
         results.chart = "trend";
-        testTrend(window, context, ride, results);
+        testTrend(context, ride, results);
     }
     if (testing && QRegularExpression(only).match("dates").hasMatch()) {
         results.chart = "dates";
@@ -681,7 +681,7 @@ void run(MainWindow *window, Context *context)
     }
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("ltm").hasMatch()) {
         results.chart = "ltm";
-        testLTM(window, context, ride, results); // changes some of the rides
+        testLTM(context, ride, results); // changes some of the rides
     }
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("mixed").hasMatch()) {
         results.chart = "mixed";

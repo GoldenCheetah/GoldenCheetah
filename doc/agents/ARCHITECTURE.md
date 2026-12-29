@@ -233,7 +233,7 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   `contains`, indexing) with a large built-in function table,
   `DataFilterFunctions[]`.
 - Used by: search/filter box, perspective filters, user metrics, User Chart /
-  Overview tiles / LTM formula series, PMC, user data series.
+  Overview tiles, PMC, user data series.
 - Evaluation dispatches on the **position** in `DataFilterFunctions[]` — new
   functions must be appended at the end (the source says so).
 - Functions about many activities get which ones from `DataFilterRuntime::activities()`,
@@ -304,8 +304,9 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   properties that the old one saved and makes the settings of a User Chart of them. For LTM that is
   `RetiredLTM`, and `Charts/LTMConvert` turns its curves (`LTMSettings`) into formulas. The curves
   that a chart in Trends can have without the user writing a formula are in `Charts/ChartCurves`,
-  and `Charts/ChartTable` is a chart shown as a table. `LTMPlot`, `LTMWindow` and `LTMTool` are only
-  left for the tests to compare with, and what others share. Don't add to them.
+  and `Charts/ChartTable` is a chart shown as a table. Of LTM only that is left, and what others use:
+  `LTMSettings` and `LTMChartParser` (saved charts), `LTMPopup`, `LTMToolTip`, `LTMCanvasPicker`,
+  `LTMOutliers` and `LTMTrend`.
 
   `doc/agents/CHARTING.md` is the strategy for unifying these, which is under way.
   User, Python and R charts are described by a `ChartSpec` (`ChartEngine/ChartSpec.h`),

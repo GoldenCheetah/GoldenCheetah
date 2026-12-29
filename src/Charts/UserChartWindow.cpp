@@ -55,6 +55,11 @@ UserChartWindow::UserChartWindow(Context *context, bool rangemode) : GcChartWind
     QAction *save = new QAction(tr("Export Chart Data..."), this);
     addAction(save);
     connect(save, &QAction::triggered, this, &UserChartWindow::exportData);
+    if (rangemode) {
+        QAction *add = new QAction(tr("Add to Sidebar"), this);
+        addAction(add);
+        connect(add, &QAction::triggered, this, &UserChartWindow::addToSidebar);
+    }
     setControls(settingsTool_);
 
     // layout
@@ -85,6 +90,28 @@ void
 UserChartWindow::exportData()
 {
     Utils::saveCSV(this, tr("Save Chart Data as CSV"), title(), chart->rows());
+}
+
+void
+UserChartWindow::addToSidebar()
+{
+    // one that shows what is selected there is added as the chart that it shows
+    GenericChartInfo info;
+    QList<GenericSeriesInfo> series;
+    QList<GenericAxisInfo> axes;
+    UserChart::read(settings(), info, series, axes);
+    const bool follows = info.preset;
+    info.preset = false;
+
+    LTMSettings add;
+    add.chart = UserChart::write(info, series, axes);
+    add.name = (follows ? info.title : title()).trimmed();
+    if (add.name.isEmpty()) add.name = tr("Chart %1").arg(context->athlete->presets.count() + 1);
+    add.title = add.name;
+
+    context->athlete->presets.append(add);
+    context->notifyPresetsChanged(); // which selects the first
+    if (follows) context->notifyPresetSelected(context->athlete->presets.count() - 1);
 }
 
 void

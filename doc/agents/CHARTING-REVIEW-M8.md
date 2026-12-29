@@ -108,3 +108,27 @@ The third step in 11.2. Two reviewers that did not write the fixes read `e67be70
 
 A third reviewer read these fixes on 29 December 2026. Nothing was serious, and all four findings are fixed: on a chart by time of day the rows of another x axis were called hours (from F3), the settings of an axis were lost when two curves shared it in one system of units and not in the other (F2),
 places with a zero on another x axis were left out of a chart by day (F3), and nothing checked a comparison with one thing ticked.
+
+## 7. The review of Part 19, 29 December 2026
+
+Two reviewers read the removal of LTM: one the source, one the tests. That it can be left out at all was shown before, by comparing what was recorded with LTM itself.
+
+| | Finding | How bad | Status |
+|---|---|---|---|
+| P1 | What LTM called its units is dropped from the translations by the `lupdate` that AppVeyor runs. In such a build R3 and R4 were back, for charts saved in another language | High | Fixed. They are named in `ChartNames::isUnit()`. Shown with `lupdate` on the German translation, as the tests build none |
+| P2 | A chart on a page can't be added to the list in the sidebar any more | Medium | Fixed. *Add to Sidebar*. Check in `ltm`: "a chart on a page can be added to the list in the sidebar" |
+| P3 | The values were recorded with metrics just worked out. Those of an athlete that was opened before are rounded, and five checks of `trend` failed | High | Fixed. `trend` and `ltm` start without saved metrics. Both pass on an athlete that was opened before |
+| P4 | `checks.tsv` still had the number of checks from before | High | Fixed |
+| P5 | Times are compared with recorded ones, so a busy computer makes only ours slower | Medium | Fixed in part. The fastest of a few runs counts. A slower computer still needs its own times |
+| P6 | With another number of activities, 55 checks fail for want of a time, and nothing made the athlete with 3,002 | Medium | Fixed. One check says so, and `long.py` makes it |
+| P7 | A metric that is added later fails for good | Medium | Fixed. It is named and left out, and the 379 there were have to be there. A chart of ours that is changed still fails, and needs a reason |
+| P8 | "a filter of its own changes what LTM has" compared two recorded values, so it could not fail | Low | Removed, with the 42 values that only it read |
+| P9 | A curve with nothing recorded was passed over, as only 100 of the 261 had to be compared | Low | Fixed. All of them |
+| P10 | `ltm` after `zones` in one run compares other activities than were recorded | Low | Fixed. `baseline.py` refuses it |
+| P11 | Leftovers: help texts of the old settings, includes, variables in the tests | Low | Fixed. `RideMetricFactory::metricType()` and `LTMOutliers::getXForRank()` have no user now, and stay, as they belong with those beside them |
+| P12 | Documents that speak of LTM as if it was there | Low | Fixed. `CHARTING.md` says, at the start of section 2, of when it is |
+
+A third read these fixes, and found nothing serious. Fixed: *Add to Sidebar* on a chart that shows what is selected there made it show the first of the list, and gave the copy the name of the page's chart. Checks in `ltm`: "and the page still shows it"
+and "one that is a chart of its own is called what it is on the page". The saved metrics were only left out with `--part`. As with LTM, the action is also there in a dialog, where Cancel does not take back what it added.
+
+From P3: the efforts of an activity that is open change when it is refreshed again. This is older than the charts, and is #5051.

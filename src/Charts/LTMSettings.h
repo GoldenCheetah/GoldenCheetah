@@ -37,7 +37,6 @@
 #include "Specification.h" // for SeriesType
 #include "RideMetric.h" // for RideMetric::MetricType
 
-class LTMTool;
 class LTMSettings;
 class Context;
 class RideMetric;
@@ -227,7 +226,6 @@ class LTMSettings {
 
         LTMSettings() {
             bests = NULL;
-            ltmTool = NULL;
             specification.setPlanFilter(PlanFilterType::IncludeIfChosen);
         }
 
@@ -251,7 +249,6 @@ class LTMSettings {
         QList<MetricDetail> metrics;
         QList<RideBest> *bests;
 
-        LTMTool *ltmTool;
         QString field1, field2;
 
         // The settings of the User Chart it is since it was edited in the sidebar, or empty. All of the above is then as it
@@ -259,27 +256,5 @@ class LTMSettings {
         QString chart;
 };
 Q_DECLARE_METATYPE(LTMSettings);
-
-class EditChartDialog : public QDialog
-{
-    Q_OBJECT
-    G_OBJECT
-
-
-    public:
-        EditChartDialog(Context *, LTMSettings *, QList<LTMSettings>);
-
-    public slots:
-        void okClicked();
-        void cancelClicked();
-
-    private:
-        Context *context;
-        LTMSettings *settings;
-
-        QList<LTMSettings> presets;
-        QLineEdit *chartName;
-        QPushButton *okButton, *cancelButton;
-};
 
 #endif

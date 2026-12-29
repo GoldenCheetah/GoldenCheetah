@@ -82,7 +82,7 @@ def record(athletes, results, only, times, test=False, made=None, part=False):
         subprocess.run([sys.executable, maker(only), athletes], check=True)
     with tempfile.TemporaryDirectory(prefix='gc-baseline-') as temp:
         temp = Path(temp).resolve()
-        if only != '^history$': check(athletes, temp, only) # which only takes times, of whatever athlete it is given
+        if only != '^history$': check(athletes, temp, only) # which only takes times, also of the athlete of long.py
         program = build(made.resolve() if made else temp)
         home = temp/'home'
         settings(home)
@@ -106,13 +106,16 @@ def record(athletes, results, only, times, test=False, made=None, part=False):
         if part: env['GC_BASELINE_PART'] = '1'
         if test: env.update(GC_BASELINE_TEST='1', GC_BASELINE_REPO=str(repo))
         cache = athletes/'ChartTest/cache/rideDB.json'
+        # LTM was recorded with metrics that had just been worked out. They are rounded when they are read back, which is more than is allowed for
+        afresh = test and only and any(re.search(only, name) for name in ('trend', 'ltm'))
+        if afresh: cache.unlink(missing_ok=True)
         before = cache.read_bytes() if cache.exists() else b''
         # not from the home folder: finding Library/GoldenCheetah there, it would run as if from a USB stick
         with open(results/'log.txt', 'w') as log:
             try: code = subprocess.run([*([] if times else ['nice', '-n', '10']), program, '--debug', athletes, 'ChartTest'], cwd=layouts, env=env, stderr=log, stdout=log, timeout=600).returncode
             except subprocess.TimeoutExpired: code = 'a timeout'
         if code: sys.exit(f'failed with {code}, see {results}/log.txt')
-    if cache.read_bytes() != before:
+    if not afresh and cache.read_bytes() != before:
         print('The metrics were calculated again. They are rounded when read back, so run this again before comparing it with another.', file=sys.stderr)
     if test:
         checks = [l for l in (results/'log.txt').read_text(errors='replace').splitlines() if l.startswith(('pass\t', 'FAIL\t'))]
@@ -169,4 +172,5 @@ if args.missing: sys.exit(1 if missing(args.missing, args.write) else 0)
 if args.compare: sys.exit(1 if compare(*args.compare) else 0)
 if not args.results: p.error('say where to put the results')
 if args.test and not args.part and (args.only or '').strip('^$') in ('zones', 'ltm', 'mixed', 'planned', 'history', 'saved'): p.error(f'{args.only} is only checked with --part, as it changes the athlete, or needs one of its own')
+if args.test and args.part and args.only and sum(bool(re.search(args.only, part)) for part in ('zones', 'ltm', 'trend')) > 1: p.error('run zones, ltm and trend apart, as the first two change the athlete that the others compare with LTM')
 record(args.athletes, args.results, args.only, args.times, args.test, args.build, args.part)
