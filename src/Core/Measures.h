@@ -123,7 +123,7 @@ private:
     QDate lastFullSync;
     mutable QReadWriteLock lock; // of measures_, which metrics read in threads of their own
 
-    const Measure *lastBy(QDate date) const;
+    const Measure *lastBy(QDate date) const; // while it is locked
     bool serialize(QString, QList<Measure> &);
     bool unserialize(QFile &, QList<Measure> &);
 };

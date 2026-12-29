@@ -117,6 +117,7 @@ MeasuresGroup::getMeasure(QDate date, Measure &here) const
     here = Measure();
 
     // the last there is by the end of the day, will be empty if none found
+    QReadLocker locker(&lock);
     const Measure *last = lastBy(date);
     if (last && (symbol == Measures::BodySymbol || last->when.date() == date)) here = *last;//TODO generalize
 }
@@ -125,6 +126,7 @@ QList<QDate>
 MeasuresGroup::getReadingDates(QDate from, QDate to) const
 {
     QList<QDate> dates;
+    QReadLocker locker(&lock);
     const auto first = std::lower_bound(measures_.begin(), measures_.end(), from, [](const Measure &x, const QDate &date) { return x.when.date() < date; });
     for (auto x = first; x != measures_.end(); ++x) {
         const QDate date = x->when.date();

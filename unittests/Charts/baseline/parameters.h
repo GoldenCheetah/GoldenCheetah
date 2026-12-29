@@ -12,7 +12,10 @@
 
 READER(UserChartSeries, QList<GenericSeriesInfo> UserChart::*, &UserChart::seriesinfo)
 
+#include "Measures.h"
 #include "UserChartWindow.h"
+#include <QThread>
+#include <atomic>
 
 #ifdef GC_HAS_CLOUD_DB
 using HasUserMetricsCall = bool (GcChartWindow::*)();
@@ -177,6 +180,31 @@ void testParameters(Context *context, RideItem *ride, Results &results)
 #endif
         factory.removeUserMetrics();
         fails("and not once it has gone", "{ y { Made_For_This; } }", "Made_For_This");
+    }
+
+    // a metric that is worked out reads the measures, while they may be edited
+    {
+        MeasuresGroup *group = context->athlete->measures->getGroup(0);
+        const QList<Measure> had = group->measures();
+        QList<Measure> all[2];
+        const QDate day(2026, 1, 1);
+        for (int k : { 0, 1 }) for (int i=0; i<100*(k+1); i++) {
+            Measure one;
+            one.when = QDateTime(day.addDays(-i), QTime(7, 0));
+            one.values[0] = 70;
+            all[k] << one;
+        }
+        group->setMeasures(all[0]);
+        std::atomic<bool> done = false;
+        std::atomic<int> read = 0, wrong = 0;
+        std::unique_ptr<QThread> reader(QThread::create([&]() { while (!done) { read++; wrong += group->getFieldValue(day) != 70; } }));
+        reader->start();
+        for (int i=0; i<3000 || (read < 1000 && i < 1000000); i++) group->setMeasures(all[i % 2]);
+        done = true;
+        reader->wait();
+        results.check("measures can be read while they are changed", read >= 1000 && !wrong, QString("%1 times, %2 wrong").arg(int(read)).arg(int(wrong)));
+        QList<Measure> back = had;
+        group->setMeasures(back);
     }
 
     // the editor of what is shared has nothing else in it
