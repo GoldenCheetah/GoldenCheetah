@@ -80,6 +80,7 @@ class Bindings {
 
         // working with activities
         PyObject* activities(QString filter=QString()) const;
+        PyObject* getDateTime(PyObject *activity = NULL) const;
 
         // working with seasons
         PyObject* season(bool all=false, bool compare=false) const;

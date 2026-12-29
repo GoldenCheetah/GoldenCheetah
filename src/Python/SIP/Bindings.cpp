@@ -535,6 +535,24 @@ Bindings::activities(QString filter) const
     return NULL;
 }
 
+// get the date and time of the selected, imported or specified activity
+PyObject*
+Bindings::getDateTime(PyObject *activity) const
+{
+    RideFile *f = selectRideFile(activity);
+    if (f == nullptr) Py_RETURN_NONE;
+
+    QDateTime dateTime = f->startTime();
+    if (!dateTime.isValid()) Py_RETURN_NONE;
+
+    // import datetime if necessary
+    if (PyDateTimeAPI == NULL) PyDateTime_IMPORT;
+
+    QDate d = dateTime.date();
+    QTime t = dateTime.time();
+    return PyDateTime_FromDateAndTime(d.year(), d.month(), d.day(), t.hour(), t.minute(), t.second(), t.msec()*10);
+}
+
 RideItem*
 Bindings::fromDateTime(PyObject* activity) const
 {

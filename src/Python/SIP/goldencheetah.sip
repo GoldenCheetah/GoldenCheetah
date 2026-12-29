@@ -359,6 +359,7 @@ public:
 
     // working with activities
     PyObject* activities(QString filter=QString()) /TransferBack/;
+    PyObject* getDateTime(PyObject* activity=NULL) /TransferBack/;
 
     // working with seasons
     PyObject* season(bool all=false, bool compare=false) /TransferBack/;
