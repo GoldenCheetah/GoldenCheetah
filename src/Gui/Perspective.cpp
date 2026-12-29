@@ -441,6 +441,7 @@ void
 Perspective::dateRangeChanged(DateRange dr)
 { Q_UNUSED( dr )
     SSS;
+    missedDates = !isVisible();
     if (isVisible()) {
 
         for (int i=0; i < charts.count(); i++) {
@@ -914,6 +915,9 @@ Perspective::showEvent(QShowEvent *)
     }
 
     resize();
+
+    // the dates were chosen before there was anything to see, as when we start in Trends
+    if (missedDates) dateRangeChanged(DateRange());
 }
 
 void
