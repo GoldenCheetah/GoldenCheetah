@@ -54,8 +54,7 @@ PlanAdherenceWindow::PlanAdherenceWindow(Context *context)
                 continue;
             }
             if (rideItem->fileName == reference && rideItem->planned == planned) {
-                this->context->notifyRideSelected(rideItem);
-                this->context->mainWindow->selectAnalysis();
+                this->context->viewActivity(rideItem);
                 break;
             }
         }

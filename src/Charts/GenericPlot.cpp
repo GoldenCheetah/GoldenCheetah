@@ -124,7 +124,7 @@ GenericPlot::seriesClicked(QAbstractSeries*series, GPointF point)
     if (point.index >= 0 && point.index < fseries.count()) {
         // click thru
         RideItem *item = context->athlete->rideCache->getRide(fseries.at(point.index));
-        if (item) context->notifyRideSelected(item);
+        if (item) context->viewActivity(item);
     }
 }
 

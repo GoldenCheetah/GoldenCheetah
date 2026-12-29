@@ -532,7 +532,7 @@ LTMPopup::rideOpen()
         if (have) {
 
             // Select Activity in Activities view
-            context->notifyRideSelected(have);
+            context->viewActivity(have);
         }
     }
 }

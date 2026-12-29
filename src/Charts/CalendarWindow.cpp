@@ -354,15 +354,13 @@ CalendarWindow::CalendarWindow(Context *context)
     connect(calendar, &Calendar::viewActivity, this, [this](CalendarEntry activity) {
         RideItem *rideItem = getRideItem(activity);
         if (rideItem != nullptr) {
-            this->context->notifyRideSelected(rideItem);
-            this->context->mainWindow->selectAnalysis();
+            this->context->viewActivity(rideItem);
         }
     });
     connect(calendar, &Calendar::viewLinkedActivity, this, [this](CalendarEntry entry) {
         RideItem *rideItem = getRideItem(entry, true);
         if (rideItem != nullptr) {
-            this->context->notifyRideSelected(rideItem);
-            this->context->mainWindow->selectAnalysis();
+            this->context->viewActivity(rideItem);
         }
     });
     connect(calendar, &Calendar::copyPlannedActivity, this, &CalendarWindow::copyPlannedActivity);
