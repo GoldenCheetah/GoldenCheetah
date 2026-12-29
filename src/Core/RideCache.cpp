@@ -719,7 +719,7 @@ void
 RideCache::refresh()
 {
     // already on it !
-    if (refreshThreads.count()) return;
+    if (isRunning()) return;
 
     // how many need refreshing ?
     int staleCount = 0;
@@ -749,6 +749,8 @@ RideCache::refresh()
         updates = 0;
         context->notifyRefreshStart();
 
+        // all of them are in the list before the first is done, as each takes itself out
+        QMutexLocker locker(&updateMutex);
         while(n++ < threads) {
 
             // if goes past last make it the last
