@@ -9,6 +9,7 @@
 #include "GoldenCheetah.h"
 
 #include <QDate>
+#include <QReadWriteLock>
 #include <QDir>
 #include <QString>
 #include <QStringList>
@@ -119,6 +120,7 @@ private:
     QList<QStringList> headers;
     QList<Measure> measures_;
     QDate lastFullSync;
+    mutable QReadWriteLock lock; // of measures_, which metrics read in threads of their own
 
     bool serialize(QString, QList<Measure> &);
     bool unserialize(QFile &, QList<Measure> &);

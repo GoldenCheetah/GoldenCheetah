@@ -84,13 +84,16 @@ MeasuresGroup::write()
 void
 MeasuresGroup::setMeasures(QList<Measure>&x)
 {
-    measures_ = x;
-    std::sort(measures_.begin(), measures_.end()); // date order
+    QList<Measure> sorted = x;
+    std::sort(sorted.begin(), sorted.end()); // date order
+    QWriteLocker locker(&lock);
+    measures_ = sorted;
 }
 
 QDate
 MeasuresGroup::getStartDate() const
 {
+    QReadLocker locker(&lock);
     if (!measures_.isEmpty())
         return measures_.first().when.date();
     else
@@ -100,6 +103,7 @@ MeasuresGroup::getStartDate() const
 QDate
 MeasuresGroup::getEndDate() const
 {
+    QReadLocker locker(&lock);
     if (!measures_.isEmpty())
         return measures_.last().when.date();
     else
@@ -113,7 +117,8 @@ MeasuresGroup::getMeasure(QDate date, Measure &here) const
     here = Measure();
 
     // loop
-    foreach(Measure x, measures_) {
+    QReadLocker locker(&lock);
+    foreach(const Measure &x, measures_) {
 
         if (symbol == Measures::BodySymbol && x.when.date() < date) here = x;//TODO generalize
         if (x.when.date() == date) here = x;
