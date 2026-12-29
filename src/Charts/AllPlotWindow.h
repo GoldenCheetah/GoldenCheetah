@@ -44,7 +44,8 @@ class QxtSpanSlider;
 class QxtGroupBox;
 class WPrime;
 
-#include "LTMWindow.h" // for tooltip/canvaspicker
+#include "LTMToolTip.h"
+#include "LTMCanvasPicker.h"
 
 class AllPlotWindow : public GcChartWindow
 {

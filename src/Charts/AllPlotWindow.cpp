@@ -55,7 +55,6 @@
 #include <QScrollBar>
 
 // tooltip
-#include "LTMWindow.h"
 
 // help
 #include "HelpWhatsThis.h"

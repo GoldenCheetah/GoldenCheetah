@@ -18,7 +18,7 @@
 
 #ifndef _GC_LTMTool_h
 #define _GC_LTMTool_h 1
-#include "FormulaParameters.h"
+#include "DataFilterEdit.h"
 #include "GoldenCheetah.h"
 
 #include "Context.h"
@@ -49,8 +49,6 @@
 
 #define SYS_DATE    1
 #define USER_DATE   2
-
-class DataFilterEdit;
 
 class LTMTool : public QWidget
 {
@@ -246,42 +244,6 @@ class EditMetricDetailDialog : public QDialog
         void setButtonIcon(QColor);
 
         QList<RideFile::SeriesType> seriesList;
-};
-
-class DataFilterEdit : public QTextEdit
-{
-    Q_OBJECT
-
-public:
-    DataFilterEdit(QWidget *parent, Context *context);
-    ~DataFilterEdit();
-
-    void setCompleter(QCompleter *c);
-    QCompleter *completer() const;
-
-    // parameters declared elsewhere, that it may use
-    void setShared(const FormulaParameters &x) { shared = x; checkErrors(); }
-
-protected:
-    void keyPressEvent(QKeyEvent *e);
-    void focusInEvent(QFocusEvent *e);
-
-Q_SIGNALS:
-    void syntaxErrors(QStringList&);
-
-public slots:
-    void setText(const QString&);
-    void insertCompletion(const QString &completion);
-    void checkErrors();
-    bool event(QEvent *);
-
-private:
-    QString textUnderCursor() const;
-
-private:
-    QCompleter *c;
-    Context *context;
-    FormulaParameters shared;
 };
 
 #endif // _GC_LTMTool_h

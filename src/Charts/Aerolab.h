@@ -31,7 +31,8 @@
 #include <QTextEdit>
 #include <QStackedWidget>
 
-#include "LTMWindow.h" // for tooltip/canvaspicker
+#include "LTMToolTip.h"
+#include "LTMCanvasPicker.h"
 
 // forward references
 class RideItem;

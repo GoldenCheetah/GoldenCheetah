@@ -24,7 +24,7 @@
 #include "RideFileCommand.h"
 #include "Utils.h"
 #include "AthleteTab.h"
-#include "LTMTool.h"
+#include "DataFilterEdit.h"
 #include "RideNavigator.h"
 #include "ColorButton.h"
 #include "MainWindow.h"

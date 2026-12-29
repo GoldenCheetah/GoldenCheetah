@@ -31,7 +31,7 @@
 #include "AthleteTab.h"
 #include "Views.h"
 #include "AnalysisSidebar.h"
-#include "LTMTool.h"
+#include "DataFilterEdit.h"
 #include "RideNavigator.h"
 #include "ColorButton.h"
 #include "MainWindow.h"

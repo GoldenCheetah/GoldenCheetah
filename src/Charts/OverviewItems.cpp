@@ -35,8 +35,10 @@
 #include "Utils.h"
 #include "TimeUtils.h"
 #include "AthleteTab.h"
-#include "LTMTool.h"
+#include "DataFilterEdit.h"
 #include "RideNavigator.h"
+#include "SearchBox.h"
+#include "SearchFilterBox.h"
 
 #include "UserChartOverviewItem.h"
 

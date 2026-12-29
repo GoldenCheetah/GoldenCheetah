@@ -23,6 +23,7 @@
 #include "Aerolab.h"
 #include "AbstractView.h"
 #include "IntervalItem.h"
+#include "MainWindow.h"
 #include "RideItem.h"
 #include "Colors.h"
 #include "HelpWhatsThis.h"

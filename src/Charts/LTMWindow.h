@@ -32,6 +32,7 @@
 #include "LTMTool.h"
 #include "LTMSettings.h"
 #include "LTMCanvasPicker.h"
+#include "LTMToolTip.h"
 #include "GcPane.h"
 #include "Settings.h"
 #include "Colors.h"
@@ -48,48 +49,6 @@ class AllPlot;
 #include <qwt_picker_machine.h>
 
 #include "qxtstringspinbox.h" // for reveal control groupby selection
-
-// track the cursor and display the value for the chosen axis
-class LTMToolTip : public QwtPlotPicker
-{
-    public:
-    LTMToolTip(int xaxis, int yaxis,
-                RubberBand rb, DisplayMode dm, QWidget *pc, QString fmt) :
-                QwtPlotPicker(xaxis, yaxis, rb, dm, pc),
-        format(fmt) { setStateMachine(new QwtPickerDragPointMachine());}
-
-    virtual QRect trackerRect(const QFont &font) const
-    {
-        return QwtPlotPicker::trackerRect(font).adjusted(-3,-3,3,3);
-    }
-
-    virtual QwtText trackerText(const QPoint &/*pos*/) const
-    {
-        QwtText text(tip);
-
-        QFont stGiles;
-        stGiles.fromString(appsettings->value(this, GC_FONT_CHARTLABELS, QFont().toString()).toString());
-        stGiles.setPointSize(appsettings->value(NULL, GC_FONT_CHARTLABELS_SIZE, 8).toInt());
-        stGiles.setWeight(QFont::Bold);
-        text.setFont(stGiles);
-
-        text.setBackgroundBrush(QBrush( GColor(CPLOTMARKER)));
-        text.setColor(GColor(CRIDEPLOTBACKGROUND));
-        text.setBorderRadius(6);
-        text.setRenderFlags(Qt::AlignCenter | Qt::AlignVCenter);
-
-        return text;
-    }
-    void setFormat(QString fmt) { format = fmt; }
-    void setText(QString txt) { tip = txt; }
-
-    protected:
-    friend class ::AllPlot;
-
-    private:
-    QString format;
-    QString tip;
-};
 
 class LTMWindow : public GcChartWindow
 {

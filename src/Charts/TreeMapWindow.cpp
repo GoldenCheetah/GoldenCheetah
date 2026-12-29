@@ -18,7 +18,6 @@
 
 #include "DataFilter.h"
 #include "TreeMapWindow.h"
-#include "LTMTool.h"
 #include "TreeMapPlot.h"
 #include "LTMSettings.h"
 #include "Context.h"
@@ -39,6 +38,10 @@
 #include <qwt_plot_zoomer.h>
 #include <qwt_plot_picker.h>
 #include <qwt_plot_marker.h>
+
+// tree widget types
+#define ROOT_TYPE   1
+#define METRIC_TYPE 3
 
 TreeMapWindow::TreeMapWindow(Context *context) :
             GcChartWindow(context), context(context), active(false), dirty(true), useCustom(false), useToToday(false)

@@ -24,6 +24,7 @@
 #include "AllPlotWindow.h"
 
 #include <qwt_plot.h>
+#include <qwt_plot_intervalcurve.h>
 #include <qwt_scale_widget.h>
 
 class AllPlotIntervalCanvasPicker: public QObject
