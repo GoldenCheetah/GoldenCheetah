@@ -337,8 +337,13 @@ void testPage(QString name, GcChartWindow *chart, Context *context)
     // which ride was last chosen by clicking on something, without going to it
     QStringList went;
     auto follow = QObject::connect(context, &Context::rideSelected, context, [&](RideItem *item) { went << (item ? item->fileName : "none"); });
+    // as before Activities has been opened, when to select an activity is not enough to go to it
+    AthleteTab *tab = static_cast<MainWindow*>(chart->window())->athleteTab();
+    tab->setNoSwitch(true);
+    bool left = true; // did each click go there
     // going to an activity from Trends leaves the page that is being tested
     auto back = [&]() {
+        left &= !space->isVisible();
         if (space->isVisible()) return;
         static_cast<MainWindow*>(chart->window())->selectTrends();
         settle(300);
@@ -451,8 +456,9 @@ void testPage(QString name, GcChartWindow *chart, Context *context)
         if (!table->files.isEmpty()) {
             went.clear();
             for (double y=0.4; y<0.9 && went.isEmpty(); y+=0.05) mouse.click(mouse.at(table, 0.5, y));
-            results.check("a click on a row goes to its activity", went.count() == 1 && table->files.contains(went.value(0)), went.join(" "));
+            left = true;
             back();
+            results.check("a click on a row goes to its activity", left && went.count() == 1 && table->files.contains(went.value(0)), went.join(" "));
         }
         if (!table->intervals.isEmpty()) {
             QStringList hovered;
@@ -483,26 +489,49 @@ void testPage(QString name, GcChartWindow *chart, Context *context)
             for (double y=0.15; y<0.95 && went.isEmpty(); y+=0.03) for (double x=0.05; x<0.95 && went.isEmpty(); x+=0.03) mouse.click(mouse.at(tile, x, y));
             bool known = false;
             foreach (const BPointF &p, points) known |= p.item && p.item->fileName == went.value(0);
-            results.check("a click on a bubble goes to its activity", went.count() == 1 && known, went.join(" "));
+            left = true;
             back();
+            results.check("a click on a bubble goes to its activity", left && went.count() == 1 && known, went.join(" "));
         }
         QObject::disconnect(watch);
+    }
+
+    // a point of a User Chart that says which activity each is of
+    if (auto shown = tileOf(space, OverviewItemType::USERCHART, [](ChartSpaceItem *i) { return i->name.startsWith("Scatter"); })) mouse.show(shown);
+    for (const Engine &w : engines(chart)) {
+        if (!(space->scope & OverviewScope::TRENDS)) break;
+        const ChartEngine::ChartScene &s = *w.scene();
+        const ChartEngine::SeriesSpec first = s.spec().series.value(0);
+        if (first.type != ChartEngine::SeriesSpec::Scatter || first.data->origins().isEmpty()) continue;
+        settle(500);
+        EngineMouse m(w);
+        went.clear();
+        int sample = -1;
+        for (int i=0; i<first.data->origins().count() && sample < 0; i++) if (s.plot().adjusted(9, 9, -9, -9).contains(s.position(first.id, i))) sample = i;
+        const QString of = first.data->origins().value(sample);
+        if (sample >= 0) m.click(s.position(first.id, sample));
+        left = true;
+        back();
+        results.check("a click on a point goes to its activity", left && went.count() == 1 && went[0] == of, QString("%1 for %2").arg(went.join(" "), of));
+        break;
     }
 
     if (auto bests = static_cast<TopNOverviewItem*>(tileOf(space, OverviewItemType::TOPN, [](ChartSpaceItem *i) { return !static_cast<TopNOverviewItem*>(i)->ranked.isEmpty(); }))) {
         mouse.show(bests);
         QStringList order;
+        left = true;
         for (double y=0.1; y<0.97 && order.count() < 4; y+=0.02) {
             went.clear();
             mouse.click(mouse.at(bests, 0.5, y));
-            back();
+            if (!went.isEmpty()) back();
             if (went.count() == 1 && (order.isEmpty() || order.last() != went[0])) order << went[0];
         }
-        bool right = !order.isEmpty();
+        bool right = left && !order.isEmpty();
         for (int i=0; i<order.count(); i++) right &= i < bests->ranked.count() && bests->ranked[i].item && bests->ranked[i].item->fileName == order[i];
         results.check("a click on each of the best goes to its activity", right, QString("%1 of %2").arg(order.count()).arg(bests->ranked.count()));
     }
     QObject::disconnect(follow);
+    tab->setNoSwitch(false);
 
     // the buttons in a corner
     if (auto metric = static_cast<MetricOverviewItem*>(tileOf(space, OverviewItemType::METRIC))) {

@@ -2243,7 +2243,7 @@ DataOverviewItem::mouse(const PageMouse &event)
 
             // do we need to select?
             RideItem *ride = parent->context->athlete->rideCache->getRide(files[was.row]);
-            if (ride) parent->context->notifyRideSelected(ride);
+            if (ride) parent->context->viewActivity(ride);
         }
         return false; // that may have led to anything, so do nothing after it
     }
@@ -2680,7 +2680,7 @@ TopNOverviewItem::mouse(const PageMouse &event)
     else if (event.type == PageMouse::Release) {
         RideItem *was = pressed;
         pressed = nullptr;
-        if (was) parent->context->notifyRideSelected(was);
+        if (was) parent->context->viewActivity(was);
         return false; // that may have led to anything, so do nothing after it
     }
 
@@ -3708,7 +3708,7 @@ BubbleViz::mouse(const PageMouse &event)
     if (event.type == PageMouse::Release) {
         RideItem *was = pressed;
         pressed = nullptr;
-        if (was) parent->parent->context->notifyRideSelected(was);
+        if (was) parent->parent->context->viewActivity(was);
         return false; // that may have led to anything, so do nothing after it
     }
 

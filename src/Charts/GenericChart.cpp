@@ -717,7 +717,7 @@ GenericChart::sampleClicked(int plot, QString series, int sample)
 
     // click thru. We may be told to draw something else before this returns
     RideItem *ride = context->athlete->rideCache->getRide(s->data->origins().at(sample));
-    if (ride) context->notifyRideSelected(ride);
+    if (ride) context->viewActivity(ride);
 }
 
 // everything has been set, so describe it and draw it
