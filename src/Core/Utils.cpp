@@ -599,6 +599,150 @@ smooth_ewma(QVector<double>&data, double alpha)
     return returning;
 }
 
+static long
+groupForDate(int groupby, QDate date)
+{
+    switch(groupby) {
+    case GenericAxisInfo::WEEK:
+        {
+        // must start from 1 not zero!
+        return date.toJulianDay() / 7;
+        }
+    case GenericAxisInfo::MONTH: return (date.year()*12) + (date.month()-1);
+    case GenericAxisInfo::YEAR:  return date.year();
+    case GenericAxisInfo::DAY:
+    default:
+        return date.toJulianDay();
+    }
+}
+
+static QDate
+dateForGroup(int groupby, long group)
+{
+    switch(groupby) {
+    case GenericAxisInfo::WEEK:
+        {
+        // must start from 1 not zero!
+        return QDate::fromJulianDay(group*7);
+        }
+    case GenericAxisInfo::MONTH:
+        {
+            int year = group/12;
+            int month = group - (year*12);
+            return QDate(year, month+1, 1);
+        }
+    case GenericAxisInfo::YEAR:
+        {
+            return QDate(group, 1, 1);
+        }
+    case GenericAxisInfo::DAY:
+    default:
+        return QDate::fromJulianDay(group);
+    }
+}
+
+// dates are always days since 1900,1,1 at this point as they
+// were returned by the datafilter. later on (notably after the
+// genericchart has intervened) they are converted to MSsincetheEpoch
+// but at this point, we have days since Jan 1 1900
+void
+groupByDate(int groupby, int aggregateby, QVector<double> &dates, QVector<double> &values, bool fillgaps)
+{
+    // used to aggregate
+    double aggregate=0;
+    double mean=0; // only for standard deviation
+    long lastgroup=0;
+    long groupcount=0;
+
+    QVector<double> newdates, newvalues;
+
+    QDate epoch(1900,1,1);
+
+    // the values of a group need to be together, but
+    // a program can return them in any order
+    QVector<QPair<long, double> > points;
+    for(int i=0; i<dates.count() && i<values.count(); i++) {
+        QDate date = epoch.addDays(dates[i]);
+        if (date.isValid()) points << qMakePair(groupForDate(groupby, date), values[i]);
+    }
+    std::stable_sort(points.begin(), points.end(),
+                     [](const QPair<long, double> &a, const QPair<long, double> &b) { return a.first < b.first; });
+
+    for(int i=0; i<points.count(); i++) {
+
+        long group = points[i].first;
+        double value = points[i].second;
+
+        // when the group changes we save last seen value
+        if (group != lastgroup && groupcount > 0) {
+
+            newdates << epoch.daysTo(dateForGroup(groupby, lastgroup));
+            newvalues << aggregate;
+
+            // a running total carries on, everything else starts again
+            if (aggregateby != RideMetric::RunningTotal) aggregate = 0;
+
+            if (fillgaps) {
+
+                // we fill gaps for some chart types
+                // notably category based charts e.g. bar chart
+                for(long j=lastgroup+1; j<group; j++) {
+                    newdates << epoch.daysTo(dateForGroup(groupby, j));
+                    newvalues << aggregate;
+                }
+            }
+
+            mean = 0;
+            groupcount = 0;
+        }
+        lastgroup = group;
+
+        // lets aggregate for this group
+        switch (aggregateby) {
+        case RideMetric::Total:
+        case RideMetric::RunningTotal:
+            aggregate += value;
+            break;
+        case RideMetric::Average:
+            {
+            // simple mean, no accounting for duration of ride etc
+            aggregate = ((aggregate * groupcount) + value) / (groupcount+1);
+            break;
+            }
+        case RideMetric::Low:
+            aggregate = groupcount ? fmin(aggregate, value) : value;
+            break;
+        case RideMetric::Peak:
+            aggregate = groupcount ? fmax(aggregate, value) : value;
+            break;
+        case RideMetric::MeanSquareRoot:
+            aggregate = sqrt((pow(aggregate,2)*groupcount + pow(value,2))/(groupcount+1));
+            break;
+        case RideMetric::StdDev:
+            {
+            // of the values in the group, same as stddev() in a formula
+            double delta = value - mean;
+            mean += delta / (groupcount+1);
+            aggregate = sqrt((pow(aggregate,2)*groupcount + delta*(value-mean))/(groupcount+1));
+            break;
+            }
+        }
+
+        groupcount++;
+    }
+
+    if (groupcount >0) {
+
+        // pick up on last one
+        newdates << epoch.daysTo(dateForGroup(groupby, lastgroup));
+        newvalues << aggregate;
+    }
+
+    // replace
+    dates = newdates;
+    values = newvalues;
+}
+
 double
 number(QString x)
 {

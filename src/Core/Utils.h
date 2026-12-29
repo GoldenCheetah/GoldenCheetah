@@ -59,6 +59,10 @@ namespace Utils
     QVector<double> sample(QVector<double>&, int sample); // plain sampling nth sample
     QVector<double> smooth_ewma(QVector<double>&, double alpha);
 
+    // group by day, week, month or year (GenericAxisInfo::AxisGroupBy) and aggregate the values of
+    // each group (RideMetric::MetricType). dates are days since 1900,1,1 and both vectors are replaced
+    void groupByDate(int groupby, int aggregateby, QVector<double> &dates, QVector<double> &values, bool fillgaps);
+
     // heatmaps
     double heat(double min, double max, double value); // return value normalised between 0-1 for min/max
     QColor heatcolor(double value);                    // return color hear for value between 0 and 1

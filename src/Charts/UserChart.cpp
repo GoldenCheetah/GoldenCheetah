@@ -254,10 +254,10 @@ UserChart::refresh()
         if (ay != -1 && axisinfo[ay].groupby != 0 && axisinfo[ay].type == GenericAxisInfo::DATERANGE) ygroupby=axisinfo[ay].groupby;
 
 
-        // groupBy uses pass by reference and will update what is passed
+        // groupByDate uses pass by reference and will update what is passed
         // we update the ucd result as its used elsewhere
-        if (xgroupby > 0) groupBy(xgroupby, series.aggregateby, series.xseries, series.yseries, chartinfo.type == GC_CHART_BAR || chartinfo.type == GC_CHART_STACK || chartinfo.type == GC_CHART_PERCENT);
-        if (ygroupby > 0) groupBy(ygroupby, series.aggregateby, series.yseries, series.xseries, chartinfo.type == GC_CHART_BAR || chartinfo.type == GC_CHART_STACK || chartinfo.type == GC_CHART_PERCENT);
+        if (xgroupby > 0) Utils::groupByDate(xgroupby, series.aggregateby, series.xseries, series.yseries, chartinfo.type == GC_CHART_BAR || chartinfo.type == GC_CHART_STACK || chartinfo.type == GC_CHART_PERCENT);
+        if (ygroupby > 0) Utils::groupByDate(ygroupby, series.aggregateby, series.yseries, series.xseries, chartinfo.type == GC_CHART_BAR || chartinfo.type == GC_CHART_STACK || chartinfo.type == GC_CHART_PERCENT);
 
         // this is a bit of a hack, but later processing references ucd->x and y, so we
         // update them since they have been smoothed/aggregated.
@@ -412,136 +412,6 @@ UserChart::refresh()
     chart->finaliseChart();
 }
 
-
-// dates are always days since 1900,1,1 at this point as they
-// were returned by the datafilter. later on (notably after the
-// genericchart has intervened) they are converted to MSsincetheEpoch
-// but at this point, we have days since Jan 1 1900
-void
-UserChart::groupBy(int groupby, int aggregateby, QVector<double> &xseries, QVector<double> &yseries, bool fillzero)
-{
-    // used to aggregate
-    double aggregate=0;
-    long lastgroup=0;
-    long groupcount=0;
-
-    QVector<double> newx, newy;
-
-    QDate epoch(1900,1,1);
-
-    for(int i=0; i<xseries.count() && i <yseries.count(); i++) {
-
-        // value
-        double value = yseries[i];
-
-        // date
-        QDate date = epoch.addDays(xseries[i]);
-        long group=groupForDate(groupby, date);
-
-        // first entry needs to set group
-        if (lastgroup == 0) lastgroup = group;
-
-        // when the group changes we save last seen value
-        // assumes in date order, we could sort first (?)
-        if (group != lastgroup && groupcount > 0) {
-
-            newx << epoch.daysTo(dateForGroup(groupby, lastgroup));
-            newy << aggregate;
-
-            if (fillzero) {
-
-                // we fill gaps with zero for some chart types
-                // notably category based charts e.g. bar chart
-                for(int j=lastgroup+1; j<group;j++) {
-                    newx << epoch.daysTo(dateForGroup(groupby, j));
-                    newy << 0;
-                }
-            }
-
-            aggregate = 0;
-            lastgroup = group;
-            groupcount = 0;
-        }
-
-        // lets aggregate for this group
-        switch (aggregateby) {
-        case RideMetric::Total:
-        case RideMetric::RunningTotal:
-            aggregate += value;
-            break;
-        case RideMetric::Average:
-            {
-            // simple mean, no accounting for duration of ride etc
-            aggregate = ((aggregate * groupcount) + value) / (groupcount+1);
-            break;
-            }
-        case RideMetric::Low:
-            if (value < aggregate) aggregate = value;
-            break;
-        case RideMetric::Peak:
-            if (value > aggregate) aggregate = value;
-            break;
-        case RideMetric::MeanSquareRoot:
-            if (value) aggregate = sqrt((pow(aggregate,2)*groupcount + pow(value,2)*value)/(groupcount+1));
-            break;
-        }
-
-        groupcount++;
-    }
-
-    if (groupcount >0) {
-
-        // pick up on last one
-        newx << epoch.daysTo(dateForGroup(groupby, lastgroup));
-        newy << aggregate;
-    }
-
-    // replace
-    xseries = newx;
-    yseries = newy;
-}
-
-long
-UserChart::groupForDate(int groupby, QDate date)
-{
-    switch(groupby) {
-    case GenericAxisInfo::WEEK:
-        {
-        // must start from 1 not zero!
-        return date.toJulianDay() / 7;
-        }
-    case GenericAxisInfo::MONTH: return (date.year()*12) + (date.month()-1);
-    case GenericAxisInfo::YEAR:  return date.year();
-    case GenericAxisInfo::DAY:
-    default:
-        return date.toJulianDay();
-    }
-}
-
-QDate
-UserChart::dateForGroup(int groupby, long group)
-{
-    switch(groupby) {
-    case GenericAxisInfo::WEEK:
-        {
-        // must start from 1 not zero!
-        return QDate::fromJulianDay(group*7);
-        }
-    case GenericAxisInfo::MONTH:
-        {
-            int year = group/12;
-            int month = group - (year*12);
-            return QDate(year, month+1, 1);
-        }
-    case GenericAxisInfo::YEAR:
-        {
-            return QDate(group, 1, 1);
-        }
-    case GenericAxisInfo::DAY:
-    default:
-        return QDate::fromJulianDay(group);
-    }
-}
 
 void
 UserChart::annotate(GenericAnnotationInfo &annotation)
