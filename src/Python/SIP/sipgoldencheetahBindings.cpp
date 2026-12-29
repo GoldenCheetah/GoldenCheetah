@@ -263,6 +263,37 @@ static PyObject *meth_Bindings_activities(PyObject *sipSelf, PyObject *sipArgs, 
 }
 
 
+PyDoc_STRVAR(doc_Bindings_getDateTime, "getDateTime(self, activity: Any = None) -> Any");
+
+extern "C" {static PyObject *meth_Bindings_getDateTime(PyObject *, PyObject *, PyObject *);}
+static PyObject *meth_Bindings_getDateTime(PyObject *sipSelf, PyObject *sipArgs, PyObject *sipKwds)
+{
+    PyObject *sipParseErr = SIP_NULLPTR;
+
+    {
+        PyObject * a0 = 0;
+        ::Bindings *sipCpp;
+
+        static const char *sipKwdList[] = {
+            sipName_activity,
+        };
+
+        if (sipParseKwdArgs(&sipParseErr, sipArgs, sipKwds, sipKwdList, SIP_NULLPTR, "B|P0", &sipSelf, sipType_Bindings, &sipCpp, &a0))
+        {
+            PyObject * sipRes;
+
+            sipRes = sipCpp->getDateTime(a0);
+
+            return sipRes;
+        }
+    }
+
+    sipNoMethod(sipParseErr, sipName_Bindings, sipName_getDateTime, doc_Bindings_getDateTime);
+
+    return SIP_NULLPTR;
+}
+
+
 PyDoc_STRVAR(doc_Bindings_season, "season(self, all: bool = False, compare: bool = False) -> Any");
 
 extern "C" {static PyObject *meth_Bindings_season(PyObject *, PyObject *, PyObject *);}
@@ -1660,6 +1691,7 @@ static PyMethodDef methods_Bindings[] = {
     {sipName_deleteSeries, SIP_MLMETH_CAST(meth_Bindings_deleteSeries), METH_VARARGS|METH_KEYWORDS, doc_Bindings_deleteSeries},
     {sipName_deleteXData, SIP_MLMETH_CAST(meth_Bindings_deleteXData), METH_VARARGS|METH_KEYWORDS, doc_Bindings_deleteXData},
     {sipName_deleteXDataSeries, SIP_MLMETH_CAST(meth_Bindings_deleteXDataSeries), METH_VARARGS|METH_KEYWORDS, doc_Bindings_deleteXDataSeries},
+    {sipName_getDateTime, SIP_MLMETH_CAST(meth_Bindings_getDateTime), METH_VARARGS|METH_KEYWORDS, doc_Bindings_getDateTime},
     {sipName_getTag, SIP_MLMETH_CAST(meth_Bindings_getTag), METH_VARARGS|METH_KEYWORDS, doc_Bindings_getTag},
     {sipName_hasTag, SIP_MLMETH_CAST(meth_Bindings_hasTag), METH_VARARGS|METH_KEYWORDS, doc_Bindings_hasTag},
     {sipName_intervalType, SIP_MLMETH_CAST(meth_Bindings_intervalType), METH_VARARGS|METH_KEYWORDS, doc_Bindings_intervalType},
@@ -1702,7 +1734,7 @@ sipClassTypeDef sipTypeDef_goldencheetah_Bindings = {
     {
         sipNameNr_Bindings,
         {0, 0, 1},
-        42, methods_Bindings,
+        43, methods_Bindings,
         0, SIP_NULLPTR,
         {SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR},
     },
