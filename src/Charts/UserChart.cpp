@@ -504,7 +504,7 @@ periodOf(int groupby)
 
 // run the program of a series for a ride or dates, and prepare what it returns
 void
-UserChart::compute(GenericSeriesInfo &series, const Subject &subject)
+UserChart::compute(GenericSeriesInfo &series, const Subject &subject, const Specification &spec)
 {
     // clear old annotations for this series
     series.annotations.clear();
@@ -523,12 +523,14 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject)
         ucd->rt->only->addFilter(true, matching(subject.context, series.filter));
     }
     if (compared_) ucd->rt->zoneLabels = &zoneLabels;
+    ucd->rt->comparing = compared_;
     if (rangemode && !chartinfo.pagefilter && ucd->factivity && perspective_ && perspective_->isFiltered())
         ucd->page = FilterSet(true, perspective_->filterlist(subject.range, false, QStringList(), subject.context));
-    ucd->compute(subject.ride, Specification(), subject.range);
+    ucd->compute(subject.ride, spec, subject.range);
     series.xseries = ucd->x.asNumeric();
     series.yseries = ucd->y.asNumeric();
     series.fseries = ucd->f.asString();
+    series.tinted = ucd->fz != NULL;
     series.pointcolors = ucd->z.isVector() && ucd->z.isNumber ? ucd->z.asNumeric() : QVector<double>();
 
     // lookup axis info to get groupby or smoothing
@@ -892,14 +894,35 @@ UserChart::draw(const Subject &subject)
 
         // get a reference to it as we update it
         GenericSeriesInfo &series = seriesinfo[ii];
-        compute(series, subject);
+        const auto add = [&](const QString &name, const QString &color) {
+            GenericSeriesInfo add = series;
+            add.user1 = NULL;
+            add.size = int(series.size);
+            add.draw = drawnAs(series);
+            add.name = name;
+            add.color = color;
+            skipZeros(add);
+            all << add;
+        };
+        if (!series.eachinterval) {
+            compute(series, subject);
+            add(series.name, series.color);
+            continue;
+        }
 
-        GenericSeriesInfo add = series;
-        add.user1 = NULL;
-        add.size = int(series.size);
-        add.draw = drawnAs(series);
-        skipZeros(add);
-        all << add;
+        // each has a color of its own, by its place among them all, and one with the name of another says so
+        if (rangemode || !subject.ride) continue;
+        const QList<IntervalItem*> intervals = subject.ride->intervals();
+        QStringList names;
+        for (const GenericSeriesInfo &one : std::as_const(seriesinfo)) names << one.name;
+        for (int i=0; i<intervals.count(); i++) {
+            if (!intervals[i] || !intervals[i]->selected) continue;
+            compute(series, subject, Specification(intervals[i], subject.ride->ride() ? subject.ride->ride()->recIntSecs() : 1));
+            QString name = intervals[i]->name;
+            for (int n=2; names.contains(name); n++) name = QString("%1 (%2)").arg(intervals[i]->name).arg(n);
+            names << name;
+            add(name, QColor::fromHsv(i * (255 / intervals.count()), 255, 255).name());
+        }
     }
 
     // data now generated so can add curves
@@ -979,7 +1002,7 @@ UserChart::draw(const QVector<Subject> &subjects)
         for (int i=0; i<seriesinfo.count(); i++) seriesinfo[i].xseries = seriesinfo[i].yseries = QVector<double>(); // of the one before
         const int first = all.count();
         for (int i=0; i<seriesinfo.count(); i++) {
-            compute(seriesinfo[i], subject);
+            if (!seriesinfo[i].eachinterval) compute(seriesinfo[i], subject); // or it is not of what is compared
 
             GenericSeriesInfo series = seriesinfo[i];
             series.who = subject.name;
@@ -1311,6 +1334,7 @@ UserChart::write(const GenericChartInfo &chartinfo, const QList<GenericSeriesInf
         if (series.outliers) out << "\"outliers\": " << series.outliers << ", ";
         if (series.peaks) out << "\"peaks\": true, ";
         if (series.barlabels) out << "\"barlabels\": true, ";
+        if (series.eachinterval) out << "\"eachinterval\": true, ";
         if (series.draw) out << "\"draw\": " << series.draw << ", ";
         out << "\"line\": "      << series.line << ", ";
         out << "\"symbol\": "    << series.symbol << ", ";
@@ -1424,6 +1448,7 @@ UserChart::read(const QString &x, GenericChartInfo &chartinfo, QList<GenericSeri
         add.colorfollows = series["colorfollows"].toBool();
         add.drawfollows = series["drawfollows"].toBool();
         add.barlabels = series["barlabels"].toBool();
+        add.eachinterval = series["eachinterval"].toBool();
         add.skipzeros = series["skipzeros"].toBool();
         add.gaps = series["gaps"].toBool();
         add.shaded = series["shaded"].toBool();
@@ -1497,6 +1522,22 @@ UserChart::applySettings(QString x)
             delete static_cast<UserChartData*>(series.user1);
 
     read(x, chartinfo, seriesinfo, axisinfo);
+
+    // The charts of our layouts may say which kind they are and what is chosen, and nothing of what that kind has
+    if (seriesinfo.isEmpty() && chartinfo.parameters == "" && chartinfo.kind != "") {
+        const ChartMade made = ChartKind::find(chartinfo.kind, rangemode).make();
+        chartinfo.type = made.type;
+        chartinfo.intervalrefresh = made.intervals;
+        chartinfo.parameters = made.parameters;
+        seriesinfo = made.series;
+        const QList<GenericAxisInfo> own = axisinfo;
+        axisinfo = made.axes;
+        for (int i=0; i<qMin(own.count(), axisinfo.count()); i++) { // in order, as their names are translated
+            const QString name = axisinfo[i].name;
+            axisinfo[i] = own[i];
+            axisinfo[i].name = name;
+        }
+    }
     chart->becomeAnother();
     settingsTool_->relabel();
 
@@ -2646,6 +2687,9 @@ EditUserSeriesDialog::EditUserSeriesDialog(Context *context, bool rangemode, Gen
     symbol->addItem(tr("None"), 0);
     symbol->addItem(tr("Circle"), 1);
     symbol->addItem(tr("Rectangle"), 2);
+    symbol->addItem(tr("Triangle"), 3);
+    symbol->addItem(tr("Diamond"), 4);
+    symbol->addItem(tr("Cross"), 5);
     mf->addRow(tr("Symbol"), symbol);
     size = new QDoubleSpinBox(this);
     mf->addRow(tr("Size/Width"), size);
@@ -2693,6 +2737,10 @@ EditUserSeriesDialog::EditUserSeriesDialog(Context *context, bool rangemode, Gen
     mf->addRow("", legend);
     hidden = new QCheckBox(tr("Hidden until clicked there"), this);
     mf->addRow("", hidden);
+    eachinterval = new QCheckBox(tr("One for each selected interval"), this);
+    eachinterval->setToolTip(tr("The formula is of the samples in that interval"));
+    mf->addRow("", eachinterval);
+    mf->setRowVisible(eachinterval, !rangemode);
     xname = new QLineEdit(this);
     mf->addRow(tr("X units"), xname);
     groupname = new QLineEdit(this);
@@ -2890,6 +2938,7 @@ EditUserSeriesDialog::style()
     outliers->setValue(series.outliers);
     hidden->setChecked(series.hidden);
     hidden->setEnabled(series.legend);
+    eachinterval->setChecked(series.eachinterval);
     aggregate->setCurrentIndex(series.aggregateby);
 }
 
@@ -2946,6 +2995,7 @@ EditUserSeriesDialog::okClicked()
     series.peaks = peaks->isChecked();
     series.outliers = outliers->value();
     series.hidden = hidden->isChecked();
+    series.eachinterval = eachinterval->isChecked();
     series.aggregateby = static_cast<RideMetric::MetricType>(aggregate->currentIndex());
     original = series;
 

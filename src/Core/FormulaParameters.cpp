@@ -273,6 +273,25 @@ FormulaParameters::resolve(Leaf *root, DataFilterRuntime *rt, const FormulaParam
     own.values = values;
     if (own.declared.isEmpty() && shared.declared.isEmpty()) return;
 
+    // $series = POWER asks which it is, and not whether there is as much of one as of the other
+    root->visit([&](Leaf *leaf) {
+        if (leaf->type != Leaf::Operation || (leaf->op != EQ && leaf->op != NEQ)) return;
+        const Leaf *l = leaf->lvalue.l, *r = leaf->rvalue.l;
+        if (l->type != Leaf::Symbol || l->op != 1 || r->type != Leaf::Symbol || r->op == 1) return;
+        const QString name = "$" + *l->lvalue.n;
+        const FormulaParameters &from = own.find(name) ? own : shared;
+        const FormulaParameter *p = from.find(name);
+        if (!p || (p->kind != FormulaParameter::Series && !p->named)) return;
+        const bool same = p->allowed(from.values.value(name)).toString() == *r->lvalue.n, is = same == (leaf->op == EQ);
+        for (Leaf *side : { leaf->lvalue.l, leaf->rvalue.l }) {
+            leaf->clear(side);
+            delete side;
+        }
+        leaf->type = Leaf::Integer;
+        leaf->op = 0;
+        leaf->lvalue.i = is;
+    });
+
     root->visit([&](Leaf *leaf) {
 
         // they are set by the user, not the program

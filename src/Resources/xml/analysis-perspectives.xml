@@ -74,52 +74,14 @@
 		<property name="paintBrush" type="int" value="1" />
 		<property name="userData" type="QString" value="" />
 	</chart>
-	<chart id="3" name="" title="CP" >
+	<chart id="46" name="" title="CP" >
 		<property name="title" type="QString" value="CP" />
 		<property name="subtitle" type="QString" value="" />
 		<property name="widthFactor" type="double" value="2" />
 		<property name="heightFactor" type="double" value="2" />
 		<property name="style" type="int" value="0" />
 		<property name="resizable" type="bool" value="0" />
-		<property name="filter" type="QString" value="search:" />
-		<property name="mode" type="int" value="0" />
-		<property name="showBest" type="bool" value="1" />
-		<property name="showTest" type="bool" value="1" />
-		<property name="filterBest" type="bool" value="1" />
-		<property name="showPercent" type="bool" value="0" />
-		<property name="showDelta" type="bool" value="0" />
-		<property name="showDeltaPercent" type="bool" value="0" />
-		<property name="showPowerIndex" type="bool" value="0" />
-		<property name="showGrid" type="bool" value="1" />
-		<property name="season" type="QString" value="Last 2 months" />
-		<property name="cpmodel" type="int" value="2" />
-		<property name="fit" type="int" value="1" />
-		<property name="fitdata" type="int" value="1" />
-		<property name="variant" type="int" value="0" />
-		<property name="modelDecay" type="bool" value="0" />
-		<property name="ani1" type="int" value="180" />
-		<property name="ani2" type="int" value="240" />
-		<property name="aei1" type="int" value="600" />
-		<property name="aei2" type="int" value="1200" />
-		<property name="sani1" type="int" value="20" />
-		<property name="sani2" type="int" value="90" />
-		<property name="laei1" type="int" value="4000" />
-		<property name="laei2" type="int" value="30000" />
-		<property name="showPP" type="bool" value="0" />
-		<property name="fromDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="toDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="startDate" type="QDate" value="Sat Oct 12 2013" />
-		<property name="lastN" type="int" value="7" />
-		<property name="lastNX" type="int" value="0" />
-		<property name="prevN" type="int" value="0" />
-		<property name="shading" type="int" value="0" />
-		<property name="showEffort" type="bool" value="0" />
-		<property name="showHeat" type="bool" value="0" />
-		<property name="showHeatByDate" type="bool" value="0" />
-		<property name="showCSLinear" type="bool" value="1" />
-		<property name="shadeIntervals" type="int" value="0" />
-		<property name="ridePlotMode" type="int" value="0" />
-		<property name="useSelected" type="int" value="0" />
+		<property name="settings" type="QString" value="{&quot;title&quot;: &quot;CP &quot;, &quot;legendpos&quot;: 2, &quot;orientation&quot;: 2, &quot;kind&quot;: &quot;durations&quot;, &quot;values&quot;: {&quot;$months&quot;: 2, &quot;$model&quot;: &quot;cp3&quot;, &quot;$fit&quot;: &quot;leastsquares&quot;, &quot;$to&quot;: 1, &quot;$shade&quot;: 0, &quot;$efforts&quot;: 1}}" />
 	</chart>
 	<chart id="37" name="" title="Map" >
 		<property name="title" type="QString" value="Map" />
@@ -525,99 +487,23 @@
 		<property name="osmts" type="int" value="10" />
 		<property name="googleKey" type="QString" value="" />
 	</chart>
-	<chart id="3" name="" title="CV" >
+	<chart id="46" name="" title="CV" >
 		<property name="title" type="QString" value="CV" />
 		<property name="subtitle" type="QString" value="" />
 		<property name="widthFactor" type="double" value="2" />
 		<property name="heightFactor" type="double" value="2" />
 		<property name="style" type="int" value="0" />
 		<property name="resizable" type="bool" value="0" />
-		<property name="filter" type="QString" value="search:" />
-		<property name="mode" type="int" value="5" />
-		<property name="showBest" type="bool" value="1" />
-		<property name="showTest" type="bool" value="1" />
-		<property name="filterBest" type="bool" value="0" />
-		<property name="showPercent" type="bool" value="0" />
-		<property name="showDelta" type="bool" value="0" />
-		<property name="showDeltaPercent" type="bool" value="0" />
-		<property name="showPowerIndex" type="bool" value="0" />
-		<property name="showGrid" type="bool" value="1" />
-		<property name="season" type="QString" value="Last 3 months" />
-		<property name="cpmodel" type="int" value="1" />
-		<property name="fit" type="int" value="1" />
-		<property name="fitdata" type="int" value="1" />
-		<property name="variant" type="int" value="0" />
-		<property name="modelDecay" type="bool" value="0" />
-		<property name="ani1" type="int" value="120" />
-		<property name="ani2" type="int" value="200" />
-		<property name="aei1" type="int" value="720" />
-		<property name="aei2" type="int" value="1200" />
-		<property name="sani1" type="int" value="30" />
-		<property name="sani2" type="int" value="60" />
-		<property name="laei1" type="int" value="3000" />
-		<property name="laei2" type="int" value="30000" />
-		<property name="showPP" type="bool" value="0" />
-		<property name="fromDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="toDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="startDate" type="QDate" value="Sun May 8 2022" />
-		<property name="lastN" type="int" value="7" />
-		<property name="lastNX" type="int" value="0" />
-		<property name="prevN" type="int" value="0" />
-		<property name="shading" type="int" value="1" />
-		<property name="showEffort" type="bool" value="0" />
-		<property name="showHeat" type="bool" value="0" />
-		<property name="showHeatByDate" type="bool" value="0" />
-		<property name="showCSLinear" type="bool" value="1" />
-		<property name="shadeIntervals" type="int" value="1" />
-		<property name="ridePlotMode" type="int" value="0" />
-		<property name="useSelected" type="int" value="0" />
+		<property name="settings" type="QString" value="{&quot;title&quot;: &quot;CV &quot;, &quot;legendpos&quot;: 2, &quot;orientation&quot;: 2, &quot;kind&quot;: &quot;durations&quot;, &quot;values&quot;: {&quot;$series&quot;: &quot;SPEED&quot;, &quot;$months&quot;: 3, &quot;$model&quot;: &quot;cp2&quot;, &quot;$fit&quot;: &quot;leastsquares&quot;, &quot;$to&quot;: 1, &quot;$shade&quot;: 1, &quot;$efforts&quot;: 0}, &quot;AXES&quot;: [{&quot;type&quot;: 2, &quot;orientation&quot;: 1, &quot;align&quot;: 1, &quot;visible&quot;: true, &quot;majorgrid&quot;: true}]}" />
 	</chart>
-	<chart id="3" name="" title="CP" >
+	<chart id="46" name="" title="CP" >
 		<property name="title" type="QString" value="CP" />
 		<property name="subtitle" type="QString" value="" />
 		<property name="widthFactor" type="double" value="2" />
 		<property name="heightFactor" type="double" value="2" />
 		<property name="style" type="int" value="0" />
 		<property name="resizable" type="bool" value="0" />
-		<property name="filter" type="QString" value="search:" />
-		<property name="mode" type="int" value="0" />
-		<property name="showBest" type="bool" value="1" />
-		<property name="showTest" type="bool" value="1" />
-		<property name="filterBest" type="bool" value="0" />
-		<property name="showPercent" type="bool" value="0" />
-		<property name="showDelta" type="bool" value="0" />
-		<property name="showDeltaPercent" type="bool" value="0" />
-		<property name="showPowerIndex" type="bool" value="0" />
-		<property name="showGrid" type="bool" value="1" />
-		<property name="season" type="QString" value="Last 3 months" />
-		<property name="cpmodel" type="int" value="1" />
-		<property name="fit" type="int" value="1" />
-		<property name="fitdata" type="int" value="1" />
-		<property name="variant" type="int" value="0" />
-		<property name="modelDecay" type="bool" value="0" />
-		<property name="ani1" type="int" value="120" />
-		<property name="ani2" type="int" value="200" />
-		<property name="aei1" type="int" value="720" />
-		<property name="aei2" type="int" value="1200" />
-		<property name="sani1" type="int" value="30" />
-		<property name="sani2" type="int" value="60" />
-		<property name="laei1" type="int" value="3000" />
-		<property name="laei2" type="int" value="30000" />
-		<property name="showPP" type="bool" value="0" />
-		<property name="fromDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="toDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="startDate" type="QDate" value="Mon May 9 2022" />
-		<property name="lastN" type="int" value="7" />
-		<property name="lastNX" type="int" value="0" />
-		<property name="prevN" type="int" value="0" />
-		<property name="shading" type="int" value="1" />
-		<property name="showEffort" type="bool" value="0" />
-		<property name="showHeat" type="bool" value="0" />
-		<property name="showHeatByDate" type="bool" value="0" />
-		<property name="showCSLinear" type="bool" value="1" />
-		<property name="shadeIntervals" type="int" value="1" />
-		<property name="ridePlotMode" type="int" value="0" />
-		<property name="useSelected" type="int" value="0" />
+		<property name="settings" type="QString" value="{&quot;title&quot;: &quot;CP &quot;, &quot;legendpos&quot;: 2, &quot;orientation&quot;: 2, &quot;kind&quot;: &quot;durations&quot;, &quot;values&quot;: {&quot;$months&quot;: 3, &quot;$model&quot;: &quot;cp2&quot;, &quot;$fit&quot;: &quot;leastsquares&quot;, &quot;$to&quot;: 1, &quot;$shade&quot;: 1, &quot;$efforts&quot;: 0}}" />
 	</chart>
 	<chart id="6" name="" title="Pace" >
 		<property name="title" type="QString" value="Pace" />
@@ -782,52 +668,14 @@
 		<property name="paintBrush" type="int" value="1" />
 		<property name="userData" type="QString" value="&lt;userdata name=&quot;Strokes&quot; units=&quot;SPL&quot; color=&quot;#cccc00&quot; zstring=&quot;&quot;&gt;XDATA(&amp;quot;SWIM&amp;quot;, &amp;quot;STROKES&amp;quot;, repeat)&lt;/userdata&gt;&lt;userdata name=&quot;SWOLF&quot; units=&quot;SWOLF&quot; color=&quot;#ffaa7f&quot; zstring=&quot;&quot;&gt;XDATA(&amp;quot;SWIM&amp;quot;, &amp;quot;TYPE&amp;quot;, repeat)&amp;gt;0 ? XDATA(&amp;quot;SWIM&amp;quot;, &amp;quot;DURATION&amp;quot;, repeat)+XDATA(&amp;quot;SWIM&amp;quot;, &amp;quot;STROKES&amp;quot;, repeat) : 0&lt;/userdata&gt;" />
 	</chart>
-	<chart id="3" name="" title="CV" >
+	<chart id="46" name="" title="CV" >
 		<property name="title" type="QString" value="CV" />
 		<property name="subtitle" type="QString" value="" />
 		<property name="widthFactor" type="double" value="2" />
 		<property name="heightFactor" type="double" value="2" />
 		<property name="style" type="int" value="0" />
 		<property name="resizable" type="bool" value="0" />
-		<property name="filter" type="QString" value="search:" />
-		<property name="mode" type="int" value="5" />
-		<property name="showBest" type="bool" value="1" />
-		<property name="showTest" type="bool" value="1" />
-		<property name="filterBest" type="bool" value="0" />
-		<property name="showPercent" type="bool" value="0" />
-		<property name="showDelta" type="bool" value="0" />
-		<property name="showDeltaPercent" type="bool" value="0" />
-		<property name="showPowerIndex" type="bool" value="0" />
-		<property name="showGrid" type="bool" value="1" />
-		<property name="season" type="QString" value="Last 3 months" />
-		<property name="cpmodel" type="int" value="1" />
-		<property name="fit" type="int" value="1" />
-		<property name="fitdata" type="int" value="1" />
-		<property name="variant" type="int" value="0" />
-		<property name="modelDecay" type="bool" value="0" />
-		<property name="ani1" type="int" value="120" />
-		<property name="ani2" type="int" value="200" />
-		<property name="aei1" type="int" value="720" />
-		<property name="aei2" type="int" value="1200" />
-		<property name="sani1" type="int" value="30" />
-		<property name="sani2" type="int" value="60" />
-		<property name="laei1" type="int" value="3000" />
-		<property name="laei2" type="int" value="30000" />
-		<property name="showPP" type="bool" value="0" />
-		<property name="fromDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="toDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="startDate" type="QDate" value="Sun May 8 2022" />
-		<property name="lastN" type="int" value="7" />
-		<property name="lastNX" type="int" value="0" />
-		<property name="prevN" type="int" value="0" />
-		<property name="shading" type="int" value="1" />
-		<property name="showEffort" type="bool" value="0" />
-		<property name="showHeat" type="bool" value="0" />
-		<property name="showHeatByDate" type="bool" value="0" />
-		<property name="showCSLinear" type="bool" value="1" />
-		<property name="shadeIntervals" type="int" value="1" />
-		<property name="ridePlotMode" type="int" value="0" />
-		<property name="useSelected" type="int" value="0" />
+		<property name="settings" type="QString" value="{&quot;title&quot;: &quot;CV &quot;, &quot;legendpos&quot;: 2, &quot;orientation&quot;: 2, &quot;kind&quot;: &quot;durations&quot;, &quot;values&quot;: {&quot;$series&quot;: &quot;SPEED&quot;, &quot;$months&quot;: 3, &quot;$model&quot;: &quot;cp2&quot;, &quot;$fit&quot;: &quot;leastsquares&quot;, &quot;$to&quot;: 1, &quot;$shade&quot;: 1, &quot;$efforts&quot;: 0}, &quot;AXES&quot;: [{&quot;type&quot;: 2, &quot;orientation&quot;: 1, &quot;align&quot;: 1, &quot;visible&quot;: true, &quot;majorgrid&quot;: true}]}" />
 	</chart>
 	<chart id="6" name="" title="Pace" >
 		<property name="title" type="QString" value="Pace" />

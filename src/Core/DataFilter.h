@@ -141,6 +141,8 @@ class Leaf {
         void findSymbols(QStringList &symbols); // when working with formulas
         void visit(const std::function<void(Leaf*)> &); // this one, and every one there is below it
         bool choosesPlanned(); // does it ask whether an activity is planned
+        bool wantsEfforts() const; // of a meanmax()
+        bool wantsFitted() const; // of a pdmodel()
         void clear(Leaf*);
         Leaf *copy() const; // and all that is in it, for whoever needs it for longer than its program is there
         QString toString(); // return as string
@@ -214,6 +216,7 @@ public:
     // When the limits are not the same for all, whoever compares them has to use the names alone
     struct ZoneLabels { QStringList labels, names; bool differ = false; };
     QHash<QString, ZoneLabels> *zoneLabels = nullptr;
+    bool comparing = false; // for comparing()
 
     // Whatever runs a program does this first, or it has what was kept the last time. Not for the indexes
     // below, which are where the last sample was found when it is run for one after another

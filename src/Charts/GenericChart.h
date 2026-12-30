@@ -46,13 +46,13 @@ class GenericAnnotationInfo {
 
     public:
 
-        enum annotationType { None, Label, VLine, HLine, LR, Voronoi, Corner, VBands, HBands };
+        enum annotationType { None, Label, VLine, HLine, LR, Voronoi, Corner, VBands, HBands, Points };
         typedef annotationType AnnotationType;
         AnnotationType type;
 
         GenericAnnotationInfo(AnnotationType type) : type(type) {}
 
-        // labels
+        // labels, one for each point with Points
         QStringList labels;
         Qt::Alignment corner = Qt::AlignLeft | Qt::AlignTop; // of the plot, for Corner
 
@@ -153,6 +153,8 @@ class GenericSeriesInfo {
         bool hidden = false; // until it is clicked on the legend
         bool smooth = false; // a curve through the points, when it is a line
         double base = 0; // where bars start that are not stacked, and what fills a line
+        bool eachinterval = false; // of an activity: its program is run for each interval that is selected, and draws a curve for each
+        bool tinted = false; // its program says what color each point is, so it is not filled where that is not used, as when comparing
 
         // what is drawn on top of it
         enum TrendLine { NoTrend, Linear, Quadratic, Moving, Mean };

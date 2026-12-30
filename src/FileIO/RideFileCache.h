@@ -179,6 +179,12 @@ class RideFileCache
         // Fast standalone search reads input and outputs into ride_bests
         static void fastSearch(QVector<int>&input, QVector<int>&ride_bests, QVector<int>&ride_offsets);
 
+        // Which bests are of an effort of their own, as the seconds they last, in order. Both have one for 0 seconds first,
+        // as meanMaxArray() and meanMaxDates() do. The first second is always one, and each day has one more: the rest
+        // of its bests are the start or the end of that. It is the furthest above the straight line of work against
+        // time for 2 to 20 minutes or, past 2 hours, the one of the highest power index
+        static QVector<int> bestEfforts(const QVector<double> &bests, const QVector<QDate> &dates);
+
         // used by the API - get MM for any series for an activity or date range
         static QVector<float> meanMaxFor(QString cachFilename, RideFile::SeriesType series);
         static QVector<float> meanMaxFor(QString cacheDir, RideFile::SeriesType series, QDate from, QDate to);

@@ -26,8 +26,10 @@
 #include "PaceZones.h"
 #include "WPrime.h" // for wbal zones
 #include "LTMSettings.h" // getAllBestsFor needs this
+#include "Banister.h" // for powerIndex()
 
 #include <cmath> // for pow()
+#include <gsl/gsl_fit.h>
 #include <QDebug>
 #include <QFileInfo>
 #include <QMessageBox>
@@ -621,6 +623,39 @@ RideFileCache::decimalsFor(RideFile::SeriesType series)
 //
 // DATA ACCESS
 //
+QVector<int>
+RideFileCache::bestEfforts(const QVector<double> &bests, const QVector<QDate> &dates)
+{
+    const int count = qMin(bests.count(), dates.count());
+
+    double intercept = 0, slope = 0;
+    QVector<double> t, work;
+    for (int secs=120; secs<=1200 && secs<count; secs++) {
+        t << secs;
+        work << bests[secs] * secs;
+    }
+    if (t.count() > 1) {
+        double cov00, cov01, cov11, sumsq;
+        gsl_fit_linear(t.constData(), 1, work.constData(), 1, t.count(), &intercept, &slope, &cov00, &cov01, &cov11, &sumsq);
+    }
+
+    struct Kept { int secs; double above, index; };
+    QHash<QDate, Kept> kept;
+    for (int secs=1; secs<count; secs++) {
+        if (!dates[secs].isValid() || !(bests[secs] > 0)) continue;
+        const Kept is { secs, bests[secs] * secs - (slope * secs + intercept), powerIndex(bests[secs], secs) };
+        const auto was = kept.find(dates[secs]);
+        if (was == kept.end()) kept.insert(dates[secs], is);
+        else if (was->secs < 7200 ? was->above < is.above : was->index < is.index) *was = is;
+    }
+
+    QVector<int> returning;
+    for (const Kept &one : std::as_const(kept)) returning << one.secs;
+    if (count > 1 && bests[1] > 0 && !returning.contains(1)) returning << 1;
+    std::sort(returning.begin(), returning.end());
+    return returning;
+}
+
 QVector<QDate> &
 RideFileCache::meanMaxDates(RideFile::SeriesType series)
 {

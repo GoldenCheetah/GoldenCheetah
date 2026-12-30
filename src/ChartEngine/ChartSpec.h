@@ -24,7 +24,8 @@ struct Theme
 
 struct AxisSpec
 {
-    // Time is elapsed, in seconds. Date is days since 1 January 1900. Minutes are written with their seconds, as a pace is
+    // Time is elapsed, in seconds, and has marks where they are looked for when it is log: 5s, 1m, 20m. Date is days
+    // since 1 January 1900. Minutes are written with their seconds, as a pace is
     enum Kind { Linear, Time, Category, Date, Minutes };
     QString id, name;
     Kind kind = Linear;
@@ -71,7 +72,7 @@ struct SeriesSpec
     // When several things are compared, whose this is: an id, and its name. The name of the series is then
     // what they have in common. The legend has a row for each subject when there is more than one such name
     QString subject, who;
-    int tint = -1;                          // the column with that of each point, as in Points
+    int tint = -1;                          // the column with that of each point, as in Points. Of an area, it is what is under the line from there on
     int dates = -1;                         // the column with the day each sample is from, when x counts from a start
     Dataset::Handle drawn;                  // what the line and the area under it go through, x and then y, when that is not the samples
 };
@@ -107,7 +108,8 @@ struct MarkerSpec
     QVector<QLineF> segments;
     double width = 1;                       // of the segments
     QVector<int> samples;                   // for Points, the first matter most
-    double size = 6;                        // of those
+    double size = 6;                        // of those, or 0 for nothing but what is written
+    QStringList texts;                      // written beside each of the samples, or large in place of a series with no symbols. In the tint they have
     bool values = false;                    // written above them, where there is room
     Qt::Alignment corner = Qt::AlignLeft | Qt::AlignTop;
 };

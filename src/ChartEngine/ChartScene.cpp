@@ -52,6 +52,20 @@ QString minutes(double v)
     return sign + hours + QString("%1:%2").arg(s / 60 % 60, 2, 10, QChar('0')).arg(s % 60, 2, 10, QChar('0'));
 }
 
+// As briefly as it can be, for a log axis: 5s, 1m, 1m15s, 2h
+QString brief(double secs)
+{
+    const qint64 s = qint64(std::llround(secs));
+    QString out;
+    if (s >= 3600) out += QString("%1h").arg(s / 3600);
+    if (s / 60 % 60) out += QString("%1m").arg(s / 60 % 60);
+    if (s % 60 || out.isEmpty()) out += QString("%1s").arg(s % 60);
+    return out;
+}
+
+// where efforts are compared
+constexpr int gl_durations[] = { 1, 5, 15, 30, 60, 120, 180, 300, 600, 1200, 1800, 3600, 7200, 10800, 18000, 36000, 72000 };
+
 QString day(double days)
 {
     return std::abs(days) < 1e6 ? QDate(1900, 1, 1).addDays(qint64(std::floor(days))).toString("dd MMM yy") : QString();
@@ -1177,14 +1191,20 @@ QVector<double> ChartScene::ticks(const AxisSpec &a, Range r) const
     }
     const int room = std::clamp(int(a.vertical ? plot_.height() / 40 : plot_.width() / 90), 1, 20);
 
-    if (a.log) {
+    if (a.log && a.kind == AxisSpec::Time) {
+        for (int secs : gl_durations) if (const double v = std::log10(secs); v >= r.from - 1e-9 && v <= r.to + 1e-9) out << v;
+        if (out.size() > 2) return out;
+        out.clear(); // zoomed in too far for those
+    } else if (a.log) {
         const bool few = r.span() * 3 <= room; // so there is space for some between the powers of ten
         const double step = std::max(1.0, std::ceil(r.span() / room));
         for (double d = std::floor(r.from); d <= r.to && out.size() < 100; d += few ? 1 : step)
             for (int m : { 1, 2, 5 }) if (const double v = d + std::log10(m); (m == 1 || few) && v >= r.from - 1e-9 && v <= r.to + 1e-9) out << v;
         if (out.size() > 1) return out;
         out.clear(); // zoomed in too far for that
-        const double from = fromScale(a, r.from), to = fromScale(a, r.to), by = niceStep(to - from, room, false);
+    }
+    if (a.log) {
+        const double from = fromScale(a, r.from), to = fromScale(a, r.to), by = niceStep(to - from, room, a.kind == AxisSpec::Time);
         for (double v = std::ceil(from / by) * by; v <= to && out.size() < 100; v += by) if (v > 0) out << std::log10(v);
         return out;
     }
@@ -1217,7 +1237,7 @@ QVector<double> ChartScene::ticks(const AxisSpec &a, Range r) const
 
 QString ChartScene::format(const AxisSpec &a, double at) const
 {
-    if (a.kind == AxisSpec::Time) return duration(at);
+    if (a.kind == AxisSpec::Time) return a.log ? brief(fromScale(a, at)) : duration(at);
     if (a.kind == AxisSpec::Minutes) return minutes(fromScale(a, at));
     if (a.kind == AxisSpec::Date) return day(at);
     if (a.kind == AxisSpec::Category) return category(a, int(at));
@@ -1480,10 +1500,37 @@ void ChartScene::drawMarker(DrawList &list, const MarkerSpec &m, double down) co
         const QFontMetricsF fm(t.legend);
         const double r = m.size * k / 2, aside = bar ? beside(*s).aside : 0;
         QVector<QRectF> written;
-        for (int i : m.samples) {
+        QFont large(t.labels);
+        large.setBold(true);
+        large.setPointSizeF(20 * k);
+        for (int which = 0; which < m.samples.size(); which++) {
+            const int i = m.samples[which];
             if (i < 0 || i >= ys.count()) continue;
             const QPointF p(sx.map(bar ? i : toScale(*x, (*s->data->column(s->x))[i])) + aside, sy.map(toScale(*y, bar ? barEnds(*s, i, false).to : ys[i])));
             if (!std::isfinite(p.x() + p.y()) || !plot_.adjusted(-1, -1, 1, 1).contains(p)) continue;
+            if (const QString text = m.texts.value(which); !text.isEmpty()) {
+                const double tint = s->tint >= 0 ? (*s->data->column(s->tint))[i] : std::nan("");
+                const QColor color = std::isfinite(tint) ? QColor(QRgb(tint)) : m.color;
+                if (s->symbol == Symbol::None) { // all of it is in the plot
+                    const double half = std::min(QFontMetricsF(large).horizontalAdvance(text), plot_.width()) / 2;
+                    list.push_back(Text { text, large, color, QPointF(std::clamp(p.x(), plot_.left() + half, plot_.right() - half), p.y()), Qt::AlignCenter, 0, seen });
+                }
+                else { // above it and to the right, or the other way where there is no room
+                    const QStringList lines = text.split('\n');
+                    const QFontMetricsF small(t.labels);
+                    double wide = 0;
+                    for (const QString &line : lines) wide = std::max(wide, small.horizontalAdvance(line));
+                    const double away = s->size / 2 + 2;
+                    QRectF at(p.x() + away, p.y() - away - lines.size() * small.height(), wide, lines.size() * small.height());
+                    if (at.right() > plot_.right()) at.moveRight(p.x() - away);
+                    if (at.top() < plot_.top()) at.moveTop(p.y() + away);
+                    if (std::none_of(written.constBegin(), written.constEnd(), [&](const QRectF &o) { return o.intersects(at); })) {
+                        written << at;
+                        for (int n = 0; n < lines.size(); n++) list.push_back(Text { lines[n], t.labels, color, at.topLeft() + QPointF(0, n * small.height()), Qt::AlignLeft | Qt::AlignTop, 0, seen });
+                    }
+                }
+            }
+            if (m.size <= 0) continue;
             list.push_back(Shape { s->symbol == Symbol::Square ? Shape::Rect : Shape::Ellipse, p - QPointF(r, r), p + QPointF(r, r), faded(m.color, seen), QColor(), 1, {} });
             if (!m.values) continue;
             // above it, or below where that is beyond the plot
@@ -1526,7 +1573,7 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
         Points p;
         p.x = x;
         p.y = y;
-        if (s.tint >= 0) p.colors = s.data->column(s.tint);
+        if (s.tint >= 0 && s.type != SeriesSpec::Area) p.colors = s.data->column(s.tint);
         p.sx = scale(s.xaxis);
         p.sy = scale(s.yaxis);
         p.clip = plot_;
@@ -1565,7 +1612,26 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
             if (s.fades) f.bottom = faded(under, s.fill * 0.15);
             f.base = a && a->log ? plot_.bottom() : f.sy.map(s.base);
         }
-        list.push_back(f);
+        if (s.tint < 0) list.push_back(f);
+        else { // a piece for each run of one colour, which all have the same samples
+            const Column &tints = *s.data->column(s.tint), &xs = *x;
+            const int n = std::min(tints.count(), xs.count());
+            auto same = [&](int i, int k) { return tints[i] == tints[k] || (!std::isfinite(tints[i]) && !std::isfinite(tints[k])); };
+            for (int i = 0, to; i < n; i = to) {
+                for (to = i + 1; to < n && same(i, to); to++) {}
+                Curve piece = f;
+                // it goes on to where the next begins
+                const double left = f.sx.map(xs[i]), right = f.sx.map(xs[std::min(to, n - 1)]);
+                piece.clip = QRectF(QPointF(std::max(left, plot_.left()), plot_.top()), QPointF(std::min(right, plot_.right()), plot_.bottom()));
+                if (!(piece.clip.width() > 0)) continue;
+                if (std::isfinite(tints[i])) {
+                    const QColor tint = QColor(QRgb(tints[i]));
+                    piece.color = faded(tint, s.fill);
+                    if (s.fades) piece.bottom = faded(tint, s.fill * 0.15);
+                }
+                list.push_back(piece);
+            }
+        }
     }
     // what a line joins is drawn over it, and what it only decorates is too
     if (s.line != Qt::NoPen) {
@@ -1641,7 +1707,8 @@ void ChartScene::draw(DrawList &list) const
         if (const AxisSpec *o = b.along.isEmpty() ? nullptr : spec_.axis(b.along)) {
             const Scale so = scale(o->id);
             const Range ro = shown(o->id);
-            const double start = so.map(std::clamp(b.start, ro.from, ro.to)), stop = so.map(std::clamp(b.stop, ro.from, ro.to));
+            auto within = [&](double v) { const double at = toScale(*o, v); return so.map(std::clamp(std::isnan(at) ? ro.from : at, ro.from, ro.to)); };
+            const double start = within(b.start), stop = within(b.stop);
             if (start == stop) continue;
             if (a->vertical) { from.setX(start); to.setX(stop); }
             else { from.setY(stop); to.setY(start); }

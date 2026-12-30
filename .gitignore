@@ -71,6 +71,8 @@ unittests/Core/signalSafety/testSignalSafety
 unittests/Core/signalSafety/testSignalSafety
 unittests/Core/units/units
 unittests/Gui/calendarData/calendarData
+unittests/Metrics/pdModel/testPDModel
+unittests/Metrics/pdModel/testPDModel.moc
 
 # Qt testlib
 target_wrapper.sh

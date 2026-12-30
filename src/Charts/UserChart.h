@@ -174,7 +174,7 @@ class UserChart : public QWidget {
             QColor color;
         };
         QVector<Subject> subjects(std::list<FilterSet> &filters);
-        void compute(GenericSeriesInfo &series, const Subject &subject);
+        void compute(GenericSeriesInfo &series, const Subject &subject, const Specification &spec = Specification()); // of an interval, or all of it
         const QStringList &matching(Context *athlete, const QString &filter);
         QHash<QPair<Context*, QString>, QStringList> matched; // by the filters of the series, only while it is drawn
         QString sliceColor(const GenericSeriesInfo &series, int i, int count) const;
@@ -409,7 +409,7 @@ class EditUserSeriesDialog : public QDialog
         QSpinBox *opacity;
         QCheckBox *smooth;
         QDoubleSpinBox *base;
-        QCheckBox *fill, *legend, *datalabels, *skipzeros, *gaps, *shaded, *peaks, *hidden;
+        QCheckBox *fill, *legend, *datalabels, *skipzeros, *gaps, *shaded, *peaks, *hidden, *eachinterval;
         QComboBox *trendline;
         QSpinBox *highest, *lowest, *outliers;
 

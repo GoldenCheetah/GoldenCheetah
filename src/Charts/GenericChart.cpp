@@ -428,6 +428,13 @@ static QVector<MarkerSpec> markers(const GenericSeriesInfo &series, const QStrin
             marker.color = plain;
             marker.line = annotation.linestyle;
             break;
+        case GenericAnnotationInfo::Points:
+            marker.kind = MarkerSpec::Points;
+            marker.color = RGBColor(QColor(series.color));
+            marker.size = 0; // the series has symbols, or none are wanted
+            marker.texts = annotation.labels;
+            for (int i=0; i<marker.texts.count(); i++) marker.samples << i;
+            break;
         default: continue;
         }
         list << marker;
@@ -500,7 +507,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
         QSet<int> used;
         foreach (const QString &name, names) {
             const GenericSeriesInfo &info = *std::find_if(all.begin(), all.end(), [&](const GenericSeriesInfo &i) { return i.name == name; });
-            int look = !scatter ? info.line : info.symbol <= 0 ? 0 : info.symbol == 2 ? 2 : 1;
+            int look = !scatter ? info.line : qBound(0, info.symbol, 5);
             for (int i=1; look > 0 && used.contains(look) && i <= 5; i++) if (!used.contains(i)) look = i; // solid to dash dot dot, or circle to cross
             used << look;
             looks[name] = look;
@@ -519,6 +526,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
         if (bar && !info.yseries.isEmpty()) { reach(-0.5); reach(info.yseries.count() - 0.5); }
         if (!bar) for (double v : info.xseries) reach(v);
     }
+    const bool none = std::all_of(all.begin(), all.end(), [](const GenericSeriesInfo &info) { return info.yseries.isEmpty(); });
     foreach (const GenericSeriesInfo &info, all) {
 
         // standard colors are encoded 1,1,x - where x is the index into the colorset
@@ -553,10 +561,10 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
         series.color = color;
         series.opacity = double(info.opacity) / 100.0; // 0-100% to 0.0-1.0 values
         series.line = static_cast<Qt::PenStyle>(info.line);
-        series.symbol = info.symbol <= 0 ? Symbol::None : info.symbol == 2 ? Symbol::Square : Symbol::Circle;
+        series.symbol = info.symbol <= 0 ? Symbol::None : static_cast<Symbol>(qMin(info.symbol, 5) - 1); // circle to cross
         series.width = int(info.size * scale); // whole pixels
         series.size = info.size * scale;
-        series.legend = info.legend;
+        series.legend = info.legend && (!info.yseries.isEmpty() || none); // what has nothing is not named, unless all have nothing
         series.base = info.base;
         series.hidden = info.hidden && info.legend; // or there is no way to see it
         series.values = info.datalabels && (info.barlabels || !(bars && isBar(info)));
@@ -576,9 +584,9 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
             series.type = SeriesSpec::Scatter;
         } else {
             series.size *= 6; // of the symbols on a line
-            if (info.fill) {
+            if (info.fill && (!info.tinted || !info.pointcolors.isEmpty())) {
                 series.type = SeriesSpec::Area;
-                series.fill = 64 / 255.0;
+                series.fill = info.tinted ? 0.5 : 64 / 255.0;
                 series.fades = false;
                 if (info.draw == GC_CHART_STEPS && !overlaid) series.fill = 0.65; // it may be over bands
                 series.width = int(info.size); // has never been scaled

@@ -868,6 +868,33 @@ inline void testKinds()
     }
     check(inside, "the name of an axis is not cut off when the chart is narrow");
 
+    // bests by how long they are
+    ChartScene bests;
+    show(bests, bestsSpec());
+    const DrawList best = drawn(bests);
+    const QStringList marks = words(best);
+    check(marks.contains("5s") && marks.contains("1m") && marks.contains("20m") && marks.contains("1h") && !marks.contains("10"), "durations: a log axis is marked where they are looked for: " + marks.join(", ").replace('\n', ' '));
+    const auto spot = [&](double secs) { return bests.plot().left() + std::log10(secs) / std::log10(3600) * bests.plot().width(); };
+    check(near(bests.position("best", 599).x(), spot(600), 1e-6), "durations: and they are where a log axis has them");
+    QVector<QPair<QColor, QRectF>> pieces;
+    for (const auto &item : best) if (const Curve *c = std::get_if<Curve>(&item)) if (c->fill) pieces << qMakePair(QColor(c->color.rgb()), c->clip);
+    check(pieces.size() == 2 && pieces[0].first == QColor(Qt::red) && pieces[1].first == QColor(Qt::blue) && near(pieces[0].second.right(), spot(600), 1e-6) && near(pieces[1].second.left(), spot(600), 1e-6)
+          && near(pieces[0].second.left(), bests.plot().left()) && near(pieces[1].second.right(), bests.plot().right()), QString("area: what is under it has the colour of each part, %1 of them, that meet").arg(pieces.size()));
+    int inTint = 0, beside = 0;
+    for (const auto &item : best) if (const Text *t = std::get_if<Text>(&item)) {
+        if ((t->text == "Hard" && t->color == QColor(Qt::red)) || (t->text == "Easy" && t->color == QColor(Qt::blue))) inTint += t->font.bold() && t->align == Qt::AlignCenter;
+        const QFontMetricsF fm(t->font);
+        if (t->text == "First") beside += t->at.x() > bests.position("tests", 0).x() && t->at.y() + 2 * fm.height() < bests.position("tests", 0).y();
+        if (t->text == "Last") beside += t->at.x() + fm.horizontalAdvance("280 watts") < bests.position("tests", 1).x();
+    }
+    check(inTint == 2, "text at points: large and in their colours where there is no symbol");
+    check(beside == 2, "text at points: beside a symbol, and on the other side where there is no room");
+    looks(bests, "bests");
+    ChartSpec close = bestsSpec();
+    close.axes[0].from = 60; close.axes[0].to = 95;
+    show(bests, close);
+    check(words(drawn(bests)).contains("1m10s"), "durations: zoomed in, there are others between: " + words(drawn(bests)).join(", ").replace('\n', ' '));
+
     // told the same thing again
     const auto held = m.spec().series[0].data;
     ChartSpec again = markedSpec();
@@ -1143,7 +1170,7 @@ inline int saveImages(const Rides &rides, const QString &folder)
     Offscreen gpu;
     gpu.size(QSize(1100, 560), 2);
     const QVector<QPair<QString, ChartSpec>> all { { "ride", rideSpec(rides.typical, 7, true) }, { "stress", rideSpec(rides.stress) }, { "scatter", scatterSpec(rides.typical) },
-                                                   { "zones", zonesSpec(rides.typical) }, { "shapes", shapesSpec() }, { "stacked", barsSpec(ChartSpec::Stacked) }, { "pie", pieSpec() }, { "marked", markedSpec() }, { "compared", comparedSpec() } };
+                                                   { "zones", zonesSpec(rides.typical) }, { "shapes", shapesSpec() }, { "stacked", barsSpec(ChartSpec::Stacked) }, { "pie", pieSpec() }, { "marked", markedSpec() }, { "bests", bestsSpec() }, { "compared", comparedSpec() } };
     for (const auto &c : all) {
         ChartScene s;
         s.setRect(QRectF(0, 0, 1100, 560));

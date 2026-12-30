@@ -242,4 +242,41 @@ inline ChartSpec markedSpec(ChartSpec::Legend legend = ChartSpec::Top)
     return c;
 }
 
+// The best power for each time up to an hour, on a log axis: shaded by zone with the name of each, and two that were tests
+inline ChartSpec bestsSpec()
+{
+    std::vector<double> secs, watts, zone;
+    const double red = 0xff0000, blue = 0x0000ff;
+    for (int t = 1; t <= 3600; t++) { secs.push_back(t); watts.push_back(250 + 20000.0 / (t + 25)); zone.push_back(t < 600 ? red : blue); }
+    ChartSpec c;
+    c.theme = darkTheme();
+    c.axes << AxisSpec { "secs", "Time", AxisSpec::Time, false, false, QColor("#a0a0a0") } << AxisSpec { "watts", "Power", AxisSpec::Linear, true, false, QColor("#ffaa00") };
+    c.axes[0].log = true;
+    c.axes[0].margin = 0;
+    c.axes[1].zero = true;
+    SeriesSpec best { "best", "Best", SeriesSpec::Area, "secs", "watts", numbers({ secs, watts, zone }), 0, 1, -1, QColor("#ffaa00") };
+    best.tint = 2;
+    best.fill = 0.5;
+    best.fades = false;
+    SeriesSpec names { "names", "Zones", SeriesSpec::Line, "secs", "watts", numbers({ { 24.5, 1470 }, { 120, 110 }, { red, blue } }), 0, 1, -1, QColor("#ffffff") };
+    names.tint = 2;
+    names.line = Qt::NoPen;
+    names.legend = false;
+    SeriesSpec tests { "tests", "Tests", SeriesSpec::Line, "secs", "watts", numbers({ { 300, 3600 }, { 330, 280 } }), 0, 1, -1, QColor("#00ff00") };
+    tests.line = Qt::NoPen;
+    tests.symbol = Symbol::Diamond;
+    tests.size = 12;
+    c.series << best << names << tests;
+    for (const char *of : { "names", "tests" }) {
+        MarkerSpec m { of, "", 0, QColor("#00ff00") };
+        m.kind = MarkerSpec::Points;
+        m.series = of;
+        m.samples = { 0, 1 };
+        m.size = 0;
+        m.texts = m.series == "names" ? QStringList { "Hard", "Easy" } : QStringList { "First\n330 watts", "Last\n280 watts" };
+        c.markers << m;
+    }
+    return c;
+}
+
 #endif

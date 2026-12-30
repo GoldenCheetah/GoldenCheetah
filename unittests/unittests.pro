@@ -17,7 +17,8 @@ equals(GC_UNITTESTS, active) {
 			   Core/signalSafety \
 			   Core/splineCrash \
 			   Gui/calendarData \
-			   Gui/tileGrid
+			   Gui/tileGrid \
+			   Metrics/pdModel
 	CONFIG += ordered
 } else {
 	message("Unittests are disabled; to enable copy unittests/unittests.pri.in to unittests/unittests.pri")

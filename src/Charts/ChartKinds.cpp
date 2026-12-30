@@ -25,21 +25,46 @@ static const QList<QPair<QString, QString>> nearest {
 
 // The words of the charts in Resources/charts, as lupdate doesn't read those. One that is not here is not translated
 [[maybe_unused]] static const char *words[] = {
+    QT_TRANSLATE_NOOP("ChartKind", " /100m"),
+    QT_TRANSLATE_NOOP("ChartKind", " /100yd"),
+    QT_TRANSLATE_NOOP("ChartKind", " /km"),
+    QT_TRANSLATE_NOOP("ChartKind", " /mi"),
     QT_TRANSLATE_NOOP("ChartKind", " Delay"),
+    QT_TRANSLATE_NOOP("ChartKind", " J/kg"),
+    QT_TRANSLATE_NOOP("ChartKind", " W"),
+    QT_TRANSLATE_NOOP("ChartKind", " W/kg"),
+    QT_TRANSLATE_NOOP("ChartKind", " kJ"),
+    QT_TRANSLATE_NOOP("ChartKind", " m"),
+    QT_TRANSLATE_NOOP("ChartKind", " yd"),
     QT_TRANSLATE_NOOP("ChartKind", "$y v $x"),
+    QT_TRANSLATE_NOOP("ChartKind", "2 parameter"),
+    QT_TRANSLATE_NOOP("ChartKind", "3 parameter"),
     QT_TRANSLATE_NOOP("ChartKind", "A metric shared out by sport, or any other field"),
     QT_TRANSLATE_NOOP("ChartKind", "Activities by"),
     QT_TRANSLATE_NOOP("ChartKind", "Activities by the value of a metric"),
+    QT_TRANSLATE_NOOP("ChartKind", "Activity"),
     QT_TRANSLATE_NOOP("ChartKind", "Average Effective Pedal Force (N)"),
+    QT_TRANSLATE_NOOP("ChartKind", "Best efforts"),
     QT_TRANSLATE_NOOP("ChartKind", "Best fit"),
+    QT_TRANSLATE_NOOP("ChartKind", "Bests"),
+    QT_TRANSLATE_NOOP("ChartKind", "Bests for each duration, with a model of them"),
     QT_TRANSLATE_NOOP("ChartKind", "Bin width"),
     QT_TRANSLATE_NOOP("ChartKind", "Breakdown"),
     QT_TRANSLATE_NOOP("ChartKind", "CP"),
+    QT_TRANSLATE_NOOP("ChartKind", "CP "),
+    QT_TRANSLATE_NOOP("ChartKind", "CV "),
     QT_TRANSLATE_NOOP("ChartKind", "Circumferential Pedal Velocity (m/s)"),
     QT_TRANSLATE_NOOP("ChartKind", "Color by"),
+    QT_TRANSLATE_NOOP("ChartKind", "D' "),
     QT_TRANSLATE_NOOP("ChartKind", "Data"),
     QT_TRANSLATE_NOOP("ChartKind", "Date"),
     QT_TRANSLATE_NOOP("ChartKind", "Distribution"),
+    QT_TRANSLATE_NOOP("ChartKind", "Envelope"),
+    QT_TRANSLATE_NOOP("ChartKind", "Extended"),
+    QT_TRANSLATE_NOOP("ChartKind", "Fit"),
+    QT_TRANSLATE_NOOP("ChartKind", "Fit to"),
+    QT_TRANSLATE_NOOP("ChartKind", "Fitted to"),
+    QT_TRANSLATE_NOOP("ChartKind", "Fitted to bests, not tests"),
     QT_TRANSLATE_NOOP("ChartKind", "Gear ratio"),
     QT_TRANSLATE_NOOP("ChartKind", "Group by"),
     QT_TRANSLATE_NOOP("ChartKind", "Heart Rate"),
@@ -53,20 +78,30 @@ static const QList<QPair<QString, QString>> nearest {
     QT_TRANSLATE_NOOP("ChartKind", "Interval averages"),
     QT_TRANSLATE_NOOP("ChartKind", "Join points"),
     QT_TRANSLATE_NOOP("ChartKind", "Joined"),
+    QT_TRANSLATE_NOOP("ChartKind", "Least squares"),
     QT_TRANSLATE_NOOP("ChartKind", "Metric"),
     QT_TRANSLATE_NOOP("ChartKind", "Metrics over days, weeks or months"),
     QT_TRANSLATE_NOOP("ChartKind", "Minutes"),
+    QT_TRANSLATE_NOOP("ChartKind", "Model"),
+    QT_TRANSLATE_NOOP("ChartKind", "Months of bests before the activity"),
+    QT_TRANSLATE_NOOP("ChartKind", "No model fits these bests"),
+    QT_TRANSLATE_NOOP("ChartKind", "None"),
     QT_TRANSLATE_NOOP("ChartKind", "Nothing"),
     QT_TRANSLATE_NOOP("ChartKind", "One data series against another"),
     QT_TRANSLATE_NOOP("ChartKind", "One metric against another"),
+    QT_TRANSLATE_NOOP("ChartKind", "Only the best efforts"),
     QT_TRANSLATE_NOOP("ChartKind", "P-max"),
     QT_TRANSLATE_NOOP("ChartKind", "Pace"),
     QT_TRANSLATE_NOOP("ChartKind", "Pedal Force"),
     QT_TRANSLATE_NOOP("ChartKind", "Pedal force v velocity"),
     QT_TRANSLATE_NOOP("ChartKind", "Percent"),
+    QT_TRANSLATE_NOOP("ChartKind", "Performance tests"),
+    QT_TRANSLATE_NOOP("ChartKind", "Performance tests, when there are 3"),
+    QT_TRANSLATE_NOOP("ChartKind", "Pmax "),
     QT_TRANSLATE_NOOP("ChartKind", "Polarized, in three zones"),
     QT_TRANSLATE_NOOP("ChartKind", "Power"),
     QT_TRANSLATE_NOOP("ChartKind", "Power (watts)"),
+    QT_TRANSLATE_NOOP("ChartKind", "Power Duration"),
     QT_TRANSLATE_NOOP("ChartKind", "Power zone"),
     QT_TRANSLATE_NOOP("ChartKind", "Quadrants, by gear ratio or power zone"),
     QT_TRANSLATE_NOOP("ChartKind", "Scatter"),
@@ -79,6 +114,7 @@ static const QList<QPair<QString, QString>> nearest {
     QT_TRANSLATE_NOOP("ChartKind", "Show the limits of each zone"),
     QT_TRANSLATE_NOOP("ChartKind", "Smooth (samples)"),
     QT_TRANSLATE_NOOP("ChartKind", "Smooth (seconds)"),
+    QT_TRANSLATE_NOOP("ChartKind", "Tests of this activity"),
     QT_TRANSLATE_NOOP("ChartKind", "Time"),
     QT_TRANSLATE_NOOP("ChartKind", "Time at heart rate"),
     QT_TRANSLATE_NOOP("ChartKind", "Time at power"),
@@ -86,6 +122,8 @@ static const QList<QPair<QString, QString>> nearest {
     QT_TRANSLATE_NOOP("ChartKind", "Total of"),
     QT_TRANSLATE_NOOP("ChartKind", "Trend"),
     QT_TRANSLATE_NOOP("ChartKind", "Trend line"),
+    QT_TRANSLATE_NOOP("ChartKind", "Vmax "),
+    QT_TRANSLATE_NOOP("ChartKind", "W' "),
     QT_TRANSLATE_NOOP("ChartKind", "W'bal"),
     QT_TRANSLATE_NOOP("ChartKind", "With heart rate delay and best fit"),
     QT_TRANSLATE_NOOP("ChartKind", "X axis"),
@@ -132,7 +170,7 @@ ChartKind::read(const QString &source)
     kind.about = translated(info.description);
     kind.rangemode = chart["VIEW"].toString() == "trends";
     kind.order = how["order"].toInt();
-    static const QStringList pictures { "Bars", "Steps", "Dots", "Fit", "Ring", "Code", "Quadrants", "Spread", "Shares" };
+    static const QStringList pictures { "Bars", "Steps", "Dots", "Fit", "Ring", "Code", "Quadrants", "Spread", "Shares", "Durations" };
     kind.picture = static_cast<Picture>(qMax(0, int(pictures.indexOf(how["picture"].toString()))));
     for (const QJsonValue &name : how["data"].toArray()) kind.data << name.toString();
     kind.curves = how["curves"].toString();
@@ -492,6 +530,10 @@ ChartKindButton::paintEvent(QPaintEvent *)
                 from -= span;
             }
         }
+        break;
+    case ChartKind::Durations:
+        dots({ {10,6}, {16,13}, {23,20}, {32,26}, {43,31}, {56,34}, {69,36}, {80,37} });
+        line({ {8,4}, {14,14}, {24,23}, {38,30}, {58,35}, {82,38} });
         break;
     case ChartKind::Code:
         line({ {22,10}, {10,25}, {22,40} });

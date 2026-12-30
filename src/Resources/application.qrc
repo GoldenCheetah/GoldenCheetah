@@ -2,6 +2,7 @@
     <qresource prefix="/">
         <file>charts/overview-analysis.gchart</file>
         <file>charts/overview-trends.gchart</file>
+        <file>charts/analysis-durations.gchart</file>
         <file>charts/analysis-histogram.gchart</file>
         <file>charts/analysis-hrpw.gchart</file>
         <file>charts/analysis-pfpv.gchart</file>
@@ -9,6 +10,7 @@
         <file>charts/analysis-zones.gchart</file>
         <file>charts/trends-breakdown.gchart</file>
         <file>charts/trends-distribution.gchart</file>
+        <file>charts/trends-durations.gchart</file>
         <file>charts/trends-histogram.gchart</file>
         <file>charts/trends-scatter.gchart</file>
         <file>charts/trends-trend.gchart</file>

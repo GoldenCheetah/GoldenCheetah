@@ -29,6 +29,7 @@
 #include "Banister.h"
 
 #include <QDebug>
+#include <qwt_point_data.h>
 #include <qwt_series_data.h>
 #include <qwt_legend.h>
 #include <qwt_plot_curve.h>
@@ -42,6 +43,7 @@
 #include <qwt_color_map.h>
 #include <qwt_curve_fitter.h>
 #include <algorithm> // for std::lower_bound
+#include <memory>
 
 #include "CriticalPowerWindow.h"
 #include "GcOverlayWidget.h"
@@ -56,7 +58,6 @@
 #include "Units.h"
 #include "Perspective.h"
 #include "qwt_spline_curve_fitter.h"
-#include "LTMTrend.h"
 
 CPPlot::CPPlot(CriticalPowerWindow *parent, Context *context, bool rangemode) : QwtPlot(parent), parent(parent),
 
@@ -545,6 +546,19 @@ CPPlot::plotLinearWorkModel()
 
 }
 
+// what qwt needs to draw a model. It goes with the curve, and takes the model with it
+class ModelData : public QwtSyntheticPointData
+{
+    public:
+        ModelData(PDModel *model) : QwtSyntheticPointData(model->size(), QwtInterval(1, PDMODEL_MAXT)), model(model) {}
+
+        double x(unsigned int index) const { return model->x(index); }
+        double y(double t) const { return model->y(t); }
+
+    private:
+        std::unique_ptr<PDModel> model;
+};
+
 // Plot the dashed line model curve according to the parameters
 // and will also plot the heat on the curve or below since it is
 // related to the model
@@ -612,7 +626,7 @@ CPPlot::plotModel()
                 modelCurve->setSamples(power.data(), wprime.data(), static_cast<int>(pdModel->size())-1);
             }
             else
-                modelCurve->setData(pdModel);
+                modelCurve->setData(new ModelData(pdModel));
 
             // plot cherries if there are any
             foreach(QPointF cherry, pdModel->cherries()) {
@@ -863,10 +877,7 @@ class DeltaModel : public QwtSyntheticPointData
         double x(unsigned int index) const { return baseline->x(index); }
         double y(double t)  const { return us->y(t) - baseline->y(t); }
 
-        // use the same interval and size as the baseline model
-        DeltaModel(PDModel *us, PDModel *baseline) : QwtSyntheticPointData(baseline->size()), us(us), baseline(baseline) {
-            setInterval(baseline->interval());
-        }
+        DeltaModel(PDModel *us, PDModel *baseline) : QwtSyntheticPointData(baseline->size(), QwtInterval(1, PDMODEL_MAXT)), us(us), baseline(baseline) {}
 
     private:
         PDModel *us, *baseline;
@@ -932,7 +943,7 @@ CPPlot::plotModel(QVector<double> vector, QColor plotColor, PDModel *baseline)
     } else {
 
         // set the point data
-        curve->setData(pdmodel);
+        curve->setData(pdmodel ? new ModelData(pdmodel) : NULL);
     }
 
     // curve cosmetics
@@ -1367,110 +1378,15 @@ CPPlot::plotBests(RideItem *rideItem)
 
                 if (filterBest) {
 
-                    // get data to filter
-                    QVector<double> t = time;
-                    QVector<double> p = bestsCache->meanMaxArray(rideSeries);
-                    QVector<QDate> w = bestsCache->meanMaxDates(rideSeries);
-                    p.remove(0);
-                    w.remove(0);
-
-
-                    // linear regression of the full data, to help determine
-                    // the maximal point on the MMP curve for each day
-                    // using brace to set scope and descope temporary variables
-                    // as we use a fair few, but not worth making a function
-                    double slope=0, intercept=0;
-                    {
-                        // we want 2m to 20min data (check bounds)
-                        int want = p.count() > 1200 ? 1200-121 : p.count()-121;
-                        QVector<double> j = bestsCache->meanMaxArray(rideSeries).mid(120, want);
-                        QVector<double> ts = t.mid(120, want);
-
-                        // convert time data to seconds (is in minutes)
-                        // and power to joules (power x time)
-                        for(int i=0; i<j.count(); i++) {
-                            ts[i] = ts[i] * 60.0f;
-                            j[i] = (j[i] * ts[i]) ;
-                        }
-
-                        // LTMTrend does a linear regression for us, lets reuse it
-                        LTMTrend regress(ts.data(), j.data(), ts.count());
-
-                        // save away the slope and intercept
-                        slope = regress.slope();
-                        intercept = regress.intercept();
-                    }
-
-                    // filter out efforts on same day that are the furthest
-                    // away from a linear regression
-
-                    // the best we found is stored in here
-                    struct { int i; double p, t, d, pix; } keep;
-
-                    for(int i=0; i<t.count(); i++) {
-
-                        // reset our holding variable - it will be updated
-                        // with the maximal point we want to retain for the
-                        // day we are filtering for. Initial means no value
-                        // has been set yet, so the first point will set it.
-                        if (w[i] != QDate()) {
-
-                            // lets filter all on today, use first one to set the best found so far
-                            keep.d = (p[i] * t[i] * 60.0f) - ((slope * t[i] * 60.00f) + intercept);
-                            keep.i=i;
-                            keep.p=p[i];
-                            keep.t=t[i];
-                            keep.pix=powerIndex(keep.p, keep.t);
-
-                            // but clear since we iterate beyond
-                            if (i>0) { // always keep pmax point
-                                p[i]=0;
-                                t[i]=0;
-                            }
-
-                            // from here to the end of all the points, lets see if there is one further away?
-                            for(int x=i+1; x<t.count(); x++) {
-
-                                if (w[x] == w[i]) {
-
-                                    // if its beloe the line multiply distance by -1
-                                    double d = (p[x] * t[x] * 60.0f) - ((slope * t[x] * 60.00f) + intercept);
-                                    double pix = powerIndex(p[x],t[x]);
-
-                                    // use the regression for shorter durations and 3p for longer
-                                    if ((keep.t < 120 && keep.d < d) || (keep.t >= 120 && keep.pix < pix)) {
-                                        keep.d = d;
-                                        keep.i = x;
-                                        keep.p = p[x];
-                                        keep.t = t[x];
-                                    }
-
-                                    if (x>0) { // always keep pmax point
-                                        w[x] = QDate();
-                                        p[x] = 0;
-                                        t[x] = 0;
-                                    }
-                                }
-                            }
-
-                            // reinstate best we found
-                            p[keep.i] = keep.p;
-                            t[keep.i] = keep.t;
-                        }
-                    }
-                    // set a series where t > 1
+                    // those of an effort of their own, used to fit as well as plot
+                    const QVector<double> &bests = bestsCache->meanMaxArray(rideSeries);
                     filtertime.clear();
-                    filtertime.resize(0);
                     filterpower.clear();
-                    filterpower.resize(0);
                     QVector<double> filterwork;
-
-                    for(int i=0; i<t.count(); i++) {
-                        if (t[i] >0) {
-                            filtertime << t[i];
-                            filterpower << p[i]; // used to fit as well as plot
-                            filterwork << p[i] * (t[i]*60/1000.0f);
-                        }
+                    for (int secs : RideFileCache::bestEfforts(bests, bestsCache->meanMaxDates(rideSeries))) {
+                        filtertime << secs / 60.0f;
+                        filterpower << bests[secs];
+                        filterwork << bests[secs] * secs / 1000.0f;
                     }
 
                     // only show filtered data

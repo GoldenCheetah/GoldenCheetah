@@ -263,50 +263,14 @@
 		<property name="settings" type="LTMSettings" value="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" />
 		<property name="useSelected" type="int" value="4" />
 	</chart>
-	<chart id="33" name="" title="CP" >
+	<chart id="45" name="" title="CP" >
 		<property name="title" type="QString" value="CP" />
 		<property name="subtitle" type="QString" value="" />
 		<property name="widthFactor" type="double" value="2" />
 		<property name="heightFactor" type="double" value="2" />
 		<property name="style" type="int" value="0" />
 		<property name="resizable" type="bool" value="0" />
-		<property name="filter" type="QString" value="search:" />
-		<property name="mode" type="int" value="0" />
-		<property name="showBest" type="bool" value="1" />
-		<property name="showTest" type="bool" value="1" />
-		<property name="filterBest" type="bool" value="0" />
-		<property name="showPercent" type="bool" value="0" />
-		<property name="showPowerIndex" type="bool" value="0" />
-		<property name="showGrid" type="bool" value="1" />
-		<property name="season" type="QString" value="" />
-		<property name="cpmodel" type="int" value="3" />
-		<property name="fit" type="int" value="0" />
-		<property name="fitdata" type="int" value="0" />
-		<property name="variant" type="int" value="0" />
-		<property name="modelDecay" type="bool" value="0" />
-		<property name="ani1" type="int" value="120" />
-		<property name="ani2" type="int" value="300" />
-		<property name="aei1" type="int" value="600" />
-		<property name="aei2" type="int" value="3000" />
-		<property name="sani1" type="int" value="20" />
-		<property name="sani2" type="int" value="90" />
-		<property name="laei1" type="int" value="4000" />
-		<property name="laei2" type="int" value="30000" />
-		<property name="showPP" type="bool" value="0" />
-		<property name="fromDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="toDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="startDate" type="QDate" value="Thu Aug 15 2013" />
-		<property name="lastN" type="int" value="7" />
-		<property name="lastNX" type="int" value="0" />
-		<property name="prevN" type="int" value="0" />
-		<property name="shading" type="int" value="1" />
-		<property name="showEffort" type="bool" value="0" />
-		<property name="showHeat" type="bool" value="0" />
-		<property name="showHeatByDate" type="bool" value="0" />
-		<property name="showCSLinear" type="bool" value="1" />
-		<property name="shadeIntervals" type="int" value="0" />
-		<property name="ridePlotMode" type="int" value="0" />
-		<property name="useSelected" type="int" value="4" />
+		<property name="settings" type="QString" value="{&quot;title&quot;: &quot;CP &quot;, &quot;legendpos&quot;: 2, &quot;orientation&quot;: 2, &quot;kind&quot;: &quot;durations&quot;, &quot;pagefilter&quot;: true}" />
 	</chart>
 	<chart id="45" name="" title="ODPM" >
 		<property name="title" type="QString" value="ODPM" />
@@ -390,95 +354,23 @@
 		<property name="settings" type="LTMSettings" value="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" />
 		<property name="useSelected" type="int" value="4" />
 	</chart>
-	<chart id="33" name="" title="Run CV" >
+	<chart id="45" name="" title="Run CV" >
 		<property name="title" type="QString" value="Run CV" />
 		<property name="subtitle" type="QString" value="" />
 		<property name="widthFactor" type="double" value="2" />
 		<property name="heightFactor" type="double" value="2" />
 		<property name="style" type="int" value="0" />
 		<property name="resizable" type="bool" value="0" />
-		<property name="filter" type="QString" value="filter:isRun" />
-		<property name="mode" type="int" value="5" />
-		<property name="showBest" type="bool" value="1" />
-		<property name="showTest" type="bool" value="1" />
-		<property name="filterBest" type="bool" value="0" />
-		<property name="showPercent" type="bool" value="0" />
-		<property name="showPowerIndex" type="bool" value="0" />
-		<property name="showGrid" type="bool" value="1" />
-		<property name="season" type="QString" value="" />
-		<property name="cpmodel" type="int" value="3" />
-		<property name="fit" type="int" value="0" />
-		<property name="fitdata" type="int" value="0" />
-		<property name="variant" type="int" value="0" />
-		<property name="modelDecay" type="bool" value="0" />
-		<property name="ani1" type="int" value="120" />
-		<property name="ani2" type="int" value="300" />
-		<property name="aei1" type="int" value="420" />
-		<property name="aei2" type="int" value="1800" />
-		<property name="sani1" type="int" value="20" />
-		<property name="sani2" type="int" value="90" />
-		<property name="laei1" type="int" value="4000" />
-		<property name="laei2" type="int" value="30000" />
-		<property name="showPP" type="bool" value="0" />
-		<property name="fromDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="toDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="startDate" type="QDate" value="Fri Apr 17 2015" />
-		<property name="lastN" type="int" value="7" />
-		<property name="lastNX" type="int" value="0" />
-		<property name="prevN" type="int" value="0" />
-		<property name="shading" type="int" value="1" />
-		<property name="showEffort" type="bool" value="0" />
-		<property name="showHeat" type="bool" value="0" />
-		<property name="showHeatByDate" type="bool" value="0" />
-		<property name="showCSLinear" type="bool" value="1" />
-		<property name="shadeIntervals" type="int" value="1" />
-		<property name="ridePlotMode" type="int" value="0" />
-		<property name="useSelected" type="int" value="4" />
+		<property name="settings" type="QString" value="{&quot;title&quot;: &quot;Run CV &quot;, &quot;legendpos&quot;: 2, &quot;orientation&quot;: 2, &quot;kind&quot;: &quot;durations&quot;, &quot;values&quot;: {&quot;$series&quot;: &quot;SPEED&quot;}, &quot;pagefilter&quot;: true, &quot;filter&quot;: &quot;filter:isRun &quot;, &quot;AXES&quot;: [{&quot;type&quot;: 2, &quot;orientation&quot;: 1, &quot;align&quot;: 1, &quot;visible&quot;: true, &quot;majorgrid&quot;: true}]}" />
 	</chart>
-	<chart id="33" name="" title="Swim CV" >
+	<chart id="45" name="" title="Swim CV" >
 		<property name="title" type="QString" value="Swim CV" />
 		<property name="subtitle" type="QString" value="" />
 		<property name="widthFactor" type="double" value="2" />
 		<property name="heightFactor" type="double" value="2" />
 		<property name="style" type="int" value="0" />
 		<property name="resizable" type="bool" value="0" />
-		<property name="filter" type="QString" value="filter:isSwim" />
-		<property name="mode" type="int" value="5" />
-		<property name="showBest" type="bool" value="1" />
-		<property name="showTest" type="bool" value="1" />
-		<property name="filterBest" type="bool" value="0" />
-		<property name="showPercent" type="bool" value="0" />
-		<property name="showPowerIndex" type="bool" value="0" />
-		<property name="showGrid" type="bool" value="1" />
-		<property name="season" type="QString" value="" />
-		<property name="cpmodel" type="int" value="3" />
-		<property name="fit" type="int" value="0" />
-		<property name="fitdata" type="int" value="0" />
-		<property name="variant" type="int" value="0" />
-		<property name="modelDecay" type="bool" value="0" />
-		<property name="ani1" type="int" value="120" />
-		<property name="ani2" type="int" value="300" />
-		<property name="aei1" type="int" value="420" />
-		<property name="aei2" type="int" value="1800" />
-		<property name="sani1" type="int" value="20" />
-		<property name="sani2" type="int" value="90" />
-		<property name="laei1" type="int" value="4000" />
-		<property name="laei2" type="int" value="30000" />
-		<property name="showPP" type="bool" value="0" />
-		<property name="fromDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="toDate" type="QDate" value="Sat Jan 1 2000" />
-		<property name="startDate" type="QDate" value="Tue May 10 2022" />
-		<property name="lastN" type="int" value="7" />
-		<property name="lastNX" type="int" value="0" />
-		<property name="prevN" type="int" value="0" />
-		<property name="shading" type="int" value="1" />
-		<property name="showEffort" type="bool" value="0" />
-		<property name="showHeat" type="bool" value="0" />
-		<property name="showHeatByDate" type="bool" value="0" />
-		<property name="showCSLinear" type="bool" value="1" />
-		<property name="shadeIntervals" type="int" value="1" />
-		<property name="ridePlotMode" type="int" value="0" />
-		<property name="useSelected" type="int" value="0" />
+		<property name="settings" type="QString" value="{&quot;title&quot;: &quot;Swim CV &quot;, &quot;legendpos&quot;: 2, &quot;orientation&quot;: 2, &quot;kind&quot;: &quot;durations&quot;, &quot;values&quot;: {&quot;$series&quot;: &quot;SPEED&quot;}, &quot;pagefilter&quot;: true, &quot;filter&quot;: &quot;filter:isSwim &quot;, &quot;AXES&quot;: [{&quot;type&quot;: 2, &quot;orientation&quot;: 1, &quot;align&quot;: 1, &quot;visible&quot;: true, &quot;majorgrid&quot;: true}]}" />
 	</chart>
 	<chart id="7" name="" title="Weekly Distance" >
 		<property name="title" type="QString" value="Weekly Distance" />

@@ -903,7 +903,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M6a** | Overview layout, handling and style | Tiles that are easy to place and resize, and look their best. **A prototype to play with comes first** | L | Signed off | 24 December 2026 |
 | **M7** | Parameters and `trend()`. Scatter, HrPw, PfPv, Histogram | First built-in charts retired for User Charts (4.5) | XL | Signed off | 25 December 2026 |
 | **M8** | LTM | Trends as User Charts, saved charts converted | XL | Signed off | 29 December 2026 |
-| **M9** | Power Duration charts, and linking | The charts that our layouts need, as User Charts. Linked pointer, selection and x axis in the engine. Looks as it did | L | Not started | |
+| **M9** | Power Duration charts, and linking | The charts that our layouts need, as User Charts. Linked pointer, selection and x axis in the engine. Looks as it did | L | In progress | |
 | **M9a** | Interaction | Names in place of the legend, pins, the selection bar, lanes and rows (7.5) | XL | Not started | |
 | **M10** | AllPlot, TreeMap, small charts | AllPlot as a chart on the series table. TreeMap converted or dropped | XL | Not started | |
 | **M10a** | Critical Power and Aerolab | In C++ on the engine, with controls on the screen (4.6). The old windows go | L | Not started | |
@@ -1025,6 +1025,7 @@ If the number of parts changes, every title is renumbered in one go before the P
 
 **ChartTest** is a throwaway athlete with synthetic rides: the typical 2-hour ride, the 5-hour stress ride, and 77 others over six months.
 `util/make_charttest_athlete.py` creates it, identically every time. `unittests/Charts/baseline/mixed.py` adds a winter to it for the checks of dates: runs, swims, two activities a day, other sample rates, some that are planned, and New Year.
+`durations.py`, beside it, adds performance tests, reference lines and long runs and swims to that.
 
 **Breaks between sessions.** Work may stop at the end of a milestone, or at any other point, and continue in a new session with no memory
 of this one. Mark is asked at each milestone. Before stopping, everything is committed on the branch and the handover below is updated.
@@ -1034,7 +1035,7 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 > - **Where we are:** M0 to M8 are signed off and squashed, M7 as a commit for each chart (11.2). See 11.4.
 > - **LTM is gone**, in Part 19. What it gave for ChartTest is kept in `unittests/Charts/baseline/ltm.json`, for the tests to compare with (11.4, M8). `LTMTrend` stays until M10a, as `CPPlot` uses it.
 > - **The plan from M9 on was changed on 29 December**, after Mark's design for charts: 7.5, M9 to M10a and M13 in 11.3, and what was left for later in 15. **Next is M9.** 4.6 has how settings are kept apart from their controls. The design is `doc/design/Charting UI and Design System.pdf`.
-> - **To start M9:** nothing is waiting on Mark. Read 7.5 and the rows of M9 in 11.3, then in this order:
+> - **M9 is in progress: 1 to 3 below are done** (11.4, *M9 results*), and 4 is next. Read 7.5 and the rows of M9 in 11.3, then in this order:
 >   1. Take baselines of the 7 Power Duration charts in our layouts: 4 in `analysis-perspectives.xml` (`GcWinID` 3) and 3 in `home-perspectives.xml` (33).
 >   2. `PDModel` without qwt, with an adapter for `CPPlot`, and the same results.
 >   3. V79 and S34, which are about bests and not about drawing.
@@ -2260,6 +2261,26 @@ Selecting each of the 39 charts of `charts.xml` in the sidebar, on that athlete 
   for the two decays (`Banister::setDecay()`), which were not saved. The curves stay, with the decays that they always began with.
 - **Before M9 is planned** (Mark, 28 December 2026). *Settled on 29 December, see M10a in 11.3, and 15:* what to do about apps for analysis, with controls on the screen, that are more than a chart. The CP chart and the Banister model are such. Mark will show a draft of the design system (M13), to decide whether these go
   together or come after it.
+
+#### M9 results: in progress
+
+**The baselines** of the seven Power Duration charts are the same as those of M6a, to the byte and the pixel. They did not show enough, as ChartTest has no performance tests, runs or swims. `durations.py` makes an athlete that has them, with reference lines, and
+`baseline.py --athlete durations --ride <activity>` records them for a ride, a run and a swim. What is in a panel over a chart is now recorded too, as CP, W' and the summary of the fit were not.
+
+**`PDModel` does not know qwt.** It has `size()`, `x()` and `y()`, and `ModelData` in `CPPlot.cpp` gives those to a curve. Before it was changed, the results of 1,231 fits were written out with 17 digits, of the five models with each fit, in the order that the
+chart, `Estimator` and `estimate()` make their calls, and with too few points, none and zeros. All 19,291 lines are the same after it, where a change of 1 in 5 million to one constant alters 912. The charts above are the same as well.
+`unittests/Metrics/pdModel` keeps 41 of the fits, with what the old class gave.
+
+**V79:** a compared range kept bests of its own over those of the athlete, and was not told when an activity changed. It now asks for them each time, which costs nothing when they are there. They also were never freed.
+
+**S34:** `Athlete::bests` is limited by how many values it has (`RideFileCache::maxbests`), and no longer by 100 durations. When it is full one goes, by chance, and not all of them.
+
+**What the old chart gets wrong**, found in those recordings, and not to be done again:
+
+- With no data at all it shows what the fit starts from as the result. For a swim that has no power, that is a CP of 250 watts and a W' of 18 kJ with a percentile, from "0 points".
+- The 3 parameter model gives a P-max of -467 watts when it is fitted to tests of 3 minutes and more, as nothing says how short efforts go.
+- The Extended model needs more than 4000 seconds with our settings. With less, its line is drawn along 0 and all its results are 0.
+- In Trends the y axis can end below the curve: the axis is made for P-max of the model, which is lower than the best of 1 second.
 
 #### What a formula gets its values from
 

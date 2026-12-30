@@ -36,7 +36,6 @@
 #include <QDebug>
 #include <QMutex>
 #include "lmcurve.h"
-#include "LTMTrend.h" // for LR when copying CP chart filtering mechanism
 #include "WPrime.h" // for LR when copying CP chart filtering mechanism
 #include "FastKmeans.h" // for kmeans(...)
 #include "Season.h" // for events(...)
@@ -65,6 +64,7 @@ QMutex pythonMutex;
 #include "PaceZones.h"
 #include "HrZones.h"
 #include "UserChart.h"
+#include "UserChartData.h"
 #include "Trend.h"
 
 #include "DataFilter_yacc.h"
@@ -195,6 +195,8 @@ static struct {
                       // meanmax(x,y) - create a meanmaximal power curve from x/y data, x is seconds, y is value
                       // because the returned vector is at 1s resolution the data is interpolated using linear interpolation
                       // and resampled to 1s samples.
+                      // meanmax(POWER, efforts [,start, stop]) - where in the vector those are that had an effort of their own, and are
+                      // not the start or the end of another on the same day. meanmax(efforts [,start, stop]) is of power
 
     { "pmc", 0 },  // pmc(symbol, stress|lts|sts|sb|rr|date [,actual|planned|expected) - get a vector of PMC series for the metric in symbol for the current date range.
 
@@ -226,6 +228,7 @@ static struct {
                        // annotate(vline, label, style, value) - associated with a series on a user chart (see linestyle for vals below)
                        // annotate(lr, style, "colorname") - plot a linear regression for the series
                        // annotate(vbands|hbands, labels, colors, starts) - shade parts of the x or y axis, each up to the next one
+                       // annotate(points, labels [, labels]) - text beside each point of the series, or large in place of those with no symbol. A line for each list
 
     { "arguniq", 1 },  // returns an index of the uniq values in a vector, in the same way
                        // argsort returns an index, can then be used to select from samples
@@ -368,6 +371,7 @@ static struct {
     { "activities", 2 }, // activities("expression", expr) - provides a closure for expr using the filter in expression
                          // for example filter("Workout_Code = \"FTP\"", metrics(BikeStress)) will return a vector of
                          // BikeStress values for activities that have the metadata "Workout_Code"
+                         // activities(sport, expr) is of those of the same sport as this activity
 
     { "intervals", 0 }, // intervals(symbol|name|start|stop|type|test|color|route|selected|date|filename [,start [,stop]])
                         // - returns a vector of values for the metric or field specified for each interval
@@ -432,6 +436,19 @@ static struct {
                           // of the date range that has a performance: the best test of that day or, if there is none, the best of the week
                           // when that is what is asked for. Tests and the best of each week if nothing is said, and none adds nothing
 
+    { "pdfit", 0 },       // pdfit(cp2|cp3|ext|none, envelope|leastsquares, secs, values [, 8 limits]) - fits a power duration model to bests or tests, as
+                          // the Critical Power chart does. What it returns is for pdmodel(), and has a length of 0 when no fit can be
+                          // believed. An envelope is fitted between pairs of limits, in seconds: sprint, anaerobic, aerobic and
+                          // long aerobic. ext always has an envelope
+
+    { "pdmodel", 2 },     // pdmodel(fit, cp|w'|pmax|ftp|ei|usedsecs|usedvalues) - what was found, or the efforts an envelope rests on
+                          // pdmodel(fit, secs) - what it says for a duration, or for each of a vector of them
+
+    { "comparing", 0 },   // comparing() - 1 when a chart is comparing and this is one of the things that it compares, or else 0
+
+    { "references", 1 },  // references(POWER|HEARTRATE|CADENCE|SECS) - where the reference lines of an activity are, or those times when it was
+                          // marked that the athlete was exhausted
+
     // add new ones above this line
     { "", -1 }
 };
@@ -446,6 +463,57 @@ QList<QPair<QString, QString>> DataFilter::models(Context *context)
     //add(MultiModel(context)); disabled in v3.6
     add(ExtendedModel(context));
     //add(WSModel(context)); disabled in v3.6
+    return returning;
+}
+
+// One by its code, as it is before it has been fitted to anything
+static std::unique_ptr<PDModel> pdmodel(Context *context, const QString &code)
+{
+    if (code == "cp2") return std::make_unique<CP2Model>(context);
+    if (code == "cp3") return std::make_unique<CP3Model>(context);
+    if (code == "ext") return std::make_unique<ExtendedModel>(context);
+    return nullptr;
+}
+
+// What pdfit() returns: which model, its parameters, and the efforts it rests on as pairs of seconds and values.
+static QVector<double> pdfit(Context *context, const QString &code, bool envelope, const QVector<double> &secs, const QVector<double> &values, const QVector<double> &limits)
+{
+    const std::unique_ptr<PDModel> model = pdmodel(context, code);
+    if (!model) return {};
+
+    QVector<double> at, of;
+    for (int i=0; i<secs.count() && i<values.count(); i++) {
+        if (!(secs[i] >= 1) || secs[i] > 86400 || !(values[i] > 0) || !std::isfinite(values[i])) continue;
+        at << secs[i];
+        of << values[i];
+    }
+    if (at.isEmpty()) return {};
+
+    if (envelope || model->nparms() <= 0) {
+        // it is given one for every second from 0, and looks as far as the one after a limit
+        QVector<double> every(int(*std::max_element(at.constBegin(), at.constEnd())) + 2, 0.0);
+        for (int i=0; i<at.count(); i++) every[int(at[i])] = qMax(every[int(at[i])], of[i]);
+        model->setFit(PDModel::Envelope);
+        if (limits.count() == 8) model->setIntervals(limits[0], limits[1], limits[2], limits[3], limits[4], limits[5], limits[6], limits[7]);
+        model->setData(every);
+    } else {
+        QVector<double> different = at;
+        std::sort(different.begin(), different.end());
+        if (std::unique(different.begin(), different.end()) - different.begin() < model->nparms()) return {};
+        for (double &t : at) t /= 60;
+        model->setFit(PDModel::LeastSquares);
+        model->setPtData(of, at);
+    }
+
+    // it has what it started from, or what can't be, when there was not enough to go on
+    const double cp = model->CP(), wprime = model->WPrime(), pmax = model->hasPMax() ? model->PMax() : 0;
+    if (!std::isfinite(cp + wprime + pmax) || cp <= 0 || wprime <= 0 || (model->hasPMax() && pmax <= cp)) return {};
+
+    QList<double> parameters;
+    model->saveParameters(parameters);
+    QVector<double> returning { double(DataFilter::models(context).indexOf(qMakePair(model->code(), model->name()))), double(parameters.count()) };
+    returning << QVector<double>(parameters.constBegin(), parameters.constEnd());
+    for (const QPointF &used : model->cherries()) returning << used.x() << used.y();
     return returning;
 }
 
@@ -671,7 +739,7 @@ DataFilter::builtins(Context *context)
 
         } else if (i== 58) {
             // meanmax
-            returning << "meanmax(POWER|WPK|HR|CADENCE|SPEED [,start, stop]) or meanmax(xvector, yvector)";
+            returning << "meanmax(POWER|WPK|HR|CADENCE|SPEED [,efforts] [,start, stop]) or meanmax(xvector, yvector)";
 
         } else if (i == 59) {
 
@@ -693,7 +761,7 @@ DataFilter::builtins(Context *context)
 
         } else if (i == 66) {
 
-            returning << "annotate(label|topleft|topright|bottomleft|bottomright|lr|hline|vline|vbands|hbands|voronoi, ...)";
+            returning << "annotate(label|topleft|topright|bottomleft|bottomright|lr|hline|vline|vbands|hbands|points|voronoi, ...)";
 
         } else if (i == 67) {
 
@@ -799,6 +867,14 @@ DataFilter::builtins(Context *context)
 
             // linked (or vector of names)
             returning << "linked()";
+
+        } else if (DataFilterFunctions[i].name == "pdfit") {
+
+            for (const QString &model : pdmodels(context)) returning << "pdfit(" + model + ", envelope|leastsquares, secs, values)";
+
+        } else if (DataFilterFunctions[i].name == "pdmodel") {
+
+            returning << "pdmodel(fit, cp|w'|pmax|ftp|ei|usedsecs|usedvalues)";
 
         } else {
 
@@ -1807,6 +1883,22 @@ bool Leaf::isNumber(DataFilterRuntime *df, Leaf *leaf)
     }
 }
 
+// meanmax(SERIES, efforts ...)
+bool
+Leaf::wantsEfforts() const
+{
+    return fparms.count() > 1 && fparms.count() % 2 == 0 && fparms[1]->type == Leaf::Symbol && *(fparms[1]->lvalue.n) == "efforts"
+           && fparms[0]->type == Leaf::Symbol && RideFile::seriesForSymbol(*(fparms[0]->lvalue.n)) != RideFile::none;
+}
+
+// pdmodel(fit, name) rather than of how many seconds
+bool
+Leaf::wantsFitted() const
+{
+    static const QStringList names { "cp", "w'", "pmax", "ftp", "ei", "usedsecs", "usedvalues" };
+    return fparms.count() == 2 && fparms[1]->type == Leaf::Symbol && names.contains(*(fparms[1]->lvalue.n));
+}
+
 bool
 Leaf::choosesPlanned()
 {
@@ -2064,7 +2156,7 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
             static thread_local const QRegExp pmcValidSymbols("^(stress|lts|sts|sb|rr|date)$", Qt::CaseInsensitive);
             static thread_local const QRegExp pmcValidTypes("^(actual|planned|expected)$", Qt::CaseInsensitive);
             static thread_local const QRegExp smoothAlgos("^(sma|ewma)$", Qt::CaseInsensitive);
-            static thread_local const QRegExp annotateTypes("^(label|topleft|topright|bottomleft|bottomright|lr|hline|vline|vbands|hbands|voronoi)$", Qt::CaseInsensitive);
+            static thread_local const QRegExp annotateTypes("^(label|topleft|topright|bottomleft|bottomright|lr|hline|vline|vbands|hbands|points|voronoi)$", Qt::CaseInsensitive);
             static thread_local const QRegExp curveData("^(x|y|z|d|t)$", Qt::CaseInsensitive);
             static thread_local const QRegExp aggregateFunc("^(mean|sum|max|min|count)$", Qt::CaseInsensitive);
             static thread_local const QRegExp interpolateAlgorithms("^(linear|cubic|akima|steffen)$", Qt::CaseInsensitive);
@@ -2113,9 +2205,10 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
 
                 if (leaf->function == "activities") {
 
-                    if (leaf->fparms.count() != 2 || leaf->fparms[0]->type != Leaf::String) {
+                    if (leaf->fparms.count() != 2 || (leaf->fparms[0]->type != Leaf::String
+                                                      && (leaf->fparms[0]->type != Leaf::Symbol || *(leaf->fparms[0]->lvalue.n) != "sport"))) {
                         leaf->inerror=true;
-                        DataFiltererrors << tr("activities(\"fexpr\", expr) - where fexpr is a filter expression");
+                        DataFiltererrors << tr("activities(\"fexpr\"|sport, expr) - where fexpr is a filter expression");
                     }
 
                     // validate the expression
@@ -2903,12 +2996,12 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
 
                 } else if (leaf->function == "meanmax") {
 
-                    if (leaf->fparms.count() == 0 || leaf->fparms.count() > 3) {
+                    if (leaf->fparms.count() == 0 || leaf->fparms.count() > 4 || (leaf->fparms.count() == 4 && !leaf->wantsEfforts())) {
                         // no
                         leaf->inerror = true;
-                        DataFiltererrors << QString(tr("meanmax(SERIES|data [,start, stop]) or meanmax(xvector,yvector)"));
+                        DataFiltererrors << QString(tr("meanmax(SERIES [,efforts] [,start, stop]) or meanmax(xvector,yvector)"));
 
-                    } else if (leaf->fparms.count() == 1 || leaf->fparms.count()==3) {
+                    } else if (leaf->fparms.count() != 2 || leaf->wantsEfforts()) {
 
                         // is the param 1 a valid data series?
                         if (leaf->fparms[0]->type != Leaf::Symbol) {
@@ -2923,10 +3016,10 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                             }
                         }
 
-                        if (leaf->fparms.count() == 3) {
+                        if (leaf->fparms.count() > 2) {
 
-                            validateFilter(context, df, leaf->fparms[1]);
-                            validateFilter(context, df, leaf->fparms[2]);
+                            validateFilter(context, df, leaf->fparms[leaf->fparms.count()-2]);
+                            validateFilter(context, df, leaf->fparms[leaf->fparms.count()-1]);
                         }
                     } else if (leaf->fparms.count() == 2) {
 
@@ -2978,7 +3071,7 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                     if (leaf->fparms.count() < 2 || leaf->fparms[0]->type != Leaf::Symbol) {
 
                        leaf->inerror = true;
-                       DataFiltererrors << QString(tr("annotate(label|topleft|topright|bottomleft|bottomright|lr|hline|vline|vbands|hbands|voronoi, ...) need at least 2 parameters."));
+                       DataFiltererrors << QString(tr("annotate(label|topleft|topright|bottomleft|bottomright|lr|hline|vline|vbands|hbands|points|voronoi, ...) need at least 2 parameters."));
 
                     } else {
 
@@ -3023,6 +3116,7 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
 
                                 leaf->inerror = true;
                                 DataFiltererrors << QString(tr("annotate(vbands|hbands, labels, colors, starts)"));
+
 
                             } else { // Any other types, e.g LABEL
 
@@ -3411,6 +3505,29 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                             }
                         }
                     }
+
+                } else if (leaf->function == "references") {
+
+                    const QString symbol = leaf->fparms.count() == 1 && leaf->fparms[0]->type == Leaf::Symbol ? *(leaf->fparms[0]->lvalue.n) : QString();
+                    leaf->seriesType = RideFile::seriesForSymbol(symbol);
+                    if (leaf->seriesType == RideFile::none) {
+                        leaf->inerror = true;
+                        DataFiltererrors << QString(tr("references(POWER|HEARTRATE|CADENCE|SECS)"));
+                    }
+
+                } else if (leaf->function == "pdfit") {
+
+                    const auto oneOf = [&](int i, const QStringList &names) { return leaf->fparms[i]->type == Leaf::Symbol && names.contains(*(leaf->fparms[i]->lvalue.n)); };
+                    const int given = leaf->fparms.count();
+                    if ((given != 4 && given != 12) || !oneOf(0, pdmodels(context) << "none") || !oneOf(1, { "envelope", "leastsquares" })) {
+                        leaf->inerror = true;
+                        DataFiltererrors << QString(tr("pdfit(%1, envelope|leastsquares, secs, values [, 8 limits])")).arg(pdmodels(context).join("|"));
+                    }
+                    for (int i=2; i<given; i++) validateFilter(context, df, leaf->fparms[i]);
+
+                } else if (leaf->function == "pdmodel") {
+
+                    for (int i=0; i<leaf->fparms.count(); i++) if (i != 1 || !leaf->wantsFitted()) validateFilter(context, df, leaf->fparms[i]);
 
                 } else if (leaf->function == "linked") {
 
@@ -4339,19 +4456,28 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             if (m == NULL) return Result(0); // no ride then no context
 
-            // the user will have ecaped quotes to embed in a string
-            QString prog = *(leaf->fparms[0]->lvalue.s);
+            QStringList filters;
+            if (leaf->fparms[0]->type == Leaf::Symbol) {
 
-            // now compile it
-            DataFilter filter(df->owner->parent(), df->owner->context, prog);
+                // those of the same sport
+                for (RideItem *item : m->context->athlete->rideCache->rides()) if (item->sport == m->sport) FilterSet::add(filters, item, false);
 
-            // failed to parse
-            if (filter.root() == NULL) {
-                return Result(0);
+            } else {
+
+                // the user will have ecaped quotes to embed in a string
+                QString prog = *(leaf->fparms[0]->lvalue.s);
+
+                // now compile it
+                DataFilter filter(df->owner->parent(), df->owner->context, prog);
+
+                // failed to parse
+                if (filter.root() == NULL) {
+                    return Result(0);
+                }
+
+                // get a filter list
+                filters = filter.matches();
             }
-
-            // get a filter list
-            const QStringList filters = filter.matches();
             Specification spec = s;
             spec.addMatches(filters);
 
@@ -6148,6 +6274,80 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
         }
 
+        // comparing
+        if (leaf->function == "comparing") return Result(df->comparing ? 1 : 0);
+
+        // reference lines
+        if (leaf->function == "references") {
+
+            Result returning(0);
+            const RideFile *ride = m && m->isOpen() ? m->ride(false) : NULL; // as xdata() has it
+            if (!ride) return returning;
+            for (const RideFilePoint *point : ride->referencePoints()) {
+                const double value = point->value(leaf->seriesType);
+                if (!(value > 0)) continue;
+                returning.asNumeric() << value;
+                returning.number() += value;
+            }
+            return returning;
+        }
+
+        // power duration models
+        if (leaf->function == "pdfit") {
+
+            const auto value = [&](int i) { return eval(df, leaf->fparms[i],x, it, m, p, c, s, d); };
+            const auto vector = [&](int i) { Result of = value(i); return of.isVector() ? of.asNumeric() : QVector<double>{ of.number() }; };
+            QVector<double> limits;
+            for (int i=4; i<leaf->fparms.count(); i++) limits << value(i).number();
+
+            Result returning(0);
+            returning.asNumeric() = pdfit(df->owner->context, *(leaf->fparms[0]->lvalue.n), *(leaf->fparms[1]->lvalue.n) == "envelope", vector(2), vector(3), limits);
+            for (double v : returning.asNumeric()) returning.number() += v;
+            return returning;
+        }
+
+        if (leaf->function == "pdmodel") {
+
+            Result returning(0);
+            QVector<double> fit = eval(df, leaf->fparms[0],x, it, m, p, c, s, d).asNumeric();
+            const std::unique_ptr<PDModel> model = fit.count() > 2 ? pdmodel(df->owner->context, pdmodels(df->owner->context).value(int(fit[0]))) : nullptr;
+            const int count = model ? int(fit[1]) : 0;
+            QList<double> parameters;
+            if (model) model->saveParameters(parameters); // which says how many there are
+            if (!model || count != parameters.count() || fit.count() < 2 + count) {
+                if (!leaf->wantsFitted() || !leaf->fparms[1]->lvalue.n->startsWith("used")) returning.number() = std::numeric_limits<double>::quiet_NaN();
+                return returning;
+            }
+            for (int i=0; i<count; i++) parameters[i] = fit[2+i];
+            model->loadParameters(parameters);
+
+            if (!leaf->wantsFitted()) {
+                // the first two begin at 1 second, and the other at 0
+                const double from = model->code() == "ext" ? 0 : 1;
+                Result secs = eval(df, leaf->fparms[1],x, it, m, p, c, s, d);
+                const auto of = [&](double t) { return t > 0 ? model->y(t - from) : std::numeric_limits<double>::quiet_NaN(); };
+                if (!secs.isVector()) return Result(of(secs.number()));
+                for (double t : secs.asNumeric()) {
+                    returning.asNumeric() << of(t);
+                    returning.number() += returning.asNumeric().last();
+                }
+                return returning;
+            }
+
+            const QString want = *(leaf->fparms[1]->lvalue.n);
+            const double none = std::numeric_limits<double>::quiet_NaN();
+            if (want == "cp") returning.number() = model->CP();
+            else if (want == "w'") returning.number() = model->WPrime();
+            else if (want == "pmax") returning.number() = model->hasPMax() ? model->PMax() : none;
+            else if (want == "ftp") returning.number() = model->hasFTP() ? model->FTP() : none;
+            else if (want == "ei") returning.number() = model->WPrime() / model->CP();
+            else for (int i = 2 + count + (want == "usedvalues"); i<fit.count(); i += 2) {
+                returning.asNumeric() << fit[i];
+                returning.number() += fit[i];
+            }
+            return returning;
+        }
+
         // meanmax array
         if (leaf->function == "meanmax") {
 
@@ -6155,22 +6355,22 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             Result returning(0);
 
-            if (leaf->fparms.count() == 1 || leaf->fparms.count() == 3) { // retrieve from the ridefilecache, or aggregate across a date range
-                                                                          // where the data range can be provided
+            const int given = leaf->fparms.count();
+            if (given != 2 || leaf->wantsEfforts()) { // retrieve from the ridefilecache, or aggregate across a date range
+                                                      // where the data range can be provided
 
-                QString symbol = *(leaf->fparms[0]->lvalue.n);
+                // those of power when that is all it says
+                const bool bare = *(leaf->fparms[0]->lvalue.n) == "efforts", efforts = bare || leaf->wantsEfforts();
+                const RideFile::SeriesType series = bare ? RideFile::watts : leaf->seriesType;
 
                 // go get it for the current date range
-                if (leaf->fparms.count() == 1 && d.from==QDate() && d.to==QDate()) {
+                if (given < 3 && d.from==QDate() && d.to==QDate()) {
 
                     // the ride mean max
-                    if (symbol == "efforts") {
+                    returning.asNumeric() = m->fileCache()->meanMaxArray(series);
 
-                        // keep all from a ride -- XXX TODO averaging tails removal...
-                        returning.asNumeric() = m->fileCache()->meanMaxArray(RideFile::watts);
-                        for(int i=0; i<returning.asNumeric().count(); i++) returning.asNumeric()[i]=i;
-
-                    } else returning.asNumeric() = m->fileCache()->meanMaxArray(leaf->seriesType);
+                    // keep all from a ride -- XXX TODO averaging tails removal...
+                    if (efforts) for(int i=0; i<returning.asNumeric().count(); i++) returning.asNumeric()[i]=i-1;
 
                 } else {
 
@@ -6178,10 +6378,10 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     QDate from=d.from, to=d.to;
                     QDate earliest(1900,01,01);
 
-                    if (leaf->fparms.count() == 3) {
+                    if (given > 2) {
                         // get the date range
-                        Result start =  eval(df, leaf->fparms[1],x, it, m, p, c, s, d);
-                        Result stop =  eval(df, leaf->fparms[2],x, it, m, p, c, s, d);
+                        Result start =  eval(df, leaf->fparms[given-2],x, it, m, p, c, s, d);
+                        Result stop =  eval(df, leaf->fparms[given-1],x, it, m, p, c, s, d);
 
                         from = earliest.addDays(start.number());
                         to = earliest.addDays(stop.number());
@@ -6191,127 +6391,12 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     FilterSet fs = df->activities(m->context, s, DateRange(from, to)).filterSet();
                     RideFileCache bestsCache(m->context, from, to, false, QStringList(), true, NULL, &fs);
 
-                    // get meanmax, unless its efforts, where we do rather more...
-                    if (symbol != "efforts") returning.asNumeric() = bestsCache.meanMaxArray(leaf->seriesType);
-
+                    if (!efforts) returning.asNumeric() = bestsCache.meanMaxArray(series);
                     else {
 
-                        // get power anyway
-                        returning.asNumeric() = bestsCache.meanMaxArray(RideFile::watts);
-
-                        // need more than 2 entries
-                        if (returning.asNumeric().count() > 3) {
-
-                            // we need to return an index to use to filter values
-                            // in the meanmax array; remove sub-maximals by
-                            // averaging tails or clearly submaximal using the
-                            // same filter that is used in the CP plot
-
-                            // get data to filter
-                            QVector<double> t;
-                            t.resize(returning.asNumeric().size());
-                            for (int i=0; i<t.count(); i++) t[i]=i;
-
-                            QVector<double> p = returning.asNumeric();
-                            QVector<QDate> w = bestsCache.meanMaxDates(leaf->seriesType);
-                            t.remove(0);
-                            p.remove(0);
-                            w.remove(0);
-
-
-                            // linear regression of the full data, to help determine
-                            // the maximal point on the MMP curve for each day
-                            // using brace to set scope and descope temporary variables
-                            // as we use a fair few, but not worth making a function
-                            double slope=0, intercept=0;
-                            {
-                                // we want 2m to 20min data (check bounds)
-                                int want = p.count() > 1200 ? 1200-121 : p.count()-121;
-                                QVector<double> j = p.mid(120, want);
-                                QVector<double> ts = t.mid(120, want);
-
-                                // convert time data to seconds (is in minutes)
-                                // and power to joules (power x time)
-                                for(int i=0; i<j.count(); i++) {
-                                    ts[i] = ts[i];
-                                    j[i] = (j[i] * ts[i]) ;
-                                }
-
-                                // LTMTrend does a linear regression for us, lets reuse it
-                                // I know, we see, to have a zillion ways to do this...
-                                LTMTrend regress(ts.data(), j.data(), ts.count());
-
-                                // save away the slope and intercept
-                                slope = regress.slope();
-                                intercept = regress.intercept();
-                            }
-
-                            // filter out efforts on same day that are the furthest
-                            // away from a linear regression
-
-                            // the best we found is stored in here
-                            struct { int i; double p, t, d, pix; } keep;
-
-                            for(int i=0; i<t.count(); i++) {
-
-                                // reset our holding variable - it will be updated
-                                // with the maximal point we want to retain for the
-                                // day we are filtering for. Initial means no value
-                                // has been set yet, so the first point will set it.
-                                if (w[i] != QDate()) {
-
-                                    // lets filter all on today, use first one to set the best found so far
-                                    keep.d = (p[i] * t[i] ) - ((slope * t[i] ) + intercept);
-                                    keep.i=i;
-                                    keep.p=p[i];
-                                    keep.t=t[i];
-                                    keep.pix=powerIndex(keep.p, keep.t);
-
-                                    // but clear since we iterate beyond
-                                    if (i>0) { // always keep pmax point
-                                        p[i]=0;
-                                        t[i]=0;
-                                    }
-
-                                    // from here to the end of all the points, lets see if there is one further away?
-                                    for(int z=i+1; z<t.count(); z++) {
-
-                                        if (w[z] == w[i]) {
-
-                                            // if its beloe the line multiply distance by -1
-                                            double d = (p[z] * t[z] ) - ((slope * t[z]) + intercept);
-                                            double pix = powerIndex(p[z],t[z]);
-
-                                            // use the regression for shorter durations and 3p for longer
-                                            if ((keep.t < 120 && keep.d < d) || (keep.t >= 120 && keep.pix < pix)) {
-                                                keep.d = d;
-                                                keep.i = z;
-                                                keep.p = p[z];
-                                                keep.t = t[z];
-                                            }
-
-                                            if (z>0) { // always keep pmax point
-                                                w[z] = QDate();
-                                                p[z] = 0;
-                                                t[z] = 0;
-                                            }
-                                        }
-                                    }
-
-                                    // reinstate best we found
-                                    p[keep.i] = keep.p;
-                                    t[keep.i] = keep.t;
-                                }
-                            }
-
-                            // so lets send over the indexes
-                            // we keep t[0] as it gets removed in
-                            // all cases below, saves a bit of
-                            // torturous logic later
-                            returning.asNumeric().clear();
-                            returning.asNumeric() << 0;// it gets removed
-                            for(int i=0; i<t.count(); i++)  if (t[i] > 0) returning.asNumeric() << i;
-                        }
+                        // where they are in the array, which will not have the one for 0 seconds
+                        returning.asNumeric() << 0;
+                        for (int secs : RideFileCache::bestEfforts(bestsCache.meanMaxArray(series), bestsCache.meanMaxDates(series))) returning.asNumeric() << secs-1;
                     }
                 }
 
@@ -6323,7 +6408,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 // compute the sum, ugh.
                 for(int i=0; i<returning.asNumeric().count(); i++) returning.number() += returning.asNumeric()[i];
 
-            } else if (leaf->fparms.count() == 2) { // calculate a meanmax curve using the passed x and y values
+            } else { // calculate a meanmax curve using the passed x and y values
 
                 Result xvector =  eval(df, leaf->fparms[0],x, it, m, p, c, s, d);
                 Result yvector =  eval(df, leaf->fparms[1],x, it, m, p, c, s, d);
@@ -6832,7 +6917,11 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     QString data=*(leaf->fparms[1]->lvalue.n);
                     if (data == "x") returning = Result(df->chart->seriesinfo[i].xseries); // with its total, or mean() is 0
                     if (data == "y") returning = Result(df->chart->seriesinfo[i].yseries); // with its total, or mean() is 0
-                    // z d t still todo XXX
+                    // these are as its program left them
+                    const UserChartData *of = static_cast<const UserChartData*>(df->chart->seriesinfo[i].user1);
+                    if (of && data == "z") returning = of->z;
+                    if (of && data == "d") returning = of->d;
+                    if (of && data == "t") returning = of->t;
                 }
             }
             return returning;
@@ -7161,6 +7250,21 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     // send signal
                     df->owner->annotate(voronoi);
                 }
+            }
+
+            if (type == "points") {
+                GenericAnnotationInfo points(GenericAnnotationInfo::Points);
+                for (int i=1; i<leaf->fparms.count(); i++) {
+                    Result line = eval(df,leaf->fparms[i],x, it, m, p, c, s, d);
+                    const QStringList lines = line.isVector() ? QStringList(line.asString()) : QStringList(line.string());
+                    for (int k=0; k<lines.count(); k++) {
+                        if (k < points.labels.count()) points.labels[k] += "\n" + lines[k];
+                        else points.labels << lines[k];
+                    }
+                }
+
+                // send signal
+                df->owner->annotate(points);
             }
 
             if (type == "vbands" || type == "hbands") {

@@ -23,15 +23,13 @@
 //extern ztable PD_ZTABLE;
 // base class for all models
 PDModel::PDModel(Context *context) :
-    QwtSyntheticPointData(PDMODEL_MAXT),
     fit(Envelope),
     inverseTime(false),
     context(context),
+    model(0),
     sanI1(0), sanI2(0), anI1(0), anI2(0), aeI1(0), aeI2(0), laeI1(0), laeI2(0),
     cp(0), tau(0), t0(0), minutes(false)
 {
-    setInterval(QwtInterval(1, PDMODEL_MAXT));
-    setSize(PDMODEL_MAXT);
 }
 
 // set data using doubles always
@@ -68,10 +66,6 @@ void
 PDModel::setMinutes(bool x)
 {
     minutes = x;
-    if (minutes) {
-        setInterval(QwtInterval(1.00f / 60.00f, double(PDMODEL_MAXT)/ 60.00f));
-        setSize(PDMODEL_MAXT);
-    }
 }
 
 double PDModel::x(unsigned int index) const
@@ -529,17 +523,12 @@ CP2Model::CP()
 // but might want to be more sophisticated in future
 void CP2Model::onDataChanged() 
 { 
-    // calc tau etc and make sure the interval is
-    // set correctly - i.e. 'domain of validity'
     deriveCPParameters(0); 
-    setInterval(QwtInterval(tau, PDMODEL_MAXT));
-
 }
 
 void CP2Model::onIntervalsChanged() 
 { 
     deriveCPParameters(0); 
-    setInterval(QwtInterval(tau, PDMODEL_MAXT));
 }
 
 //
@@ -615,17 +604,12 @@ CP3Model::PMax()
 // but might want to be more sophisticated in future
 void CP3Model::onDataChanged() 
 { 
-    // calc tau etc and make sure the interval is
-    // set correctly - i.e. 'domain of validity'
     deriveCPParameters(1); 
-    setInterval(QwtInterval(tau, PDMODEL_MAXT));
-
 }
 
 void CP3Model::onIntervalsChanged() 
 { 
     deriveCPParameters(1); 
-    setInterval(QwtInterval(tau, PDMODEL_MAXT));
 }
 
 //
@@ -703,17 +687,12 @@ WSModel::PMax()
 // but might want to be more sophisticated in future
 void WSModel::onDataChanged() 
 { 
-    // calc tau etc and make sure the interval is
-    // set correctly - i.e. 'domain of validity'
     deriveCPParameters(4); 
-    setInterval(QwtInterval(tau, PDMODEL_MAXT));
-
 }
 
 void WSModel::onIntervalsChanged() 
 { 
     deriveCPParameters(4); 
-    setInterval(QwtInterval(tau, PDMODEL_MAXT));
 }
 
 //
@@ -845,8 +824,6 @@ MultiModel::PMax()
 // but might want to be more sophisticated in future
 void MultiModel::onDataChanged() 
 { 
-    // calc tau etc and make sure the interval is
-    // set correctly - i.e. 'domain of validity'
     deriveCPParameters(3); 
 
     // and veloclinic parameters too;
@@ -862,8 +839,6 @@ void MultiModel::onDataChanged()
     // since the formula uses cp/w' as derived via CP220 but
     // the resulting W' is higher.
     //w1 = (cp + (cp-CP())) * tau * 60;
-
-    setInterval(QwtInterval(tau, PDMODEL_MAXT));
 }
 
 void MultiModel::onIntervalsChanged() 
@@ -883,9 +858,6 @@ void MultiModel::onIntervalsChanged()
     // since the formula uses cp/w' as derived via CP220 but
     // the resulting W' is higher.
     w1 = (cp + (cp-CP())) * tau * 60;
-
-
-    setInterval(QwtInterval(tau, PDMODEL_MAXT));
 }
 
 //
@@ -972,18 +944,13 @@ ExtendedModel::FTP()
 void
 ExtendedModel::onDataChanged()
 {
-    // calc tau etc and make sure the interval is
-    // set correctly - i.e. 'domain of validity'
     deriveExtCPParameters();
-    setInterval(QwtInterval(etau, PDMODEL_MAXT));
-
 }
 
 void
 ExtendedModel::onIntervalsChanged()
 {
     deriveExtCPParameters();
-    setInterval(QwtInterval(etau, PDMODEL_MAXT));
 }
 
 void

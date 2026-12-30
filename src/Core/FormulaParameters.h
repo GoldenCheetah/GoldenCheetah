@@ -28,7 +28,8 @@ class DataFilterRuntime;
 //          needs($zeroes, $show, 0);
 //      }
 //
-// A metric, series or period is a name, and can be used wherever the name itself can. A field of the details
+// A metric, series or period is a name, and can be used wherever the name itself can. $series = POWER asks which it is,
+// as it does of one to pick. A field of the details
 // of an activity is text, as "Workout Code" is. The others are numbers: a tick is 1 or 0, and a choice counts from 0.
 // One to pick is given what it is to begin with, and then each it can be with a label. All are names, or all are text, or numbers.
 // One that needs another to have one of some values can't be set when it has not. That is only for the controls: the

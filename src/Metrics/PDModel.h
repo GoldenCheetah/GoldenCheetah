@@ -23,10 +23,6 @@
 #include "Context.h"
 #include <cmath>
 
-// series data from a function
-#include <qwt_series_data.h>
-#include <qwt_point_data.h>
-
 #ifndef _GC_PDModel_h
 #define _GC_PDModel_h 1
 
@@ -34,14 +30,11 @@
 //
 // 1. setData is used to provide 'bests' power data in 1s intervals
 //
-// 2. PDModels can be used as a data provider to a QwtPlotCurve
-//    since (QwtPlotCurve::setData(*QwtSyntheticPointData)
-//    the data is returned via double y(double x) const which
-//    the sub-classes must implement
+// 2. The curve is given by double y(double x) const, which the
+//    sub-classes must implement. Nothing here knows how it is drawn
 //
-// 3. By default the model is set-up to provide 5 hours of points in 1s intervals
-//    so x will be 0,1,2,3 .. 18,000. To change this the setInterval() and setSize()
-//    members of QwtSyntheticPointData can be called by derived classes.
+// 3. There are size() points to draw, 5 hours of them in 1s intervals
+//    and x(index) gives where each is, from 1 to 18,000 seconds
 //
 // 4. The model will also be used to derive W', CP, FTP etc and any subclass
 //    should declare what capabilities it has via bool hasWPrime et al
@@ -59,7 +52,7 @@
 #define PDMODEL_MAXT 18000 // maximum value for t we will provide p(t) for
 #define PDMODEL_INTERVAL 1 // intervals used in seconds; 0t, 1t, 2t .. 18000t
 
-class PDModel : public QObject, public QwtSyntheticPointData
+class PDModel : public QObject
 {
     Q_OBJECT
 
@@ -90,7 +83,8 @@ class PDModel : public QObject, public QwtSyntheticPointData
         void setIntervals(double sanI1, double sanI2, double anI1, double anI2,
                           double aeI1, double aeI2, double laeI1, double laeI2);
 
-        // provide data to a QwtPlotCurve
+        // the points of the curve
+        int size() const { return PDMODEL_MAXT; }
         double x(unsigned int index) const; 
         virtual double y(double /* t */) const = 0;
 
