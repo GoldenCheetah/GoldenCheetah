@@ -13,6 +13,7 @@ struct FixPyRunParams
     RideFile *rideFile;
     RideItem *rideItem;
     QString script;
+    QStringList *saveActivities;
 };
 
 class FixPyRunner : public QObject

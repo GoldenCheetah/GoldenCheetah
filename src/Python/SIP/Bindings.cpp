@@ -1695,6 +1695,24 @@ Bindings::postProcess(QString processor, PyObject *activity) const
 }
 
 bool
+Bindings::saveActivity(PyObject *activity) const
+{
+    ScriptContext scriptContext = python->contexts.value(threadid());
+
+    // not while the activity being processed is in the RideCache,
+    // it may be in the middle of a save or delete
+    if (scriptContext.saveActivities == nullptr || scriptContext.item) return false;
+
+    // never falls back to the current activity
+    RideItem *item = fromDateTime(activity);
+    if (item == nullptr) return false;
+
+    // saved once the script has finished
+    scriptContext.saveActivities->append(item->fileName);
+    return true;
+}
+
+bool
 Bindings::setTag(QString name, QString value, PyObject *activity) const
 {
     bool readOnly = python->contexts.value(threadid()).readOnly;

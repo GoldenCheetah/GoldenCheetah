@@ -61,6 +61,10 @@ class ScriptContext {
 
         bool readOnly;
         QList<RideFile *> *editedRideFiles;
+
+        // file names of the activities a Python Fix asked to save,
+        // NULL where that is not possible
+        QStringList *saveActivities = NULL;
 };
 
 // a plain C++ class, no QObject stuff

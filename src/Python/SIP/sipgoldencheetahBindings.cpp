@@ -1234,6 +1234,37 @@ static PyObject *meth_Bindings_postProcess(PyObject *sipSelf, PyObject *sipArgs,
 }
 
 
+PyDoc_STRVAR(doc_Bindings_saveActivity, "saveActivity(self, activity: Any) -> bool");
+
+extern "C" {static PyObject *meth_Bindings_saveActivity(PyObject *, PyObject *, PyObject *);}
+static PyObject *meth_Bindings_saveActivity(PyObject *sipSelf, PyObject *sipArgs, PyObject *sipKwds)
+{
+    PyObject *sipParseErr = SIP_NULLPTR;
+
+    {
+        PyObject * a0;
+        const ::Bindings *sipCpp;
+
+        static const char *sipKwdList[] = {
+            sipName_activity,
+        };
+
+        if (sipParseKwdArgs(&sipParseErr, sipArgs, sipKwds, sipKwdList, SIP_NULLPTR, "BP0", &sipSelf, sipType_Bindings, &sipCpp, &a0))
+        {
+            bool sipRes;
+
+            sipRes = sipCpp->saveActivity(a0);
+
+            return PyBool_FromLong(sipRes);
+        }
+    }
+
+    sipNoMethod(sipParseErr, sipName_Bindings, sipName_saveActivity, doc_Bindings_saveActivity);
+
+    return SIP_NULLPTR;
+}
+
+
 PyDoc_STRVAR(doc_Bindings_setTag, "setTag(self, name: str, value: str, activity: Any = None) -> bool");
 
 extern "C" {static PyObject *meth_Bindings_setTag(PyObject *, PyObject *, PyObject *);}
@@ -1698,6 +1729,7 @@ static PyMethodDef methods_Bindings[] = {
     {sipName_metrics, SIP_MLMETH_CAST(meth_Bindings_metrics), METH_VARARGS|METH_KEYWORDS, doc_Bindings_metrics},
     {sipName_postProcess, SIP_MLMETH_CAST(meth_Bindings_postProcess), METH_VARARGS|METH_KEYWORDS, doc_Bindings_postProcess},
     {sipName_result, SIP_MLMETH_CAST(meth_Bindings_result), METH_VARARGS|METH_KEYWORDS, doc_Bindings_result},
+    {sipName_saveActivity, SIP_MLMETH_CAST(meth_Bindings_saveActivity), METH_VARARGS|METH_KEYWORDS, doc_Bindings_saveActivity},
     {sipName_season, SIP_MLMETH_CAST(meth_Bindings_season), METH_VARARGS|METH_KEYWORDS, doc_Bindings_season},
     {sipName_seasonIntervals, SIP_MLMETH_CAST(meth_Bindings_seasonIntervals), METH_VARARGS|METH_KEYWORDS, doc_Bindings_seasonIntervals},
     {sipName_seasonMeanmax, SIP_MLMETH_CAST(meth_Bindings_seasonMeanmax), METH_VARARGS|METH_KEYWORDS, doc_Bindings_seasonMeanmax},
@@ -1734,7 +1766,7 @@ sipClassTypeDef sipTypeDef_goldencheetah_Bindings = {
     {
         sipNameNr_Bindings,
         {0, 0, 1},
-        43, methods_Bindings,
+        44, methods_Bindings,
         0, SIP_NULLPTR,
         {SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR},
     },
