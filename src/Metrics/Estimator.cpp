@@ -201,22 +201,8 @@ Estimator::run()
     }
 
     // set up the models we support
-    CP2Model p2model(context);
-    CP3Model p3model(context);
-    ExtendedModel extmodel(context);
-#if 0 // disable until model fitting errors are fixed (!!!)
-    WSModel wsmodel(context);
-    MultiModel multimodel(context);
-#endif
-
-    QList <PDModel *> models;
-    models << &p2model;
-    models << &p3model;
-    models << &extmodel;
-#if 0 // disable until model fitting errors are fixed (!!!)
-    models << &multimodel;
-    models << &wsmodel;
-#endif
+    std::vector<std::unique_ptr<PDModel>> models;
+    for (const PDModel::Kind &kind : PDModel::kinds()) if (kind.offered) models.emplace_back(kind.make(context));
 
     // from starts a week having first ride with Power data / looking at the next 7 days of data with Power
     // calculate Estimates for all data per week including the week of the last Power recording
@@ -268,7 +254,7 @@ Estimator::run()
         bestsWPK.addBests(wpk);
 
         // we now have the data
-        foreach(PDModel *model, models) {
+        for (const std::unique_ptr<PDModel> &model : models) {
 
             PDEstimate add;
 

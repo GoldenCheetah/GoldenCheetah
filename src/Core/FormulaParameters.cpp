@@ -278,6 +278,7 @@ FormulaParameters::resolve(Leaf *root, DataFilterRuntime *rt, const FormulaParam
     root->visit([&](Leaf *leaf) {
         if (leaf->type != Leaf::Operation || (leaf->op != EQ && leaf->op != NEQ)) return;
         const Leaf *l = leaf->lvalue.l, *r = leaf->rvalue.l;
+        if (r->type == Leaf::Symbol && r->op == 1) std::swap(l, r); // POWER = $series is the same question
         if (l->type != Leaf::Symbol || l->op != 1 || r->type != Leaf::Symbol || r->op == 1) return;
         const QString name = "$" + *l->lvalue.n;
         const FormulaParameters &from = own.find(name) ? own : shared;

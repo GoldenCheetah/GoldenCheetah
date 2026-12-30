@@ -89,6 +89,10 @@ std::pair<int, int> visibleSamples(const Column &x, double from, double to);
 // The first and last of the first so many that are in a range, or -1 when none is
 std::pair<int, int> samplesWithin(const Column &x, double from, double to, int count);
 
+// The one of the first so many that is nearest to a value, or -1, and whether the value is between samples
+struct Nearest { int sample = -1; bool between = false; };
+Nearest nearestSample(const Column &x, double value, int count);
+
 // A line through these goes along to the next sample, and then up or down to it
 std::pair<Column::Handle, Column::Handle> stepped(const Column &x, const Column &y);
 

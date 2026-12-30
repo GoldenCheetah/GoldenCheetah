@@ -67,6 +67,9 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
     // clear previous data
     relevant=x=y=z=d=t=f=moments=Result(0);
 
+    // init and relevant may ask for what is in the file too
+    if (!rangemode) item->ride();
+
     // always init first
     if (finit) root->eval(rt, finit, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
 

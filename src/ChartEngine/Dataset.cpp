@@ -97,6 +97,20 @@ std::pair<int, int> samplesWithin(const Column &x, double from, double to, int c
     return { a, b };
 }
 
+Nearest nearestSample(const Column &x, double value, int count)
+{
+    const auto [first, end] = visibleSamples(x, value, value);
+    int best = -1;
+    bool before = false, after = false;
+    for (int i = first; i < std::min(end, count); i++) {
+        if (!std::isfinite(x[i])) continue;
+        before |= x[i] <= value;
+        after |= x[i] >= value;
+        if (best < 0 || std::abs(x[i] - value) < std::abs(x[best] - value)) best = i;
+    }
+    return { best, before && after };
+}
+
 std::pair<Column::Handle, Column::Handle> stepped(const Column &x, const Column &y)
 {
     std::vector<double> xs, ys;

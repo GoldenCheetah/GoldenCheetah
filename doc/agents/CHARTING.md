@@ -233,6 +233,7 @@ and closing or editing the ride would leave it dangling.
 | Ride to columns | `RideFile` stores a list of pointers to points [V], so there is no column to refer to | Once per ride version, shared by every chart showing that ride |
 | Results of a program to columns | A formula, Python or R gives a `QVector`, and `samples()` in `GenericChart.cpp` makes columns of it | Once each time the chart is worked out, not for each frame. 0.5 ms for the typical ride with 7 series, and 1.0 ms for the stress ride with 10 (measured alone, 26 December) |
 | Columns to GPU memory, as 32-bit offsets | The GPU needs its own copy | Once per dataset and graphics device, not per chart or frame. The staging buffer is filled in place, handed to QRhi as a `QByteArray` and then released |
+| The samples of a stretch that is linked, on a scatter | They are not next to each other in any column (`ChartScene::choose()`) | Once for each change of the stretch, only what is in it |
 | Thinned levels | They are new, smaller data. Each series keeps different samples, so it needs its own times too | Built once per dataset, when first needed. Keeping two points from every two saves nothing, so levels start at buckets of 4 |
 
 The qwt adapter needs no copy: a small `QwtSeriesData<QPointF>` subclass reads the columns through the handle [V, interface].
@@ -321,7 +322,7 @@ y { trend($metric, $group); }
   The eighth is `pick("Label", sts, lts, "Long Term Stress", sts, "Short Term Stress")`: what it is to begin with, and then each it can be, with a label. They are all names, all text or all numbers, so what a function
   takes as a name can be chosen without a formula for each. What is in brackets at the end of a label is its units, which are `$name.unit`.
 - **For charts of durations, in any formula**, since M9: `meanmax(SERIES, efforts)` and `meanmax(SERIES, interval)`, which are the best efforts and the bests of the interval that a curve is for, `pdfit()` and `pdmodel()`, `pacestring(kph, run)` or `swim`,
-  `config(runpace)` and `config(swimpace)`, which are 1 when that pace is metric, and `monthsbefore(date, n)`.
+  `config(runpace)` and `config(swimpace)`, which are 1 when that pace is metric, `sport(run)`, `swim` or `ride`, which is 1 when the activity is one, or all the activities of the dates are, and `monthsbefore(date, n)`.
 - They are resolved in the parsed program, before it is validated: a name takes the place of the parameter, and a number becomes a variable that can't be assigned to.
   So no function has to know of them, and a default is a double, though a decimal elsewhere in a formula is a float.
 - A parameter belongs to the **chart**, shared by every series (`$group`), or to **one series** (`$metric`). Those of the chart are declared apart from the series,
@@ -1060,7 +1061,7 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 > - **Where we are:** M0 to M9 are signed off and squashed, M7 as a commit for each chart (11.2). **M9a is next.** See 11.4.
 > - **LTM is gone**, in Part 19. What it gave for ChartTest is kept in `unittests/Charts/baseline/ltm.json`, for the tests to compare with (11.4, M8). `LTMTrend` stays, as `PDModel` and `GenericChart` use it.
 > - **The plan from M9 on was changed on 29 December**, after Mark's design for charts: 7.5, M9 to M10a and M13 in 11.3, and what was left for later in 15. 4.6 has how settings are kept apart from their controls. The design is `doc/design/Charting UI and Design System.pdf`.
-> - **M9 is in Part 20**, with a commit for the charts, one for linking and one for the review. What Mark decided when signing it off, and what that leaves for M9a and M10a, is at the start of 11.4, *M9 results*. All of this is done:
+> - **M9 is in Part 20**, with a commit for the charts, one for linking and one for the review. What the last review found is fixed in a commit after it, and is in section 7 of `CHARTING-REVIEW-M9.md`. **M9a begins with N51 there**, and then N68. What Mark decided when signing it off, and what that leaves for M9a and M10a, is at the start of 11.4, *M9 results*. All of this is done:
 >   1. Take baselines of the 7 Power Duration charts in our layouts: 4 in `analysis-perspectives.xml` (`GcWinID` 3) and 3 in `home-perspectives.xml` (33).
 >   2. `PDModel` without qwt, with an adapter for `CPPlot`, and the same results.
 >   3. V79 and S34, which are about bests and not about drawing.
@@ -2294,7 +2295,8 @@ Selecting each of the 39 charts of `charts.xml` in the sidebar, on that athlete 
 - The Power Duration charts are accepted as they are, as an app for modelling CP comes in M10a. What was dropped, as the percentiles, is for that app.
 - Selecting dates in Trends takes longer than it did, and is accepted (*Checked*, below).
 - Linking stays in M9 and is not done with the design system, as M9a needs it: a drag will no longer add an interval, and Scatter, Histogram and the charts of durations follow those (7.5). Mark has not judged how it feels to use. That is for M9a, and how it looks for M13.
-- The date of a best and the pace of a point are looked at again in M9a, with the readout. The programs for Activities and Trends get one source in M10a.
+- The date of a best and the pace of a point are looked at again in M9a, with the readout. The programs for Activities and Trends stay as two.
+- Before M9a there is one more review, by another model than the one that wrote it. What it found is in section 7 of `CHARTING-REVIEW-M9.md`, and is fixed in a commit after Part 20.
 
 **The baselines** of the seven Power Duration charts are the same as those of M6a, to the byte and the pixel. They did not show enough, as ChartTest has no performance tests, runs or swims. `durations.py` makes an athlete that has them, with reference lines, and
 `baseline.py --athlete durations --ride <activity>` records them for a ride, a run and a swim. What is in a panel over a chart is now recorded too, as CP, W' and the summary of the fit were not.
@@ -2303,7 +2305,7 @@ Selecting each of the 39 charts of `charts.xml` in the sidebar, on that athlete 
 chart, `Estimator` and `estimate()` make their calls, and with too few points, none and zeros. All 19,291 lines are the same after it, where a change of 1 in 5 million to one constant alters 912. The charts above are the same as well.
 `unittests/Metrics/pdModel` keeps 41 of the fits, with what the old class gave.
 
-**V79:** a compared range kept bests of its own over those of the athlete, and was not told when an activity changed. It now asks for them each time, which costs nothing when they are there. They also were never freed.
+**V79:** a compared range kept bests of its own over those of the athlete, and was not told when an activity changed. It now asks for them each time, and gets a copy of what the athlete keeps. They also were never freed.
 
 **S34:** `Athlete::bests` is limited by how many values it has (`RideFileCache::maxbests`), and no longer by 100 durations. When it is full one goes, by chance, and not all of them.
 
@@ -2319,7 +2321,7 @@ chart, `Estimator` and `estimate()` make their calls, and with too few points, n
 - **The options:** *Data*, *Model* (none, 2 parameter, 3 parameter, Extended), *Fit* (envelope, least squares), *Fit to* (bests, or performance tests when there are 3), *Only the best efforts* and *Shade zones*. For an activity also *Months of bests before the activity*.
 - **Dropped:** the percentiles beside the results, which only the old window has now, with the summary of the fit, the endurance index, the pace of Vmax and min/500m for rowing. The date of a best, and the pace of a point, which its tooltip had.
   Heat, effort, delta and percent are not on in any chart we ship, nor are the limits of each part of the fit, which are those we ship, linear regression, two models that can't be chosen anywhere else, and work, xPower, VAM and the veloclinic plot as data.
-- **For it, and for any formula:** `pdfit()`, `pdmodel()`, `activities(sport, ...)`, `meanmax(SERIES, efforts, ...)`, `meanmax(SERIES, interval)`, `pacestring()`, `monthsbefore()`, `config(runpace)`, `series("Label", POWER, bests)`, `references()`, `comparing()`, `annotate(points, ...)`, a series for each selected interval (`eachinterval`), and `$series = POWER` in a formula.
+- **For it, and for any formula:** `pdfit()`, `pdmodel()`, `activities(sport, ...)`, `meanmax(SERIES, efforts, ...)`, `meanmax(SERIES, interval)`, `pacestring()`, `monthsbefore()`, `config(runpace)`, `sport(run)`, `series("Label", POWER, bests)`, `references()`, `comparing()`, `annotate(points, ...)`, a series for each selected interval (`eachinterval`), and `$series = POWER` in a formula.
 - **Compared with the old window**, on a ride, a run, a swim and a year, with `--part --only '^durations$'`: bests, best efforts, tests, the curve of the activity and what a model was fitted to are the same. So is the Extended model, and the other two are once moved by a second, see below.
 
 **Numbers that change**, from the old window:
@@ -2342,7 +2344,7 @@ In any User Chart, a series that has nothing is no longer named in the legend, u
 
 **Checked** on 29 December, at the last change to the program:
 
-- The whole suite: 2,269 different checks, none fail. The engine has 339, and the unit tests pass.
+- The whole suite: 2,269 different checks, none fail. The engine has 339, and the unit tests pass. After the last fixes, on 30 December, it is 2,297, and the times are the same: before and after them were taken in turns, six times each.
 - All 283 charts were recorded and compared with those before M9. The data differs for the seven and nothing else. Of the other charts, 17 have another image: two Images charts, which show their folder, and 15 where the legend no longer names a series that has nothing, as *Selected intervals* on a histogram when none is.
 - **Selecting an activity is faster and selecting dates is slower than before**, so *no slower than baseline* is not met for Trends. Median in ms, on ChartTest and on the athlete of `durations.py`:
 
@@ -2402,11 +2404,13 @@ Anything new uses what is in this table, or adds to it. It does not work the sam
 | Which activities | `DataFilterRuntime::activities()`, for every function about many of them: what is filtered, `activities()`, the dates, and none that are planned unless a filter says so |
 | What is filtered | `DataFilterRuntime::activityFilter()`. That is `only`, which `UserChart::refresh()` sets once for all curves of a chart that has a filter or follows its page, and `ChartSpace::filters()` for a tile. Without it, it is `DataFilter::filtersOf()` |
 | What is kept while a program runs | `DataFilterRuntime`, and `begin()` forgets it. Whatever runs a program calls that first |
-| The bests of an interval | `RideFileCache::meanMaxOf()`, for `meanmax(SERIES, interval)` and the old CP window. Worked out each time |
+| The bests of an interval | `RideItem::bestsOf()`, for `meanmax(SERIES, interval)` and the old CP window. It keeps them until the activity, its weight or its recording interval changes, and `RideFileCache::meanMaxOf()` works them out |
+| Which sport the activities are | `sport()`, by `RideCache::getRideTypeCounts()` |
+| A name that no other has | `Utils::nameApart()` |
 | Whether a series has bests | `RideFileCache::hasMeanMax()` |
 | A pace, and its units | `PaceZones`, by the settings for run and swim: `pacestring()`, `config(runpace)` and `config(swimpace)` |
 | Best efforts | `RideFileCache::bestEfforts()`, for `meanmax(SERIES, efforts)` and the old CP window. The rest are the bests of `meanmax()` |
-| A model of power or speed by duration | `PDModel`, by `pdfit()` and `pdmodel()`. The estimates of an athlete are fitted by `Estimator` |
+| A model of power or speed by duration | `PDModel`, by `pdfit()` and `pdmodel()`. `PDModel::kinds()` is all of them. The estimates of an athlete are fitted by `Estimator` |
 | Zones, and lines at a value | `zones()`, `config()`, and `references()` for the reference lines of the user |
 | Which moment a sample is of | `moments { }` of a program, and `SeriesSpec::moment` |
 | What a metric is called | `DataFilter::nameOf()`, and `metricNamed()` for the metric of a name. `formulaNames()` is all of them |
@@ -2421,6 +2425,7 @@ Anything new uses what is in this table, or adds to it. It does not work the sam
 - Comparing zones with their limits, the labels have only the names when the limits are not the same for all. They had those of the first.
 - A summary of a metric whose rule is the lowest value was never above 0, one of a standard deviation was a sum, and a missing value counted as -255 for all but the average temperature.
 - A tile of a metric that is a standard deviation or a mean square root had the average.
+- `estimate()` and `estimates()` for a duration, with the models of 2 and 3 parameters, were those of a second later: with a CP of 250 W and a W' of 20 kJ, 5 seconds had 3583 W and has 4250. `vo2max` of `estimates()` is of 300 seconds, and was of 301.
 - `bests()`, and `meanmax()` and `dist()` for dates, follow `activities()`.
 - `best()` and `tiz()` for an interval that is compared had those of its whole activity.
 - Activities that are planned no longer count, unless a filter or a formula says `isPlanned`, see below. Nor do they in the load of a Banister model. A chart of weeks to come that relied on it needs that filter.

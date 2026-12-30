@@ -1403,3 +1403,25 @@ void WSModel::saveParameters(QList<double>&here)
     here << tau;
     here << t0;
 }
+
+// What pdfit() returns has the place of one here, so add new ones at the end
+template <class Model> static PDModel *newModel(Context *context) { return new Model(context); }
+const QVector<PDModel::Kind> &
+PDModel::kinds()
+{
+    static const QVector<Kind> all {
+        { "cp2", newModel<CP2Model>, true },
+        { "cp3", newModel<CP3Model>, true },
+        { "Velo", newModel<MultiModel>, false }, // disabled in v3.6
+        { "ext", newModel<ExtendedModel>, true },
+        { "WS", newModel<WSModel>, false }, // disabled in v3.6
+    };
+    return all;
+}
+
+PDModel *
+PDModel::create(const QString &code, Context *context)
+{
+    for (const Kind &kind : kinds()) if (code == kind.code) return kind.make(context);
+    return NULL;
+}

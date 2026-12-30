@@ -35,7 +35,9 @@
 
 #include <gsl/gsl_randist.h>
 #include <functional>
+#include <memory>
 #include <optional>
+#include <vector>
 
 class Context;
 class RideItem;
@@ -193,11 +195,11 @@ public:
     int stack = 0;
 
     // needs to be reapplied as the ride selection changes
-    bool isdynamic;
+    bool isdynamic = false;
 
     // the user chart if were used for that
     // enables use of cache() command
-    UserChart *chart;
+    UserChart *chart = nullptr;
 
     // The activities it may use, instead of those that pass the search box and sidebar now.
     // Set when it is run for something other than what is selected, see 9.4 of doc/agents/CHARTING.md
@@ -213,6 +215,7 @@ public:
     // Only for as long as a program runs
     struct ZoneTimes { QString prefix; FilterSet filters; DateRange range; QVector<double> seconds; };
     QList<ZoneTimes> zoneTimes;
+    QHash<QString, FilterSet> sports; // the activities of each, for activities(sport, ...)
 
     // What each zone is called with its limits, by the first of those that are compared, or they would have a place each.
     // When the limits are not the same for all, whoever compares them has to use the names alone
@@ -223,7 +226,7 @@ public:
 
     // Whatever runs a program does this first, or it has what was kept the last time. Not for the indexes
     // below, which are where the last sample was found when it is run for one after another
-    void begin() { stack = 0; zoneTimes.clear(); }
+    void begin() { stack = 0; zoneTimes.clear(); sports.clear(); }
 
     // Lookup tables
     QMap<QString,QString> lookupMap;
@@ -246,15 +249,22 @@ public:
 
     QHash<Leaf*, int> indexes;
 
-    // pd models for estimates
-    QList <PDModel*>models;
+    // The power duration models, by their place in PDModel::kinds(). One is made when it is first asked for, and is not
+    // for a copy of this, as that is for another thread and what is loaded into a model would be there too
+    PDModel *model(int which);
+    struct Models {
+        std::vector<std::shared_ptr<PDModel>> made;
+        Models() {}
+        Models(const Models &) {}
+        Models &operator=(const Models &) { return *this; }
+    } models;
 
 #ifdef GC_WANT_PYTHON
     // embedded python runtime
     double runPythonScript(Context *context, QString script, RideItem *m, const QHash<QString,RideMetric*> *metrics, Specification spec);
 #endif
 
-    DataFilter *owner;
+    DataFilter *owner = nullptr;
 };
 
 class DataFilter : public QObject

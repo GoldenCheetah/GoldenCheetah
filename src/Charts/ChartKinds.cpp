@@ -25,10 +25,6 @@ static const QList<QPair<QString, QString>> nearest {
 
 // The words of the charts in Resources/charts, as lupdate doesn't read those. One that is not here is not translated
 [[maybe_unused]] static const char *words[] = {
-    QT_TRANSLATE_NOOP("ChartKind", " /100m"),
-    QT_TRANSLATE_NOOP("ChartKind", " /100yd"),
-    QT_TRANSLATE_NOOP("ChartKind", " /km"),
-    QT_TRANSLATE_NOOP("ChartKind", " /mi"),
     QT_TRANSLATE_NOOP("ChartKind", " Delay"),
     QT_TRANSLATE_NOOP("ChartKind", " J/kg"),
     QT_TRANSLATE_NOOP("ChartKind", " W"),

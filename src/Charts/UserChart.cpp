@@ -125,7 +125,7 @@ void
 UserChart::setHost(ChartHost *x)
 {
     host = x;
-    if (rangemode) return;
+    if (rangemode || !host) return;
     connect(host, &ChartHost::linkChanged, this, &UserChart::relink);
     connect(chart, &GenericChart::linked, this, [this](const ChartEngine::ChartScene::Linked &what) { if (host && !compared_) host->link(this, what); });
 }
@@ -471,11 +471,12 @@ UserChart::fillTable(const QList<GenericSeriesInfo> &series)
     }, period == "day" ? grouped : -1); // there are too many of those
 }
 
-// what a program left is not for the next one that is compared
+// what a program left is not for the next one
 static void
 forget(GenericSeriesInfo &series)
 {
-    series.xseries = series.yseries = QVector<double>();
+    series.xseries = series.yseries = series.moments = series.pointcolors = QVector<double>();
+    series.annotations.clear();
     delete static_cast<UserChartData*>(series.user1);
     series.user1 = NULL;
 }
@@ -591,8 +592,9 @@ bool
 UserChart::isTime(const GenericSeriesInfo &series, RideItem *item) const
 {
     const int ax = GenericAxisInfo::findAxis(axisinfo, series.xname);
+    if (ax == -1 || axisinfo[ax].type != GenericAxisInfo::TIME || series.xseries.isEmpty()) return false; // before it is opened
     const RideFile *ride = item ? item->ride() : NULL;
-    if (ax == -1 || axisinfo[ax].type != GenericAxisInfo::TIME || !ride || ride->dataPoints().isEmpty() || ride->dataPoints().count() != series.xseries.count()) return false;
+    if (!ride || ride->dataPoints().isEmpty() || ride->dataPoints().count() != series.xseries.count()) return false;
     const auto &points = ride->dataPoints();
     for (int i=0; i<points.count(); i++) if (points[i]->secs != series.xseries[i]) return false;
     return true;
@@ -1031,10 +1033,7 @@ UserChart::draw(const Subject &subject)
 
         // each has a color of its own, by its place among them all, and one with the name of another says so
         // and curve() has the last of them, or nothing
-        series.xseries = series.yseries = series.moments = series.pointcolors = QVector<double>();
-        series.annotations.clear();
-        delete static_cast<UserChartData*>(series.user1);
-        series.user1 = NULL;
+        forget(series);
         if (rangemode || !subject.ride) continue;
         const QList<IntervalItem*> intervals = subject.ride->intervals();
         QStringList names;
@@ -1044,10 +1043,8 @@ UserChart::draw(const Subject &subject)
             if (series.user1) kept << static_cast<UserChartData*>(series.user1); // of the one before
             series.user1 = NULL;
             compute(series, subject, ofInterval(intervals[i], subject.ride));
-            QString name = intervals[i]->name;
-            for (int n=2; names.contains(name); n++) name = QString("%1 (%2)").arg(intervals[i]->name).arg(n);
-            names << name;
-            add(name, QColor::fromHsv(i * (255 / intervals.count()), 255, 255).name());
+            names << Utils::nameApart(intervals[i]->name, [&](const QString &name) { return names.contains(name); });
+            add(names.last(), QColor::fromHsv(i * qMax(qsizetype(1), 255 / intervals.count()) % 360, 255, 255).name());
         }
     }
 
@@ -2164,14 +2161,12 @@ UserChartSettings::updateChartInfo()
 void
 UserChartSettings::nameApart(GenericSeriesInfo &series, int index) const
 {
-    const QString name = series.name;
-    for (int n=1; ; n++) {
-        bool taken = false;
-        for (int i=0; i<seriesinfo.count() && !taken; i++)
-            taken = i != index && (index < 0 || i < index || seriesinfo[i].nameis == "") && seriesinfo[i].name == series.name;
-        if (!taken) return;
-        series.name = series.nameis != "" ? QString("%1 (%2)").arg(name).arg(n+1) : QString("%1_%2").arg(name).arg(n);
-    }
+    const auto taken = [&](const QString &name) {
+        for (int i=0; i<seriesinfo.count(); i++)
+            if (i != index && (index < 0 || i < index || seriesinfo[i].nameis == "") && seriesinfo[i].name == name) return true;
+        return false;
+    };
+    series.name = series.nameis != "" ? Utils::nameApart(series.name, taken) : Utils::nameApart(series.name, taken, "%1_%2", 1);
 }
 
 FormulaParameters

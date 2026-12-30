@@ -649,6 +649,13 @@ static QVector<QString> imageexts;
 static bool initextensions() { imageexts << ".png" << ".gif" << ".jpeg" << ".jpg" << ".bmp"; return true; }
 static bool initexts = initextensions();
 
+QString nameApart(const QString &name, const std::function<bool(const QString &)> &taken, const QString &like, int first)
+{
+    QString returning = name;
+    for (int n=first; taken(returning); n++) returning = like.arg(name, QString::number(n));
+    return returning;
+}
+
 // is the file an image?
 bool isImage(QString filename)
 {

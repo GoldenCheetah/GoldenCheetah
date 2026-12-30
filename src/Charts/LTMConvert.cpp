@@ -291,11 +291,8 @@ LTMConvert::chart(Context *context, const LTMSettings &from, GenericChartInfo &c
 
         // curves are told apart by name
         const QString name = series.name;
-        const auto taken = [&]() { return std::any_of(all.constBegin(), all.constEnd(), [&](const GenericSeriesInfo &other) { return other.name == series.name; }); };
-        for (int n=2; taken(); n++) {
-            series.name = QString("%1 (%2)").arg(name).arg(n);
-            series.nameis = "";
-        }
+        series.name = Utils::nameApart(name, [&](const QString &is) { return std::any_of(all.constBegin(), all.constEnd(), [&](const GenericSeriesInfo &other) { return other.name == is; }); });
+        if (series.name != name) series.nameis = "";
         stacked |= isStacked(m);
         all << series;
     }

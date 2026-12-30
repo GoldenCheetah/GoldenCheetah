@@ -453,31 +453,23 @@ static struct {
 
     { "monthsbefore", 2 },// monthsbefore(date, n) - the first day of the n months that end with date
 
+    { "sport", 1 },       // sport(run|swim|ride) - 1 when the activity is one, or for dates when all the activities are
+
     // add new ones above this line
     { "", -1 }
-};
-
-// The models there are, by the code each has. What pdfit() returns has the place of one here, so add new ones at the end
-template <class Model> static PDModel *newModel(Context *context) { return new Model(context); }
-static const struct { const char *code; PDModel *(*make)(Context *); bool offered; } gl_models[] {
-    { "cp2", newModel<CP2Model>, true },
-    { "cp3", newModel<CP3Model>, true },
-    { "Velo", newModel<MultiModel>, false }, // disabled in v3.6
-    { "ext", newModel<ExtendedModel>, true },
-    { "WS", newModel<WSModel>, false }, // disabled in v3.6
 };
 
 QList<QPair<QString, QString>> DataFilter::models(Context *context)
 {
     QList<QPair<QString, QString>> returning;
-    for (const auto &model : gl_models) if (model.offered) returning << qMakePair(QString(model.code), std::unique_ptr<PDModel>(model.make(context))->name());
+    for (const PDModel::Kind &model : PDModel::kinds()) if (model.offered) returning << qMakePair(QString(model.code), std::unique_ptr<PDModel>(model.make(context))->name());
     return returning;
 }
 
 static QStringList pdmodels()
 {
     QStringList returning;
-    for (const auto &model : gl_models) if (model.offered) returning << model.code;
+    for (const PDModel::Kind &model : PDModel::kinds()) if (model.offered) returning << model.code;
     return returning;
 }
 
@@ -491,19 +483,30 @@ prepared(PDModel *model, QList<double> parameters)
 }
 
 static PDModel *
-prepared(const DataFilterRuntime *df, const QString &code, const QList<double> &parameters)
+prepared(DataFilterRuntime *df, const QString &code, const QList<double> &parameters)
 {
-    for (PDModel *model : df->models) if (model->code() == code) return prepared(model, parameters);
+    for (int i=0; i<PDModel::kinds().count(); i++) if (code == PDModel::kinds()[i].code) return prepared(df->model(i), parameters);
     return NULL;
+}
+
+PDModel *
+DataFilterRuntime::model(int which)
+{
+    const QVector<PDModel::Kind> &kinds = PDModel::kinds();
+    if (which < 0 || which >= kinds.count()) return NULL;
+    models.made.resize(kinds.count());
+    if (!models.made[which]) models.made[which].reset(kinds[which].make(owner->context));
+    return models.made[which].get();
 }
 
 // What pdfit() returns: which model, its parameters, and the efforts it rests on as pairs of seconds and values.
 static QVector<double> pdfit(Context *context, const QString &code, bool envelope, const QVector<double> &secs, const QVector<double> &values, const QVector<double> &limits)
 {
+    const QVector<PDModel::Kind> &kinds = PDModel::kinds();
     int which = 0;
-    while (which < int(std::size(gl_models)) && (!gl_models[which].offered || code != gl_models[which].code)) which++;
-    if (which == int(std::size(gl_models))) return {};
-    const std::unique_ptr<PDModel> model(gl_models[which].make(context));
+    while (which < kinds.count() && (!kinds[which].offered || code != kinds[which].code)) which++;
+    if (which == kinds.count()) return {};
+    const std::unique_ptr<PDModel> model(kinds[which].make(context));
 
     QVector<double> at, of;
     for (int i=0; i<secs.count() && i<values.count(); i++) {
@@ -3576,6 +3579,13 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
                         DataFiltererrors << QString(tr("pacestring(kph, run|swim)"));
                     } else validateFilter(context, df, leaf->fparms[0]);
 
+                } else if (leaf->function == "sport") {
+
+                    if (leaf->fparms.count() != 1 || leaf->fparms[0]->type != Leaf::Symbol || !QStringList({ "run", "swim", "ride" }).contains(*(leaf->fparms[0]->lvalue.n))) {
+                        leaf->inerror = true;
+                        DataFiltererrors << QString(tr("sport(run|swim|ride)"));
+                    }
+
                 } else if (leaf->function == "pdmodel") {
 
                     for (int i=0; i<leaf->fparms.count(); i++) if (i != 1 || !leaf->wantsFitted()) validateFilter(context, df, leaf->fparms[i]);
@@ -3723,9 +3733,6 @@ DataFilter::DataFilter(QObject *parent, Context *context) : QObject(parent), con
     // be sure not to enable this by accident!
     rt.isdynamic = false;
 
-    // set up the models we support
-    for (const auto &model : gl_models) rt.models << model.make(context);
-
     // random number generator
     gsl_rng_env_setup();
     unsigned long mySeed = QDateTime::currentMSecsSinceEpoch();
@@ -3747,9 +3754,6 @@ DataFilter::DataFilter(QObject *parent, Context *context, QString formula, const
 
     // be sure not to enable this by accident!
     rt.isdynamic = false;
-
-    // set up the models we support
-    for (const auto &model : gl_models) rt.models << model.make(context);
 
     gsl_rng_env_setup();
     unsigned long mySeed = QDateTime::currentMSecsSinceEpoch();
@@ -3785,7 +3789,6 @@ DataFilter::DataFilter(QObject *parent, Context *context, QString formula, const
 DataFilter::~DataFilter()
 {
     clearFilter();
-    qDeleteAll(rt.models);
     gsl_rng_free(r);
 }
 
@@ -4499,11 +4502,17 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             if (m == NULL) return Result(0); // no ride then no context
 
-            QStringList filters;
+            FilterSet filters;
             if (leaf->fparms[0]->type == Leaf::Symbol) {
 
                 // those of the same sport
-                for (RideItem *item : m->context->athlete->rideCache->rides()) if (item->sport == m->sport) FilterSet::add(filters, item, false);
+                auto had = df->sports.constFind(m->sport);
+                if (had == df->sports.constEnd()) {
+                    QStringList same;
+                    for (RideItem *item : m->context->athlete->rideCache->rides()) if (item->sport == m->sport) FilterSet::add(same, item, false);
+                    had = df->sports.insert(m->sport, FilterSet(true, same));
+                }
+                filters = *had;
 
             } else {
 
@@ -4519,14 +4528,16 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 }
 
                 // get a filter list
-                filters = filter.matches();
+                filters = FilterSet(true, filter.matches());
             }
             Specification spec = s;
-            spec.addMatches(filters);
+            FilterSet all = s.filterSet();
+            all.addFilters(filters);
+            spec.setFilterSet(all);
 
             // now evaluate- but using an updated specification
             const FilterSet was = df->chosen;
-            df->chosen.addFilter(true, filters);
+            df->chosen.addFilters(filters);
             const Result returning = eval(df, leaf->fparms[1],x, it, m, p, c, spec, d);
             df->chosen = was;
             return returning;
@@ -6335,6 +6346,18 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             return Result(values);
         }
 
+        // which sport
+        if (leaf->function == "sport") {
+
+            if (m == NULL) return Result(0);
+            const QString want = *(leaf->fparms[0]->lvalue.n);
+            if (d == DateRange()) return Result(want == "run" ? m->isRun : want == "swim" ? m->isSwim : m->isBike);
+            int all, rides, runs, swims;
+            QString same;
+            m->context->athlete->rideCache->getRideTypeCounts(df->activities(m->context, s, d), all, rides, runs, swims, same);
+            return Result(all > 0 && all == (want == "run" ? runs : want == "swim" ? swims : rides));
+        }
+
         // as the user wants to see it, which is a setting for each
         if (leaf->function == "pacestring") {
 
@@ -6367,7 +6390,9 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             Result returning(0);
             QVector<double> fit = eval(df, leaf->fparms[0],x, it, m, p, c, s, d).asNumeric();
             const int which = fit.count() > 2 ? int(fit[0]) : -1;
-            const std::unique_ptr<PDModel> model(which >= 0 && which < int(std::size(gl_models)) ? gl_models[which].make(df->owner->context) : NULL);
+            // before the model is made ready, as this may use one too
+            Result secs = leaf->wantsFitted() ? Result() : eval(df, leaf->fparms[1],x, it, m, p, c, s, d);
+            PDModel *model = df->model(which);
             const int count = model ? int(fit[1]) : 0;
             QList<double> parameters;
             if (model) model->saveParameters(parameters); // which says how many there are
@@ -6375,17 +6400,14 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 if (!leaf->wantsFitted() || !leaf->fparms[1]->lvalue.n->startsWith("used")) returning.number() = std::numeric_limits<double>::quiet_NaN();
                 return returning;
             }
-            prepared(model.get(), QList<double>(fit.constBegin()+2, fit.constBegin()+2+count));
+            prepared(model, QList<double>(fit.constBegin()+2, fit.constBegin()+2+count));
 
             if (!leaf->wantsFitted()) {
-                Result secs = eval(df, leaf->fparms[1],x, it, m, p, c, s, d);
-                const auto of = [&](double t) { return t > 0 ? model->y(t - model->begins()) : std::numeric_limits<double>::quiet_NaN(); };
+                const auto of = [&](double t) { return t > 0 ? model->at(t) : std::numeric_limits<double>::quiet_NaN(); };
                 if (!secs.isVector()) return Result(of(secs.number()));
-                for (double t : secs.asNumeric()) {
-                    returning.asNumeric() << of(t);
-                    returning.number() += returning.asNumeric().last();
-                }
-                return returning;
+                QVector<double> all;
+                for (double t : secs.asNumeric()) all << of(t);
+                return Result(all);
             }
 
             const QString want = *(leaf->fparms[1]->lvalue.n);
@@ -6395,9 +6417,10 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             else if (want == "pmax") returning.number() = model->hasPMax() ? model->PMax() : none;
             else if (want == "ftp") returning.number() = model->hasFTP() ? model->FTP() : none;
             else if (want == "ei") returning.number() = model->WPrime() / model->CP();
-            else for (int i = 2 + count + (want == "usedvalues"); i<fit.count(); i += 2) {
-                returning.asNumeric() << fit[i];
-                returning.number() += fit[i];
+            else {
+                QVector<double> used;
+                for (int i = 2 + count + (want == "usedvalues"); i<fit.count(); i += 2) used << fit[i];
+                return Result(used);
             }
             return returning;
         }
@@ -6412,7 +6435,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
             const int given = leaf->fparms.count();
             if (leaf->wantsInterval()) { // none when it is not worked out for one
 
-                if (s.interval() && m->ride()) returning.asNumeric() = RideFileCache::meanMaxOf(m->ride(), s, leaf->seriesType);
+                if (s.interval() && m->ride()) returning.asNumeric() = m->bestsOf(s, leaf->seriesType);
                 if (returning.asNumeric().count() > 0) returning.asNumeric().remove(0); // of 0 seconds, as below
                 return Result(returning.asNumeric());
 

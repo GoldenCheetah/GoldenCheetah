@@ -3100,7 +3100,7 @@ CVPage::CVPage(PaceZones* paceZones, PaceSchemePage *schemePage) :
 {
     active = false;
 
-    metricPace = appsettings->value(this, paceZones->paceSetting(), GlobalContext::context()->useMetricUnits).toBool();
+    metricPace = paceZones->metricPace();
 
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
     mainLayout->setSpacing(10 *dpiXFactor);

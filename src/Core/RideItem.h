@@ -27,6 +27,7 @@
 #include <QString>
 #include <QMap>
 #include <QVector>
+#include <QMutex>
 
 class RideFile;
 class RideFileCache;
@@ -82,6 +83,12 @@ class RideItem : public QObject
 
         // userdata cache
         QMap<QString, QVector<double> > userCache;
+
+        // the bests of its intervals, until something changes, by series, start, stop, the time of a sample and weight. A user
+        // metric can ask for them while they are refreshed, which is done in several threads
+        QMap<std::tuple<int, double, double, double, double>, QVector<double>> intervalBests;
+        QMutex intervalBestsLock;
+        void forgetIntervalBests();
 
         unsigned long metaCRC();
 
@@ -173,6 +180,9 @@ class RideItem : public QObject
         // access to the cached data !
         RideFile *ride(bool open=true);
         RideFileCache *fileCache();
+
+        // the bests of an interval, for each second from 0
+        QVector<double> bestsOf(const Specification &spec, RideFile::SeriesType series);
         QVector<double> &metrics() { return metrics_; }
         QVector<double> &counts() { return count_; }
         QMap <int, double>&stdmeans() { return stdmean_; }

@@ -219,7 +219,7 @@ class RideFileCache
         // get data
         static QList<RideFile::SeriesType> meanMaxList(); // list of types available as meanmax arrays
         static bool hasMeanMax(RideFile::SeriesType); // whether there is an array of one. Those of changes, as kphd, are not in the list
-        static QVector<double> meanMaxOf(RideFile *ride, const Specification &spec, RideFile::SeriesType series); // for an interval of it, worked out each time
+        static QVector<double> meanMaxOf(RideFile *ride, const Specification &spec, RideFile::SeriesType series); // for an interval of it, worked out each time. RideItem::bestsOf() keeps them
         QVector<double> &meanMaxArray(RideFile::SeriesType); // return meanmax array for the given series
         QVector<QDate> &meanMaxDates(RideFile::SeriesType series); // the dates of the bests
         QVector<double> &distributionArray(RideFile::SeriesType); // return distribution array for the given series

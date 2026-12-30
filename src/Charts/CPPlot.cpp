@@ -827,7 +827,7 @@ CPPlot::updateModelHelper()
 
         const PaceZones *zones = (sport == "Run" || sport == "Swim") ? context->athlete->paceZones(sport=="Swim") : NULL;
         // Rank field is reused for pace according to sport
-        bool metricPace = zones ? appsettings->value(this, zones->paceSetting(), GlobalContext::context()->useMetricUnits).toBool() : GlobalContext::context()->useMetricUnits;
+        bool metricPace = zones ? zones->metricPace() : GlobalContext::context()->useMetricUnits;
         cpw->titleRank->setText(zones ? zones->paceUnits(metricPace) : (sport=="Row" ? "min/500m" : "n/a"));
 
         //DPrime
@@ -2046,10 +2046,8 @@ CPPlot::pointHover(QwtPlotCurve *curve, int index)
         }
 
         // use the right pace config
-        bool metricPace = true;
-        if (sport == "Swim") metricPace = appsettings->value(this, GC_SWIMPACE, GlobalContext::context()->useMetricUnits).toBool();
-        else if (sport == "Run")  metricPace = appsettings->value(this, GC_PACE, GlobalContext::context()->useMetricUnits).toBool();
-        else  metricPace = GlobalContext::context()->useMetricUnits;
+        const PaceZones *zones = (sport == "Run" || sport == "Swim") ? context->athlete->paceZones(sport=="Swim") : NULL;
+        const bool metricPace = zones ? zones->metricPace() : GlobalContext::context()->useMetricUnits;
 
 
         if (criticalSeries == CriticalPowerWindow::veloclinicplot) {
@@ -3095,7 +3093,7 @@ CPPlot::paceString(double secs, double kph)
 {
     QString paceStr;
     const PaceZones *zones = context->athlete->paceZones(sport=="Swim");
-    const bool metricPace = zones ? appsettings->value(this, zones->paceSetting(), GlobalContext::context()->useMetricUnits).toBool() : GlobalContext::context()->useMetricUnits;
+    const bool metricPace = zones ? zones->metricPace() : GlobalContext::context()->useMetricUnits;
 
     if (sport == "Run" || sport == "Swim") {
 

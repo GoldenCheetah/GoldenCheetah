@@ -854,9 +854,7 @@ int ChartScene::sampleAt(const SeriesSpec &s, double moment) const
     const Column &when = *s.data->column(s.moment);
     const int count = std::min(when.count(), s.data->column(s.y)->count());
     if (count < 1) return -1;
-    const auto [first, end] = when.ascending() ? visibleSamples(when, moment, moment) : std::pair(0, count);
-    int best = -1;
-    for (int i = first; i < std::min(end, count); i++) if (std::isfinite(when[i]) && (best < 0 || std::abs(when[i] - moment) < std::abs(when[best] - moment))) best = i;
+    const int best = nearestSample(when, moment, count).sample;
     const double apart = count > 1 ? (when.highest() - when.lowest()) / (count - 1) : 1; // on average
     return best >= 0 && std::abs(when[best] - moment) <= std::max(1.0, apart) ? best : -1;
 }
@@ -1045,21 +1043,12 @@ void ChartScene::hover()
             const Scale sx = scale(s.xaxis);
             const Column &xs = *column(s, s.x, s.xaxis), &ys = *column(s, s.y, s.yaxis);
             const double v = sx.invert(pointer.x());
-            auto [first, end] = visibleSamples(xs, v, v);
-            end = std::min(end, ys.count());
-            int best = -1;
-            bool before = false, after = false;
-            for (int i = first; i < end; i++) {
-                if (!std::isfinite(xs[i])) continue;
-                before |= xs[i] <= v;
-                after |= xs[i] >= v;
-                if (best < 0 || std::abs(xs[i] - v) < std::abs(xs[best] - v)) best = i;
-            }
+            auto [best, between] = nearestSample(xs, v, ys.count());
             // a step is the value of all that it covers
             if (s.steps && best > 0 && xs[best] > v && std::isfinite(xs[best-1])) best--;
             if (best < 0 || !std::isfinite(ys[best])) continue;
             const double away = std::abs(sx.map(xs[best]) - pointer.x());
-            if (away > gl_near * grain_ && !(before && after)) continue;
+            if (away > gl_near * grain_ && !between) continue;
             hovered_[s.id] = best;
             if (away < closest) { closest = away; nearest_ = s.id; }
         }
@@ -1700,13 +1689,13 @@ void ChartScene::drawMarker(DrawList &list, const MarkerSpec &m, double down) co
                 }
                 else { // above it and to the right, or the other way where there is no room
                     const QStringList lines = text.split('\n');
-                    const QFontMetricsF small(t.labels);
+                    const QFontMetricsF metrics(t.labels);
                     double wide = 0;
-                    for (const QString &line : lines) wide = std::max(wide, small.horizontalAdvance(line));
+                    for (const QString &line : lines) wide = std::max(wide, metrics.horizontalAdvance(line));
                     const double away = s->size / 2 + 2;
-                    const QRectF at = labelAt(p, away, wide, lines.size() * small.height(), away);
+                    const QRectF at = labelAt(p, away, wide, lines.size() * metrics.height(), away);
                     if (fits(at)) {
-                        for (int n = 0; n < lines.size(); n++) list.push_back(Text { lines[n], t.labels, color, at.topLeft() + QPointF(0, n * small.height()), Qt::AlignLeft | Qt::AlignTop, 0, seen });
+                        for (int n = 0; n < lines.size(); n++) list.push_back(Text { lines[n], t.labels, color, at.topLeft() + QPointF(0, n * metrics.height()), Qt::AlignLeft | Qt::AlignTop, 0, seen });
                     }
                 }
             }

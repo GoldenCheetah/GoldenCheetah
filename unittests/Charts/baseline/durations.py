@@ -32,6 +32,8 @@ for day, start, seconds, watts in ('2026_10_01', 1200, 480, 300), ('2026_10_27',
     change(day, tested(start, seconds, watts))
 # two levels of power, and a moment of exhaustion and a heart rate, neither of which is one
 change('2026_12_20', lambda ride: ride.update(REFERENCES=[{'WATTS': 265}, {'WATTS': 420.5}, {'SECS': 3400}, {'HR': 160}]))
+# and one of another, which nothing opens
+change('2026_10_01', lambda ride: ride.update(REFERENCES=[{'WATTS': 250}]))
 
 for file in sorted(activities.glob('202[56]_*.json')):
     start = datetime.strptime(file.stem, '%Y_%m_%d_%H_%M_%S')

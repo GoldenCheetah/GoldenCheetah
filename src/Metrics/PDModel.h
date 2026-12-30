@@ -121,6 +121,11 @@ class PDModel : public QObject
         virtual QString name()   { return tr("Base Model"); }  // model name e.g. CP 2 parameter model
         virtual QString code()   { return "Base"; }        // short name used in metric names e.g. 2P model
 
+        // The models there are, by the code each has
+        struct Kind { const char *code; PDModel *(*make)(Context *); bool offered; };
+        static const QVector<Kind> &kinds();
+        static PDModel *create(const QString &code, Context *context); // or NULL when there is no such model
+
         bool inverseTime;
 
         // using data from setData() and intervals from setIntervals()

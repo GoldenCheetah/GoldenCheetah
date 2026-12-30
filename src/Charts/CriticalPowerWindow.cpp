@@ -1264,7 +1264,7 @@ CriticalPowerWindow::showIntervalCurve(IntervalItem *current, int index)
 
     // ack, we need to create the curve for this interval
 
-    QVector<double> y = RideFileCache::meanMaxOf(myRideItem->ride(), Specification(current, myRideItem->ride()->recIntSecs()), getRideSeries(series()));
+    QVector<double> y = myRideItem->bestsOf(Specification(current, myRideItem->ride()->recIntSecs()), getRideSeries(series()));
 
     // no data!
     if (y.count() == 0) return;

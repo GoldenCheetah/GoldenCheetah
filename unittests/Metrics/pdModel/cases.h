@@ -27,14 +27,8 @@ inline QVector<double> bests(int seconds, double cp, double w, double k)
 
 inline std::unique_ptr<PDModel> fitted(const Case &c)
 {
-    std::unique_ptr<PDModel> m;
-    switch (c.model) {
-    case 0: m.reset(new CP2Model(NULL)); break;
-    case 1: m.reset(new CP3Model(NULL)); break;
-    case 2: m.reset(new ExtendedModel(NULL)); break;
-    case 3: m.reset(new MultiModel(NULL)); break;
-    default: m.reset(new WSModel(NULL)); break;
-    }
+    const char *codes[] = { "cp2", "cp3", "ext", "Velo", "WS" };
+    std::unique_ptr<PDModel> m(PDModel::create(codes[c.model], NULL));
     m->setFit(PDModel::fittype(c.fit));
     m->setMinutes(true);
     const QString data = c.data;

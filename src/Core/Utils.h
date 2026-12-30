@@ -23,6 +23,7 @@
 #include <QVector>
 #include <QDate>
 #include <math.h>
+#include <functional>
 
 class QWidget;
 
@@ -67,6 +68,9 @@ namespace Utils
     // heatmaps
     double heat(double min, double max, double value); // return value normalised between 0-1 for min/max
     QColor heatcolor(double value);                    // return color hear for value between 0 and 1
+
+    // a name that is not taken, as "Lap (2)". The first number and how it looks can be another
+    QString nameApart(const QString &name, const std::function<bool(const QString &)> &taken, const QString &like = "%1 (%2)", int first = 2);
 
     // media
     bool isImage(QString);

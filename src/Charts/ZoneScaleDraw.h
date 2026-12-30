@@ -243,7 +243,7 @@ class PaceZoneScaleDraw: public QwtScaleDraw
                 from.clear();
                 to.clear();
             }
-            metricPace = appsettings->value(nullptr, zones->paceSetting(), GlobalContext::context()->useMetricUnits).toBool();
+            metricPace = zones->metricPace();
         }
 
         // return label
@@ -276,7 +276,7 @@ class PacePolarisedZoneScaleDraw: public QwtScaleDraw
             double AeT = zones && range >= 0 ? zones->getAeT(range) : 0;
             double CV = zones && range >= 0 ? zones->getCV(range) : 0;
             if (zoneLimited && AeT > 0 && CV > 0) {
-                bool metricPace = appsettings->value(nullptr, zones->paceSetting(), GlobalContext::context()->useMetricUnits).toBool();
+                bool metricPace = zones->metricPace();
                 labels << QString("I (%1- %2)").arg(zones->kphToPaceString(AeT, metricPace)).arg(zones->paceUnits(metricPace));
                 labels << QString("II (%1-%2)").arg(zones->kphToPaceString(AeT, metricPace)).arg(zones->kphToPaceString(CV, metricPace));
                 labels << QString("III (%1+ %2)").arg(zones->kphToPaceString(CV, metricPace)).arg(zones->paceUnits(metricPace));

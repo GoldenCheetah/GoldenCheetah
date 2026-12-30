@@ -26,6 +26,15 @@ private slots:
         QCOMPARE(Utils::csvprotect("two\nlines", ','), QString("\"two\nlines\""));
         QCOMPARE(Utils::csv({ { "Date", "Distance, km" }, { "2026-12-28", "" } }), QString("Date,\"Distance, km\"\n2026-12-28,\n"));
     }
+
+    void nameApartTest() {
+        QStringList names { "Lap", "Lap (2)", "100%1" };
+        const auto taken = [&](const QString &name) { return names.contains(name); };
+        QCOMPARE(Utils::nameApart("Climb", taken), QString("Climb"));
+        QCOMPARE(Utils::nameApart("Lap", taken), QString("Lap (3)"));
+        QCOMPARE(Utils::nameApart("Lap", taken, "%1_%2", 1), QString("Lap_1"));
+        QCOMPARE(Utils::nameApart("100%1", taken), QString("100%1 (2)"));
+    }
 };
 
 

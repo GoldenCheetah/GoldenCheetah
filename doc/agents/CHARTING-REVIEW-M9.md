@@ -41,7 +41,7 @@ Nothing here may be left without a reason and Mark's agreement (11.2).
 
 | | Finding | Looked up | Status |
 |---|---|---|---|
-| N20 | The programs of the two kinds, for Activities and Trends, are nearly the same: about 150 lines. With it, the date some months ago is worked out three times, and the tests of an activity are those of a period again | Yes | Decided: in M10a. Histogram, scatter and zones have a file for each view too, but these are far longer. A function for the date now, and one source for both when kinds can share a program, which M10a needs as well |
+| N20 | The programs of the two kinds, for Activities and Trends, are nearly the same: about 150 lines. With it, the date some months ago is worked out three times, and the tests of an activity are those of a period again | Yes | Left (Mark, 30 December 2026): charts that look alike are expected to have the same formulas. Only the code of the application must not be duplicated |
 | N21 | Pace is worked out in the program, and `PaceZones` has it. With N5 and N7 | Yes | Fixed: with N5 |
 | N22 | Which models there are is in four places in `DataFilter.cpp`, and a model with given parameters is made in two ways | Yes | Fixed: `gl_models` in `DataFilter.cpp`, and `prepared()`. How long after 0 a model begins is `PDModel::begins()` |
 | N23 | The steps of a curve are made in `setTraces()` and in `useSteps()` | In part | Fixed: `stepped()` |
@@ -89,3 +89,66 @@ Two of the reviewers read `39822c826` and `1cdfefbc1`, and one of them then `c3f
 | N48 | `meanmax()` of a series that has no bests is an error for the whole formula, also where it is not reached | Low | As meant. Listed in 11.4 |
 
 For N38 to N41 and the values left behind in N46 the fix was taken out, and the check fails without it.
+
+## 7. The last look, after Part 20
+
+Asked for by Mark on 30 December 2026, before M9a. Two more reviewers, which use another model than the one that wrote M9, read `ada986d58..cb6cd2b47` by the guides in 11.2 of `CHARTING.md`: one only for shared components, and one for the rest. They ran nothing.
+Neither found anything that is High. All of these were looked up again. Mark agreed to the fixes, with N51 and N68 for M9a. They are in a commit of their own after Part 20.
+
+| | Finding | How bad | Status |
+|---|---|---|---|
+| N49 | `small` is the name of a variable in `ChartScene.cpp`, which Windows takes (rule 10). Whether it breaks the build there is not known yet | Medium | Fixed: it is `metrics`. Windows is not built yet, see 11.2 of `CHARTING.md` |
+| N50 | The curve of every selected interval is worked out again each time the chart is drawn, so selecting 10 one after another works out 55. The old window kept them | Medium | Fixed: `RideItem::bestsOf()` keeps them until the activity is edited or its weight is another, also for the old window. With 50 selected the first draw is 23 ms and the next 5. "the bests of an interval are kept", "until the activity is edited", "another weight is another curve" |
+| N51 | A stretch from another chart does nothing on a histogram or on durations: both only know intervals (`UserChart::traces()`, `DataFilterRuntime::pointed`, `ofInterval()`). They would stop following a drag when it no longer adds an interval | Medium | Proposed for M9a, as the first thing in it: a range of time in place of an interval |
+| N52 | The 3 parameter model with an envelope looks for it between other times than the chart we shipped: 120 to 200 and 720 to 1200 seconds, and not 180 to 240 and 600 to 1200. In one example CP is 260.5 and not 262.7 watts. Ours has least squares, so it needs someone to change *Fit*. No check compares it | Low | Fixed: 180, 240, 600 and 1200, as the old window has them. "a year, CP3 envelope", compared with it |
+| N53 | `estimate()` and `estimates()` for a duration are a second late with the models of 2 and 3 parameters, where `pdmodel()` is right. Older than M9 | Low | Fixed: `PDModel::at()`, in a commit of its own, and listed in 11.4. "estimate() is of the second it is asked for" |
+| N54 | `references()` has nothing when the activity has not been opened, and says nothing. In our chart another curve opens it first. `UserChart::isTime()` opens it for every chart of an activity, also when it has no time in it | Low | Fixed: A chart of an activity opens it before the program does anything, and not after `init` and `relevant`. "and a chart of it does", and "a filter does not open it". `isTime()` looks at the axis first, which has no check |
+| N55 | `POWER = $series` is always true, where `$series = POWER` asks which it is | Low | Fixed: "a series that is chosen is compared by which it is", both ways round |
+| N56 | With more than 255 intervals in an activity, the curves of all that are selected are red | Low | Fixed: "with 300 intervals two have a color each". Up to 255 they are as they were |
+| N57 | 11.4 says that the bests of a compared range cost nothing when they are there. They are copied | Low | Fixed: the text |
+| N58 | `UserChart::setHost()` connects to a host that may be NULL | Low | Fixed: it tests it. No check |
+| N59 | The loop that makes a name no other has is there three times: twice in `UserChart.cpp`, and in `LTMConvert.cpp` | Shared | Fixed: `Utils::nameApart()`, also in `ChartHost`, which was a fourth. `nameApartTest` in `testUtils` |
+| N60 | A series is cleared in two ways, and `forget()` clears less | Shared | Fixed: `forget()` clears it all, for both. No check |
+| N61 | The nearest sample is looked for in two places in `ChartScene`, `sampleAt()` and `hover()` | Shared | Fixed: `nearestSample()` in `Dataset`. The checks of the engine for hover and linking |
+| N62 | `PaceZones::metricPace()` was added, and what it does is still written out in six places. `PaceZones::summarize()` has the setting for runs also for swims, but nothing calls it | Shared | Fixed: they use it, and so does the tooltip of the old CP window, which was a seventh. No check of its own |
+| N63 | The table of models can only be used in `DataFilter.cpp`. The unit test and `Estimator` have lists of their own, and `pdmodel()` makes a model each time where `estimate()` keeps one | Shared | Fixed: `PDModel::kinds()`, for formulas, `Estimator` and the unit test. A program has a model of each kind, made when it is first asked for (`DataFilterRuntime::model()`). The lists of the old CP window go with it in M10a |
+| N64 | N27 was not finished: `pdmodel()` still adds up its results by hand, in two places | Shared | Fixed: `Result` does it |
+| N65 | `activities(sport, ...)` goes through all activities each time, 8 times for each draw of the chart of an activity | Speed | Fixed: kept while a program runs, as a filter that is shared and not copied. With ten years of activities 8 of them take the 0.12 ms that one does |
+| N66 | The chart for Trends asks whether all are runs, or swims, with a filter for each. `RideCache::getRideTypeCounts()` knows | Speed | Fixed: `sport(run)`, by `RideCache::getRideTypeCounts()`. "for dates it is of all the activities". With ten years of activities it is 0.03 ms, and was 0.6 |
+| N67 | Four words for translation that no chart has | Low | Fixed: deleted |
+| N68 | The curve of an interval that is pointed at has a way of its own through the engine, and not that of a series | Shared | Proposed for M9a, which changes how that is drawn |
+| N69 | The samples of a linked stretch on a scatter are copied, and that is not in the table of copies in 4.3 | Low | Fixed: it is in the table |
+
+**N28 was looked up**, and stays as it is: GSL has no shorter call, and the rest goes with the old window.
+
+**The mouse over a scatter does not need a quadtree** (asked by Mark). The old User Chart had one, which went with QtCharts. Finding the point under the mouse by looking at all of them, against the quadtree of `master`, in ms:
+
+| Points | All of them, for each move | Quadtree, for each move | To make the quadtree |
+|---|---|---|---|
+| 7,200, 2 hours | 0.004 | 0.0002 | 0.6 |
+| 18,000, 5 hours | 0.009 | 0.0002 | 1.5 |
+| 100,000 | 0.05 | 0.0003 | 8.4 |
+| 1,000,000 | 0.54 | 0.0006 | 86 |
+
+**The fixes were reviewed** by one that did not write them, who read them and ran nothing. The first four are of the fixes themselves. All were looked up again.
+
+| | Finding | How bad | Status |
+|---|---|---|---|
+| N70 | With N63 `pdmodel()` used models that the copies of a user metric share, one for each thread, so an activity could be saved with the numbers of another. `estimate()` always did | Medium | Fixed: a copy of a program has models of its own. "a copy of a program has models of its own" |
+| N71 | What N50 keeps did not know of a weight that is changed in the measures or the settings | Medium | Fixed: the weight is part of what it is kept by, for the two series that use it |
+| N72 | With N53 `estimate(cp2, 0)` was infinite, and *Duration* may be 0 | Low | Fixed: less than a second is as one. "no time is as a second" |
+| N73 | N65 kept the names, and still made two sets of them each time | Speed | Fixed: see N65 |
+| N74 | `vo2max` of `estimates()` is of the power of 301 seconds, with the models of 2 and 3 parameters. Older than M9 | Low | Fixed: `PDModel::at()`, with N53. Listed in 11.4 |
+| N75 | "a model may be asked for by another" could not fail | Low | Fixed: it has two that differ |
+
+Another then read what was written in answer to that:
+
+| | Finding | How bad | Status |
+|---|---|---|---|
+| N76 | *Fix Running Cadence* halves the samples without a command, so what N50 keeps was not told. It could not be undone either, nor did it mark the activity as changed | Medium | Fixed: it uses `setPointValue()`, as the other tools do, in a commit of its own. "nor when a tool halves the cadence", "which can be undone" |
+| N77 | Nor did it know of a change to the recording interval | Low | Fixed: that is part of what it is kept by. "another recording interval is another curve" |
+| N78 | The first fix of N54 made a filter with `references()` open every activity | Medium | Fixed, see N54 |
+
+What N50 kept was also only forgotten when a chart had drawn, and not for an undo, where there is no Editor chart to tell the activity. A check found that, and it is forgotten at `RideFileCommand::endCommand` now.
+
+For N50 (an edit, N71, N76 and N77), N52, N53, N54, N55, N56, N63 (a model in a model), N66 and N72 the fix was taken out, and the check fails without it.

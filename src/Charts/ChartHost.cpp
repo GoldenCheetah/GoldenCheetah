@@ -10,6 +10,7 @@
 #include "RideItem.h"
 #include "Seasons.h"
 #include "Settings.h"
+#include "Utils.h"
 
 #include <QEvent>
 #include <QLabel>
@@ -117,7 +118,7 @@ ChartHost::eventFilter(QObject *object, QEvent *event)
     }
     // others don't show what can't be seen
     if (object == window && event->type() == QEvent::Hide)
-        for (const Has &one : std::as_const(has)) if (one.chart && context) {
+        for (const Has &one : std::as_const(has)) if (one.chart && Context::isValid(context)) {
             context->notifyMomentPointed(one.chart, context->currentRideItem(), std::nan(""));
             sendStretch(one.chart, std::nullopt);
         }
@@ -147,7 +148,7 @@ ChartHost::unlink(const RideItem *ride)
 void
 ChartHost::sendStretch(QObject *chart, const std::optional<ChartEngine::Range> &what)
 {
-    context->notifyStretchSelected(chart, context->currentRideItem(), what ? what->from : std::nan(""), what ? what->to : std::nan(""));
+    if (Context::isValid(context)) context->notifyStretchSelected(chart, context->currentRideItem(), what ? what->from : std::nan(""), what ? what->to : std::nan(""));
 }
 
 void
@@ -202,9 +203,7 @@ ChartHost::subjects(bool dates) const
 
     // the same thing may be in the list more than once
     auto add = [&](ChartSubject subject) {
-        const QString id = subject.id;
-        auto used = [&]() { for (const ChartSubject &s : set.subjects) if (s.id == subject.id) return true; return false; };
-        for (int n = 2; used(); n++) subject.id = QString("%1 #%2").arg(id).arg(n);
+        subject.id = Utils::nameApart(subject.id, [&](const QString &id) { return std::any_of(set.subjects.cbegin(), set.subjects.cend(), [&](const ChartSubject &s) { return s.id == id; }); }, "%1 #%2");
         set.subjects << subject;
     };
     auto dateRange = [](Context *athlete, QString label, QDate from, QDate to) {
