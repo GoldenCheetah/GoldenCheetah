@@ -2259,6 +2259,11 @@ DataOverviewItem::mouse(const PageMouse &event)
         update();
     }
 
+    if (event.type == PageMouse::Leave && hoversignal != "") {
+        hoversignal = "";
+        parent->context->notifyIntervalHover(NULL);
+    }
+
     // if its an interval we should signal hovering
     if (event.type == PageMouse::Move && hit.row >= 0 && hit.row < intervals.count() && !hasFile(hit.row) && parent->context->currentRideItem() &&
         intervals[hit.row] != "" && intervals[hit.row] != hoversignal) {
@@ -3712,6 +3717,11 @@ BubbleViz::mouse(const PageMouse &event)
         pressed = nullptr;
         if (was) parent->parent->context->viewActivity(was);
         return false; // that may have led to anything, so do nothing after it
+    }
+
+    if (event.type == PageMouse::Leave && lastintervalsignal != "") {
+        lastintervalsignal = "";
+        parent->parent->context->notifyIntervalHover(NULL);
     }
 
     // hoversignal?

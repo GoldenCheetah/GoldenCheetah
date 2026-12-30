@@ -89,4 +89,23 @@ std::pair<int, int> visibleSamples(const Column &x, double from, double to)
     return { std::max(0, first - 1), std::min(x.count(), last + 1) };
 }
 
+std::pair<int, int> samplesWithin(const Column &x, double from, double to, int count)
+{
+    const auto [first, end] = visibleSamples(x, from, to);
+    int a = -1, b = -1;
+    for (int i = first; i < std::min(end, count); i++) if (x[i] >= from && x[i] <= to) { if (a < 0) a = i; b = i; }
+    return { a, b };
+}
+
+std::pair<Column::Handle, Column::Handle> stepped(const Column &x, const Column &y)
+{
+    std::vector<double> xs, ys;
+    for (int i = 0; i < std::min(x.count(), y.count()); i++) {
+        if (i) { xs.push_back(x[i]); ys.push_back(y[i-1]); }
+        xs.push_back(x[i]);
+        ys.push_back(y[i]);
+    }
+    return { Column::make(std::move(xs)), Column::make(std::move(ys)) };
+}
+
 }

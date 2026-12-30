@@ -208,14 +208,8 @@ void ChartScene::useSteps()
         if (keep.contains(id)) return;
         auto had = steps_.constFind(id);
         if (had != steps_.constEnd()) { keep.insert(id, *had); return; }
-        std::vector<double> xs, ys;
-        const int n = std::min(x->count(), y->count());
-        for (int i = 0; i < n; i++) {
-            if (i) { xs.push_back((*x)[i]); ys.push_back((*y)[i-1]); }
-            xs.push_back((*x)[i]);
-            ys.push_back((*y)[i]);
-        }
-        keep.insert(id, Stepped { x, y, Column::make(std::move(xs)), Column::make(std::move(ys)) });
+        const auto [xs, ys] = stepped(*x, *y);
+        keep.insert(id, Stepped { x, y, xs, ys });
     };
     for (const SeriesSpec &s : spec_.series) need(s);
     for (const Leaving &l : leaving_) need(l.series);
@@ -885,9 +879,7 @@ ChartScene::Linked ChartScene::linked() const
         const Range full = axes_[s.xaxis].full;
         const Column &xs = *column(s, s.x, s.xaxis);
         const double from = at(full, selection_->x.from), to = at(full, selection_->x.to);
-        int a = -1, b = -1;
-        const auto [first, end] = visibleSamples(xs, from, to);
-        for (int i = first; i < end; i++) if (xs[i] >= from && xs[i] <= to) { if (a < 0) a = i; b = i; }
+        const auto [a, b] = samplesWithin(xs, from, to, xs.count());
         if (a >= 0 && b > a) l.stretch = Range { when(s.id, a), when(s.id, b) };
         break;
     }
@@ -899,6 +891,9 @@ ChartScene::Redraw ChartScene::setLinked(const Linked &from)
     if (from == linked_) return Nothing;
     const bool other = from.stretch != linked_.stretch || from.pointed != linked_.pointed;
     linked_ = from;
+    if (other) own_ = false;
+    // one that has no time in it has nothing to show it on
+    if (std::none_of(spec_.series.constBegin(), spec_.series.constEnd(), [&](const SeriesSpec &s) { return timed(s); })) return Nothing;
     if (other) choose();
     hover();
     return other ? Everything : Overlay;
@@ -926,9 +921,7 @@ void ChartScene::choose()
 QRectF ChartScene::stretch(const SeriesSpec &s, const Range &r) const
 {
     const Column &when = *s.data->column(s.moment), &xs = *column(s, s.x, s.xaxis);
-    const auto [first, end] = visibleSamples(when, r.from, r.to);
-    int a = -1, b = -1;
-    for (int i = first; i < std::min(end, xs.count()); i++) if (r.contains(when[i])) { if (a < 0) a = i; b = i; }
+    const auto [a, b] = samplesWithin(when, r.from, r.to, xs.count());
     if (a < 0) return gl_nowhere;
     const Scale sx = scale(s.xaxis);
     return QRectF(QPointF(sx.map(xs[a]), plot_.top()), QPointF(sx.map(xs[b]), plot_.bottom()));
@@ -948,7 +941,8 @@ ChartScene::Redraw ChartScene::follow(const ChartScene &other)
     int what = Nothing;
 
     const auto same = [&](const Range &a, const Range &b) { const double by = 1e-9 * std::max(1e-300, axes_[id].full.span()); return std::abs(a.from - b.from) <= by && std::abs(a.to - b.to) <= by; };
-    if (const Range to = other.range(id), r = to == other.axes_[id].full ? axes_[id].full : to; !same(range(id), r)) {
+    // only what was done to the other one, as this may not have all that it shows
+    if (const Range to = other.range(id), r = within(id, to == other.axes_[id].full ? axes_[id].full : to); other.view().x != other.told_.x && !same(range(id), r)) {
         // where that is still on its way, so is this
         const bool there = other.axes_[id].from.now() == to.from && other.axes_[id].to.now() == to.to;
         zoomTo(id, r, !there);
@@ -960,7 +954,7 @@ ChartScene::Redraw ChartScene::follow(const ChartScene &other)
         const auto across = [&](double p) { return std::clamp(part(mine, at(theirs, p)), 0.0, 1.0); };
         chosen = Selection { { across(other.selection_->x.from), across(other.selection_->x.to) }, { 0, 1 } };
     }
-    if (chosen.has_value() != selection_.has_value() || (chosen && (chosen->x != selection_->x))) {
+    if (other.reselected() && (chosen.has_value() != selection_.has_value() || (chosen && (chosen->x != selection_->x)))) {
         selection_ = chosen;
         what |= Everything;
     }
@@ -980,13 +974,15 @@ ChartScene::Redraw ChartScene::setTraces(const QVector<Trace> &traces)
     for (const Trace &t : traces) {
         const AxisSpec *ax = spec_.axis(t.xaxis), *ay = spec_.axis(t.yaxis);
         if (!ax || !ay) continue;
-        std::vector<double> x, y;
+        std::vector<double> xs, ys;
         for (int i = 0; i < std::min(t.x.count(), t.y.count()); i++) {
-            if (t.steps && i) { x.push_back(toScale(*ax, t.x[i])); y.push_back(y.back()); }
-            x.push_back(toScale(*ax, t.x[i]));
-            y.push_back(toScale(*ay, t.y[i]));
+            xs.push_back(toScale(*ax, t.x[i]));
+            ys.push_back(toScale(*ay, t.y[i]));
         }
-        if (!x.empty()) traces_.push_back({ t.xaxis, t.yaxis, Column::make(std::move(x)), Column::make(std::move(y)) });
+        if (xs.empty()) continue;
+        std::pair at(Column::make(std::move(xs)), Column::make(std::move(ys)));
+        if (t.steps) at = stepped(*at.first, *at.second);
+        traces_.push_back({ t.xaxis, t.yaxis, at.first, at.second });
     }
     return Everything;
 }
@@ -1127,6 +1123,7 @@ bool ChartScene::press(QPointF p)
     if (underLegend_ >= 0) { setHidden(legend_[underLegend_].all, !off(legend_[underLegend_])); return true; }
     if (!plot_.contains(p) || bars() || pie()) return false;
     mouse_ = Pressed;
+    own_ = true;
     pressed_ = p;
     selectionStart_ = selection_ ? selection().normalized() : QRectF();
     return true;
@@ -1202,16 +1199,23 @@ ChartScene::Redraw ChartScene::doubleClick(QPointF p)
     return resetZoom();
 }
 
+// no closer than a millionth of it, and never past the ends
+Range ChartScene::within(const QString &id, Range r) const
+{
+    const Range full = axes_[id].full;
+    const double least = full.span() * 1e-6;
+    if (r.span() < least) { const double c = (r.from + r.to) / 2; r = { c - least / 2, c + least / 2 }; }
+    if (r.span() >= full.span()) return full;
+    if (r.from < full.from) return { full.from, full.from + r.span() };
+    if (r.to > full.to) return { full.to - r.span(), full.to };
+    return r;
+}
+
 ChartScene::Redraw ChartScene::zoomTo(const QString &id, Range r, bool animate)
 {
     if (!axes_.contains(id)) return Nothing;
     AxisState &a = axes_[id];
-    // no closer than a millionth of it, and never past the ends
-    const double least = a.full.span() * 1e-6;
-    if (r.span() < least) { const double c = (r.from + r.to) / 2; r = { c - least / 2, c + least / 2 }; }
-    if (r.span() >= a.full.span()) r = a.full;
-    else if (r.from < a.full.from) r = { a.full.from, a.full.from + r.span() };
-    else if (r.to > a.full.to) r = { a.full.to - r.span(), a.full.to };
+    r = within(id, r);
     const double ms = animate ? time(gl_slow) : 0;
     a.from.go(r.from, ms);
     a.to.go(r.to, ms);
@@ -1473,10 +1477,11 @@ ChartScene::Beside ChartScene::beside(const SeriesSpec &s) const
     return b;
 }
 
-QRectF ChartScene::labelAt(QPointF p, double up, double wide, double high) const
+QRectF ChartScene::labelAt(QPointF p, double up, double wide, double high, double aside) const
 {
-    QRectF r(p.x() - wide / 2, p.y() - up - high, wide, high);
+    QRectF r(aside ? p.x() + aside : p.x() - wide / 2, p.y() - up - high, wide, high);
     if (r.top() < plot_.top()) r.moveTop(p.y() + up);
+    if (aside && r.right() > plot_.right()) r.moveRight(p.x() - aside);
     r.moveLeft(std::max(plot_.left(), std::min(r.left(), plot_.right() - wide)));
     return r;
 }
@@ -1673,6 +1678,11 @@ void ChartScene::drawMarker(DrawList &list, const MarkerSpec &m, double down) co
         const QFontMetricsF fm(t.legend);
         const double r = m.size * k / 2, aside = bar ? beside(*s).aside : 0;
         QVector<QRectF> written;
+        const auto fits = [&](const QRectF &at) { // where nothing is written yet
+            if (std::any_of(written.constBegin(), written.constEnd(), [&](const QRectF &o) { return o.intersects(at); })) return false;
+            written << at;
+            return true;
+        };
         QFont large(t.labels);
         large.setBold(true);
         large.setPointSizeF(20 * k);
@@ -1694,11 +1704,8 @@ void ChartScene::drawMarker(DrawList &list, const MarkerSpec &m, double down) co
                     double wide = 0;
                     for (const QString &line : lines) wide = std::max(wide, small.horizontalAdvance(line));
                     const double away = s->size / 2 + 2;
-                    QRectF at(p.x() + away, p.y() - away - lines.size() * small.height(), wide, lines.size() * small.height());
-                    if (at.right() > plot_.right()) at.moveRight(p.x() - away);
-                    if (at.top() < plot_.top()) at.moveTop(p.y() + away);
-                    if (std::none_of(written.constBegin(), written.constEnd(), [&](const QRectF &o) { return o.intersects(at); })) {
-                        written << at;
+                    const QRectF at = labelAt(p, away, wide, lines.size() * small.height(), away);
+                    if (fits(at)) {
                         for (int n = 0; n < lines.size(); n++) list.push_back(Text { lines[n], t.labels, color, at.topLeft() + QPointF(0, n * small.height()), Qt::AlignLeft | Qt::AlignTop, 0, seen });
                     }
                 }
@@ -1712,8 +1719,7 @@ void ChartScene::drawMarker(DrawList &list, const MarkerSpec &m, double down) co
             as.decimals = std::min(as.decimals, large >= 100 ? 0 : large >= 10 ? 1 : large >= 1 ? 2 : 3);
             const QString text = value(as, ys[i]);
             const QRectF at = labelAt(p, r + 2, fm.horizontalAdvance(text), fm.height());
-            if (std::any_of(written.constBegin(), written.constEnd(), [&](const QRectF &o) { return o.intersects(at); })) continue;
-            written << at;
+            if (!fits(at)) continue;
             list.push_back(Text { text, t.legend, s->color, at.bottomLeft(), Qt::AlignLeft | Qt::AlignBottom, 0, seen });
         }
     } else if (m.kind == MarkerSpec::Corner) {

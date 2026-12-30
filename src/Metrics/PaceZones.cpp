@@ -1077,6 +1077,12 @@ PaceZones::paceSetting() const
 }
 
 bool
+PaceZones::metricPace() const
+{
+    return appsettings->value(nullptr, paceSetting(), GlobalContext::context()->useMetricUnits).toBool();
+}
+
+bool
 PaceZones::isPaceUnit(QString units)
 {
     static const QSet<QString> PaceUnitHash = { "min/km",    tr("min/km"),

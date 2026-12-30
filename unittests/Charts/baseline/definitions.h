@@ -205,7 +205,9 @@ QString jsonDiffers(const QJsonValue &was, const QJsonValue &now, QString path)
         QJsonObject a = was.toObject(), b = now.toObject();
         // a tile that had code of its own is now a User Chart of that kind, in the same place. What its settings become is in zonetiles.h
         // our layouts may name a kind and say no more than what is chosen in it, and give the first of its axes. All of it is there once saved
-        if (a.contains("kind") && !a.contains("SERIES") && !b.value("SERIES").toArray().isEmpty()) {
+        if (a.contains("kind") && !a.contains("SERIES")) {
+            if (b.value("SERIES").toArray().isEmpty()) return path + " has nothing of its kind";
+            for (const QString &name : a.value("values").toObject().keys()) if (!b.value("parameters").toString().contains(name)) return path + " has a value for " + name + ", which its kind has not";
             const QJsonArray some = a.take("AXES").toArray(), all = b.value("AXES").toArray();
             for (int i=0; i<some.count(); i++) if (const QString found = jsonDiffers(some[i], all.at(i), QString("%1.AXES[%2]").arg(path).arg(i)); found != "") return found;
         }

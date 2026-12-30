@@ -1548,6 +1548,7 @@ RideMapWindow::createMarkers()
                            "marker.bindTooltip('%3: %4').openTooltip();"
                            "marker.on('click', function(event) { webBridge.toggleInterval(%5); });"
                            "marker.on('mouseover', function(event) { webBridge.hoverInterval(%5); });"
+                           "marker.on('mouseout', function(event) { webBridge.clearHover(); });"
                            "marker.addTo(map);"
                            "markerList.push(marker);"
                            "}").arg(myRideItem->ride()->dataPoints()[offset]->lat,0,'g',GPS_COORD_TO_STRING)
@@ -1755,6 +1756,7 @@ MapWebBridge::hoverInterval(int n)
 void
 MapWebBridge::clearHover()
 {
+    context->notifyIntervalHover(NULL);
 }
 
 RideFilePoint const *

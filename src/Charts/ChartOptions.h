@@ -21,7 +21,7 @@ class DataPicker : public QWidget
     Q_OBJECT
 
     public:
-        DataPicker(FormulaParameter::Kind kind, const QString &value, bool open, QWidget *parent = NULL);
+        DataPicker(const FormulaParameter &p, const QString &value, bool open, QWidget *parent = NULL);
 
         QString value() const { return value_; }
         void choose(const QString &value);

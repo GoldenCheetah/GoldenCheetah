@@ -62,6 +62,13 @@ IntervalTreeView::mouseHover(QTreeWidgetItem *item, int)
     if (hover) context->notifyIntervalHover(hover);
 }
 
+bool
+IntervalTreeView::viewportEvent(QEvent *event)
+{
+    if (event->type() == QEvent::Leave) context->notifyIntervalHover(NULL);
+    return QTreeWidget::viewportEvent(event);
+}
+
 void
 IntervalTreeView::dragEnterEvent(QDragEnterEvent* event)
 {

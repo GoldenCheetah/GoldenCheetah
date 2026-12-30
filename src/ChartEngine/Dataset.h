@@ -86,5 +86,11 @@ int thinningBucket(double samplesPerPixel);
 // the samples in from..to and one either side, as first and one past the last
 std::pair<int, int> visibleSamples(const Column &x, double from, double to);
 
+// The first and last of the first so many that are in a range, or -1 when none is
+std::pair<int, int> samplesWithin(const Column &x, double from, double to, int count);
+
+// A line through these goes along to the next sample, and then up or down to it
+std::pair<Column::Handle, Column::Handle> stepped(const Column &x, const Column &y);
+
 }
 #endif

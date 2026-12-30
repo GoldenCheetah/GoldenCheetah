@@ -5,6 +5,7 @@
 // The bests of an athlete over some dates, and the Power Duration charts, with the athlete of durations.py. Included by baseline.cpp
 
 #include "CompareDateRange.h"
+#include "ChartOptions.h"
 #include "CPPlot.h"
 #include "CriticalPowerWindow.h"
 
@@ -127,7 +128,7 @@ double off(const QVector<QPointF> &old, const QVector<QPointF> &now)
     QHash<int, double> at;
     for (const QPointF &p : now) at.insert(qRound(p.x()), p.y());
     double most = 0;
-    for (const QPointF &p : old) if (p.x() > 60) if (const auto i = at.constFind(qRound(p.x())); i != at.constEnd()) most = std::max(most, std::abs(*i - p.y()));
+    for (const QPointF &p : old) if (const auto i = at.constFind(qRound(p.x())); i != at.constEnd()) most = std::max(most, std::abs(*i - p.y()));
     return most;
 }
 
@@ -148,7 +149,7 @@ QString apart(const QVector<QPointF> &old, const QVector<QPointF> &now)
     for (const QPointF &p : old) {
         const auto i = at.constFind(qRound(p.x()));
         if (i == at.constEnd()) { missing++; continue; }
-        if (p.x() > 60 && std::abs(*i - p.y()) > most) { most = std::abs(*i - p.y()); where = p.x(); }
+        if (std::abs(*i - p.y()) > most) { most = std::abs(*i - p.y()); where = p.x(); }
     }
     return QString("%1 then, %2 now, %3 not there, off by %4 at %5 s").arg(old.count()).arg(now.count()).arg(missing).arg(most, 0, 'g', 3).arg(where);
 }
@@ -165,18 +166,14 @@ void compareDurations(Context *context, RideItem *ride)
             << prop("shading", "int", shade ? "1" : "0") << prop("showCSLinear", "bool", "1") << prop("useSelected", "int", "0");
         return all;
     };
-    const auto say = [](const QString &what, const Durations &a, const Durations &b, const QString &want, double by = 0.01) {
+    const auto say = [](const QString &what, const Durations &a, const Durations &b, const QString &want, double by = 0.01, int late = 0) {
         const auto check = [&](const char *is, bool ok, const QString &detail) { results.check(qPrintable(what + ": " + is), ok, detail); };
         check("the same bests", missing(a.bests, b.bests) == 0 && off(a.bests, b.bests) == 0 && a.bests.isEmpty() == b.bests.isEmpty(), apart(a.bests, b.bests));
-        if (by > 0) {
-            // the 2 and 3 parameter models were drawn a second early
-            QVector<QPointF> later = a.model;
-            for (QPointF &p : later) p.rx() += 1;
-            QVector<QPointF> sooner = a.model;
-            for (QPointF &p : sooner) p.rx() -= 1;
-            const double least = std::min({ off(a.model, b.model), off(later, b.model), off(sooner, b.model) });
-            check("the same model", b.model.count() > 1000 && least < by, QString("off by %1").arg(least));
-        }
+        // the 2 and 3 parameter models were drawn a second early. Where by is 0 the old one had what it now says is no fit
+        QVector<QPointF> later = a.model;
+        for (QPointF &p : later) p.rx() += late;
+        if (by > 0) check("the same model", b.model.count() > 1000 && off(later, b.model) < by, apart(later, b.model));
+        else check("the old model was another, as that was no fit", b.model.isEmpty() || off(later, b.model) > 1, apart(later, b.model));
         check("the same efforts it rests on", missing(a.used, b.used) == 0 && off(a.used, b.used) < 0.01 && a.used.count() == b.used.count(), apart(a.used, b.used));
         check("the same tests", missing(a.tests, b.tests) == 0 && off(a.tests, b.tests) < 0.06, apart(a.tests, b.tests));
         check("the same of this activity", missing(a.ride, b.ride) == 0 && off(a.ride, b.ride) == 0 && a.ride.isEmpty() == b.ride.isEmpty(), apart(a.ride, b.ride));
@@ -190,25 +187,25 @@ void compareDurations(Context *context, RideItem *ride)
     const QString want[3][3] = {
         { "Test 3 min 364 watts 03:01Test 12 min 281 watts 12:01Test 20 min 268 watts 20:01Test 5 min 317 watts 05:01 | CP 225 W | W' 60.4 kJ | Pmax 469 W | Fitted to bests, not tests", all5 + " | CP 255 W | W' 19.5 kJ | Z3Z4Z5Z6Z7",
           "Test 8 min 32.4 kph 08:01Test 3 min 27.7 kph 03:01Test 12 min 36.5 kph 12:01Test 20 min 32.2 kph 20:01Test 5 min 30.5 kph 05:01 | CV 36.4 kph | D' 260 m | Fitted to bests, not tests" },
-        { "CP 295 W | W' 6.1 kJ | Pmax 360 W", "CP 270 W | W' 8.4 kJ | Z3Z4Z5Z6", "CV 12.8 kph | 04:42 /km | D' 47 m | Z3Z4" },
-        { "", "", "CV 3.3 kph | 01:48 /100m | D' 12 m | Z1Z2Z3Z4Z5Z6" } };
+        { "CP 295 W | W' 6.1 kJ | Pmax 360 W", "CP 270 W | W' 8.4 kJ | Z3Z4Z5Z6", "CV 12.8 kph | 04:42 min/km | D' 47 m | Z3Z4" },
+        { "", "", "CV 3.3 kph | 01:48 min/100m | D' 12 m | Z1Z2Z3Z4Z5Z6" } };
     int k = 0;
     results.check("there is an activity of each sport", some.count() == 3, QString::number(some.count()));
     for (RideItem *r : some) {
         const QString on = r->sport + " " + r->dateTime.date().toString(Qt::ISODate) + ", ";
         say(on + "2 months, efforts, CP3 to tests", oldDurations(context, r, DateRange(), old(false, false, "Last 2 months", 2, true, true, true, false)),
-            newDurations(context, r, DateRange(), "\"$months\":2,\"$model\":\"cp3\",\"$fit\":\"leastsquares\",\"$to\":1,\"$shade\":0,\"$efforts\":1", "", "durations-efforts-" + r->sport), want[k][0], k == 1 ? 0.5 : 0);
+            newDurations(context, r, DateRange(), "\"$months\":2,\"$model\":\"cp3\",\"$fit\":\"leastsquares\",\"$to\":1,\"$shade\":0,\"$efforts\":1", "", "durations-efforts-" + r->sport), want[k][0], k == 1 ? 0.5 : 0, 1);
         say(on + "3 months, shaded, CP2 to tests", oldDurations(context, r, DateRange(), old(false, false, "Last 3 months", 1, true, true, false, true)),
-            newDurations(context, r, DateRange(), "\"$months\":3,\"$model\":\"cp2\",\"$fit\":\"leastsquares\",\"$to\":1", "", "durations-shaded-" + r->sport), want[k][1], k == 2 ? 0 : 0.5);
+            newDurations(context, r, DateRange(), "\"$months\":3,\"$model\":\"cp2\",\"$fit\":\"leastsquares\",\"$to\":1", "", "durations-shaded-" + r->sport), want[k][1], k == 2 ? 0 : 0.5, 1);
         say(on + "3 months, speed, CP2 to tests", oldDurations(context, r, DateRange(), old(false, true, "Last 3 months", 1, true, true, false, true)),
-            newDurations(context, r, DateRange(), "\"$series\":\"SPEED\",\"$months\":3,\"$model\":\"cp2\",\"$fit\":\"leastsquares\",\"$to\":1", "", "durations-speed-" + r->sport), want[k][2], some.first() == r ? 0 : 0.05);
+            newDurations(context, r, DateRange(), "\"$series\":\"SPEED\",\"$months\":3,\"$model\":\"cp2\",\"$fit\":\"leastsquares\",\"$to\":1", "", "durations-speed-" + r->sport), want[k][2], some.first() == r ? 0 : 0.05, 1);
         k++;
     }
     say("a year, Extended", oldDurations(context, NULL, all, old(true, false, "", 3, false, false, false, true)), newDurations(context, NULL, all, "", "", "durations-year"), all5 + " | CP 249 W | W' 30.7 kJ | Pmax 412 W | Z2Z3Z4Z5Z6Z7");
-    say("a year, CP2 envelope, unshaded", oldDurations(context, NULL, all, old(true, false, "", 1, false, false, false, false)), newDurations(context, NULL, all, "\"$model\":\"cp2\",\"$shade\":0", "", "durations-cp2"), all5 + " | CP 262 W | W' 19.4 kJ");
+    say("a year, CP2 envelope, unshaded", oldDurations(context, NULL, all, old(true, false, "", 1, false, false, false, false)), newDurations(context, NULL, all, "\"$model\":\"cp2\",\"$shade\":0", "", "durations-cp2"), all5 + " | CP 262 W | W' 19.4 kJ", 0.01, 1);
     for (const char *of : { "isRun", "isSwim" })
         say(QString("a year of speed, Extended, ") + of, oldDurations(context, NULL, all, QList<QStringList> { prop("filter", "QString", QString("filter:") + of) } + old(true, true, "", 3, false, false, false, true)),
-            newDurations(context, NULL, all, "\"$series\":\"SPEED\"", QString(",\"filter\":\"filter:%1 \"").arg(of), QString("durations-") + of), QString(of) == "isRun" ? "CV 12.5 kph | 04:48 /km | D' 109 m | Vmax 13.4 kph | Z3Z4" : "CV 3.3 kph | 01:51 /100m | D' 28 m | Vmax 3.7 kph | Z1Z2Z3Z4Z5Z6");
+            newDurations(context, NULL, all, "\"$series\":\"SPEED\"", QString(",\"filter\":\"filter:%1 \"").arg(of), QString("durations-") + of), QString(of) == "isRun" ? "CV 12.5 kph | 04:48 min/km | D' 109 m | Vmax 13.4 kph | Z3Z4" : "CV 3.3 kph | 01:51 min/100m | D' 28 m | Vmax 3.7 kph | Z1Z2Z3Z4Z5Z6");
 }
 
 // each that is compared, by its name
@@ -227,6 +224,63 @@ QMap<QString, QMap<QString, QVector<QPointF>>> comparedDurations(GcChartWindow *
 
 QList<Compared> compareWhole(AbstractView *view, Context *context, bool dates, RideItem *ride, RideItem *stress);
 
+// each of the functions these charts use, against what it has to give
+void testDurationFormulas(Context *context, RideItem *ride)
+{
+    const auto number = [&](const QString &program) { return DataFilter(NULL, context, program).evaluate(ride, NULL).number(); };
+    const auto is = [&](const char *what, const QString &program, double want, double by = 1e-6) { const double got = number(program); results.check(what, std::abs(got - want) <= by, QString("%1, for %2").arg(got).arg(want)); };
+    const auto text = [&](const char *what, const QString &program, const QString &want) { const QString got = DataFilter(NULL, context, program).evaluate(ride, NULL).string(); results.check(what, got == want, got); };
+
+    // 200 W and 12 kJ
+    const QString line = "secs <- c(180, 300, 480, 720, 1200); fit <- pdfit(cp2, leastsquares, secs, sapply(secs, 200 + 12000/x));";
+    is("pdfit() finds the CP it was made with", "{ " + line + " pdmodel(fit, cp); }", 200, 0.5);
+    is("and the W'", "{ " + line + " pdmodel(fit, w'); }", 12000, 100);
+    is("pdmodel() is of the second it is asked for", "{ " + line + " pdmodel(fit, 300); }", 240, 0.5);
+    is("and of each of them", "{ " + line + " sum(pdmodel(fit, c(300, 1200))); }", 450, 1);
+    is("there is no CP in sprints", "{ length(pdfit(cp2, leastsquares, c(10, 30, 60), c(900, 600, 400))); }", 0);
+    is("nor with three parameters", "{ length(pdfit(cp3, leastsquares, c(5, 10, 30, 60), c(1000, 900, 600, 400))); }", 0);
+    is("tests of 3, 12 and 20 minutes are enough, a second over as they are", "{ secs <- c(181, 721, 1201); pdmodel(pdfit(cp2, leastsquares, secs, sapply(secs, 200 + 12000/x)), cp); }", 200, 0.5);
+    is("two of the same length are one, and a sprint does not help", "{ length(pdfit(cp2, leastsquares, c(5, 1200, 1200), c(800, 250, 251))); }", 0, 0.01);
+    is("a variable may be called interval", "{ secs <- c(1, 2, 3, 4, 5); interval <- c(10, 10, 10, 10, 10); max(meanmax(secs, interval)); }", 10, 0.01);
+    is("comparing() is 0 when nothing is", "{ comparing(); }", 0);
+    text("string() of a number is that number", "{ string(12.5); }", "12.5");
+    const QDate epoch(1900, 1, 1), on(2026, 3, 31);
+    is("monthsbefore() is as the dates of a season", QString("{ monthsbefore(%1, 1); }").arg(epoch.daysTo(on)), epoch.daysTo(SeasonLength(0, 1, 0).substractFrom(on)));
+    const bool metric = context->athlete->paceZones(false)->metricPace();
+    for (bool km : { true, false }) {
+        appsettings->setValue(GC_PACE, km);
+        text(km ? "a pace is by its setting, per km" : "and per mile", "{ pacestring(12, run); }", km ? "05:00 min/km" : "08:03 min/mile");
+        is("which config() has", "{ config(runpace); }", km);
+    }
+    appsettings->setValue(GC_PACE, metric);
+    double references = 0;
+    for (const RideFilePoint *p : ride->ride()->referencePoints()) if (p->watts > 0) references += p->watts;
+    is("references() are those of the activity", "{ sum(references(POWER)); }", references, 0.01);
+
+    // 1 second is always one, and else it is the furthest above the line of each day
+    QVector<double> bests { 0 };
+    QVector<QDate> dates { QDate() };
+    for (int t=1; t<=1500; t++) {
+        bests << 200 + 10000.0/t + (t == 50 ? 100 : t == 300 ? 20 : 0);
+        dates << (t == 700 ? QDate() : t < 100 ? QDate(2026, 1, 1) : QDate(2026, 2, 1));
+    }
+    const QVector<int> kept = RideFileCache::bestEfforts(bests, dates);
+    QStringList said;
+    for (int t : kept) said << QString::number(t);
+    results.check("the best efforts are one for each day", kept == QVector<int>({ 1, 50, 300 }), said.join(", "));
+
+    // 30 seconds of 200 W, a minute without a sample, and 30 more
+    RideFile stops(QDateTime(QDate(2026, 1, 1), QTime(9, 0)), 1);
+    for (int t=0; t<120; t++) if (t < 30 || t >= 90) stops.appendPoint(t, 0, 0, 0, 0, 0, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    stops.setDataPresent(RideFile::watts, true);
+    stops.context = context;
+    IntervalItem all;
+    all.start = 0;
+    all.stop = 119;
+    const QVector<double> part = RideFileCache::meanMaxOf(&stops, Specification(&all, 1), RideFile::watts);
+    results.check("a pause counts as nothing in the bests of an interval", part.count() > 100 && std::abs(part[30] - 200) < 1 && part[100] < 110, QString("%1, %2 and %3").arg(part.count()).arg(part.value(30)).arg(part.value(100)));
+}
+
 void testMoreDurations(Context *context, RideItem *ride)
 {
     const auto open = [&](bool trends, const QString &values) {
@@ -241,6 +295,34 @@ void testMoreDurations(Context *context, RideItem *ride)
     };
     const auto names = [](GcChartWindow *holds) { QStringList n; for (const ChartEngine::SeriesSpec &s : engines(holds).value(0).scene()->spec().series) n << s.name; return n; };
 
+    // least squares may still be chosen when the model is changed to one that has none
+    const auto modelOf = [&](const QString &values) { return newDurations(context, NULL, DateRange(QDate(2026, 1, 1), QDate(2026, 12, 31)), values, ""); };
+    const Durations envelope = modelOf("\"$model\":\"ext\""), squares = modelOf("\"$model\":\"ext\",\"$fit\":\"leastsquares\"");
+    results.check("Extended is the same whatever fit was chosen", envelope.model.count() > 1000 && envelope.model == squares.model && envelope.said == squares.said, squares.said);
+
+    // only what has bests has any
+    const Durations slope = modelOf("\"$series\":\"SLOPE\"");
+    results.check("there are no bests of a series that has none", slope.bests.isEmpty() && slope.said.contains("ERROR"), slope.said.left(200));
+    const QList<FormulaParameter> has = FormulaParameters::in("{ parameters { $s <- series(\"Data\", POWER, bests); } x { 1; } }");
+    results.check("and they are not offered", has.count() == 1 && has[0].bests && RideFileCache::hasMeanMax(RideFile::watts) && !RideFileCache::hasMeanMax(RideFile::alt));
+
+    if (has.count() == 1) {
+        DataPicker picker(has[0], "POWER", true);
+        const QTreeWidget *offered = picker.findChild<QTreeWidget*>();
+        QStringList all;
+        for (int i=0; offered && i<offered->topLevelItemCount(); i++) all << offered->topLevelItem(i)->data(0, Qt::UserRole).toString();
+        results.check("the list has only those", all.contains("POWER") && all.contains("HEARTRATE") && !all.contains("SLOPE") && !all.contains("INDEX"), all.join(", "));
+    }
+
+    // a pace has a setting of its own, besides the units
+    const QVariant pace = appsettings->value(NULL, GC_PACE, true);
+    appsettings->setValue(GC_PACE, false);
+    const Durations miles = newDurations(context, NULL, DateRange(QDate(2026, 1, 1), QDate(2026, 12, 31)), "\"$series\":\"SPEED\"", ",\"filter\":\"filter:isRun \"");
+    appsettings->setValue(GC_PACE, pace);
+    results.check("a run has its pace and D' by the setting for them", miles.said.contains("07:4") && miles.said.contains("min/mile | D' 119 yd") && miles.said.contains("CV 12.5 kph"), miles.said);
+
+    testDurationFormulas(context, ride);
+
     // a curve for each interval that is selected, of the bests in it
     const auto chart = open(false, "");
     const QStringList none = names(chart.get());
@@ -251,7 +333,9 @@ void testMoreDurations(Context *context, RideItem *ride)
     settle(50);
     const QStringList some = names(chart.get());
     chart->findChild<UserChart*>()->grab().save(out.filePath("durations-selected.png"));
-    results.check("a curve for each selected interval", two.count() == 2 && some.count() == none.count() + 2 && some.contains(two[0]->name), some.join(", "));
+    results.check("a curve for each selected interval", two.count() == 2 && some.count() == none.count() + 2 && some.contains(two[0]->name) && some.contains(two[1]->name), some.join(", "));
+    const QList<QStringList> rows = chart->findChild<UserChart*>()->rows();
+    results.check("and a column of numbers for each", !rows.isEmpty() && two.count() == 2 && rows[0].filter(two[0]->name).count() && rows[0].filter(two[1]->name).count(), rows.value(0).join(", "));
     for (const ChartEngine::SeriesSpec &s : engines(chart.get()).value(0).scene()->spec().series) for (IntervalItem *i : two) if (s.name == i->name) {
         double sum = 0; int n = 0;
         for (const RideFilePoint *p : ride->ride()->dataPoints()) if (p->secs >= i->start && p->secs < i->stop) { sum += p->watts; n++; }
@@ -262,6 +346,8 @@ void testMoreDurations(Context *context, RideItem *ride)
     context->notifyIntervalSelected();
     settle(50);
     results.check("and none when they are not", names(chart.get()) == none, names(chart.get()).join(", "));
+    const QStringList left = chart->findChild<UserChart*>()->rows().value(0);
+    results.check("nor any numbers", two.count() == 2 && left.filter(two[0]->name).isEmpty() && left.filter(two[1]->name).isEmpty(), left.join(", "));
 
     // comparing: as the old window has it, a curve of each, and with dates a model of each
     AbstractView *trends = context->tab->view(0), *activities = context->tab->view(1);
@@ -323,11 +409,36 @@ void testMoreDurations(Context *context, RideItem *ride)
     context->notifyCompareIntervalsChanged();
 }
 
+// the curve of an interval with a minute that was not recorded, as the chart has it
+void testPause(Context *context, RideItem *ride)
+{
+    IntervalItem *of = NULL;
+    for (IntervalItem *i : ride->intervals()) if (!of && i->stop - i->start >= 180 && i->stop - i->start < 1800) of = i;
+    results.check("there is an interval to pause in", of);
+    if (!of) return;
+    const int from = ride->ride()->timeIndex(of->start + 60);
+    for (int i=0; i<60; i++) ride->ride()->deletePoint(from);
+    double sum = 0;
+    for (const RideFilePoint *p : ride->ride()->dataPoints()) if (p->secs >= of->start && p->secs <= of->stop) sum += p->watts;
+    const double want = sum / (of->stop - of->start + 1);
+    of->selected = true;
+    const std::unique_ptr<GcChartWindow> holds = openSaved(context, 46, { { "settings", "QString", "{\"title\":\"T \",\"legendpos\":2,\"orientation\":2,\"kind\":\"durations\"}" } });
+    holds->show();
+    UserChart *chart = holds->findChild<UserChart*>();
+    chart->setRide(ride);
+    settle(20);
+    QVector<double> y;
+    for (const GenericSeriesInfo &s : chart->*get(UserChartSeries())) if (s.name == "Selected intervals") y = s.yseries;
+    of->selected = false;
+    results.check("a pause counts as nothing on the chart too", !y.isEmpty() && std::abs(y.last() - want) < 1.5, QString("%1 at %2 s, for %3").arg(y.isEmpty() ? 0 : y.last()).arg(y.count()).arg(want));
+}
+
 void testDurations(Context *context, RideItem *ride)
 {
     testKeptBests(context, ride);
     testMoreDurations(context, ride);
     compareDurations(context, ride);
+    testPause(context, ride); // last, as it changes the activity
 }
 
 }

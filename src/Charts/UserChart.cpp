@@ -111,6 +111,16 @@ UserChart::UserChart(QWidget *parent, Context *context, bool rangemode, QString 
     configChanged(0);
 }
 
+UserChart::~UserChart()
+{
+    // others don't show what one that is gone had selected
+    if (host) {
+        disconnect(host, NULL, this, NULL);
+        if (!rangemode) host->link(this, ChartEngine::ChartScene::Linked());
+    }
+    qDeleteAll(kept);
+}
+
 void
 UserChart::setHost(ChartHost *x)
 {
@@ -135,12 +145,17 @@ UserChart::relink()
     chart->setTraces(now ? traces(now) : QVector<ChartEngine::ChartScene::Trace>());
 }
 
+static Specification
+ofInterval(IntervalItem *interval, RideItem *ride)
+{
+    return Specification(interval, ride->ride() ? ride->ride()->recIntSecs() : 1);
+}
+
 // what the series that are of the selected intervals have for this one
 QVector<ChartEngine::ChartScene::Trace>
 UserChart::traces(IntervalItem *interval)
 {
-    if (traced.contains(interval)) return traced.value(interval);
-    static const QRegularExpression selected("\\bintervals\\s*\\(\\s*selected\\s*\\)");
+    if (const auto had = traced.constFind(interval); had != traced.constEnd() && had->start == interval->start && had->stop == interval->stop) return had->traces;
     QVector<ChartEngine::ChartScene::Trace> list;
     std::list<FilterSet> filters;
     const QVector<Subject> subjects = this->subjects(filters);
@@ -148,10 +163,10 @@ UserChart::traces(IntervalItem *interval)
     if (subjects.count() == 1 && subjects[0].ride && !GenericChart::barred(kind) && kind != GC_CHART_PIE && kind != GC_CHART_SCATTER) {
         tracing = interval;
         for (const GenericSeriesInfo &from : std::as_const(seriesinfo)) {
-            if (!from.eachinterval && !from.string1.contains(selected)) continue;
+            if (!from.eachinterval && !(from.user1 && static_cast<UserChartData*>(from.user1)->program->choosesIntervals())) continue;
             GenericSeriesInfo series = from;
             series.user1 = NULL;
-            compute(series, subjects[0], from.eachinterval ? Specification(interval, subjects[0].ride->ride() ? subjects[0].ride->ride()->recIntSecs() : 1) : Specification());
+            compute(series, subjects[0], from.eachinterval ? ofInterval(interval, subjects[0].ride) : Specification());
             delete static_cast<UserChartData*>(series.user1);
             const int draw = drawnAs(series);
             if (draw != GC_CHART_SCATTER) list << ChartEngine::ChartScene::Trace { series.xname, series.yname, series.xseries, series.yseries, draw == GC_CHART_STEPS };
@@ -159,7 +174,7 @@ UserChart::traces(IntervalItem *interval)
         tracing = NULL;
     }
     matched.clear();
-    traced.insert(interval, list);
+    traced.insert(interval, Traced { interval->start, interval->stop, list });
     return list;
 }
 
@@ -370,7 +385,7 @@ UserChart::refresh()
 
     // several are not compared in a table
     const bool numbers = chartinfo.table && !compared_ && !seen;
-    if (numbers) fillTable(seriesinfo);
+    if (numbers) fillTable(drawn_);
     table->setVisible(numbers);
     chart->setVisible(!numbers);
 }
@@ -456,11 +471,20 @@ UserChart::fillTable(const QList<GenericSeriesInfo> &series)
     }, period == "day" ? grouped : -1); // there are too many of those
 }
 
+// what a program left is not for the next one that is compared
+static void
+forget(GenericSeriesInfo &series)
+{
+    series.xseries = series.yseries = QVector<double>();
+    delete static_cast<UserChartData*>(series.user1);
+    series.user1 = NULL;
+}
+
 QList<QStringList>
 UserChart::rows()
 {
     if (!compared_) {
-        fillTable(seriesinfo);
+        fillTable(drawn_);
         return table->numbers()->rows();
     }
 
@@ -468,8 +492,9 @@ UserChart::rows()
     QList<GenericSeriesInfo> all;
     std::list<FilterSet> filters;
     for (const Subject &subject : subjects(filters)) {
-        for (GenericSeriesInfo &series : seriesinfo) series.xseries = series.yseries = QVector<double>(); // of the one before
+        for (GenericSeriesInfo &series : seriesinfo) forget(series);
         for (GenericSeriesInfo &series : seriesinfo) {
+            if (series.eachinterval) continue; // nor is it drawn
             compute(series, subject);
             all << series;
             all.last().user1 = NULL;
@@ -623,12 +648,22 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject, const Spec
     if (ay != -1 && axisinfo[ay].smooth != 0 && axisinfo[ay].type == GenericAxisInfo::TIME) xsmooth=axisinfo[ay].smooth;
 
     // lets pre-process the data- and might as well use sampling if losing resolution- some performance benefits here
+    const auto sampleLabels = [&]() {
+        for (GenericAnnotationInfo &note : series.annotations) {
+            if (note.type != GenericAnnotationInfo::Points) continue;
+            QStringList some;
+            for (int i=0; i<note.labels.count(); i+=3) some << note.labels[i];
+            note.labels = some;
+        }
+    };
     if (xsmooth >= 2) {
+        sampleLabels();
         series.xseries = Utils::smooth_sma(series.xseries, GC_SMOOTH_CENTERED, xsmooth, 3);
         series.moments = Utils::sample(series.moments, 3);
         series.yseries = Utils::sample(series.yseries, 3);
     }
     if (ysmooth >= 2) {
+        sampleLabels();
         series.yseries = Utils::smooth_sma(series.yseries, GC_SMOOTH_CENTERED, ysmooth, 3);
         series.moments = Utils::sample(series.moments, 3);
         series.xseries = Utils::sample(series.xseries, 3);
@@ -793,11 +828,11 @@ UserChart::lineUp(QList<GenericSeriesInfo> &all)
         QVector<QVector<Place>> at(all.count());
         for (int i=0; i<all.count(); i++) {
             if (all[i].xname != name) continue;
-            const bool number = static_cast<UserChartData*>(seriesinfo[i].user1)->x.isNumber;
-            QStringList names = categories(seriesinfo[i], axis);
-            if (all[i].yseries.count() < seriesinfo[i].yseries.count()) { // zeros were left out
+            const bool number = static_cast<UserChartData*>(drawn_[i].user1)->x.isNumber;
+            QStringList names = categories(drawn_[i], axis);
+            if (all[i].yseries.count() < drawn_[i].yseries.count()) { // zeros were left out
                 QStringList kept;
-                for (int k=0; k<names.count(); k++) if (k >= seriesinfo[i].yseries.count() || seriesinfo[i].yseries[k] != 0) kept << names[k];
+                for (int k=0; k<names.count(); k++) if (k >= drawn_[i].yseries.count() || drawn_[i].yseries[k] != 0) kept << names[k];
                 names = kept;
             }
             QHash<double, int> times;
@@ -843,6 +878,7 @@ UserChart::skipZeros(GenericSeriesInfo &series)
         series.xseries[n] = series.xseries[i];
         if (i < series.pointcolors.count()) series.pointcolors[n] = series.pointcolors[i];
         if (i < series.moments.count()) series.moments[n] = series.moments[i];
+        for (GenericAnnotationInfo &note : series.annotations) if (note.type == GenericAnnotationInfo::Points && i < note.labels.count()) note.labels[n] = note.labels[i];
         if (i < series.fseries.count()) series.fseries[n] = series.fseries[i];
         series.yseries[n++] = series.yseries[i];
     }
@@ -851,6 +887,7 @@ UserChart::skipZeros(GenericSeriesInfo &series)
     if (series.fseries.count() > n) series.fseries.resize(n);
     if (series.pointcolors.count() > n) series.pointcolors.resize(n);
     if (series.moments.count() > n) series.moments.resize(n);
+    for (GenericAnnotationInfo &note : series.annotations) if (note.type == GenericAnnotationInfo::Points && note.labels.count() > n) note.labels.resize(n);
 }
 
 // how a series is drawn, which it may say itself unless the chart is a pie
@@ -968,17 +1005,21 @@ UserChart::draw(const Subject &subject)
 {
     // now generate the series data
     QList<GenericSeriesInfo> all;
+    drawn_.clear();
+    qDeleteAll(kept);
+    kept.clear();
     for (int ii=0; ii<seriesinfo.count(); ii++) {
 
         // get a reference to it as we update it
         GenericSeriesInfo &series = seriesinfo[ii];
         const auto add = [&](const QString &name, const QString &color) {
             GenericSeriesInfo add = series;
+            add.name = name;
+            add.color = color;
+            drawn_ << add;
             add.user1 = NULL;
             add.size = int(series.size);
             add.draw = drawnAs(series);
-            add.name = name;
-            add.color = color;
             skipZeros(add);
             all << add;
         };
@@ -989,13 +1030,20 @@ UserChart::draw(const Subject &subject)
         }
 
         // each has a color of its own, by its place among them all, and one with the name of another says so
+        // and curve() has the last of them, or nothing
+        series.xseries = series.yseries = series.moments = series.pointcolors = QVector<double>();
+        series.annotations.clear();
+        delete static_cast<UserChartData*>(series.user1);
+        series.user1 = NULL;
         if (rangemode || !subject.ride) continue;
         const QList<IntervalItem*> intervals = subject.ride->intervals();
         QStringList names;
         for (const GenericSeriesInfo &one : std::as_const(seriesinfo)) names << one.name;
         for (int i=0; i<intervals.count(); i++) {
             if (!intervals[i] || !intervals[i]->selected) continue;
-            compute(series, subject, Specification(intervals[i], subject.ride->ride() ? subject.ride->ride()->recIntSecs() : 1));
+            if (series.user1) kept << static_cast<UserChartData*>(series.user1); // of the one before
+            series.user1 = NULL;
+            compute(series, subject, ofInterval(intervals[i], subject.ride));
             QString name = intervals[i]->name;
             for (int n=2; names.contains(name); n++) name = QString("%1 (%2)").arg(intervals[i]->name).arg(n);
             names << name;
@@ -1075,12 +1123,14 @@ UserChart::draw(const QVector<Subject> &subjects)
     QHash<QString, QString> marked; // the slices with a color of their own, as the first subject that has any gives them
     // A program may refer to curves before it, so it is one subject at a time
     QList<GenericSeriesInfo> all;
+    QList<int> which; // of the series each is, as there may be some that are not compared
     QSet<int> used; // a series that has nothing for any of them is left out
     foreach (const Subject &subject, subjects) {
-        for (int i=0; i<seriesinfo.count(); i++) seriesinfo[i].xseries = seriesinfo[i].yseries = QVector<double>(); // of the one before
+        for (GenericSeriesInfo &series : seriesinfo) forget(series);
         const int first = all.count();
         for (int i=0; i<seriesinfo.count(); i++) {
-            if (!seriesinfo[i].eachinterval) compute(seriesinfo[i], subject); // or it is not of what is compared
+            if (seriesinfo[i].eachinterval) continue; // it is not of what is compared
+            compute(seriesinfo[i], subject);
 
             GenericSeriesInfo series = seriesinfo[i];
             series.who = subject.name;
@@ -1098,6 +1148,7 @@ UserChart::draw(const QVector<Subject> &subjects)
                 series.labels = categories(seriesinfo[i], ax == -1 ? GenericAxisInfo() : axisinfo[ax]);
             }
             if (pie && marked.isEmpty()) for (int k=0; k<own.count() && k<series.labels.count(); k++) if (own[k] >= 0) marked.insert(series.labels[k], QColor(QRgb(own[k])).name());
+            which << i;
             all << series;
         }
         if (pie) continue;
@@ -1227,7 +1278,7 @@ UserChart::draw(const QVector<Subject> &subjects)
         foreach (const GenericSeriesInfo &series, all) if (GenericChart::barred(series.draw)) totals[series.yname] = highest;
     }
 
-    for (int i=0; i<all.count(); i++) if (used.isEmpty() || used.contains(i % seriesinfo.count())) chart->addCurve(all[i]);
+    for (int i=0; i<all.count(); i++) if (used.isEmpty() || used.contains(which[i])) chart->addCurve(all[i]);
 
     foreach (GenericAxisInfo axis, axisinfo) {
 
@@ -1604,12 +1655,8 @@ UserChart::applySettings(QString x)
     // The charts of our layouts may say which kind they are and what is chosen, and nothing of what that kind has
     if (seriesinfo.isEmpty() && chartinfo.parameters == "" && chartinfo.kind != "") {
         const ChartMade made = ChartKind::find(chartinfo.kind, rangemode).make();
-        chartinfo.type = made.type;
-        chartinfo.intervalrefresh = made.intervals;
-        chartinfo.parameters = made.parameters;
-        seriesinfo = made.series;
         const QList<GenericAxisInfo> own = axisinfo;
-        axisinfo = made.axes;
+        take(made);
         for (int i=0; i<qMin(own.count(), axisinfo.count()); i++) { // in order, as their names are translated
             const QString name = axisinfo[i].name;
             axisinfo[i] = own[i];
@@ -1629,6 +1676,17 @@ UserChart::applySettings(QString x)
     chartConfigChanged();
 }
 
+// what a kind has, besides the values of its parameters
+void
+UserChart::take(const ChartMade &made)
+{
+    chartinfo.type = made.type;
+    chartinfo.intervalrefresh = made.intervals;
+    chartinfo.parameters = made.parameters;
+    seriesinfo = made.series;
+    axisinfo = made.axes;
+}
+
 // Its name, dates and look stay, and the data that the user chose if the other kind has a use for it
 void
 UserChart::setKind(const QString &id)
@@ -1644,14 +1702,10 @@ UserChart::setKind(const QString &id)
     foreach(const GenericSeriesInfo &series, seriesinfo) if (series.user1 != NULL) delete static_cast<UserChartData*>(series.user1);
     chartinfo.kind = kind.id;
     if (empty) chartinfo.pagefilter = rangemode;
-    chartinfo.type = made.type;
+    take(made);
     chartinfo.orientation = Qt::Vertical;
     chartinfo.stack = false;
-    chartinfo.intervalrefresh = made.intervals;
-    chartinfo.parameters = made.parameters;
     chartinfo.values = made.values;
-    seriesinfo = made.series;
-    axisinfo = made.axes;
 
     settingsTool_->refreshChartInfo();
     settingsTool_->refreshSeriesTab();

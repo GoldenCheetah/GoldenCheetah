@@ -30,6 +30,7 @@ void ChartGroup::setCount(int count)
     // the mouse may be over one of those that go
     hold_.stop();
     over_ = pressed_ = nullptr;
+    from_ = chosen_ = nullptr;
     scenes_.resize(size_t(count));
     tell(ChartScene::Everything);
 }
@@ -157,19 +158,37 @@ void ChartGroup::leave()
 
 void ChartGroup::link(const ChartScene *from)
 {
-    const ChartScene::Linked now = from->linked();
-    for (auto &s : scenes_) if (s.get() != from) {
-        tell(s->follow(*from));
-        if (!s->follows(*from)) tell(s->setLinked(now));
-    }
-    if (now == linked_) return;
-    linked_ = now;
-    emit linked(now);
+    for (auto &s : scenes_) if (s.get() != from) tell(s->follow(*from));
+    if (from->reselected() && (from == chosen_ || from->linked().stretch)) chosen_ = from; // a box on a scatter is no stretch
+    for (auto &s : scenes_) s->settle();
+    from_ = from;
+    const ChartScene::Linked was = linked_;
+    share();
+    if (linked_ != was) emit linked(linked_);
 }
 
 void ChartGroup::setLinked(const ChartScene::Linked &from)
 {
-    for (auto &s : scenes_) tell(s->setLinked(from));
+    outside_ = from;
+    share();
+}
+
+// Each has what another in here says, and else what comes from outside. An interval that is pointed at comes first
+void ChartGroup::share()
+{
+    linked_ = from_ ? from_->linked() : ChartScene::Linked();
+    linked_.stretch = chosen_ ? chosen_->linked().stretch : std::nullopt; // the pointer may be over another
+    for (auto &s : scenes_) {
+        ChartScene::Linked l = outside_;
+        if (linked_.moment && s.get() != from_ && !s->follows(*from_)) l.moment = linked_.moment;
+        if (linked_.stretch && !l.pointed) l.stretch = linked_.stretch;
+        tell(s->setLinked(l));
+    }
+}
+
+void ChartGroup::setTraces(const QVector<ChartScene::Trace> &traces)
+{
+    for (auto &s : scenes_) tell(s->setTraces(traces));
 }
 
 void ChartGroup::forget()

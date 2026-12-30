@@ -125,7 +125,7 @@ class ChartHost : public QObject
         GcChartWindow *window;
         Context *context;
         QLabel *notice = NULL;
-        void unlink();
+        void unlink(const RideItem *ride);
         void tellLink();
         void sendStretch(QObject *chart, const std::optional<ChartEngine::Range> &stretch);
 
@@ -133,6 +133,7 @@ class ChartHost : public QObject
         struct Has { QPointer<QObject> chart; ChartEngine::ChartScene::Linked what; };
         QList<Has> has;
         QPointer<QObject> pointer, selector;
+        const RideItem *of = NULL;          // the activity those are of, only to compare it
         std::optional<double> moment;
         std::optional<ChartEngine::Range> stretch;
         IntervalItem *interval = NULL;      // may be gone, see pointedAt()

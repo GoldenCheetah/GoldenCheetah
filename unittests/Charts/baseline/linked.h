@@ -5,6 +5,8 @@
 // The charts of an activity show what is pointed at and selected in each other, and an interval that is pointed
 // at in a list. Included by baseline.cpp, after durations.h.
 
+#include "IntervalTreeView.h"
+
 namespace {
 
 void testLinked(Context *context, RideItem *ride)
@@ -24,6 +26,7 @@ void testLinked(Context *context, RideItem *ride)
         o.window->resize(700, 450);
         o.window->show();
         o.chart = o.window->findChild<UserChart*>();
+        o.window->setProperty("ride", QVariant::fromValue<RideItem*>(ride));
         o.chart->setRide(ride);
         all.push_back(std::move(o));
     };
@@ -150,8 +153,11 @@ void testLinked(Context *context, RideItem *ride)
         for (int i=0; i<others.count(); i++) ride->intervals()[i]->selected = others[i];
         interval->selected = was;
         by(name).chart->refresh();
-        const double a = pointed.empty() ? -1 : *std::max_element(pointed.begin(), pointed.end()), b = selected.isEmpty() ? -2 : *std::max_element(selected.begin(), selected.end());
-        check(QString("%1: it is the curve it has when it is selected").arg(name), a == b, QString("%1 and %2").arg(a).arg(b));
+        // a step is two samples
+        const int each = pointed.size() > size_t(selected.count()) ? 2 : 1;
+        bool same = !selected.isEmpty() && int(pointed.size()) == (each == 1 ? selected.count() : 2 * selected.count() - 1);
+        for (int i=0; same && i<selected.count(); i++) same = std::abs(pointed[size_t(i*each)] - selected[i]) < 1e-6;
+        check(QString("%1: it is the curve it has when it is selected").arg(name), same, QString("%1 and %2").arg(pointed.size()).arg(selected.count()));
         context->notifyIntervalHover(interval);
         settle(5);
     }
@@ -162,12 +168,15 @@ void testLinked(Context *context, RideItem *ride)
     double most = 0;
     for (const char *name : { "scatter", "pfpv", "hrpw", "histogram", "durations" }) {
         Open &o = by(name);
-        context->notifyIntervalHover(NULL);
-        o.chart->refresh();
         for (Open &other : all) if (other.name != name) other.window->hide();
-        timer.restart();
-        context->notifyIntervalHover(interval);
-        const double first = timer.nsecsElapsed() / 1e6;
+        double first = 1e9; // the least of a few, as the computer may be busy
+        for (int k=0; k<3; k++) {
+            context->notifyIntervalHover(NULL);
+            o.chart->refresh();
+            timer.restart();
+            context->notifyIntervalHover(interval);
+            first = std::min(first, timer.nsecsElapsed() / 1e6);
+        }
         context->notifyIntervalHover(NULL);
         timer.restart();
         context->notifyIntervalHover(interval);
@@ -177,6 +186,148 @@ void testLinked(Context *context, RideItem *ride)
         settle(10);
     }
     check("pointing at one takes little time", most < 100, times.join(", "));
+
+    // one that is changed while nothing points at it
+    const auto lengthOf = [&]() { DrawList l; by("durations").scene()->draw(l); int n = 0; for (const auto &d : l) if (const Curve *c = std::get_if<Curve>(&d)) if (!c->fill) n = c->x->count(); return n; };
+    const int whole = lengthOf();
+    context->notifyIntervalHover(NULL);
+    interval->stop -= 20;
+    context->notifyIntervalHover(interval);
+    settle(5);
+    check("an interval that was changed has another curve", lengthOf() == whole - 20, QString("%1, then %2").arg(whole).arg(lengthOf()));
+    context->notifyIntervalHover(NULL);
+    interval->stop += 20;
+
+    // the mouse leaves the list of them
+    IntervalTreeView list(context);
+    context->notifyIntervalHover(interval);
+    QEvent leaves(QEvent::Leave);
+    QCoreApplication::sendEvent(list.viewport(), &leaves);
+    settle(5);
+    check("nothing is pointed at when the mouse has left the list", !by("line").window->host()->pointedAt());
+
+    RideItem *next = NULL;
+    for (RideItem *r : context->athlete->rideCache->rides()) if (r != ride && r->sport == ride->sport && r->ride() && r->ride()->isDataPresent(RideFile::watts)) next = r;
+
+    // bars with a line for each interval that is selected, and other series after it
+    {
+        const auto series = [](const char *name, const char *y, int draw, bool each) { return QString("{\"name\":\"%1\",\"program\":\"{ x { c(1,2,3); } y { %2; } }\",\"xname\":\"n\",\"yname\":\"Watts\",\"line\":1,\"color\":\"#ff0000\",\"opacity\":100,\"legend\":true,\"draw\":%3,\"eachinterval\":%4}").arg(name, y).arg(draw).arg(each ? "true" : "false"); };
+        std::unique_ptr<GcChartWindow> bars = openSaved(context, 46, { { "settings", "QString", QString("{\"title\":\"Bars\",\"type\":%1,\"legendpos\":2,\"orientation\":2,\"scale\":1,\"SERIES\":[%2],\"AXES\":[{\"name\":\"n\",\"type\":0,\"orientation\":1,\"visible\":true},{\"name\":\"Watts\",\"type\":0,\"orientation\":2,\"visible\":true}]}")
+            .arg(GC_CHART_BAR).arg(QStringList({ series("Each", "c(4,5,6); } d { c(8,8,8)", GC_CHART_LINE, true), series("Bars", "c(7,8,9)", GC_CHART_BAR, false), series("Line", "c(1,2,3)", GC_CHART_LINE, false), series("After", "length(curve(1, d)) > 1 ? curve(1, d) : c(0,0,0)", GC_CHART_LINE, false) }).join(",")) } });
+        bars->resize(700, 450);
+        bars->show();
+        bars->setProperty("ride", QVariant::fromValue<RideItem*>(ride));
+        settle(20);
+        UserChart *chart = bars->findChild<UserChart*>();
+        const auto ofLine = [&]() { QStringList s; for (const SeriesSpec &x : engines(chart).value(0).scene()->spec().series) if (x.name == "Line") for (double v : valuesOf(x.data, x.y)) s << QString::number(v); return s.join(","); };
+        QList<bool> was;
+        for (IntervalItem *i : ride->intervals()) { was << i->selected; i->selected = false; }
+        chart->refresh();
+        const QString none = ofLine();
+        int n = 0;
+        for (IntervalItem *i : ride->intervals()) i->selected = n++ < 2;
+        chart->refresh();
+        const int curves = engines(chart).value(0).scene()->spec().series.count();
+        check("bars with a line for each interval have their own values", none == "1,2,3" && ofLine() == "1,2,3" && curves == 5, QString("%1 and %2, %3 series").arg(none, ofLine()).arg(curves));
+        for (int i=0; i<was.count(); i++) ride->intervals()[i]->selected = false;
+        chart->refresh();
+        compareWhole(context->tab->view(1), context, false, ride, next);
+        context->notifyCompareIntervals(true);
+        settle(20);
+        check("and can be compared", engines(chart).value(0).scene()->spec().series.count() >= 2, QString::number(engines(chart).value(0).scene()->spec().series.count()));
+        context->notifyCompareIntervals(false);
+        n = 0;
+        for (IntervalItem *i : ride->intervals()) i->selected = n++ < 2;
+        chart->refresh();
+        context->notifyCompareIntervals(true);
+        settle(20);
+        QString left;
+        const ChartEngine::ChartGroup &plots = engines(chart).value(0).widget->view()->charts();
+        for (int i=0; i<plots.count(); i++) for (const SeriesSpec &x : plots.scene(i)->spec().series) if (x.name.contains("After")) for (double v : valuesOf(x.data, x.y)) left += QString::number(v);
+        check("and nothing is left of an interval that was selected", !left.isEmpty() && !left.contains("8"), left);
+        QString exported;
+        for (const QStringList &row : chart->rows()) exported += row.join(",") + ";";
+        check("nor is it exported", exported.contains("Line") && !exported.contains("Each"), exported.left(200));
+        context->notifyCompareIntervals(false);
+        context->compareIntervals.clear();
+        context->notifyCompareIntervalsChanged();
+        for (int i=0; i<was.count(); i++) ride->intervals()[i]->selected = was[i];
+        settle(20);
+        drag(0.5, 0.7);
+        away(by("line"));
+    }
+
+    // the last to change counts, and what is of another activity does not
+    QObject one, two;
+    const auto stretched = [&]() { const auto s = by("scatter").window->host()->linked(by("scatter").chart).stretch; return s ? s->from : -1; };
+    context->notifyStretchSelected(&one, ride, 100, 200);
+    context->notifyStretchSelected(&two, ride, 300, 400);
+    check("the last to select something counts", stretched() == 300, QString::number(stretched()));
+    context->notifyStretchSelected(&one, ride, std::nan(""), std::nan(""));
+    check("and not another that has nothing any more", stretched() == 300, QString::number(stretched()));
+    context->notifyStretchSelected(&one, next, 500, 600);
+    context->notifyMomentPointed(&one, next, 500);
+    check("what is of another activity is not shown", next && stretched() == 300 && !by("scatter").window->host()->linked(by("scatter").chart).moment, QString::number(stretched()));
+    context->notifyStretchSelected(&two, ride, std::nan(""), std::nan(""));
+    drag(0.2, 0.4);
+    check("a selection takes the place of it", stretched() > 400, QString::number(stretched()));
+
+    // nothing is linked while intervals are compared
+    compareWhole(context->tab->view(1), context, false, ride, next);
+    context->notifyCompareIntervals(true);
+    settle(20);
+    int sent = 0;
+    const QMetaObject::Connection hears = QObject::connect(context, &Context::stretchSelected, [&](QObject *, const RideItem *, double from, double) { sent += std::isfinite(from); });
+    drag(0.2, 0.4);
+    check("nothing is linked when comparing", !sent && shown(by("scatter").scene()).grey == 0, QString("%1 sent, %2").arg(sent).arg(say(shown(by("scatter").scene()))));
+    context->compareIntervals.removeLast(); // one is drawn as if it was selected
+    context->notifyCompareIntervalsChanged();
+    settle(20);
+    drag(0.2, 0.4);
+    QObject::disconnect(hears);
+    context->notifyStretchSelected(&two, ride, 100, 200);
+    check("nor with one", !sent && shown(by("scatter").scene()).grey == 0, QString("%1 sent, %2").arg(sent).arg(say(shown(by("scatter").scene()))));
+    context->notifyStretchSelected(&two, ride, std::nan(""), std::nan(""));
+    context->compareIntervals.clear();
+    context->notifyCompareIntervals(false);
+    settle(50);
+    drag(0.2, 0.4);
+
+    // the perspective is changed and changed back, which tells every chart of the same activity again
+    for (Open &o : all) o.window->hide();
+    settle(20);
+    for (Open &o : all) { o.window->show(); o.window->setProperty("ride", QVariant::fromValue<RideItem*>(ride)); }
+    context->notifyRideSelected(ride);
+    settle(50);
+    check("a selection is linked again when its perspective is", shown(by("scatter").scene()).grey > 0, say(shown(by("scatter").scene())));
+
+    // the chart that has the selection is removed
+    open("other", line);
+    settle(20);
+    {
+        ChartGroup &g = engines(by("other").chart).value(0).widget->view()->charts();
+        const QRectF p = by("other").scene()->plot();
+        g.press(QPointF(p.left() + p.width() * 0.6, p.center().y()));
+        g.move(QPointF(p.left() + p.width() * 0.7, p.center().y()));
+        g.release(QPointF(p.left() + p.width() * 0.7, p.center().y()));
+        settle(5);
+    }
+    const bool before = shown(by("scatter").scene()).grey > 0;
+    delete by("other").chart; // as a tile does
+    all.pop_back();
+    settle(5);
+    check("a chart that is removed takes its selection with it", before && shown(by("scatter").scene()).grey == 0, say(shown(by("scatter").scene())));
+    drag(0.2, 0.4);
+
+    // each is told of another activity in turn, the first while the others still have what was selected
+    context->ride = next;
+    for (const char *name : { "scatter", "pfpv", "line" }) by(name).window->setProperty("ride", QVariant::fromValue<RideItem*>(next));
+    settle(20);
+    check("nothing of the activity before is on the one after", shown(by("scatter").scene()).grey == 0 && shown(by("pfpv").scene()).grey == 0, say(shown(by("scatter").scene())));
+    context->ride = ride;
+    for (Open &o : all) o.window->setProperty("ride", QVariant::fromValue<RideItem*>(ride));
+    settle(20);
+    drag(0.2, 0.4);
 
     // an interval that is gone, and another activity
     IntervalItem elsewhere;
@@ -188,9 +339,38 @@ void testLinked(Context *context, RideItem *ride)
     context->notifyIntervalHover(NULL);
     settle(5);
     check("a selection is shown again once nothing is pointed at", shown(by("scatter").scene()).chosen == some.chosen, say(shown(by("scatter").scene())));
-    context->notifyRideSelected(ride);
+    context->ride = next;
+    context->notifyRideSelected(next);
     settle(20);
     check("and is gone with the activity", !by("scatter").window->host()->linked(by("scatter").chart).stretch);
+
+    // every step of a drag picks out the samples in the others, which is most for the longest activity
+    RideItem *longest = ride;
+    for (RideItem *r : context->athlete->rideCache->rides()) if (r->sport == ride->sport && r->getForSymbol("workout_time") > longest->getForSymbol("workout_time")) longest = r;
+    context->ride = longest;
+    context->notifyRideSelected(longest);
+    for (Open &o : all) if (o.name != "line") o.window->setVisible(o.name == "scatter");
+    for (Open &o : all) if (o.window->isVisible()) o.window->setProperty("ride", QVariant::fromValue<RideItem*>(longest));
+    settle(100);
+    by("line").window->show();
+    by("line").window->setProperty("ride", QVariant::fromValue<RideItem*>(longest));
+    settle(100);
+    Open &dragged = by("line");
+    ChartGroup &plots = engines(dragged.chart).value(0).widget->view()->charts();
+    const QRectF plot = dragged.scene()->plot();
+    plots.press(QPointF(plot.left() + 0.1 * plot.width(), plot.center().y()));
+    QVector<double> took;
+    for (int i=0; i<20; i++) {
+        took << busy(by("scatter").window.get(), [&]() { plots.move(QPointF(plot.left() + (0.2 + 0.03 * i) * plot.width(), plot.center().y())); });
+        settle(20);
+    }
+    plots.release(QPointF(plot.left() + 0.77 * plot.width(), plot.center().y()));
+    settle(20);
+    std::sort(took.begin(), took.end());
+    const Shown those = shown(by("scatter").scene());
+    check("a step of a drag on the longest activity takes less than a frame", those.grey > 1000 && took[10] < 16, QString("%1 ms, %2 at most, %3 samples picked out of %4").arg(took[10], 0, 'f', 1).arg(took.last(), 0, 'f', 1).arg(those.chosen).arg(those.chosen + those.grey));
+    context->ride = ride;
+    context->notifyRideSelected(ride);
 }
 
 }

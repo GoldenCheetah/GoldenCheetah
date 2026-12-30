@@ -751,6 +751,29 @@ QList<RideFile::SeriesType> RideFileCache::meanMaxList()
     return list;
 }
 
+bool
+RideFileCache::hasMeanMax(RideFile::SeriesType series)
+{
+    static const QList<RideFile::SeriesType> changes { RideFile::kphd, RideFile::wattsd, RideFile::cadd, RideFile::nmd, RideFile::hrd };
+    return changes.contains(series) || meanMaxList().contains(series);
+}
+
+QVector<double>
+RideFileCache::meanMaxOf(RideFile *ride, const Specification &spec, RideFile::SeriesType series)
+{
+    RideFile part(ride);
+    for (RideFileIterator it(ride, spec); it.hasNext(); ) part.appendPoint(*it.next());
+
+    // for xpower and acceleration et al
+    part.recalculateDerivedSeries();
+
+    QVector<float> bests;
+    MeanMaxComputer(&part, bests, series).run();
+    QVector<double> returning;
+    if (bests.count()) doubleArray(returning, bests, series);
+    return returning;
+}
+
 QVector<double> &
 RideFileCache::meanMaxArray(RideFile::SeriesType series)
 {

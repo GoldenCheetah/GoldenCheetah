@@ -88,7 +88,7 @@ public:
     {
         std::optional<double> moment;       // that is pointed at
         std::optional<Range> stretch;       // that is selected, or an interval that is pointed at
-        bool pointed = false;               // it is pointed at, which for as long as it lasts comes before what is selected here
+        bool pointed = false;               // it is pointed at, which comes before what was selected here until then
         bool operator==(const Linked &) const = default;
     };
     Linked linked() const;                  // what this one has to share. A selection on a scatter is no stretch of time
@@ -97,6 +97,8 @@ public:
     // One beside it with the same x axis: it has the same pointer and selection, and shows the same part
     Redraw follow(const ChartScene &other);
     bool follows(const ChartScene &other) const;
+    bool reselected() const { return view().selection != told_.selection; } // since then
+    void settle() { told_ = view(); }       // others have the part it shows, and what is selected, as they are now
 
     // Drawn over it, for as long as an interval is pointed at, by one that has no time in it to show a stretch of
     struct Trace { QString xaxis, yaxis; QVector<double> x, y; bool steps = false; };
@@ -116,7 +118,7 @@ public:
     struct Beside { double wide = 0, aside = 0; int count = 1; };
     Beside beside(const SeriesSpec &s) const; // how wide its bars are, how far from the middle of their places, and how many there are at each
     int among(const SeriesSpec &s, int &count) const; // which it is of those of its type
-    QRectF labelAt(QPointF p, double up, double wide, double high) const; // above a point, or below it when that is beyond the plot
+    QRectF labelAt(QPointF p, double up, double wide, double high, double aside = 0) const; // above a point, or below it when that is beyond the plot. To its right, or left, when that is aside
     Stats stats(const QString &series) const;
     QString readout(const QString &series) const; // its value in the legend, or empty. "" is the x axis
     Pick picked() const { return pick_; }   // under the pointer
@@ -186,7 +188,8 @@ private:
     int sampleAt(const SeriesSpec &series, double moment) const;
     bool timed(const SeriesSpec &series) const;
     bool inTime(const SeriesSpec &series) const;
-    bool byLink() const { return linked_.stretch && (linked_.pointed || !selection_); }
+    bool byLink() const { return linked_.stretch && ((linked_.pointed && !own_) || !selection_); }
+    Range within(const QString &axis, Range range) const; // the nearest to it that can be shown
     void choose();
     QRectF stretch(const SeriesSpec &series, const Range &when) const;
     void drawLinked(DrawList &list) const;
@@ -221,11 +224,16 @@ private:
     bool inside_ = false;
     QRectF selectionStart_;
     QHash<QString, Range> panStart_;
-    struct Selection { Range x, y; };   // as parts of each axis's full range, 0 to 1, so that it moves with the data
+    struct Selection { Range x, y; bool operator==(const Selection &) const = default; }; // as parts of each axis's full range, 0 to 1, so that it moves with the data
     std::optional<Selection> selection_, cleared_; // cleared by the last click, which may be the first of a double click
     std::optional<Selection> asSelection(QRectF pixels) const;
 
+    struct View { Range x; std::optional<Selection> selection; bool operator==(const View &) const = default; };
+    View view() const { const AxisSpec *x = xAxis(); return { x ? range(x->id) : Range(), selection_ }; }
+    View told_;
+
     Linked linked_;                     // from another chart
+    bool own_ = false;                  // the mouse was pressed in here since
     std::optional<double> followed_;    // where on the x axis the pointer is in one beside it
     QHash<QString, Dataset::Handle> chosen_; // of a scatter, what is in the stretch that is linked
     struct Drawn { QString xaxis, yaxis; Column::Handle x, y; };

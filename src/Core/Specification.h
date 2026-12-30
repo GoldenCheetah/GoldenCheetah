@@ -128,7 +128,7 @@ class Specification
         bool isEmpty(RideFile *) const;
 
         // non-null if exists
-        IntervalItem *interval() { return it; }
+        IntervalItem *interval() const { return it; }
 
         // set criteria
         void setDateRange(DateRange dr);

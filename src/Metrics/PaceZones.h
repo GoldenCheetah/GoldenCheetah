@@ -221,6 +221,7 @@ class PaceZones : public QObject
         QTime kphToPaceTime(double kph, bool metric) const;
         QString paceUnits(bool metric) const;
         QString paceSetting() const;
+        bool metricPace() const; // what that is set to
         static bool isPaceUnit(QString unit);
 };
 

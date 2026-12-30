@@ -8,6 +8,7 @@
 #include "GenericChart.h"
 #include "PaceZones.h"
 #include "RideFile.h"
+#include "RideFileCache.h"
 #include "RideMetadata.h"
 #include "RideMetric.h"
 #include "SpecialFields.h"
@@ -179,8 +180,9 @@ ChartNames::resolve(const QString &text, const FormulaParameters &own, const For
 //
 // Choosing a metric or data series
 //
-DataPicker::DataPicker(FormulaParameter::Kind kind, const QString &value, bool open, QWidget *parent) : QWidget(parent), value_(value)
+DataPicker::DataPicker(const FormulaParameter &p, const QString &value, bool open, QWidget *parent) : QWidget(parent), value_(value)
 {
+    const FormulaParameter::Kind kind = p.kind;
     QVBoxLayout *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0,0,0,0);
     button = new QPushButton(this);
@@ -217,7 +219,7 @@ DataPicker::DataPicker(FormulaParameter::Kind kind, const QString &value, bool o
     bool known = false;
     if (kind == FormulaParameter::Series) {
         foreach (const QString &symbol, RideFile::symbols()) {
-            if (symbol == "" || symbol == "INDEX") continue;
+            if (symbol == "" || symbol == "INDEX" || (p.bests && !RideFileCache::hasMeanMax(RideFile::seriesForSymbol(symbol)))) continue;
             add(symbol);
             known |= symbol == value;
         }
@@ -393,7 +395,7 @@ ChartOptions::control(const FormulaParameter &p, bool open)
     case FormulaParameter::Metric:
     case FormulaParameter::Series:
     case FormulaParameter::Field: {
-            DataPicker *picker = new DataPicker(p.kind, value.toString(), open, controls);
+            DataPicker *picker = new DataPicker(p, value.toString(), open, controls);
             connect(picker, &DataPicker::chosen, this, [set](const QString &x) { set(x); });
             return picker;
         }

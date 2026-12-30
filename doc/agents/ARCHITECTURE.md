@@ -292,9 +292,9 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
     chart window or on an Overview, all charts in Trends that were LTM, Python and R charts that use `GC.setChart`, in a
     chart window only, the Overview and athlete view, and the plots in the workout and device
     wizards. New charts go here
-  - **qwt**: Activity (`AllPlot`), Power Duration (`CPPlot`),
+  - **qwt**: Activity (`AllPlot`), Power Duration as saved by users (`CPPlot`; ours are User Charts),
     histograms, scatter, Aerolab and several Train plots. qwt is also used
-    outside charts: `PDModel` (Metrics), W'bal smoothing (`WPrime`) and
+    outside charts: W'bal smoothing (`WPrime`) and
     `RideFile::resample`
   - **QGraphicsView/QPainter**: TreeMap, R canvas
   - **QtWebEngine**: maps (Leaflet + OSM, QWebChannel bridge),
@@ -430,7 +430,8 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
 - `unittests/Charts/engine` is a program to try, test and time the new chart engine
   (`src/ChartEngine/`), apart from the application. It is built by hand, and is not
   part of the unit test build.
-- There are no unit tests for Metrics or FileIO; `test/` holds data files only.
+- `unittests/Metrics/pdModel` checks the fits of the power duration models. There are no other unit tests
+  for Metrics, and none for FileIO; `test/` holds data files only.
 - `util/check_unsafe_connects.py` flags `connect(sender, signal, [lambda])`
   without a context object. `util/check_unsafe_tree_child.py` flags
   `invisibleRootItem()->child(i)->` dereferences. Both pass clean on this

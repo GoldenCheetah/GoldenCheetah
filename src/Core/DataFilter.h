@@ -142,7 +142,9 @@ class Leaf {
         void visit(const std::function<void(Leaf*)> &); // this one, and every one there is below it
         bool choosesPlanned(); // does it ask whether an activity is planned
         bool wantsEfforts() const; // of a meanmax()
+        bool wantsInterval() const; // of a meanmax()
         bool wantsFitted() const; // of a pdmodel()
+        bool choosesIntervals(); // does it ask for the selected ones
         void clear(Leaf*);
         Leaf *copy() const; // and all that is in it, for whoever needs it for longer than its program is there
         QString toString(); // return as string
@@ -280,6 +282,7 @@ class DataFilter : public QObject
         QString signature() { return sig; }
         Leaf *root() { return treeRoot; }
         bool choosesPlanned() const { return treeRoot && treeRoot->choosesPlanned(); }
+        bool choosesIntervals() const { return treeRoot && treeRoot->choosesIntervals(); }
 
         // for random number generation
         const gsl_rng_type *T;

@@ -379,9 +379,10 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
         foreach (const Engine &e, engines(chart)) {
             if (e.tile && !e.space->inView(e.tile)) continue; // it waits until it is
             const int before = e.frames();
-            const auto data = e.scene()->spec().series.value(0).data;
+            const auto data = [&]() { QList<std::shared_ptr<const ChartEngine::Dataset>> all; for (const ChartEngine::SeriesSpec &x : e.scene()->spec().series) all << x.data; return all; };
+            const auto was = data(); // of all, as bests can be the same for both
             busy(window, [&]() { choose(context, chart, other); });
-            const bool drawn = e.frames() > before && (!data || e.scene()->spec().series.value(0).data != data);
+            const bool drawn = e.frames() > before && (was.isEmpty() || !was[0] || data() != was);
             busy(window, [&]() { choose(context, chart, here); });
             if (!drawn && e.scene()->spec().series.value(0).type != ChartEngine::SeriesSpec::Bar && e.scene()->spec().series.value(0).type != ChartEngine::SeriesSpec::Pie) qFatal("%s was not drawn again when something else was selected", name.toLocal8Bit().constData());
         }
@@ -586,7 +587,8 @@ void run(MainWindow *window, Context *context)
                         { "typical", { "ride", QVariant::fromValue<RideItem*>(ride) } }, { "stress", { "ride", QVariant::fromValue<RideItem*>(stress) } } });
                     else timings(index, context, window, name, chart, {
                         { "6 months", { "dateRange", QVariant::fromValue<DateRange>(range) } },
-                        { "3 months", { "dateRange", QVariant::fromValue<DateRange>(DateRange(QDate(2026,9,22), QDate(2026,12,21), "Shorter")) } } });
+                        // the bests of the last 3 are those of all 6
+                        { "3 months", { "dateRange", QVariant::fromValue<DateRange>(name.contains(QRegularExpression("C[PV]$")) ? DateRange(QDate(2026,6,22), QDate(2026,8,31), "Earlier") : DateRange(QDate(2026,9,22), QDate(2026,12,21), "Shorter")) } } });
                 }
                 if (searched) context->clearFilter();
             }
@@ -770,7 +772,7 @@ void start()
             fprintf(stderr, "stopped by a dialog: %s\n", question->windowTitle().toLocal8Bit().constData());
             _exit(3);
         }
-        if (mainwindows.isEmpty() || !mainwindows.first()->init) return;
+        if (mainwindows.isEmpty() || !mainwindows.first()->init || !mainwindows.first()->isVisible()) return; // charts draw nothing until it is
         MainWindow *window = mainwindows.first();
         Context *context = window->athleteTab()->*get(TabContext());
         if (!ready(context)) return;

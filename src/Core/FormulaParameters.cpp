@@ -121,7 +121,8 @@ declaration(const Leaf *leaf, FormulaParameter &p)
     p.label = *given[0]->lvalue.s;
 
     if (p.isName()) {
-        if (given.count() != 2 || given[1]->type != Leaf::Symbol || given[1]->op) return false;
+        p.bests = p.kind == FormulaParameter::Series && given.count() == 3 && given[2]->type == Leaf::Symbol && *given[2]->lvalue.n == "bests";
+        if (given.count() != (p.bests ? 3 : 2) || given[1]->type != Leaf::Symbol || given[1]->op) return false;
         p.value = *given[1]->lvalue.n;
         return p.kind != FormulaParameter::Period || FormulaParameter::periods().contains(p.value.toString());
     }

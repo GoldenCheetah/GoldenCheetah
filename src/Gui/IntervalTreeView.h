@@ -52,6 +52,7 @@ class IntervalTreeView : public QTreeWidget
 
         void dragEnterEvent(QDragEnterEvent* event) override;
         void dropEvent(QDropEvent* event) override;
+        bool viewportEvent(QEvent *event) override;
 
 };
 

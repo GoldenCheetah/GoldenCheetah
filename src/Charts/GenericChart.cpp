@@ -122,9 +122,7 @@ GenericChart::charts() const
 void
 GenericChart::setTraces(const QVector<ChartScene::Trace> &traces)
 {
-    int what = ChartScene::Nothing;
-    for (int i=0; i<charts()->count(); i++) what |= charts()->scene(i)->setTraces(traces);
-    if (what != ChartScene::Nothing) emit charts()->changed(what);
+    charts()->setTraces(traces);
 }
 
 bool

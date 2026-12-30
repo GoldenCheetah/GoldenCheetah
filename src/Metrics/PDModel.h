@@ -87,6 +87,7 @@ class PDModel : public QObject
         int size() const { return PDMODEL_MAXT; }
         double x(unsigned int index) const; 
         virtual double y(double /* t */) const = 0;
+        virtual double begins() const { return 1; } // the seconds that y(0) is for
 
         // return an estimate of vo2max using the predicted 5m power
         // if using a model using w/kg then it will return ml/min/kg
@@ -378,6 +379,7 @@ class ExtendedModel : public PDModel
 
         // synthetic data for a curve
         virtual double y(double t) const;
+        double begins() const override { return 0; }
 
         int nparms() { return 8; }
         double f(double x, const double *parms) {

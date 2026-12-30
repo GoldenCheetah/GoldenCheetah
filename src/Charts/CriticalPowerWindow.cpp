@@ -1264,38 +1264,13 @@ CriticalPowerWindow::showIntervalCurve(IntervalItem *current, int index)
 
     // ack, we need to create the curve for this interval
 
-    // make a ridefile
-    RideFile f(myRideItem->ride());
-
-    foreach(RideFilePoint *p, myRideItem->ride()->dataPoints()) {
-       if ((p->secs+f.recIntSecs()) >= current->start && p->secs <= (current->stop+f.recIntSecs())) {
-           f.appendPoint(p->secs, p->cad, p->hr, p->km, p->kph, p->nm,
-                       p->watts, p->alt, p->lon, p->lat, p->headwind,
-                       p->slope, p->temp, p->lrbalance,
-                       p->lte, p->rte, p->lps, p->rps,
-                       p->lpco, p->rpco, p->lppb, p->rppb, p->lppe, p->rppe, p->lpppb, p->rpppb, p->lpppe, p->rpppe,
-                       p->smo2, p->thb,
-                       p->rvert, p->rcad, p->rcontact, p->tcore, 0);
-       }
-    }
-    // for xpower and acceleration et al
-    f.recalculateDerivedSeries();
-
-    // compute the mean max, this is BLAZINGLY fast, thanks to Mark Rages'
-    // mean-max computer. Does a 11hr ride in 150ms
-    QVector<float>vector;
-    MeanMaxComputer thread1(&f, vector, getRideSeries(series())); thread1.run();
-    thread1.wait();
+    QVector<double> y = RideFileCache::meanMaxOf(myRideItem->ride(), Specification(current, myRideItem->ride()->recIntSecs()), getRideSeries(series()));
 
     // no data!
-    if (vector.count() == 0) return;
-
-    // create curve data arrays
-    QVector<double>y;
-    RideFileCache::doubleArray(y, vector, getRideSeries(series()));
+    if (y.count() == 0) return;
 
     QVector<double>x;
-    for (int i=0; i<vector.count(); i++) {
+    for (int i=0; i<y.count(); i++) {
         x << double(i)/60.00f;
     }
 
@@ -1317,7 +1292,7 @@ CriticalPowerWindow::showIntervalCurve(IntervalItem *current, int index)
     if (shadeIntervalsCheck->isChecked()) curve->setBrush(brush);
     else curve->setBrush(Qt::NoBrush);
     curve->setPen(pen);
-    curve->setSamples(x.data()+1, y.data()+1, x.count()-2); // ignore he first 0,0 point
+    curve->setSamples(x.data()+1, y.data()+1, x.count()-1); // ignore he first 0,0 point
 
     // attach and register
     curve->attach(cpPlot);

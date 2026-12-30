@@ -45,6 +45,9 @@ class UserChartOverviewItem;
 class UserChartWindow;
 class DataFilterEdit;
 class SearchFilterBox;
+struct ChartMade;
+class UserChartData;
+
 class UserChart : public QWidget {
 
     Q_OBJECT
@@ -72,6 +75,7 @@ class UserChart : public QWidget {
         };
 
         UserChart(QWidget *parent, Context *context, bool rangemode, QString bg="");
+        ~UserChart();
 
         // config widget, for user to configure the chart
         UserChartSettings *settingsTool() { return settingsTool_; }
@@ -179,7 +183,8 @@ class UserChart : public QWidget {
         QVector<Subject> subjects(std::list<FilterSet> &filters);
         void compute(GenericSeriesInfo &series, const Subject &subject, const Specification &spec = Specification()); // of an interval, or all of it
         QVector<ChartEngine::ChartScene::Trace> traces(IntervalItem *interval);
-        QHash<IntervalItem*, QVector<ChartEngine::ChartScene::Trace>> traced; // those there have been since it was last drawn
+        struct Traced { double start, stop; QVector<ChartEngine::ChartScene::Trace> traces; }; // it may have been changed since
+        QHash<IntervalItem*, Traced> traced; // those there have been since it was last drawn
         IntervalItem *pointed = NULL, *tracing = NULL; // the interval that has one now, and while it is worked out
         bool unlinked = false; // since it could not be seen
         bool isTime(const GenericSeriesInfo &series, RideItem *ride) const;
@@ -197,6 +202,9 @@ class UserChart : public QWidget {
         void fillTable(const QList<GenericSeriesInfo> &series);
         static DateRange cropped(DateRange range, const Context *of);
         QHash<QString, QStringList> lineUp(QList<GenericSeriesInfo> &all);
+        QList<GenericSeriesInfo> drawn_; // every curve as it was worked out, before it was fitted to the chart
+        QList<UserChartData*> kept; // those of the curves of intervals, as user1 of a series has only the last
+        void take(const ChartMade &made);
         QHash<QString, QVector<double>> lined; // by lineUp(), what is at each place along an axis
         QVector<double> places(const QString &xname) const; // the same, of any axis
         static QVector<double> places(const QList<GenericSeriesInfo> &series, const QString &xname);

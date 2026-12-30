@@ -18,6 +18,8 @@ ChartHost::ChartHost(GcChartWindow *window, Context *context) : QObject(window),
 {
     window->installEventFilter(this);
 
+    // before the chart is drawn, as what was linked is of the ride before
+    connect(window, &GcWindow::rideItemChanged, this, [this]() { unlink(this->window->rideItem()); });
     connect(window, &GcWindow::rideItemChanged, this, [this]() { tell(Ride); });
     connect(window, &GcWindow::dateRangeChanged, this, [this]() { tell(Dates); });
     connect(window, &GcWindow::perspectiveFilterChanged, this, [this]() { tell(PerspectiveFilter); });
@@ -43,9 +45,7 @@ ChartHost::ChartHost(GcChartWindow *window, Context *context) : QObject(window),
     connect(context, &Context::rideSaved, this, [this]() { valuesChanged(false); });
     if (context->athlete && context->athlete->seasons) connect(context->athlete->seasons, &Seasons::seasonsChanged, this, [this]() { valuesChanged(true); });
 
-    // what was linked is of the ride before
-    connect(window, &GcWindow::rideItemChanged, this, [this]() { unlink(); });
-    connect(context, &Context::rideSelected, this, [this]() { unlink(); });
+    connect(context, &Context::rideSelected, this, [this]() { unlink(this->context->currentRideItem()); });
     connect(context, &Context::intervalHover, this, [this](IntervalItem *item) { if (item == interval) return; interval = item; tellLink(); });
     connect(context, &Context::momentPointed, this, [this](QObject *chart, const RideItem *ride, double at) {
         if (ride != this->context->currentRideItem()) return;
@@ -132,13 +132,16 @@ ChartHost::tellLink()
 }
 
 void
-ChartHost::unlink()
+ChartHost::unlink(const RideItem *ride)
 {
+    if (ride == of) return; // it may be told of the same one again, as when its perspective is
+    of = ride;
     has.clear();
     pointer = selector = nullptr;
     moment.reset();
     stretch.reset();
     interval = NULL;
+    tellLink();
 }
 
 void
@@ -150,6 +153,7 @@ ChartHost::sendStretch(QObject *chart, const std::optional<ChartEngine::Range> &
 void
 ChartHost::link(QObject *chart, const ChartEngine::ChartScene::Linked &what)
 {
+    if (!Context::isValid(context)) return; // it is closing
     has.removeIf([](const Has &one) { return !one.chart; });
     auto one = std::find_if(has.begin(), has.end(), [&](const Has &one) { return one.chart == chart; });
     if (one == has.end()) { has << Has { chart, {} }; one = has.end() - 1; }
@@ -165,8 +169,9 @@ ChartEngine::ChartScene::Linked
 ChartHost::linked(const QObject *chart) const
 {
     ChartEngine::ChartScene::Linked l;
-    if (pointer && pointer != chart) l.moment = moment;
-    if (selector && selector != chart) l.stretch = stretch;
+    const bool now = of && of == context->currentRideItem(); // or this is told of another before it is
+    if (now && pointer && pointer != chart) l.moment = moment;
+    if (now && selector && selector != chart) l.stretch = stretch;
     if (const IntervalItem *item = pointedAt()) {
         l.stretch = ChartEngine::Range { item->start, item->stop };
         l.pointed = true;

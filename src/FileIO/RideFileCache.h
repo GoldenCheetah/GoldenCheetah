@@ -205,6 +205,7 @@ class RideFileCache
         // get all the bests passed and return a list of summary metrics, like the DBAccess
         // function but using CPX files as the source
         static int maxbests; // how many are kept, of all durations. Athlete::bests
+
         // what the .cpx file of an activity has, which is only read once, or false when there is no such file
         static bool bestOf(Athlete *athlete, const QString &cache, const RideItem *ride, RideFile::SeriesType series, int duration, double &value);
         static QList<RideBest> getAllBestsFor(Context *context, QList<MetricDetail>, Specification spec);
@@ -217,6 +218,8 @@ class RideFileCache
 
         // get data
         static QList<RideFile::SeriesType> meanMaxList(); // list of types available as meanmax arrays
+        static bool hasMeanMax(RideFile::SeriesType); // whether there is an array of one. Those of changes, as kphd, are not in the list
+        static QVector<double> meanMaxOf(RideFile *ride, const Specification &spec, RideFile::SeriesType series); // for an interval of it, worked out each time
         QVector<double> &meanMaxArray(RideFile::SeriesType); // return meanmax array for the given series
         QVector<QDate> &meanMaxDates(RideFile::SeriesType series); // the dates of the bests
         QVector<double> &distributionArray(RideFile::SeriesType); // return distribution array for the given series

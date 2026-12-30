@@ -19,6 +19,7 @@ class DataFilterRuntime;
 //      parameters {
 //          $metric <- metric("Metric", BikeStress);
 //          $series <- series("Data", POWER);
+//          $best   <- series("Data", POWER, bests);
 //          $group  <- period("Group by", week);
 //          $bin    <- number("Bin width", 5, 1, 100);
 //          $zeroes <- tick("Include zeroes", 0);
@@ -28,6 +29,7 @@ class DataFilterRuntime;
 //          needs($zeroes, $show, 0);
 //      }
 //
+// The second offers only series that meanmax() has bests of.
 // A metric, series or period is a name, and can be used wherever the name itself can. $series = POWER asks which it is,
 // as it does of one to pick. A field of the details
 // of an activity is text, as "Workout Code" is. The others are numbers: a tick is 1 or 0, and a choice counts from 0.
@@ -46,6 +48,7 @@ struct FormulaParameter {
     QStringList choices;
     QVariantList picks;                     // what each of the choices is, when it is one to pick,
     bool named = false;                     // and that they are names
+    bool bests = false;                     // of a series: it has to have bests
     QString needs;                          // the name of another,
     QVariantList when;                      // and what it has to be
 

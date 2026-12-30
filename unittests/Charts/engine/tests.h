@@ -1153,6 +1153,48 @@ inline void testCompared()
 }
 
 // charts of one ride, with a gap in it from 40 to 60 s
+// two with one x axis, of which one has less
+inline void testUneven()
+{
+    const auto spec = [](int count) {
+        std::vector<double> x, y;
+        for (int i = 0; i <= count; i++) { x.push_back(i); y.push_back(i % 7); }
+        ChartSpec c;
+        AxisSpec ax, ay;
+        ax.id = "time"; ax.vertical = false;
+        ay.id = "y"; ay.vertical = true;
+        c.axes = { ax, ay };
+        SeriesSpec s;
+        s.id = "s"; s.name = "s"; s.type = SeriesSpec::Line; s.x = 0; s.y = 1; s.xaxis = "time"; s.yaxis = "y"; s.color = Qt::red;
+        s.data = Dataset::make({ Column::make(std::move(x)), Column::make(std::move(y)) });
+        c.series = { s };
+        return c;
+    };
+    ChartGroup g;
+    g.setAnimated(false);
+    int what = 0;
+    QObject::connect(&g, &ChartGroup::changed, &g, [&](int w) { what |= w; });
+    ChartScene &whole = *g.add(), &less = *g.add();
+    g.share(QRectF(0, 0, 800, 600), false);
+    whole.setSpec(spec(1000), false);
+    less.setSpec(spec(600), false);
+    whole.zoomTo("time", { 500, 900 });
+    g.move(whole.plot().center());
+    const Range zoomed = whole.range("time"), other = less.range("time");
+    check(near(other.from, 200, 1) && near(other.to, 600, 1), QString("linked: one with less shows as much of what it has, %1 to %2").arg(other.from).arg(other.to));
+    what = 0;
+    for (int i = 0; i < 5; i++) g.move(whole.plot().center() + QPointF(i, 0));
+    check(what == ChartScene::Overlay, QString("linked: and is not drawn in full each time the pointer moves, %1").arg(what));
+    g.move(less.plot().center());
+    check(whole.range("time") == zoomed && less.range("time") == other, QString("linked: nor does the first change when the pointer goes to it, %1 to %2").arg(whole.range("time").from).arg(whole.range("time").to));
+    const QPointF there = less.plot().center();
+    g.press(there); g.move(there + QPointF(40, 0)); g.release(there + QPointF(40, 0));
+    check(less.selecting() && whole.selecting() && whole.range("time") == zoomed, QString("linked: nor when something is selected in it, %1 to %2").arg(whole.range("time").from).arg(whole.range("time").to));
+
+    // nothing is drawn for what neither can show
+    check(whole.setLinked({ 5.0, Range { 1, 2 }, false }) == ChartScene::Nothing, "linked: one without any times has nothing to draw");
+}
+
 inline void testLinked()
 {
     std::vector<double> secs, watts, rpm, back;
@@ -1210,6 +1252,32 @@ inline void testLinked()
     check(ellipses(over(dots)) == 0 && line.readout("s").isEmpty(), "linked: nor is one after the end");
     g.setLinked({});
 
+    // whoever has the group says what others have, each time it hears from this one
+    const QMetaObject::Connection echo = QObject::connect(&g, &ChartGroup::linked, &g, [&]() { g.setLinked({ {}, Range { 70, 80 }, false }); });
+    const auto colored_ = [&]() { int n = 0; for (const auto &d : drawn(dots)) if (const Points *p = std::get_if<Points>(&d)) if (!p->selecting) n += p->x->count(); return n; };
+    g.move(at(line, 30));
+    check(ellipses(over(dots)) == 2 && ellipses(over(apart)) == 1, "linked: what one points at in the others stays when they are told of a stretch from elsewhere");
+    check(near(colored_(), 11, 1), "linked: which they show as well");
+    g.press(at(line, 10)); g.move(at(line, 30)); g.release(at(line, 30));
+    check(near(colored_(), 21, 1), QString("linked: but a selection in here comes before one from elsewhere, %1").arg(colored_()));
+    g.leave();
+    check(near(colored_(), 21, 1), "linked: also when the pointer has left");
+    std::optional<ChartScene::Linked> last;
+    const QMetaObject::Connection heard = QObject::connect(&g, &ChartGroup::linked, &g, [&](ChartScene::Linked l) { last = l; });
+    g.press(at(apart, 45)); g.move(at(apart, 70)); g.release(at(apart, 70));
+    g.move(at(line, 35));
+    check(last && last->stretch && last->stretch->from > 50, "linked: of two selections the last counts, wherever the pointer goes");
+    const QPointF middle = dots.plot().center();
+    g.press(middle); g.move(middle + QPointF(60, 60)); g.release(middle + QPointF(60, 60));
+    check(dots.selecting() && last && last->stretch && last->stretch->from > 50, "linked: and a box on a scatter does not take it away");
+    g.press(dots.plot().topLeft() + QPointF(3, 3)); g.release(dots.plot().topLeft() + QPointF(3, 3));
+    g.press(at(apart, 55)); g.release(at(apart, 55));
+    QObject::disconnect(heard);
+    QObject::disconnect(echo);
+    g.press(at(line, 70)); g.release(at(line, 70));
+    g.setLinked({});
+    g.leave();
+
     // from a scatter
     g.move(dots.position("s", 70));
     check(said && said->moment && near(*said->moment, (*data->column(3))[dots.picked().sample]), "linked: pointing at a dot says when it was");
@@ -1228,6 +1296,10 @@ inline void testLinked()
     ChartScene::Linked hover { {}, Range { 70, 80 }, true };
     line.setLinked(hover);
     check(near(curve(drawn(line)).from, line.position("s", 50).x(), 1) && line.selecting(), "linked: an interval that is pointed at comes before the selection");
+    g.press(at(line, 25)); g.move(at(line, 35)); g.release(at(line, 35));
+    check(near(curve(drawn(line)).from, line.position("s", 25).x(), 1) && near(curve(drawn(line)).to, line.position("s", 35).x(), 1), "linked: but not before one that is made since");
+    g.press(at(line, 10)); g.move(at(line, 10)); g.release(at(line, 10));
+    g.press(at(line, 10)); g.move(at(line, 20)); g.release(at(line, 20));
     line.setLinked({});
     check(near(curve(drawn(line)).from, line.selection().left(), 1), "linked: which is there again after it");
     dots.setLinked({ {}, Range { 41, 59 }, true });
@@ -1276,7 +1348,7 @@ inline int runTests(const Rides &rides, const QString &only)
         { "text", []() { testText(); } }, { "thinning", [&]() { testThinning(rides); } }, { "copies", [&]() { testColumns();
     testCopies(rides); } },
         { "shapes", []() { testShapes(); } }, { "pictures", []() { testPictures(); } }, { "colors", []() { testPointColors(); } }, { "clips", [&]() { testClips(rides); } }, { "placed", [&]() { testPlaced(rides); } }, { "kinds", []() { testKinds(); } }, { "mouse", [&]() { testMouse(rides); } }, { "transitions", [&]() { testTransitions(rides); } },
-        { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } }, { "compared", []() { testCompared(); } }, { "linked", []() { testLinked(); } } };
+        { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } }, { "compared", []() { testCompared(); } }, { "linked", []() { testLinked(); testUneven(); } } };
     for (const auto &t : tests) if (only.isEmpty() || t.first == only) t.second();
     printf("%d of %d checks failed\n", gl_failed, gl_checked);
     return gl_failed || !gl_checked ? 1 : 0;

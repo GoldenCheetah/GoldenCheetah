@@ -341,7 +341,7 @@ void testKinds(Context *context, RideItem *ride, Results &results)
                 counts << QString("%1 (%2) %3 of %4").arg(s.name, s.yname).arg(s.yseries.count()).arg(s.xname);
                 double most = 0;
                 for (double y : s.yseries) most = qMax(most, y);
-                const bool nothing = s.name == "Selected intervals" || s.name == "Joined" || s.name == "Best efforts" || s.name.contains(" tests") || s.name.startsWith("Tests "); // as none is, they are not, and there are none
+                const bool nothing = s.name == "Selected intervals" || s.name == "Joined" || (id == "durations" && (s.name == "Best efforts" || s.name.contains(" tests") || s.name.startsWith("Tests "))); // as none is, they are not, and there are none
                 drawn &= (nothing || (s.yseries.count() > (id == "breakdown" ? 0 : 1) && most > 0)) && !s.name.contains("$") && !s.xname.contains("$") && !s.yname.contains("$") && s.name != "";
             }
             const QString name = id == "" ? "own" : id;

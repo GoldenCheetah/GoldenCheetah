@@ -50,6 +50,7 @@ public:
     // Those with the same x axis have the pointer, the selection and what is shown of it in common. Charts that are
     // elsewhere are linked by when each sample was, through whoever has them
     void setLinked(const ChartScene::Linked &from);
+    void setTraces(const QVector<ChartScene::Trace> &traces);
     void forget();                      // whatever the mouse was doing, as it has gone elsewhere
 
 signals:
@@ -61,13 +62,15 @@ signals:
 private:
     ChartScene *under(QPointF at) const;
     void link(const ChartScene *from);
+    void share();
     void tell(int what) { if (what != ChartScene::Nothing) emit changed(what); }
 
     std::vector<std::unique_ptr<ChartScene>> scenes_;
     ChartScene *over_ = nullptr, *pressed_ = nullptr;
     bool animated_ = true;
     double grain_ = 1;
-    ChartScene::Linked linked_; // as it was last said
+    ChartScene::Linked linked_, outside_; // what is linked in here, as it was last said, and by others
+    const ChartScene *from_ = nullptr, *chosen_ = nullptr; // the last that the mouse did something to, and in which something else was selected
     QTimer hold_;
 };
 

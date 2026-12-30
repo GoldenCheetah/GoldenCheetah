@@ -53,19 +53,21 @@ bars	19
 dates	19
 device wizard	2
 distribution	41
-durations	3
+durations	117
 filter	23
 histogram	43
 history	20
 host	12
 hrpw	21
+linked	37
 ltm	155
 mixed	49
 parameters	64
 pfpv	29
 planned	35
 scatter	33
-settings	135
+settings	143
+src/Resources/charts/analysis-durations.gchart	1
 src/Resources/charts/analysis-histogram.gchart	1
 src/Resources/charts/analysis-hrpw.gchart	1
 src/Resources/charts/analysis-pfpv.gchart	1
@@ -75,6 +77,7 @@ src/Resources/charts/overview-analysis.gchart	1
 src/Resources/charts/overview-trends.gchart	1
 src/Resources/charts/trends-breakdown.gchart	1
 src/Resources/charts/trends-distribution.gchart	1
+src/Resources/charts/trends-durations.gchart	1
 src/Resources/charts/trends-histogram.gchart	1
 src/Resources/charts/trends-scatter.gchart	1
 src/Resources/charts/trends-trend.gchart	1
