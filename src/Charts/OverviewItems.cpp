@@ -2917,7 +2917,7 @@ DataOverviewItem::sceneEvent(QEvent *event)
 
         if (clickthru) {
             // do we need to select?
-            parent->context->notifyRideSelected(clickthru);
+            parent->context->viewActivity(clickthru);
             clickthru = NULL;
         }
 
@@ -3469,7 +3469,7 @@ TopNOverviewItem::sceneEvent(QEvent *event)
     } else if (event->type() == QEvent::GraphicsSceneMouseRelease) {
 
         if (clickthru) {
-            parent->context->notifyRideSelected(clickthru);
+            parent->context->viewActivity(clickthru);
             clickthru = NULL;
         }
         return true;
@@ -4584,7 +4584,7 @@ BubbleViz::sceneEvent(QEvent *event)
 
     if (event->type() == QEvent::GraphicsSceneMouseRelease) {
         if (clickthru) {
-            parent->parent->context->notifyRideSelected(clickthru);
+            parent->parent->context->viewActivity(clickthru);
             clickthru = NULL;
         }
     }

@@ -83,8 +83,7 @@ AgendaWindow::AgendaWindow(Context *context)
     connect(agendaView, &AgendaView::viewActivity, this, [context](const AgendaEntry &activity) {
         for (RideItem *rideItem : context->athlete->rideCache->rides()) {
             if (rideItem != nullptr && rideItem->fileName == activity.reference) {
-                context->notifyRideSelected(rideItem);
-                context->mainWindow->selectAnalysis();
+                context->viewActivity(rideItem);
                 break;
             }
         }

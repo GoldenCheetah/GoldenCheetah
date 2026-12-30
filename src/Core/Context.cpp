@@ -19,6 +19,7 @@
 #include "Context.h"
 #include "Settings.h"
 #include "Athlete.h"
+#include "MainWindow.h"
 #include "RideMetadata.h"
 
 #include "RideMetric.h"
@@ -166,6 +167,14 @@ Context::~Context()
 {
     int i=_contexts.indexOf(this);
     if (i >= 0) _contexts.removeAt(i);
+}
+
+void
+Context::viewActivity(RideItem *x)
+{
+    notifyRideSelected(x);
+    // that only goes there once Activities has been opened, as imports select activities too
+    mainWindow->selectAnalysis();
 }
 
 void 

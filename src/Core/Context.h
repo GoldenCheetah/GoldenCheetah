@@ -259,6 +259,7 @@ class Context : public QObject
         }
 
         void notifyRideSelected(RideItem*x) { ride=x; rideSelected(x); }
+        void viewActivity(RideItem *x); // select it, and go to Activities to see it
         void notifyRideAdded(RideItem *x) { ride=x; rideAdded(x); }
         void notifyRideDeleted(RideItem *x) { ride=x; rideDeleted(x); }
         void notifyRideChanged(RideItem *x) { rideChanged(x); }
