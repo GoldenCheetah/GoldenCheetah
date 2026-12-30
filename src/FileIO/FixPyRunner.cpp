@@ -4,6 +4,8 @@
 #include "FixPyRunner.h"
 #include "PythonEmbed.h"
 #include "RideFileCommand.h"
+#include "Athlete.h"
+#include "RideCache.h"
 
 FixPyRunner::FixPyRunner(Context *context, RideFile *rideFile, RideItem *rideItem, bool useNewThread)
     : context(context), rideFile(rideFile), rideItem(rideItem), useNewThread(useNewThread)
@@ -37,6 +39,13 @@ int FixPyRunner::run(QString source, QString scriptKey, QString &errText)
         params.rideItem = rideItem;
         params.script = QString(line);
 
+        // activities are saved and deleted here, on the GUI thread, once the script has finished,
+        // not in a Fix run by GC.postProcess(): that is on the thread of the calling script
+        QStringList saveActivities;
+        QList<QPointer<RideItem>> deleteActivities;
+        params.saveActivities = useNewThread ? &saveActivities : nullptr;
+        params.deleteActivities = useNewThread ? &deleteActivities : nullptr;
+
         if (useNewThread) {
             QFutureWatcher<void> watcher;
             QFuture<void> f = QtConcurrent::run(execScript, &params);
@@ -48,6 +57,14 @@ int FixPyRunner::run(QString source, QString scriptKey, QString &errText)
             loop.exec();
         } else {
             execScript(&params);
+        }
+
+        foreach (QString fileName, saveActivities) {
+            QString error;
+            context->athlete->rideCache->saveActivity(context->athlete->rideCache->getRide(fileName), error);
+        }
+        foreach (QPointer<RideItem> item, deleteActivities) {
+            if (item) context->athlete->rideCache->removeRide(item->fileName);
         }
 
         // output on console
@@ -76,8 +93,11 @@ void FixPyRunner::execScript(FixPyRunParams *params)
     QList<RideFile *> editedRideFiles;
     python->canvas = NULL;
     python->chart = NULL;
-    python->runline(ScriptContext(params->context, params->rideFile, params->rideItem, false,
-                                  false, &editedRideFiles), params->script);
+    ScriptContext scriptContext(params->context, params->rideFile, params->rideItem, false,
+                                false, &editedRideFiles);
+    scriptContext.saveActivities = params->saveActivities;
+    scriptContext.deleteActivities = params->deleteActivities;
+    python->runline(scriptContext, params->script);
 
     // finish up commands on edited rides
     foreach (RideFile *f, editedRideFiles) {

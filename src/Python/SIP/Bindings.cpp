@@ -1695,6 +1695,50 @@ Bindings::postProcess(QString processor, PyObject *activity) const
 }
 
 bool
+Bindings::saveActivity(PyObject *activity) const
+{
+    ScriptContext scriptContext = python->contexts.value(threadid());
+
+    // not while the activity being processed is in the RideCache,
+    // it may be in the middle of a save or delete
+    if (scriptContext.saveActivities == nullptr || scriptContext.item) return false;
+
+    // never falls back to the current activity
+    RideItem *item = fromDateTime(activity);
+    if (item == nullptr) return false;
+
+    // saved once the script has finished
+    scriptContext.saveActivities->append(item->fileName);
+    return true;
+}
+
+bool
+Bindings::deleteActivity(PyObject *activity) const
+{
+    ScriptContext scriptContext = python->contexts.value(threadid());
+
+    // the same limits as saveActivity
+    if (scriptContext.deleteActivities == nullptr || scriptContext.item) return false;
+
+    RideItem *item = fromDateTime(activity);
+    if (item == nullptr) {
+
+        // the activity being imported is not in the RideCache yet, the import does not add it
+        RideFile *f = scriptContext.rideFile;
+        if (f == nullptr || activity == NULL || !PyDate_Check(activity)) return false;
+        QDateTime dateTime(QDate(PyDateTime_GET_YEAR(activity), PyDateTime_GET_MONTH(activity), PyDateTime_GET_DAY(activity)),
+                           QTime(PyDateTime_DATE_GET_HOUR(activity), PyDateTime_DATE_GET_MINUTE(activity), PyDateTime_DATE_GET_SECOND(activity), PyDateTime_DATE_GET_MICROSECOND(activity)/10));
+        if (dateTime.toUTC() != f->startTime().toUTC()) return false;
+        f->rejected = true;
+        return true;
+    }
+
+    // deleted once the script has finished
+    if (!scriptContext.deleteActivities->contains(item)) scriptContext.deleteActivities->append(item);
+    return true;
+}
+
+bool
 Bindings::setTag(QString name, QString value, PyObject *activity) const
 {
     bool readOnly = python->contexts.value(threadid()).readOnly;

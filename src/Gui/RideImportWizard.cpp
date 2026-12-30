@@ -1109,7 +1109,14 @@ RideImportWizard::abortClicked()
             // serialize
             JsonFileReader reader;
             QFile target(tmpActivitiesFulltarget);
-            if (reader.writeRideFile(context, ride, target)) {
+            if (ride->rejected) {
+
+                // a data processor rejected it, keep it where Delete leaves an activity
+                QFile backup(context->athlete->home->fileBackup().canonicalPath() + "/" + activitiesTarget + ".bak");
+                reader.writeRideFile(context, ride, backup);
+                tableWidget->item(i,STATUS_COLUMN)->setText(tr("Rejected by a data processor"));
+
+            } else if (reader.writeRideFile(context, ride, target)) {
 
                 // now try adding the Ride to the RideCache - since this may fail due to various reason, the activity file
                 // is stored in tmpActivities during this process to understand which file has create the problem when restarting GC

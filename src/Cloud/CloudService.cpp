@@ -1683,6 +1683,15 @@ CloudServiceSyncDialog::saveRide(RideFile *ride, QStringList &errors)
     DataProcessorFactory::instance().autoProcess(ride, "Save", "ADD");
 
     JsonFileReader reader;
+
+    // a data processor rejected it, keep it where Delete leaves an activity
+    if (ride->rejected) {
+        QFile backup(context->athlete->home->fileBackup().canonicalPath() + "/" + targetnosuffix + ".json.bak");
+        reader.writeRideFile(context, ride, backup);
+        errors << tr("Rejected by a data processor");
+        return false;
+    }
+
     QFile file(filename);
     reader.writeRideFile(context, ride, file);
 
@@ -2001,6 +2010,15 @@ CloudServiceAutoDownload::readComplete(QByteArray*data,QString name,QString)
     DataProcessorFactory::instance().autoProcess(ride, "Save", "ADD");
 
     JsonFileReader reader;
+
+    // a data processor rejected it, keep it where Delete leaves an activity
+    if (ride->rejected) {
+        QFile backup(delfilename);
+        if (Context::isValid(context)) reader.writeRideFile(context, ride, backup);
+        delete ride;
+        return;
+    }
+
     QFile file(filename);
     reader.writeRideFile(context, ride, file);
 
