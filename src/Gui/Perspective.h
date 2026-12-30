@@ -155,6 +155,7 @@ class Perspective : public GcWindow
         Context *context;
         bool active; // ignore gui signals when changing views
         bool resizing; // when resizing elements, don't double dip
+        bool missedDates = false; // they were chosen while it could not be seen
         GcChartWindow *clicked; // keep track of selected charts
         bool dropPending;
 
