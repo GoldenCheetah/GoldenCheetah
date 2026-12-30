@@ -180,6 +180,27 @@ ChartHost::linked(const QObject *chart) const
     return l;
 }
 
+bool
+ChartHost::keep(const QObject *chart)
+{
+    const auto one = std::find_if(has.cbegin(), has.cend(), [&](const Has &one) { return one.chart == chart; });
+    RideItem *ride = Context::isValid(context) ? const_cast<RideItem*>(context->currentRideItem()) : NULL;
+    if (one == has.cend() || !one->what.stretch || !ride || !ride->ride()) return false;
+    const ChartEngine::Range s = *one->what.stretch;
+
+    // Not one that starts as those that AllPlot and the map make, as they change the last of theirs when dragging
+    const QString bare = tr("Interval");
+    const QList<IntervalItem*> all = ride->intervals();
+    const QString name = Utils::nameApart(bare, [&](const QString &s) { return s == bare || std::any_of(all.cbegin(), all.cend(), [&](const IntervalItem *item) { return item->name == s; }); }, "%1 %2", 1);
+
+    IntervalItem *item = ride->newInterval(name, s.from, s.to, ride->ride()->timeToDistance(s.from), ride->ride()->timeToDistance(s.to), Qt::black, false);
+    item->selected = true;
+    context->notifyIntervalsUpdate(ride);
+    context->notifyIntervalsChanged();
+    context->notifyIntervalSelected();
+    return true;
+}
+
 // it may have been deleted since, or be of another activity
 IntervalItem *
 ChartHost::pointedAt() const

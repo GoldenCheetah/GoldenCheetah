@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 to M9 signed off, M9a is next**. The plan from M9 on was changed on 29 December 2026 (11.3). See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 to M9a signed off, M10 is next**. The plan from M9 on was changed on 29 December 2026 (11.3). See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -365,6 +365,7 @@ its name on *Series* beside the formula, its colour behind *Edit* and its units 
 - A line can leave out zeros (`skipzeros`), as LTM does, because `trend()` gives 0 for a period without activities. New curves in Trends do.
 - **A program says when its samples were** with `moments { }`, in seconds from the start of the activity, one for each point. That is what links a scatter to the other charts of the activity (10.6). Where x is a time axis and has the times of the samples
   themselves it need not. One whose x is a duration, as in a curve of bests, has `moments { c(); }`, or it could be taken for such.
+- **A program gives what else is said with a value** with `texts { }`, one text for each point, or several lists of them one after the other. They are under the value of a name at the end of a curve, and after it in brackets elsewhere. Smoothing and grouping by date clear them.
 - An option may do nothing with some values of another. `needs($shade, $series, POWER, HEARTRATE)` in `parameters { }` turns it off with any other series, and says "Not for Cadence". *Built.* It goes by the value of another
   option and not by a formula, as that is all the charts so far need, and a formula would be run each time the settings are shown. One that is off keeps its value, and turns off nothing else. The program still has to do without it.
 
@@ -642,6 +643,7 @@ AllPlot and LTM already isolate an axis on hover, through `CurveColors` [V], so 
 ### 7.5 What M9a changes
 
 Decided by Mark, 28 and 29 December 2026, from the design for charts, `doc/design/Charting UI and Design System.pdf` (pages 3 to 11). 7.1 is what there is until then.
+**The names beside the curves are not accepted** (Mark, 30 December 2026, after using them). They look strange, waste space and are too radical. Mark takes them back to the design system, and they stay as they are until that is decided. `ChartScene::layoutNames()` and `placeNames()` place them for every chart, so a change is made there and once. Everything else in 7.5 works as wanted.
 **Where the design and this plan differ, the plan is right.** The design was written first. It has AllPlot, Critical Power and Aerolab as analytic apps on one frame, and this plan does not (M10, M10a and 15).
 
 *Point to ask, click to keep, drag to pick, Esc to let go.*
@@ -652,18 +654,33 @@ Decided by Mark, 28 and 29 December 2026, from the design for charts, `doc/desig
 | Pointing at an axis isolates its series, and hides the others | Pointing at a **name** isolates it, and the others turn grey. Pointing at an **axis** shows the time spent at each value |
 | The pointer is read on every y axis | Curves that are drawn together show one y axis, of the curve in front. Each lane has its own |
 | A click clears the selection | A click keeps what is pointed at. If it is a ride or an interval it opens, and if it is a moment it is pinned. Esc lets go |
-| A drag on AllPlot or the map makes an interval | A drag selects, and *Keep as interval* on a bar makes one |
+| A drag on AllPlot or the map makes an interval | A drag selects, and *Keep as interval* on a bar makes one. **On AllPlot and the map from M10**, see below |
 | Zoom has no overview of the ride | A strip of the whole ride, only while zoomed in |
-| Stacks of AllPlot | Together, in lanes, in rows of equal time, or lanes in rows. The same for any chart with time or distance along it |
+| Stacks of AllPlot | Together, in lanes, in rows of equal time, or lanes in rows. The same for any chart of an activity: lanes along time or distance, rows along time |
 
 **What has to be right for this to work:**
 
 - **A selection that is not kept has to be linked first.** Today a drag adds a "Selection #" interval and marks the ride as changed (`AllPlotWindow::setEndSelection()`, `MapWebBridge::hoverPath()`) [V]. Critical Power, Interval Summary, the
   ride editor, and the Scatter, Pedal force v velocity and Histogram charts all follow intervals, and would stop following a drag. So M9 has the linking and M9a the change.
+  **The drag on AllPlot and the map changes in M10** (Mark, 30 December 2026), both at once. AllPlot is qwt until then, so the bar would be written in code that M10 deletes. Interval Summary, the ride editor and the old Critical Power window know only intervals, and M10 has to say what each does with a stretch.
 - **Each curve keeps its own scale when drawn together**, so gridlines are only right for the curve in front, and have to change with it.
 - **Python and R** give a place for the legend, and say whether a curve is in it (`setChart`, `setCurve`). Both stay in the API (12). *Nowhere* and `legend=False` mean no name.
 - **Notes and names of reference lines have no place to be kept.** `REFERENCES` in the ride file takes one value for each, and `CPSolver` counts any with `secs` above 0 as exhaustion [V]. Where they go is open.
-- Names have to work on a narrow tile, where they overlap, and in compare with several series. Neither is designed.
+- **Names on a narrow tile:** only those that fit, the curve in front first (Mark, 30 December 2026).
+- **Names in compare with several series:** one for each subject, at the curves. The series are told apart by the style of their lines, as now (Mark, 30 December 2026).
+- **Where there is no end of a curve** (bars, histograms, scatter), names are in a row along the top. Donuts keep the names of their slices (Mark, 30 December 2026).
+- **The text of trend lines, and notes from `annotate()`**, which are in the legend now, are on one line above the plot (Mark, 30 December 2026).
+- **Top, bottom, left and right from Python and R** all mean names in the usual place (Mark, 30 December 2026).
+- **In front at first** is the first series in the settings of the chart, so its y axis is what is seen when it opens (Mark, 30 December 2026).
+- **The one y axis comes before the names,** as the 26 recorded charts with several y axes all have one on the right, where names go. Record again between the two.
+- **The order of M9a:** linking a stretch (N51, N68), pictures of the plot without its legend to compare with, one y axis, names with their values and the eye, click and pin and Esc, time at each value on an axis, the bar and the strip, lanes and rows. The keyboard and accessibility (A15) come with each and not after.
+- **Chosen while building.** Mark was given these to judge, and signed off with no objection:
+  - no bar on a scatter, as its points would move under the box
+  - no level or range kept by a click on an axis
+  - *Keep as interval* only on User Charts of an activity
+  - rows only along time, with no zoom, and not on tiles
+  - neither lanes nor rows when comparing
+  - rows are whole (`CHARTING-REVIEW-M9A.md`, N4), so with an end fixed on the axis the last goes on past it
 - From here on a converted chart is compared by its data, and by pictures of the plot without its names. There is no hidden setting to bring the legend back, as that would be two layouts to look after.
 
 ---
@@ -892,13 +909,14 @@ Built in M9. Charts of one activity show what is pointed at and selected in each
 | | What it is | On a line over time | On a scatter | On a histogram, or durations |
 |---|---|---|---|---|
 | **Moment** | A point under the pointer | The pointer, and the values then | A dot | Nothing |
-| **Stretch** | What is selected on a line over time | The rest is grey | The other dots are grey | Nothing |
+| **Stretch** | What is selected on a line over time | The rest is grey | The other dots are grey | Its curve, as an interval of that time would have (M9a) |
 | **Interval** | One that is pointed at in a list, on the map or on AllPlot | As a stretch, for as long as it lasts, in front of what is selected | The same | Its curve, as when it is selected |
 
 - **In the engine**, `ChartScene::linked()` is what a chart has and `setLinked()` what another has. A series has a `moment`, the column with the time of each sample. A moment only draws what is over the chart. A stretch draws it all, and which dots are in it is worked out once.
 - **Plots of one chart with the same x axis** follow each other in full: pointer, selection and zoom (`ChartScene::follow()`, `ChartGroup::link()`).
 - **Between charts**, `ChartHost::link()` and `linked()`, over two signals of `Context` that only it uses. It leaves out other activities, forgets all when another is selected, and withdraws what a chart had when its window is hidden.
-- **The curve of an interval** is made by the series of the selected intervals, run as if that was the only one (`DataFilterRuntime::pointed`), and kept until the chart is drawn again.
+- **The curve of an interval** is made by the series of the selected intervals, run as if that was the only one (`DataFilterRuntime::pointed`), and kept until the chart is drawn again. The engine draws it as it does any series, over the others (`ChartScene::setOver()`).
+- **The curve of a stretch** is the same, of an interval that only the chart has (`UserChart::asInterval()`): the activity does not get one, nor is it changed. Its metrics are worked out if a formula asks for one. `RideItem::bestsOf()` does not keep its bests, as it is another at each step of a drag.
 - What is selected in a chart itself comes before a stretch from another. Of two others, the last to change counts, and only that: when it has nothing any more, what the first has selected is not shown again.
   A selection made while an interval is pointed at comes before that interval, until another is pointed at.
 - **Within one chart**, `ChartGroup` keeps what its plots have for each other apart from what comes from outside, and each gets both, its own first. Zoom and selection only go to the others when they were changed, as two plots with one x axis need not have the same data.
@@ -930,7 +948,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M7** | Parameters and `trend()`. Scatter, HrPw, PfPv, Histogram | First built-in charts retired for User Charts (4.5) | XL | Signed off | 25 December 2026 |
 | **M8** | LTM | Trends as User Charts, saved charts converted | XL | Signed off | 29 December 2026 |
 | **M9** | Power Duration charts, and linking | The charts that our layouts need, as User Charts. Linked pointer, selection and x axis in the engine. Looks as it did | L | Signed off | 30 December 2026 |
-| **M9a** | Interaction | Names in place of the legend, pins, the selection bar, lanes and rows (7.5) | XL | Not started | |
+| **M9a** | Interaction | Names in place of the legend, pins, the selection bar, lanes and rows (7.5) | XL | Signed off | 30 December 2026 |
 | **M10** | AllPlot, TreeMap, small charts | AllPlot as a chart on the series table. TreeMap converted or dropped | XL | Not started | |
 | **M10a** | Critical Power and Aerolab | In C++ on the engine, with controls on the screen (4.6). The old windows go | L | Not started | |
 | **M11** | Tabs, tiles, Train | qwt removed | L | Not started | |
@@ -942,16 +960,33 @@ Status is one of: not started, in progress, ready for user testing, signed off. 
 
 ### 11.2 How each milestone runs
 
-1. **Build** in small working commits. The branch has to build, run and pass its tests at the milestone, not at every commit. After a
-   squash, only the final result is built and tested.
+1. **Build** in small working commits. The branch has to build, run and pass its tests at the milestone, not at every commit.
+   **Few builds**, see the budget below.
 2. **Check.** Automated tests, and comparison with the M0 baselines, including redraw times (6.3).
 3. **User testing.** Mark gets a build, a checklist that uses the ChartTest athlete, and a list of what could not be checked.
 4. **Fix** what testing finds, within the same milestone.
 5. **Review, fix, review**, as below, until a review of the fixes finds nothing that matters.
 6. **Sign off.** Only Mark signs off. The status table and results (11.4) are updated.
-7. **Squash.** The working commits become **one commit**, rebased on `master`, then built and tested again. A milestone that deletes a
+7. **Squash.** The working commits become **one commit**. Its files are those that were signed off, so **nothing is built or tested again**. CI builds it after the push. A milestone that deletes a
    chart gets one for each chart, after any for what they share, and a last one that only removes the old. The result is tagged locally as `charting-m0`,
    `charting-m1` and so on. The next milestone does not start before that, except that M0 and M1 run together and are separated here.
+
+#### Few builds
+
+**A milestone has 2 or 3 full builds** (Mark, 30 December 2026). M9a had about 100 and took all day, on the Mac that Mark works on. A full build is one that links the app, or `chart-baseline`, which has all of the app in it.
+
+| Build | When | What is run on it |
+|---|---|---|
+| 1 | All of the milestone is written | The whole suite and the recordings, once. Then the review |
+| 2 | All that the review found is fixed, in one batch | The checks of what changed, then the suite and the recordings, once. **Mark tests this one** |
+| 3 | Only if Mark's testing changes code, with all of it in one batch | The checks of what changed |
+
+- **Write first, then build.** Do not build after each edit, each feature or each finding. Finish the batch, and read it through.
+- **In between, compile only the files that changed**, to find what does not compile, and link nothing. What is only in `src/ChartEngine` can be tried in the small program of `unittests/Charts/engine`, which does not have the app in it. That is for a batch too, and not for each edit.
+- **Do not take fixes out one at a time to see their checks fail.** Do it only for a fault that could lose data or crash, and all of those in one build.
+- **Changes to documents, or a list of checks, need no build**, and neither does a squash. `git diff` against what was signed off has to be empty but for documents.
+- **Rebase on `master` when the next milestone starts,** and not when one ends, so that its first build covers what came in.
+- **More than 3 needs a reason, told to Mark before it is done.** The results of each milestone (11.4) say how many there were.
 
 #### Review, fix, review
 
@@ -965,7 +1000,7 @@ Asked for by Mark, 28 December 2026, after the reviews of parts 1 to 17 found ab
 2. **Write it all down**, in an inventory like `CHARTING-REVIEW.md`: a key, the finding, and its status. Each is looked up in the code before it counts. Suspected faults of memory are not put in public, but kept apart until they are confirmed.
 3. **Tell Mark** what was found and what is recommended, before any of it is changed.
 4. **Fix it.** Every item gets a row: what was done, where, and which check covers it, or that none does. What is not fixed gets a milestone or an issue.
-5. **Review the fixes**, by someone other than their author, and only those. Fix what that finds, and go on until one finds nothing that matters.
+5. **Review the fixes**, by someone other than their author, and only those. Fix what that finds, and go on until one finds nothing that matters. Reviewers read, and do not build. All of this is before build 2.
 6. **Then squash**, once. The inventory is up to date before that and not after it. After the push, look at GitHub Actions and AppVeyor to the end: Windows and Linux are only built there.
 
 **What to keep to while building.** Each of these went wrong at least once in parts 1 to 17:
@@ -976,7 +1011,7 @@ Asked for by Mark, 28 December 2026, after the reviews of parts 1 to 17 found ab
 | 2 | Use the values that are cached. The table *What a formula gets its values from* (11.4) says where they are, and is added to | `bests()` opened the file of every activity, twice for each curve (S2) |
 | 3 | What is kept has everything it depends on in its key: filter, dates, athlete, units, parameters. One function forgets it, and every way in calls that | V5, V74, V75, V76 |
 | 4 | What is kept for longer than its owner has a copy or a guarded pointer, and what another thread writes has a lock | V17, V18, V24 |
-| 5 | A check fails without its fix. Try it | V73 and V74 were in code that had a check |
+| 5 | A check fails without its fix. Read it with that in mind, and try it only as *Few builds* says | V73 and V74 were in code that had a check |
 | 6 | Check what the user sees, through the chart and in the picture, with values that are negative, 0, missing, or one alone | V70, V73, V74 |
 | 7 | An input that can't work gives a message, and never a number that looks right | V76 |
 | 8 | Time it with a long history, against what it replaces. Work something out once for a chart, not for each curve, activity or frame | S28, S30 |
@@ -1045,7 +1080,7 @@ If the number of parts changes, every title is renumbered in one go before the P
   left out of the squash (Mark, 26 December 2026).
   The line for `src/Resources` in `.gitignore` is in the review, as the files of the kinds need it.
 - Until a chart's old code is deleted, a hidden setting switches between old and new. **The old code is deleted only after sign-off.**
-- Rebase on `master` at the end of every milestone. If `master` changed a chart, take its baseline again.
+- Rebase on `master` at the start of every milestone, before its first build. If `master` changed a chart, take its baseline again.
 - If a milestone fails its exit test, stop and decide. Do not carry the failure into the next one.
 - The PR is finished when the last milestone, M14, is signed off, or at an agreed stopping point (11.5).
 
@@ -1058,7 +1093,10 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 
 > **Handover, 30 December 2026**
 >
-> - **Where we are:** M0 to M9 are signed off and squashed, M7 as a commit for each chart (11.2). **M9a is next.** See 11.4.
+> - **Where we are:** M0 to M9a are signed off and squashed, M7 as a commit for each chart (11.2). **M10 is next**: AllPlot with the Merge wizard, and TreeMap, see 11.3.
+> - **M10 has 2 or 3 full builds, and no more** (11.2, *Few builds*). Read that before writing any code.
+> - **To start M10:** rebase on `master`, which was last done on 30 December, at `a661b387a`. PRs for 3.9 are being merged, so there will be more. #5046 also sorts metrics by their translated names in the list of the old LTM settings: see whether ours has to. Compare with the recordings `baselines/m9a-fixed` in the private folder. The drag on AllPlot and the map both change (7.5).
+> - **Names go back to a more traditional legend** (Mark, 30 December 2026). Mark is updating the design system with that, and with wider concerns. **Get the new design from Mark and read it before planning M10**, and bring 7.5, M10 and M13 here in line with it. `doc/design/Charting UI and Design System.pdf` is the one before.
 > - **LTM is gone**, in Part 19. What it gave for ChartTest is kept in `unittests/Charts/baseline/ltm.json`, for the tests to compare with (11.4, M8). `LTMTrend` stays, as `PDModel` and `GenericChart` use it.
 > - **The plan from M9 on was changed on 29 December**, after Mark's design for charts: 7.5, M9 to M10a and M13 in 11.3, and what was left for later in 15. 4.6 has how settings are kept apart from their controls. The design is `doc/design/Charting UI and Design System.pdf`.
 > - **M9 is in Part 20**, with a commit for the charts, one for linking and one for the review. What the last review found is fixed in a commit after it, and is in section 7 of `CHARTING-REVIEW-M9.md`. **M9a begins with N51 there**, and then N68. What Mark decided when signing it off, and what that leaves for M9a and M10a, is at the start of 11.4, *M9 results*. All of this is done:
@@ -1069,7 +1107,7 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 >   5. Linking in the engine, then between the charts of a ride. No change to what a drag does until M9a.
 > - **Found on 29 December, and not part of the plan:** with no W'bal formula saved, the Options page shows *Differential* (`Pages.cpp`, `GC_WBALFORM`) and `WPrime` uses *Integral*. Saving that page then changes W'bal. Read in the source, not tried. It needs an
 >   issue and a PR of its own, and Mark to say which is the default.
-> - **Fixes that are also PRs for 3.9:** #5042, #5044, #5048 and #5050. When they are merged, the rebase on `master` meets them again here.
+> - **Fixes that were also PRs for 3.9:** #5042, #5044, #5048 and #5050 are merged, and come from `master`.
 >   Start with `Charts/ChartKinds.cpp`, where the kinds of chart are, `Charts/RetiredCharts.h`, which converts saved ones, and `Core/FormulaParameters.h`.
 > - **Parts 1 to 17 were reviewed from 26 to 28 December, and that is closed.** `doc/agents/CHARTING-REVIEW.md` is the inventory: all that was found, what was done about each and what checks it, and what goes to M8, M9, M11 and M13.
 >   Add to it if the review is done again. 11.4 (M8) has the table of where values come from.
@@ -2295,7 +2333,7 @@ Selecting each of the 39 charts of `charts.xml` in the sidebar, on that athlete 
 - The Power Duration charts are accepted as they are, as an app for modelling CP comes in M10a. What was dropped, as the percentiles, is for that app.
 - Selecting dates in Trends takes longer than it did, and is accepted (*Checked*, below).
 - Linking stays in M9 and is not done with the design system, as M9a needs it: a drag will no longer add an interval, and Scatter, Histogram and the charts of durations follow those (7.5). Mark has not judged how it feels to use. That is for M9a, and how it looks for M13.
-- The date of a best and the pace of a point are looked at again in M9a, with the readout. The programs for Activities and Trends stay as two.
+- The date of a best and the pace of a point were left for M9a, with the readout, and are there now. The programs for Activities and Trends stay as two.
 - Before M9a there is one more review, by another model than the one that wrote it. What it found is in section 7 of `CHARTING-REVIEW-M9.md`, and is fixed in a commit after Part 20.
 
 **The baselines** of the seven Power Duration charts are the same as those of M6a, to the byte and the pixel. They did not show enough, as ChartTest has no performance tests, runs or swims. `durations.py` makes an athlete that has them, with reference lines, and
@@ -2319,9 +2357,9 @@ chart, `Estimator` and `estimate()` make their calls, and with too few points, n
 **The charts are a kind of User Chart**, `durations`, for an activity and for dates. The seven in our layouts name the kind, what is chosen in it, and an axis or a filter where they have one of their own. Ones that users have saved open in the old window until M10a.
 
 - **The options:** *Data*, *Model* (none, 2 parameter, 3 parameter, Extended), *Fit* (envelope, least squares), *Fit to* (bests, or performance tests when there are 3), *Only the best efforts* and *Shade zones*. For an activity also *Months of bests before the activity*.
-- **Dropped:** the percentiles beside the results, which only the old window has now, with the summary of the fit, the endurance index, the pace of Vmax and min/500m for rowing. The date of a best, and the pace of a point, which its tooltip had.
+- **Dropped:** the percentiles beside the results, which only the old window has now, with the summary of the fit, the endurance index, the pace of Vmax and min/500m for rowing. The date of a best, and the pace of a point, which its tooltip had, came back in M9a.
   Heat, effort, delta and percent are not on in any chart we ship, nor are the limits of each part of the fit, which are those we ship, linear regression, two models that can't be chosen anywhere else, and work, xPower, VAM and the veloclinic plot as data.
-- **For it, and for any formula:** `pdfit()`, `pdmodel()`, `activities(sport, ...)`, `meanmax(SERIES, efforts, ...)`, `meanmax(SERIES, interval)`, `pacestring()`, `monthsbefore()`, `config(runpace)`, `sport(run)`, `series("Label", POWER, bests)`, `references()`, `comparing()`, `annotate(points, ...)`, a series for each selected interval (`eachinterval`), and `$series = POWER` in a formula.
+- **For it, and for any formula:** `pdfit()`, `pdmodel()`, `activities(sport, ...)`, `meanmax(SERIES, efforts, ...)`, `meanmax(SERIES, dates, ...)`, `meanmax(SERIES, interval)`, `pacestring()`, `monthsbefore()`, `config(runpace)`, `sport(run)`, `series("Label", POWER, bests)`, `references()`, `comparing()`, `annotate(points, ...)`, a series for each selected interval (`eachinterval`), and `$series = POWER` in a formula.
 - **Compared with the old window**, on a ride, a run, a swim and a year, with `--part --only '^durations$'`: bests, best efforts, tests, the curve of the activity and what a model was fitted to are the same. So is the Extended model, and the other two are once moved by a second, see below.
 
 **Numbers that change**, from the old window:
@@ -2388,6 +2426,98 @@ In any User Chart, a series that has nothing is no longer named in the legend, u
 - A tile that is removed while something is selected in it: the chart is, as a tile would.
 - Data other than power and speed in the charts of durations, and units that are not metric but for a pace.
 
+#### M9a results: signed off by Mark, 30 December 2026
+
+Mark used it with the test athlete: "totally works". **But not the names beside the curves:** "it just looks really strange and wastes space. too radical". They go back to the design system (7.5).
+
+There were about 100 builds, far too many, so 11.2 now has a budget. The squash was not built again, as its code is what was tested.
+
+**A stretch has a curve on a histogram and on durations** (N51), and it is drawn as any series is (N68). See 10.6.
+
+- **It follows the drag.** Median for a step, on the activity of 5 hours: 9.9 ms for the histogram and 12.2 for durations. That was 16.3 for durations, until the bests of an interval no longer worked out series that they don't use (`RideFileCache::meanMaxOf()`). The bests are the same.
+  Several such charts on a page add up, and that was not timed.
+- **Not yet:** a chart that is opened while something is selected in another does not know of it until the selection changes, as `ChartHost` only hears of changes. Older than M9a.
+
+**Every chart is recorded without its legend too**, as `<name>-plot.png`, for the 227 of 283 that the engine draws. `--compare` says `plot differs` when that has changed.
+
+- All 283 were recorded with the commit for N51 and N68 and with the one before it, on the same athlete. Only the two Images charts differ, which show their folder.
+- The recordings to compare names with are in the private folder, as `baselines/m9a-before-names`. Those called `m9` are from before the Power Duration charts, so 31 differ from them: 14 are those seven charts, alone and compared, 2 are Images, and 15 have a legend that now leaves out series with no data.
+- They are taken with neither legend nor names, so they show that what is drawn in the plot has not changed. They don't show the room that names take from it, which needs checks of its own. For a chart whose y axes become one (7.5) they will differ, so do that apart from the names, and record again between the two.
+- An athlete has to be warmed by recording a chart, until it no longer says that the metrics were calculated again. A run of `--test` is not enough. Metrics are rounded when read back, and nearly 100 charts then differ.
+
+**One y axis is seen, of the curve in front**, and the grid is its grid (`ChartScene::inFront()`, `seen()`).
+
+- In front is the first series that is not hidden, or the one whose name the pointer is on, which is then drawn over the others too. A click on a name keeps it in front, and another lets it go.
+- All y axes are on the left, in the same place, with room for the widest. So the plot doesn't move when another is in front. `opposite` is only for x axes now, and *right* from a script means left.
+- All 283 charts were recorded. The 26 with several y axes have another image, and two Images charts. No data differs, but for the side of the axis. The recordings to compare names with are now `baselines/m9a-one-axis`.
+
+**Names are in place of the legend** (`ChartScene::layoutNames()`, `placeNames()`, `drawNames()`).
+
+- **At the ends of curves**, with the value under each: that at the pointer, or the average of what is selected when the pointer is not there. They move apart when they would be over each other, and a line joins each to its curve. They follow it as the chart is zoomed.
+- **Along the top** where there is no such end: with bars, on a scatter, and on a histogram, which is a line with steps along something other than time. The x axis is there too, as not every category has its name along the axis.
+- **The eye** hides the curve, and is in its color. The name is in the color of text, as some curves are too pale to read. A click anywhere on one that is hidden brings it back.
+- **Pointing at a name** makes the others grey and brings its curve to the front.
+- **Room:** names take at most 0.3 of the width, and are cut short with "…". A chart too narrow for a value has none, and one that is not tall enough has those that fit.
+- **Compare:** one for each subject, whose eye hides all of its series. The table of subjects and series is gone, so one series can't be hidden for them all, and nothing says which style of line is which.
+- **Settings** have *Names*: at the curves, or none. The places that were saved are read as at the curves.
+- All 283 charts were recorded. 211 have another image, and none has another plot, other data or other tiles.
+- A chart that asks for no legend has no names. Up and down on the keyboard are the only way to its other y axes.
+
+**A click pins, and Esc lets go** (`ChartScene::pins()`, `letGo()`, `key()`).
+
+- **A click on a line** along time, distance or durations pins that place. The names then have the difference from it, or the values there when the pointer is elsewhere. The pointer's label says how far away it is. Charts beside it with the same x axis are pinned with it. Charts in other windows are not.
+- **Not on dates or when comparing dates**, as in the design. A click there, and on a scatter, opens the activity if there is one, and otherwise clears the selection, as before.
+- **A click no longer clears a selection on a line.** Esc does. It lets go of one thing each time: the pin, the selection, the curve kept in front, and then the zoom. The first click of a double click moves no pin.
+- **The keyboard:** left and right move the pointer, with shift they pick a stretch, up and down change the curve in front and go on to the chart beside it, Enter zooms to what is selected or pins, H hides the curve in front, and with shift it brings back all that are hidden, as there may be no room for their names.
+- **On an Overview** a chart has the keyboard once it is clicked, or tabbed to, which draws a line around it. Before that, and after Esc has nothing left to let go of, the arrows scroll the page.
+- **For accessibility tools** what is seen is said in words (`ChartScene::sentence()`), as the description of the widget, and as an announcement when a key changes it. Not tried with VoiceOver.
+
+**Pointing at an axis shows the time at each value** (`ChartScene::spread()`, `beyond()`), in place of isolating its series.
+
+- **Of the curve in front**, over what is seen of it: bars along the axis, the curve in color only above the pointer, and "0:33:30 above 229, 28%". On a scatter it is the number of points, on either axis. By distance and by date it is distance and days.
+- **Not on durations, bars or histograms**, as there is no time at a value there.
+- **The bars are round numbers wide** (1, 2 or 5). Whole watts in bars of 2.3 W made a comb that was not in the ride.
+- **A stop in the recording is not counted.** A step of more than 10 times the one before it is one.
+- **It is drawn with the chart and not over it.** The GPU draws no curves in the overlay (`RhiRenderer.cpp`, a warning is all there is), so the lit curve was missing there and no check saw it. The checks now fail for any curve in an overlay. A move along the axis takes 0.5 ms for the 5-hour ride.
+- **With the keyboard:** A goes to the axis, up and down along it, Esc leaves it.
+- **Not in M9a:** keeping a level or a range by a click on the axis, as in the design. It is kept as a reference line, which has no place for a name yet (7.5).
+
+**A stretch that is selected has a bar, and there is a strip while zoomed in** (`ChartScene::refit()`, `buttons()`, `drawStrip()`).
+
+- **They take room only when there is a use for them,** and only once the mouse button is up, as the plot would move under it. What is selected stays in its place along x. A chart too low for them has none, and the keys and double click do the same.
+- **The bar** has *Keep as interval* (K) and *Zoom in* (Enter). The engine knows nothing of rides: `ChartScene::Action` is what it can ask for, and `ChartGroup::acted()` says which.
+- **`ChartHost::keep()` is the one place that makes the interval.** It is called "Interval 1" and so on. AllPlot and the map change the last interval when its name starts as theirs do ("Selection #"), so none that is kept may. The selection goes, and the interval is selected in its place.
+- *Keep as interval* is on User Charts of an activity, and not in Trends, when comparing, on Python and R charts, or where samples have no time.
+- **No bar on a scatter.** Its points would move under a box as it is let go, and a double click zooms.
+- **The strip** has all of the curve in front. Drag it to move along, an end to show more or less, and click elsewhere to go there. Not on scatters, bars and durations. With the keyboard, left and right at the edge move what is seen.
+- **Of plots one above the other** with the same x axis, the first has the bar and the last the strip (`ChartGroup::arrange()`).
+
+**The day of a best and the pace of a point** are under the value on the charts of durations (N10).
+
+- `meanmax(SERIES, dates)` gives the day of each best, and `pacestring()` and `datestring()` take a vector. The program puts them in `texts { }`, which `ChartScene::more()` writes.
+- A best has its day, and for speed its pace. The model, an activity and a selected interval have the pace only.
+- Where there is no room for more lines, or names are along the top, they follow the value in brackets.
+- The checks look for an activity on that day which has that best, and compare the pace with `PaceZones::kphToPaceString()`.
+
+All 283 charts were recorded with the final code. Against those from before the fixes 8 differ, all as meant: the six of durations have another width or curve at their names, and the plots of the two with stacked panels are about a pixel narrower, as their lanes are now measured at the size they end up with. Without names they are the same to the byte. The recordings to compare M10 with are `baselines/m9a-fixed`.
+
+**The review of M9a** found 31 things, and those of the fixes 8 more and then 3. All are in `CHARTING-REVIEW-M9A.md`, and all but one are fixed: the last row is whole when the end of the axis is fixed.
+
+**Lanes, and rows of equal time** (`ChartGroup::setShape()`, `GenericChart::laned()`, `inRows()`).
+
+- **There is no other way of drawing for them.** Each lane of each row is a `ChartScene`, as each plot of a stack was. `GenericChart` cuts the description, `ChartGroup` places the scenes and what they do together, and `ChartWidget` scrolls. Rows have the same `Dataset`, so no samples are copied.
+- **Lanes are what *Single series per plot* gives** when every series is a line or an area of one activity, along the same time or distance, one above the other. Plots begin and end at the same place and are as high, with one x axis under the last. A lane that is hidden leaves its room to the others and keeps its name. Tiles have lanes too.
+- **Rows are a setting of a User Chart**, `rows` in its JSON, in minutes: 5, 10, 15, 20, 30, 45, 60 or 120, as AllPlot's stacks. Not there when it is none, so other charts are saved as they were.
+- **Rows have the same y axes**, begin on a round time, and say the averages of the row with the names when nothing is pointed at.
+- **A selection runs on from one row to the next** (`ChartGroup::run()`), with the mouse and with Shift and the arrows. It is one stretch for the bar, for *Keep as interval* and for linked charts, and its length is written once, where it starts. Averages and trends are of all of it, in every row. What is hidden, in front or pinned is so in every row.
+- **The keyboard** goes on to the next row, which is scrolled into view.
+- **Rows are only along time**, not on tiles, in Trends or when comparing, and rows are not zoomed.
+- **Time for the 5-hour ride:** 420 lanes (7 in each of 60 rows) are set in 37 ms and 60 rows in 9 ms. A move or a drag takes less than 0.1 ms, and a frame of what is seen up to 9 ms with a selection, so scenes are made for all of them and not only for those in view.
+- **All 283 charts were recorded again.** 3 differ, the stacked ones along time, as they should. A stack with no samples in it, or not of an activity, is as it was.
+- **Found on the way:** the bar and the strip did not move with a chart that is scrolled, and a press on another plot that came with no move left the pointer on the first. Both have a check.
+
+What was chosen while building is at the end of 7.5.
+
 #### What a formula gets its values from
 
 Anything new uses what is in this table, or adds to it. It does not work the same out again.
@@ -2409,6 +2539,7 @@ Anything new uses what is in this table, or adds to it. It does not work the sam
 | A name that no other has | `Utils::nameApart()` |
 | Whether a series has bests | `RideFileCache::hasMeanMax()` |
 | A pace, and its units | `PaceZones`, by the settings for run and swim: `pacestring()`, `config(runpace)` and `config(swimpace)` |
+| Which day a best is from | `RideFileCache::meanMaxDates()`, by `meanmax(SERIES, dates)` |
 | Best efforts | `RideFileCache::bestEfforts()`, for `meanmax(SERIES, efforts)` and the old CP window. The rest are the bests of `meanmax()` |
 | A model of power or speed by duration | `PDModel`, by `pdfit()` and `pdmodel()`. `PDModel::kinds()` is all of them. The estimates of an athlete are fitted by `Estimator` |
 | Zones, and lines at a value | `zones()`, `config()`, and `references()` for the reference lines of the user |
@@ -2563,12 +2694,12 @@ Moving providers off the GUI thread needs care. The DataFilter parser uses globa
 | 12 | Does wheel zoom need a modifier key? | **Decided: yes** |
 
 | 13 | Port the built-in charts, or ship them as User Charts? | **Decided: User Charts where they can be** (4.5). AllPlot stays a chart of its own, Critical Power and Aerolab are tools in C++ (M10a), and TreeMap is decided in M10 |
-| 14 | Do names replace the legend before M13? | **Decided: yes, in M9a** (Mark, 29 December 2026) |
+| 14 | Do names replace the legend before M13? | **Decided: yes, in M9a** (Mark, 29 December 2026). **Open again:** not beside the curves (Mark, 30 December 2026). Where they go is for the design system |
 | 15 | Are apps that a user can change part of this plan? | **Decided: no** (Mark, 29 December 2026). See 15 |
 | 16 | How are settings and controls kept apart from charts? | **Decided: as in 4.6** (Mark, 29 December 2026) |
 | 17 | What do Critical Power and Aerolab do in compare? | Critical Power as today. Aerolab ignores it today, so *not applicable*, which would change 9.3. For M10a |
 | 18 | Which CP is right when the zones, the estimates and Critical Power differ? | For M10a |
-| 19 | Where are notes, and names of reference lines, kept? | For M9a |
+| 19 | Where are notes, and names of reference lines, kept? | For M10, with the drag on AllPlot |
 | 20 | Does a chart saved with *Animate* off stay still when *Motion* is on by default? | For M13 |
 
 The order of work is in section 11.

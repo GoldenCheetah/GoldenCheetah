@@ -109,7 +109,41 @@ IntervalItem::refresh()
 
 
     // ok, lets collect the metrics
-    QHash<QString,RideMetricPtr> computed=RideMetric::computeMetrics(rideItem_, Specification(this, f->recIntSecs()), factory.allMetrics());
+    collect(factory.allMetrics());
+
+    // clean any bad values
+    for(int j=0; j<factory.metricCount(); j++)
+        if (std::isinf(metrics_[j]) || std::isnan(metrics_[j])) {
+            metrics_[j] = 0.00f;
+            count_[j] = 0.00f;
+        }
+}
+
+double
+IntervalItem::stretchMetric(const QString &symbol, bool useMetricUnits)
+{
+    const RideMetricFactory &factory = RideMetricFactory::instance();
+    const RideMetric *m = factory.rideMetric(symbol);
+    if (!m) return 0;
+
+    // those that nobody has asked for are not a number
+    if (metrics_.size() != factory.metricCount()) {
+        metrics_.fill(std::numeric_limits<double>::quiet_NaN(), factory.metricCount());
+        count_.fill(0, factory.metricCount());
+    }
+    if (std::isnan(metrics_[m->index()])) {
+        // a user metric may ask for any other, and does not say which
+        if (m->isUser()) refresh();
+        else if (rideItem_->ride_) collect(QStringList(symbol));
+        if (!std::isfinite(metrics_[m->index()])) metrics_[m->index()] = 0;
+    }
+    return getForSymbol(symbol, useMetricUnits);
+}
+
+void
+IntervalItem::collect(const QStringList &metrics)
+{
+    QHash<QString,RideMetricPtr> computed=RideMetric::computeMetrics(rideItem_, Specification(this, rideItem_->ride_->recIntSecs()), metrics);
     // take a deep copy, quick before the thread exits.
     //XXXcomputed.detach();
 
@@ -126,13 +160,6 @@ IntervalItem::refresh()
             stdvariance_.insert(i.value()->index(), stdvariance);
         }
     }
-
-    // clean any bad values
-    for(int j=0; j<factory.metricCount(); j++)
-        if (std::isinf(metrics_[j]) || std::isnan(metrics_[j])) {
-            metrics_[j] = 0.00f;
-            count_[j] = 0.00f;
-        }
 }
 
 

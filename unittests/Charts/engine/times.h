@@ -32,7 +32,7 @@ inline Timing measure(Offscreen &gpu, std::vector<ChartScene*> scenes, std::func
 inline int runTimes(const Rides &rides)
 {
     Offscreen gpu;
-    printf("chart\tdata\tselect cpu\tselect done\tredraw cpu\tredraw done\thover cpu\thover done\n");
+    printf("chart\tdata\tselect cpu\tselect done\tredraw cpu\tredraw done\thover cpu\thover done\taxis cpu\taxis done\n");
     auto row = [&](const QString &name, const char *data, QSize size, std::function<ChartSpec(int)> spec) {
         gpu.size(size, 2);
         ChartScene s;
@@ -45,7 +45,10 @@ inline int runTimes(const Rides &rides)
         const Timing redraw = measure(gpu, { &s }, [&](int i) { s.zoomTo(x, { full.from, full.to - full.span() * (i % 2 ? 0.001 : 0.002) }, false); s.advance(16); return true; });
         s.resetZoom();
         const Timing hover = measure(gpu, { &s }, [&](int i) { s.move(QPointF(size.width() * (0.2 + 0.025 * i), size.height() * 0.45)); return false; });
-        printf("%s\t%s\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\n", qPrintable(name), data, select.cpu, select.done, redraw.cpu, redraw.done, hover.cpu, hover.done);
+        const SeriesSpec *front = s.inFront();
+        const QPointF on = front ? s.axisRect(front->yaxis).center() : QPointF();
+        const Timing along = measure(gpu, { &s }, [&](int i) { s.move(QPointF(on.x(), size.height() * (0.2 + 0.025 * i))); return true; });
+        printf("%s\t%s\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\n", qPrintable(name), data, select.cpu, select.done, redraw.cpu, redraw.done, hover.cpu, hover.done, along.cpu, along.done);
         fflush(stdout);
     };
     auto fresh = [](const Ride &r) { // the same samples in new columns
@@ -140,6 +143,40 @@ inline int runTimes(const Rides &rides)
         }
         printf("%d charts\t%.2f\t%.2f\t%.2f\n", n, middle(cpu), middle(done), *std::max_element(done.begin(), done.end()));
         fflush(stdout);
+    }
+    // every row and lane is a chart, of which only those that can be seen are drawn
+    printf("\nrows of the longest ride, 1530 x 863\tcharts\tset\tscroll\tmove\tdrag\tdraw\tGPU done\n");
+    for (int lanes : { 1, 7 }) for (int minutes : { 5, 20 }) {
+        ChartSpec c = rideSpec(rides.stress, 7);
+        for (SeriesSpec &s : c.series) s.moment = s.x;
+        const int rows = int(std::ceil(rides.stress.data->column(0)->highest() / 60 / minutes));
+        const double high = rows * std::max(170, lanes > 1 ? 90 * lanes : 0);
+        QList<QList<ChartSpec>> all;
+        for (int k = 0; k < lanes; k++) {
+            all << rowsOf(lanes > 1 ? laneOf(c, k) : c, rows, minutes * 60);
+        }
+        ChartGroup g;
+        QElapsedTimer t;
+        const auto took = [&](int times, std::function<void(int)> what) { t.start(); for (int i = 0; i < times; i++) what(i); return double(t.nsecsElapsed()) / 1e6 / times; };
+        const double set = took(3, [&](int) {
+            g.setCount(rows * lanes);
+            g.setShape(rows, lanes > 1);
+            g.share(QRectF(0, 0, 1530, high), false);
+            for (int r = 0; r < rows; r++) for (int k = 0; k < lanes; k++) g.scene(r * lanes + k)->setSpec(all[k][r], false);
+            g.arrange();
+        });
+        const double scroll = took(20, [&](int i) { g.share(QRectF(0, -20 * i, 1530, high), false); });
+        g.share(QRectF(0, 0, 1530, high), false);
+        const double move = took(20, [&](int i) { g.move(QPointF(300 + 20 * i, 100)); });
+        g.press(QPointF(300, 100));
+        const double drag = took(20, [&](int i) { g.move(QPointF(400 + 20 * i, 700)); });
+        g.release(QPointF(800, 700));
+        const double draw = took(20, [&](int) { DrawList l; g.draw(l, QRectF(0, 0, 1530, 863)); g.drawOverlay(l, QRectF(0, 0, 1530, 863)); });
+        gpu.size(QSize(1530, 863), 2);
+        const auto frame = [&](int) { DrawList l, o; g.draw(l, QRectF(0, 0, 1530, 863)); g.drawOverlay(o, QRectF(0, 0, 1530, 863)); gpu.draw(l, o, gl_ground); };
+        frame(0);
+        const double done = took(20, frame);
+        printf("%d minutes, %d lanes\t%d\t%.1f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\n", minutes, lanes, rows * lanes, set, scroll, move, drag, draw, done);
     }
     return 0;
 }

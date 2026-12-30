@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ChartPage.h"
+#include "ChartView.h"
 #include "Colors.h"
 #include "MainWindow.h"
 #include "PainterRenderer.h"
@@ -339,8 +340,11 @@ ChartPage::drawScenes(DrawList &list, const PageItem *item, bool over) const
     const size_t first = list.size();
     const QRectF all(QPointF(0, 0), item->chartsAt.size());
     list.push_back(Clip { all });
-    if (over) item->charts->drawOverlay(list, all);
-    else item->charts->draw(list, all);
+    if (!over) item->charts->draw(list, all);
+    else {
+        item->charts->drawOverlay(list, all);
+        if (ringed && item == keyed) ChartEngine::drawFocus(list, all);
+    }
     if (list.size() == first + 1) { list.pop_back(); return; }
     ChartEngine::place(list, first, place(item).topLeft() + item->chartsAt.topLeft() * zoom_, zoom_);
     list.push_back(Clip {});
@@ -529,6 +533,7 @@ void
 ChartPage::mouseMoveEvent(QMouseEvent *event)
 {
     mouse = event->globalPosition().toPoint();
+    if (!grabbed() && (pressed || pressedChart) && !(event->buttons() & Qt::LeftButton)) releaseMouse(); // it was let go of somewhere else
     if (grabbed()) grabMoved(event);
     else if (pressedChart) pressedChart->charts->move(onCharts(pressedChart, pointer()));
     else if (pressed) pressed->mouse(PageMouse { PageMouse::Drag });
@@ -544,8 +549,9 @@ ChartPage::mousePressEvent(QMouseEvent *event)
     hover(); // it may have come here without moving
     if (grabEdge(event)) return;
     const Under now = under(pointer());
+    if (keyed && (!now.chart || now.tile != keyed)) letKeysGo();
     if (now.chart) {
-        if (now.tile->chartsAnswer && now.tile->charts->press(onCharts(now.tile, pointer()))) pressedChart = now.tile;
+        if (now.tile->chartsAnswer && now.tile->charts->press(onCharts(now.tile, pointer()))) { pressedChart = keyed = now.tile; ringed = false; }
     } else if (now.part) {
         if (!now.part->answers()) return;
         pressed = now.part;
@@ -605,9 +611,77 @@ ChartPage::wheelEvent(QWheelEvent *event)
     scrollTo(viewY - delta * gl_wheelscale);
 }
 
+// the arrows are for the page again
+void
+ChartPage::letKeysGo()
+{
+    keyed = NULL;
+    ringed = false;
+    redraw();
+}
+
+void
+ChartPage::sayKeyed()
+{
+    ChartEngine::say(this, keyed->called() + ". " + keyed->charts->sentence());
+}
+
+bool
+ChartPage::chartKey(QKeyEvent *event)
+{
+    if (!keyed || !keyed->visible || !keyed->charts || !keyed->chartsAnswer) return false;
+    if (!ChartEngine::key(*keyed->charts, event)) {
+        // with nothing left to let go of, the keys are for the page again
+        if (event->key() == Qt::Key_Escape) letKeysGo();
+        return false;
+    }
+    sayKeyed();
+    return true;
+}
+
+bool
+ChartPage::keyTo(bool next)
+{
+    // in the order that they are read
+    QList<PageItem*> can;
+    foreach (PageItem *item, tiles) if (item->visible && item->charts && item->chartsShown && item->chartsAnswer && item->charts->count()) can << item;
+    std::stable_sort(can.begin(), can.end(), [](PageItem *a, PageItem *b) { return a->geom.top() != b->geom.top() ? a->geom.top() < b->geom.top() : a->geom.left() < b->geom.left(); });
+    const int at = can.indexOf(keyed), to = at < 0 ? (next ? 0 : can.count() - 1) : at + (next ? 1 : -1);
+    if (to < 0 || to >= can.count()) { letKeysGo(); return false; }
+    keyed = can[to];
+    ringed = true;
+    const QRectF where = keyed->geom;
+    if (where.top() < viewY || where.bottom() > viewY + view.height() / zoom_) scrollTo(int(where.top()) - gl_step / 2);
+    sayKeyed();
+    redraw();
+    return true;
+}
+
+bool
+ChartPage::focusNextPrevChild(bool next)
+{
+    return keyTo(next) || QWidget::focusNextPrevChild(next);
+}
+
+void
+ChartPage::focusInEvent(QFocusEvent *event)
+{
+    if (event->reason() != Qt::TabFocusReason && event->reason() != Qt::BacktabFocusReason) return;
+    keyed = NULL;
+    keyTo(event->reason() == Qt::TabFocusReason);
+}
+
+void
+ChartPage::focusOutEvent(QFocusEvent *)
+{
+    ringed = false;
+    redraw();
+}
+
 void
 ChartPage::keyPressEvent(QKeyEvent *event)
 {
+    if (chartKey(event)) return;
     const int screen = view.height() / zoom_;
     switch (event->key()) {
     case Qt::Key_Home: scrollTo(0); break;

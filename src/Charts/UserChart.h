@@ -32,6 +32,7 @@
 #include "GcPane.h"
 #include <QPointer>
 #include <list>
+#include <memory>
 #include "GenericChart.h"
 #include "ChartHost.h"
 #include "ChartOptions.h"
@@ -182,10 +183,14 @@ class UserChart : public QWidget {
         };
         QVector<Subject> subjects(std::list<FilterSet> &filters);
         void compute(GenericSeriesInfo &series, const Subject &subject, const Specification &spec = Specification()); // of an interval, or all of it
-        QVector<ChartEngine::ChartScene::Trace> traces(IntervalItem *interval);
-        struct Traced { double start, stop; QVector<ChartEngine::ChartScene::Trace> traces; }; // it may have been changed since
+        QList<GenericSeriesInfo> curvesOf(IntervalItem *interval);
+        struct Traced { double start, stop; QList<GenericSeriesInfo> curves; }; // it may have been changed since
         QHash<IntervalItem*, Traced> traced; // those there have been since it was last drawn
-        IntervalItem *pointed = NULL, *tracing = NULL; // the interval that has one now, and while it is worked out
+        IntervalItem *pointed = NULL, *tracing = NULL; // the interval that has curves now, and while they are worked out
+        QStringList intervalsNow() const;
+        QStringList intervalsThen; // that the activity had, as it was last worked out
+        std::unique_ptr<IntervalItem> selection; // what is selected in another chart, which the activity does not have as an interval
+        IntervalItem *asInterval(const ChartEngine::Range &stretch);
         bool unlinked = false; // since it could not be seen
         bool isTime(const GenericSeriesInfo &series, RideItem *ride) const;
         const QStringList &matching(Context *athlete, const QString &filter);
@@ -366,6 +371,8 @@ class UserChartSettings : public QWidget {
         QComboBox *type;
         QComboBox *legpos;
         QCheckBox *stack;
+        QComboBox *rows; // of an activity
+        QFormLayout *layoutForm;
         QComboBox *orientation;
         QSlider *scale;
         ColorButton *bgcolor;

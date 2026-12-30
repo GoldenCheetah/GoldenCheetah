@@ -89,12 +89,12 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
         mouse.leave();
         results.check("the legend clears when the pointer moves off", values() == 0);
         if (!pie) {
-            mouse.click(s.legendRect(first.id).center());
+            mouse.click(s.eyeRect(first.id).center());
             still(s);
             const bool hid = s.hidden(first.id) && s.opacity(first.id) == 0;
-            mouse.click(s.legendRect(first.id).center());
+            mouse.click(s.eyeRect(first.id).center());
             still(s);
-            results.check("click a legend entry to hide a series, and again to show it", hid && s.opacity(first.id) == 1);
+            results.check("click an eye to hide a series, and again to show it", hid && s.opacity(first.id) == 1);
         }
         return;
     }
@@ -175,33 +175,35 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
     s.drawOverlay(over);
     int axes = 0, written = 0;
     for (const AxisSpec &a : s.spec().axes) {
-        if (!a.vertical) continue;
+        if (!a.vertical || s.axisRect(a.id).isEmpty()) continue;
         axes++;
         bool found = false;
         for (const auto &i : over) if (auto t = std::get_if<Text>(&i)) if (s.axisRect(a.id).adjusted(-1,-1,1,1).contains(t->at) && qAbs(t->at.y() - at(0, 0.31).y()) < 1) found = true;
         written += found;
     }
-    results.check("the pointer's value is on every y axis", axes && written == axes, QString("%1 of %2").arg(written).arg(axes));
+    results.check("the pointer's value is on the y axis, and there is one", axes == 1 && written == axes, QString("%1 of %2").arg(written).arg(axes));
 
-    bool isolated = true;
-    for (const AxisSpec &a : s.spec().axes) {
-        if (!a.vertical) continue;
-        mouse.move(s.axisRect(a.id).center());
+    // how much was at each value, but not on a chart of durations, or of how much there already is of each
+    const bool steps = std::any_of(s.spec().series.begin(), s.spec().series.end(), [](const SeriesSpec &c) { return c.steps && c.dates < 0; });
+    if (const AxisSpec *along = s.spec().axis(first.xaxis); along && !along->log && !(steps && along->kind != AxisSpec::Time && along->kind != AxisSpec::Date)) {
+        const SeriesSpec *front = s.inFront();
+        mouse.move(s.axisRect(front->yaxis).center());
         still(s);
-        for (const SeriesSpec &c : s.spec().series) if (s.opacity(c.id) != (c.yaxis == a.id ? 1 : 0)) isolated = false;
+        DrawList above;
+        s.drawOverlay(above);
+        for (const auto &i : above) if (std::holds_alternative<Curve>(i)) results.check("no curve is drawn over a chart, where the GPU has none", false);
+        const bool says = !s.beyond().isEmpty() || !front->data->column(front->y)->count();
         mouse.move(at(0.5, 0.5));
-        still(s);
-        for (const SeriesSpec &c : s.spec().series) if (s.opacity(c.id) != 1) isolated = false;
+        results.check("pointing at the y axis says how much was above that, until the pointer leaves", says && s.beyond().isEmpty(), front->id);
     }
-    results.check("hover over an axis shows only its series, until the pointer leaves", isolated, QString("%1 axes").arg(axes));
 
     if (first.legend) { // it may have none
-        mouse.click(s.legendRect(first.id).center());
+        mouse.click(s.eyeRect(first.id).center());
         still(s);
         const bool hid = s.hidden(first.id) && s.opacity(first.id) == 0;
-        mouse.click(s.legendRect(first.id).center());
+        mouse.click(s.eyeRect(first.id).center());
         still(s);
-        results.check("click a legend entry to hide a series, and again to show it", hid && s.opacity(first.id) == 1, first.id);
+        results.check("click an eye to hide a series, and again to show it", hid && s.opacity(first.id) == 1, first.id);
     }
 
     // selection, with statistics compared with our own
@@ -256,7 +258,12 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
     results.check("double click a selection to zoom to it, and again to see everything", zoomed && s.range(x) == full);
     mouse.drag(from, to);
     mouse.click(scatter ? empty : at(0.9, 0.5));
-    results.check("click without dragging clears the selection", !s.selecting());
+    if (s.pinned()) {
+        results.check("a click pins, and leaves the selection", s.selecting());
+        QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        for (int i=0; i<2; i++) QCoreApplication::sendEvent(mouse.target(), &escape);
+        results.check("escape lets go of both", !s.pinned() && !s.selecting());
+    } else results.check("click without dragging clears the selection", !s.selecting());
 
     // all of that without copying a sample, or sending one to the GPU a second time
     const qint64 sent = RhiRenderer::sampleBytesSent();
@@ -368,6 +375,7 @@ void testScroll(ChartWidget *widget)
     ChartEngine::ChartView *view = widget->view();
     QWidget *window = view->window();
     const QSize size = window->size();
+    const bool lanes = view->charts().lanes(); // which may be lower, so that a few of them fit
     window->setFixedSize(size.width(), 500);
     settle(200);
     const double top = view->scene(0)->rect().top(), tall = view->scene(0)->rect().height();
@@ -376,8 +384,11 @@ void testScroll(ChartWidget *widget)
     QWindowSystemInterface::handleWheelEvent(window->windowHandle(), view->mapTo(window, at), view->mapToGlobal(at), QPoint(), QPoint(0, -120));
     settle(100);
     const double after = view->scene(0)->rect().top();
-    results.check("charts that do not fit are no smaller than they may be, and the wheel scrolls them", top == 0 && tall >= 225 && after < 0, QString("%1 high, moved %2").arg(tall).arg(after));
+    if (lanes && 90 * dpiYFactor * view->count() <= view->height()) results.check("lanes that fit are all there, and nothing scrolls", top == 0 && after == 0 && qAbs(view->scene(view->count() - 1)->rect().bottom() - view->height()) <= 1, QString("%1 high of %2, moved %3").arg(tall).arg(view->height()).arg(after));
+    else {
+    results.check("charts that do not fit are no smaller than they may be, and the wheel scrolls them", top == 0 && tall >= (lanes ? 85 : 225) && after < 0, QString("%1 high, moved %2").arg(tall).arg(after));
     results.check("and they are drawn on no more than can be seen", view->height() < tall * view->count(), QString("%1 of %2").arg(view->height()).arg(tall * view->count()));
+    }
     window->setFixedSize(size);
     settle(200);
     results.check("until there is room again", view->scene(0)->rect().top() == 0);
@@ -404,6 +415,7 @@ void testTiles(GcChartWindow *chart, const QList<Engine> &all)
     const int made = Column::created();
     const qint64 sent = RhiRenderer::sampleBytesSent();
 
+    for (const Engine &e : all) for (int i=0; i<9; i++) e.scene()->letGo(); // of what was done to them before
     // a drag that ends over another
     {
         EngineMouse m(*lines), o(*other);
@@ -418,9 +430,50 @@ void testTiles(GcChartWindow *chart, const QList<Engine> &all)
         o.move(part(other, 0.4, 0.5));
         m.move(part(lines, 0.2, 0.5));
         const QRectF after = lines->scene()->selection().normalized();
-        results.check("a drag that crosses into another tile stays with its own chart, which gets the release", there.width() > 50 && alone && after == there);
+        results.check("a drag that crosses into another tile stays with its own chart, which gets the release", there.width() > 50 && alone && qAbs(after.left() - there.left()) < 0.01 && qAbs(after.width() - there.width()) < 0.01);
         m.click(part(lines, 0.01, 0.5));
-        results.check("and a click clears it", !lines->scene()->selecting());
+        QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        for (int i=0; i<2; i++) QCoreApplication::sendEvent(m.target(), &escape);
+        results.check("the tile that was clicked has the keyboard, and escape clears it", !lines->scene()->selecting() && !lines->scene()->pinned());
+
+        const auto press = [&](int key, Qt::KeyboardModifiers with = Qt::NoModifier) { QKeyEvent e(QEvent::KeyPress, key, with); QCoreApplication::sendEvent(m.target(), &e); settle(5); };
+        // a line is drawn around the one that is tabbed to
+        const auto ringed = [&]() {
+            int most = 0;
+            ChartEngine::Surface::Frame f = space->frame();
+            for (const auto &i : f.overlay) if (const Shape *s = std::get_if<Shape>(&i)) most += s->kind == Shape::Card && s->ring > 0 && s->color == QGuiApplication::palette().color(QPalette::Highlight);
+            return most;
+        };
+        const auto pointed = [&]() { QStringList l; for (const Engine &e : all) if (!e.scene()->readout("").isEmpty()) l << QString::number(quintptr(e.scene())); return l; };
+        for (int i=0; i<9; i++) press(Qt::Key_Escape);
+        const int top = space->getViewY();
+        press(Qt::Key_Tab);
+        const bool first = ringed() == 1;
+        press(Qt::Key_Right);
+        const QString said = space->accessibleDescription();
+        int tabs = 1;
+        while (ringed() == 1 && tabs < 50) { press(Qt::Key_Tab); if (ringed() == 1) tabs++; }
+        results.check("tab goes from chart to chart, and says what each has", first && tabs > 1 && tabs < 50 && !said.isEmpty(), QString("%1: %2").arg(tabs).arg(said));
+        for (const Engine &e : all) for (int i=0; i<9; i++) e.scene()->letGo();
+        space->setFocus();
+        m.move(part(lines, 0.5, 0.5));
+        m.click(part(lines, 0.5, 0.5));
+        press(Qt::Key_Escape);
+        press(Qt::Key_Escape);
+        for (int i=0; i<9; i++) press(Qt::Key_Escape);
+        const QString front = lines->scene()->inFront()->id;
+        press(Qt::Key_Down);
+        results.check("and once escape has nothing left the arrows are for the page", lines->scene()->inFront()->id == front);
+        // a click beside the charts takes the keys from the one that had them
+        m.click(part(lines, 0.5, 0.5));
+        lines->scene()->letGo();
+        QMouseEvent beside(QEvent::MouseButtonPress, QPointF(2, 2), space->mapToGlobal(QPointF(2, 2)), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier), up(QEvent::MouseButtonRelease, QPointF(2, 2), space->mapToGlobal(QPointF(2, 2)), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(space, &beside);
+        QCoreApplication::sendEvent(space, &up);
+        press(Qt::Key_Right);
+        results.check("as they are after a click beside the charts", !lines->scene()->key(Qt::Key_Escape, false).has_value());
+        space->scrollTo(top);
+        settle(600);
     }
 
     // a hand is not perfectly still when it clicks
@@ -437,6 +490,18 @@ void testTiles(GcChartWindow *chart, const QList<Engine> &all)
         const QPointF point = s.position(s.spec().series[0].id, 1000);
         m.sendTo(m.map(point) + QPointF(0, point.y() > s.plot().center().y() ? -7 : 7), QEvent::MouseMove, Qt::NoButton, Qt::NoButton);
         results.check("a point is found within 10 pixels of the screen", s.picked().sample >= 0);
+        // the button is let go of where the page does not hear of it
+        const QPointF from = m.map(part(scatter, 0.3, 0.3)), to = m.map(part(scatter, 0.6, 0.6));
+        m.sendTo(from, QEvent::MouseMove, Qt::NoButton, Qt::NoButton);
+        m.sendTo(from, QEvent::MouseButtonPress, Qt::LeftButton, Qt::LeftButton);
+        m.sendTo((from + to) / 2, QEvent::MouseMove, Qt::NoButton, Qt::LeftButton);
+        const bool dragged = scatter->tile->charts->pressed();
+        m.sendTo(to, QEvent::MouseMove, Qt::NoButton, Qt::NoButton);
+        const bool ended = !scatter->tile->charts->pressed();
+        m.sendTo(to, QEvent::MouseButtonRelease, Qt::LeftButton, Qt::NoButton);
+        results.check("a drag in a tile ends when the mouse moves with no button down", dragged && ended);
+        scatter->tile->charts->deselect();
+        while (scatter->scene()->key(Qt::Key_Escape, false)) {}
     }
 
     // the wheel

@@ -1,15 +1,15 @@
 LTM settings	14
 activities compared Bars	15
-activities compared Bests	24
+activities compared Bests	25
 activities compared Metrics	15
 activities compared Percent bars	11
 activities compared Pie	11
 activities compared Scatter	27
 activities compared Stacked bars	11
-activities compared Stacked panels	24
-activities compared Two axes	24
-activities compared Two kept	25
-activities compared Was Histogram	24
+activities compared Stacked panels	25
+activities compared Two axes	25
+activities compared Two kept	26
+activities compared Was Histogram	23
 activities compared Was HrPw	26
 activities compared Was PfPv	27
 activities compared Was Scatter	26
@@ -18,48 +18,48 @@ activities compared tiles	12
 activities host	7
 activities-0-00-Overview	39
 activities-0-06-QA engine	17
-activities-0-07-Power engine	14
-activities-0-08-Heartrate engine	14
+activities-0-07-Power engine	13
+activities-0-08-Heartrate engine	13
 activities-0-11-Scatter engine	17
 activities-0-12-HrPw engine	16
 activities-1-00-Overview	36
 activities-2-00-Overview	36
-activities-4-00-Seven_series engine	14
-activities-4-01-Line_styles engine	14
+activities-4-00-Seven_series engine	15
+activities-4-01-Line_styles engine	15
 activities-4-02-Scatter engine	17
 activities-4-03-Bars engine	5
 activities-4-04-Stacked_panels engine	17
 activities-4-05-Stacked_bars engine	5
 activities-4-07-Pie engine	4
-activities-4-09-User_Charts_on_Overview page	13
+activities-4-09-User_Charts_on_Overview page	17
 activities-4-09-User_Charts_on_Overview tile Plan	4
-activities-4-09-User_Charts_on_Overview tile Power	18
+activities-4-09-User_Charts_on_Overview tile Power	20
 activities-4-09-User_Charts_on_Overview tile Zones	3
-activities-4-11-Python_lines engine	14
-activities-4-13-R_lines engine	14
+activities-4-11-Python_lines engine	15
+activities-4-13-R_lines engine	15
 activities-4-14-R_base	2
 activities-4-15-R_text	6
 activities-4-16-R_raster	2
 activities-4-17-R_grid	2
 activities-5-00-Annotated engine	17
-activities-5-01-Marked_times engine	14
+activities-5-01-Marked_times engine	15
 activities-5-04-Python_dates engine	20
-activities-5-06-More_tiles page	12
-activities-5-06-More_tiles tile Filled	13
-activities-5-06-More_tiles tile Power	18
+activities-5-06-More_tiles page	16
+activities-5-06-More_tiles tile Filled	14
+activities-5-06-More_tiles tile Power	20
 activities-8-00-Every_tile	40
 athlete view	5
 bars	19
 dates	19
 device wizard	2
 distribution	41
-durations	145
+durations	166
 filter	23
 histogram	43
 history	20
 host	12
 hrpw	21
-linked	37
+linked	98
 ltm	155
 mixed	49
 parameters	64
@@ -148,11 +148,11 @@ trends compared Zones	8
 trends compared tiles	15
 trends host	7
 trends-0-00-Overview	37
-trends-0-04-Power engine	14
-trends-0-05-Speed engine	14
+trends-0-04-Power engine	13
+trends-0-05-Speed engine	13
 trends-2-00-Overview	32
 trends-4-00-Weekly engine	14
-trends-4-01-User_Charts_on_Overview page	8
+trends-4-01-User_Charts_on_Overview page	11
 trends-4-01-User_Charts_on_Overview tile Distance	13
 trends-4-01-User_Charts_on_Overview tile Rides	1
 trends-4-01-User_Charts_on_Overview tile Zones	3

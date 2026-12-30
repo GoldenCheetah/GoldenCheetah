@@ -197,6 +197,7 @@ static struct {
                       // and resampled to 1s samples.
                       // meanmax(POWER, efforts [,start, stop]) - where in the vector those are that had an effort of their own, and are
                       // not the start or the end of another on the same day. meanmax(efforts [,start, stop]) is of power
+                      // meanmax(POWER, dates [,start, stop]) - the day that each of the vector is from
 
     { "pmc", 0 },  // pmc(symbol, stress|lts|sts|sb|rr|date [,actual|planned|expected) - get a vector of PMC series for the metric in symbol for the current date range.
 
@@ -449,7 +450,7 @@ static struct {
     { "references", 1 },  // references(POWER|HEARTRATE|CADENCE|SECS) - where the reference lines of an activity are, or those times when it was
                           // marked that the athlete was exhausted
 
-    { "pacestring", 2 },  // pacestring(kph, run|swim) - as a pace with its units, by the settings for run and swim pace
+    { "pacestring", 2 },  // pacestring(kph, run|swim) - as a pace with its units, by the settings for run and swim pace. Of a vector, each
 
     { "monthsbefore", 2 },// monthsbefore(date, n) - the first day of the n months that end with date
 
@@ -764,7 +765,7 @@ DataFilter::builtins(Context *context)
 
         } else if (i== 58) {
             // meanmax
-            returning << "meanmax(POWER|WPK|HR|CADENCE|SPEED [,efforts] [,start, stop]) or meanmax(xvector, yvector)";
+            returning << "meanmax(POWER|WPK|HR|CADENCE|SPEED [,efforts|dates] [,start, stop]) or meanmax(xvector, yvector)";
 
         } else if (i == 59) {
 
@@ -1908,11 +1909,11 @@ bool Leaf::isNumber(DataFilterRuntime *df, Leaf *leaf)
     }
 }
 
-// meanmax(SERIES, efforts ...)
+// meanmax(SERIES, efforts|dates ...)
 bool
-Leaf::wantsEfforts() const
+Leaf::wants(const char *what) const
 {
-    return fparms.count() > 1 && fparms.count() % 2 == 0 && fparms[1]->type == Leaf::Symbol && *(fparms[1]->lvalue.n) == "efforts"
+    return fparms.count() > 1 && fparms.count() % 2 == 0 && fparms[1]->type == Leaf::Symbol && *(fparms[1]->lvalue.n) == what
            && fparms[0]->type == Leaf::Symbol && RideFile::seriesForSymbol(*(fparms[0]->lvalue.n)) != RideFile::none;
 }
 
@@ -3040,12 +3041,12 @@ void Leaf::validateFilter(Context *context, DataFilterRuntime *df, Leaf *leaf)
 
                 } else if (leaf->function == "meanmax") {
 
-                    if (leaf->fparms.count() == 0 || leaf->fparms.count() > 4 || (leaf->fparms.count() == 4 && !leaf->wantsEfforts())) {
+                    if (leaf->fparms.count() == 0 || leaf->fparms.count() > 4 || (leaf->fparms.count() == 4 && !leaf->wantsEfforts() && !leaf->wantsDates())) {
                         // no
                         leaf->inerror = true;
-                        DataFiltererrors << QString(tr("meanmax(SERIES [,efforts] [,start, stop]), meanmax(SERIES, interval) or meanmax(xvector,yvector)"));
+                        DataFiltererrors << QString(tr("meanmax(SERIES [,efforts|dates] [,start, stop]), meanmax(SERIES, interval) or meanmax(xvector,yvector)"));
 
-                    } else if (leaf->fparms.count() != 2 || leaf->wantsEfforts() || leaf->wantsInterval()) {
+                    } else if (leaf->fparms.count() != 2 || leaf->wantsEfforts() || leaf->wantsDates() || leaf->wantsInterval()) {
 
                         // is the param 1 a valid data series?
                         if (leaf->fparms[0]->type != Leaf::Symbol) {
@@ -4401,9 +4402,12 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             if (r.isVector()) {
                 QVector<QString> list;
+                double last = std::numeric_limits<double>::quiet_NaN();
                 foreach(double n, r.asNumeric()) {
-                    if (wantdate) list << earliest.addDays(n).toString("dd MMM yyyy");
+                    // one after another is often the same day, and what is not a number is none
+                    if (wantdate) list << (std::isnan(n) ? QString() : n == last ? list.last() : earliest.addDays(n).toString("dd MMM yyyy"));
                     else list << time_to_string(n);
+                    last = n;
                 }
                 returning = Result(list);
             } else {
@@ -6132,9 +6136,12 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 else if (!s.pass(ride)) continue;
                 else if (!spec.pass(ride)) continue;
 
-                foreach(IntervalItem *ii, ride->intervals()) {
+                if (df->pointed && df->pointed->rideItem() != ride) {
+                    if (currentride) break;
+                    continue;
+                }
+                foreach(IntervalItem *ii, df->pointed ? QList<IntervalItem*>{ df->pointed } : ride->intervals()) {
 
-                    if (df->pointed && ii != df->pointed) continue;
                     double value=0;
                     QString asstring;
                     if(symbol == "date") {
@@ -6178,7 +6185,8 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                         value = ii->selected || df->pointed;
                         asstring = QString("%1").arg(value);
                     } else {
-                        value = ii->getForSymbol(df->lookupMap.value(symbol,""), GlobalContext::context()->useMetricUnits);
+                        const QString metric = df->lookupMap.value(symbol,"");
+                        value = ii->stretch ? ii->stretchMetric(metric, GlobalContext::context()->useMetricUnits) : ii->getForSymbol(metric, GlobalContext::context()->useMetricUnits);
                         if (wantstrings) e ? asstring = e->toString(value) : "(null)";
                     }
 
@@ -6363,7 +6371,12 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
             const PaceZones *zones = df->owner->context->athlete->paceZones(*(leaf->fparms[1]->lvalue.n) == "swim");
             const bool metric = zones->metricPace();
-            return Result(zones->kphToPaceString(eval(df, leaf->fparms[0],x, it, m, p, c, s, d).number(), metric) + " " + zones->paceUnits(metric));
+            const QString units = " " + zones->paceUnits(metric);
+            Result kph = eval(df, leaf->fparms[0],x, it, m, p, c, s, d);
+            if (!kph.isVector()) return Result(zones->kphToPaceString(kph.number(), metric) + units);
+            QVector<QString> list;
+            for (double v : kph.asNumeric()) list << zones->kphToPaceString(v, metric) + units;
+            return Result(list);
         }
 
         // as "last 3 months" of a season has it
@@ -6439,7 +6452,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 if (returning.asNumeric().count() > 0) returning.asNumeric().remove(0); // of 0 seconds, as below
                 return Result(returning.asNumeric());
 
-            } else if (given != 2 || leaf->wantsEfforts()) { // retrieve from the ridefilecache, or aggregate across a date range
+            } else if (given != 2 || leaf->wantsEfforts() || leaf->wantsDates()) { // retrieve from the ridefilecache, or aggregate across a date range
                                                       // where the data range can be provided
 
                 // those of power when that is all it says
@@ -6453,6 +6466,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     returning.asNumeric() = m->fileCache()->meanMaxArray(series);
 
                     // keep all from a ride -- XXX TODO averaging tails removal...
+                    if (leaf->wantsDates()) returning.asNumeric().fill(QDate(1900,01,01).daysTo(m->dateTime.date()));
                     if (efforts) for(int i=0; i<returning.asNumeric().count(); i++) returning.asNumeric()[i]=i-1;
 
                 } else {
@@ -6474,7 +6488,9 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     FilterSet fs = df->activities(m->context, s, DateRange(from, to)).filterSet();
                     RideFileCache bestsCache(m->context, from, to, false, QStringList(), true, NULL, &fs);
 
-                    if (!efforts) returning.asNumeric() = bestsCache.meanMaxArray(series);
+                    if (leaf->wantsDates()) {
+                        for (const QDate &day : bestsCache.meanMaxDates(series)) returning.asNumeric() << (day.isValid() ? earliest.daysTo(day) : std::numeric_limits<double>::quiet_NaN());
+                    } else if (!efforts) returning.asNumeric() = bestsCache.meanMaxArray(series);
                     else {
 
                         // where they are in the array, which will not have the one for 0 seconds

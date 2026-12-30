@@ -81,6 +81,7 @@ class PageItem : public QObject
 
         virtual bool mouse(const PageMouse &) { return false; } // true if a turn of the wheel was wanted
         virtual void chartHovered() {}          // the mouse has moved over a chart, or left it
+        virtual QString called() const { return QString(); } // for accessibility tools
         virtual bool answers() const { return false; } // does this part have a use for the mouse?
 
         // For a tile, what goes under its picture and over all of it, given where it is in the view. In pixels
@@ -197,6 +198,9 @@ class ChartPage : public QWidget, public ChartEngine::Surface
         void releaseMouse();
 
         QPoint mousePoint() const { return mouse; } // on the screen
+        void letKeysGo();
+        void sayKeyed();
+        bool chartKey(QKeyEvent *);             // for the chart that has the keyboard. False when it has no use for it
         bool scrolling = false;
 
         bool event(QEvent *) override;
@@ -208,6 +212,9 @@ class ChartPage : public QWidget, public ChartEngine::Surface
         void mouseDoubleClickEvent(QMouseEvent *) override;
         void wheelEvent(QWheelEvent *) override;
         void keyPressEvent(QKeyEvent *) override;
+        void focusInEvent(QFocusEvent *) override;
+        void focusOutEvent(QFocusEvent *) override;
+        bool focusNextPrevChild(bool next) override; // from one chart to another
 
         // what is dropped on it is for the main window
         void dragEnterEvent(QDragEnterEvent *) override;
@@ -225,6 +232,7 @@ class ChartPage : public QWidget, public ChartEngine::Surface
         Under under(QPointF page) const;
         void hover();                           // whatever is under the mouse
         void hover(const Under &);
+        bool keyTo(bool next);
         void forget(PageItem *);
         void sort();
         void adopt(PageItem *);                 // the charts of a tile
@@ -250,6 +258,8 @@ class ChartPage : public QWidget, public ChartEngine::Surface
         static constexpr QPoint nowhere = QPoint(-100000, -100000);
         QPoint mouse = nowhere;                 // on the screen, as the page moves under it when it scrolls
         QPointer<PageItem> overTile, overPart, overChart, pressed, pressedChart;
+        QPointer<PageItem> keyed;               // whose chart has the keyboard: it was clicked, or tabbed to
+        bool ringed = false;                    // which is shown, when it was tabbed to
 
         ChartEngine::DrawList base, overlay;
         quint64 revision = 0;

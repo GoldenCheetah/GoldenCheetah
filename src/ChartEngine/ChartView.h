@@ -59,6 +59,10 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent *) override;
     void wheelEvent(QWheelEvent *) override;
     void leaveEvent(QEvent *) override;
+    void hideEvent(QHideEvent *) override;
+    void keyPressEvent(QKeyEvent *) override;
+    void focusInEvent(QFocusEvent *) override;
+    void focusOutEvent(QFocusEvent *) override;
 
 private:
     void canvasChanged();
@@ -68,10 +72,15 @@ private:
     DrawList base_, overlay_;
     quint64 revision_ = 0;
     int dirty_ = ChartScene::Everything, frames_ = 0;
-    bool more_ = false, placed_ = false;
+    bool more_ = false, placed_ = false, ringed_ = false;
     QColor background_ = Qt::white;
     QElapsedTimer clock_;
 };
+
+// tells accessibility tools what is seen now, when it is not what they were last told
+void say(QWidget *who, const QString &what);
+bool key(ChartGroup &charts, const QKeyEvent *e); // false if it was not wanted, as one with command down is not
+void drawFocus(DrawList &list, const QRectF &around);
 
 }
 #endif

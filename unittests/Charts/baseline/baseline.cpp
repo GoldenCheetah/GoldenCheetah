@@ -265,6 +265,31 @@ void record(QTextStream &index, QString name, GcChartWindow *chart)
         foreach (QLabel *label, panel->findChildren<QLabel*>()) t << label->text() << "\n";
     }
 
+    // And the plots with no legend, nor the names that take its place: these have to stay as they are when those change
+    const QList<Engine> drawnBy = engines(chart);
+    if (!drawnBy.isEmpty()) {
+        const auto each = [&](const std::function<void(ChartEngine::ChartScene*, int)> &what) {
+            int n = 0;
+            for (const Engine &e : drawnBy) {
+                for (int i=0; i<e.count(); i++) what(e.scene(i), n++);
+                (e.widget ? e.widget->view()->charts() : *e.tile->charts).arrange(); // as the names took room from all of them
+                if (e.widget) e.widget->view()->redraw(ChartEngine::ChartScene::Everything);
+                else emit e.tile->charts->changed(ChartEngine::ChartScene::Everything);
+            }
+        };
+        QList<ChartEngine::ChartSpec> specs;
+        each([&](ChartEngine::ChartScene *scene, int) {
+            specs << scene->spec();
+            ChartEngine::ChartSpec bare = scene->spec();
+            bare.legend = ChartEngine::ChartSpec::Nowhere;
+            scene->setSpec(bare, false);
+        });
+        bool same;
+        picture(chart, same).save(out.filePath(name + "-plot.png"));
+        steady &= same;
+        each([&](ChartEngine::ChartScene *scene, int i) { scene->setSpec(specs[i], false); });
+    }
+
     index << name << "\t" << int(chart->type()) << "\t" << chart->metaObject()->className() << "\t"
           << chart->title() << "\t" << image.width() << "x" << image.height() << "\t"
           << "qwt=" << plots << (drawn ? QString(" engine=%1").arg(drawn) : QString()) << (web ? " web" : "") << (steady ? "" : " unsteady") << "\n";

@@ -40,6 +40,7 @@ public:
 
     // the results ...
     Result relevant, x, y, z, t, d, f;
+    Result texts; // what is said with the value of each sample that is pointed at. There may be several lists of them, one after the other
     Result moments; // when each sample was, in seconds from the start of the activity, to link it to other charts
 
     Context *context;
@@ -51,7 +52,7 @@ public:
     Leaf *root;
 
     // functions, to save lots of lookups
-    Leaf *frelevant, *finit, *fsample, *factivity, *ffinalise, *fx, *fy, *fz, *ft, *fd, *ff, *fmoments;
+    Leaf *frelevant, *finit, *fsample, *factivity, *ffinalise, *fx, *fy, *fz, *ft, *fd, *ff, *fmoments, *ftexts;
 
     // our runtime
     DataFilterRuntime *rt;

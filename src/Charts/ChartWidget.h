@@ -21,7 +21,8 @@ class ChartWidget : public QAbstractScrollArea
         ChartWidget(QWidget *parent);
 
         // the charts to show. The first takes the place of the first there was, and so on
-        void setSpecs(const QList<ChartEngine::ChartSpec> &specs, bool sideways);
+        // With rows, there are as many in each, see ChartGroup::setShape()
+        void setSpecs(const QList<ChartEngine::ChartSpec> &specs, bool sideways, int rows = 1, bool lanes = false);
 
         // new colors and fonts, for what is shown already
         void setTheme(const ChartEngine::Theme &theme);

@@ -764,8 +764,12 @@ RideFileCache::meanMaxOf(RideFile *ride, const Specification &spec, RideFile::Se
     RideFile part(ride);
     for (RideFileIterator it(ride, spec); it.hasNext(); ) part.appendPoint(*it.next());
 
-    // for xpower and acceleration et al
-    part.recalculateDerivedSeries();
+    // For acceleration et al. Not for what was recorded, or is worked out from that by MeanMaxComputer, as it takes longer than the bests do
+    switch (series) {
+    case RideFile::watts: case RideFile::wattsKg: case RideFile::IsoPower: case RideFile::xPower:
+    case RideFile::cad: case RideFile::hr: case RideFile::kph: case RideFile::nm: case RideFile::vam: break;
+    default: part.recalculateDerivedSeries();
+    }
 
     QVector<float> bests;
     MeanMaxComputer(&part, bests, series).run();

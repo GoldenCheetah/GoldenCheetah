@@ -96,6 +96,7 @@ class ChartHost : public QObject
         // says what it has, and is told with linkChanged() to ask for what the others have. See 10.6 of doc/agents/CHARTING.md
         void link(QObject *chart, const ChartEngine::ChartScene::Linked &has);
         ChartEngine::ChartScene::Linked linked(const QObject *chart) const;
+        bool keep(const QObject *chart);    // as an interval of the activity, the stretch that this one has selected
         IntervalItem *pointedAt() const;    // in a list or on another chart, or NULL
 
     signals:

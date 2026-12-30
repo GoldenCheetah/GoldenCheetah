@@ -137,6 +137,7 @@ class GenericSeriesInfo {
         QString subject, who;
         QVector<double> dates;
 
+        QStringList texts; // what is said with the value of each sample when it is pointed at, or empty
         QVector<double> moments; // when each sample was, in seconds from the start of its activity, or empty. See ChartHost::link()
         QVector<double> pointcolors; // of each sample, as 0xRRGGBB, or empty when they are all the same
 
@@ -202,6 +203,7 @@ class GenericChartInfo {
         bool animate;
         int legendpos;
         bool stack; // stack series instead of on same chart
+        int rows = 0; // of an activity, how many minutes there are in each. 0 for all on one
         int orientation; // layout horizontal or vertical
         double scale; // scale font sizes
         QColor bgcolor; // background color of plots and legends
@@ -354,6 +356,9 @@ class GenericChart : public QWidget {
         bool configureAxis(QString name, bool visible, int align, double min, double max,
                       int type, QString labelcolor, QString color, bool log, QStringList categories);
 
+        // of so many minutes each, one under the other, when it is along time. 0 for none
+        void setRows(int minutes) { rowminutes = minutes; }
+
         // what the axis just configured counts, in place of its name
         void setAxisTitle(QString title) { if (!newAxes.isEmpty()) newAxes.last().title = title; }
 
@@ -373,9 +378,11 @@ class GenericChart : public QWidget {
         void setTile(ChartEngine::ChartGroup *group, std::function<bool()> seen);
         void setTileSize(QSizeF size);
 
-        // what is pointed at and selected in other charts, and the curves of an interval that is
+        // what is pointed at and selected in other charts, and the curves of a stretch or interval that is
         void setLinked(const ChartEngine::ChartScene::Linked &what) { charts()->setLinked(what); }
-        void setTraces(const QVector<ChartEngine::ChartScene::Trace> &traces);
+        void setOver(const QList<GenericSeriesInfo> &series);
+        void setActions(const QVector<ChartEngine::ChartScene::Action> &list); // with a stretch that is selected, see acted()
+        void deselect() { charts()->deselect(); }
         bool timed() const; // does any series say when its samples were
 
         // what comes next is another chart, so the curves that are hidden now are not hidden in it
@@ -396,6 +403,7 @@ class GenericChart : public QWidget {
         void pointClicked(QString series, int sample, double x);
 
         void linked(ChartEngine::ChartScene::Linked what); // something else is pointed at or selected
+        void acted(QString action); // is wanted, for the stretch that is linked
 
     protected:
 
@@ -406,12 +414,15 @@ class GenericChart : public QWidget {
         int legendpos;
         bool stack; // stack series instead of on same chart
         int orientation; // layout horizontal or vertical
+        int rowminutes = 0;
         double scale;
         int number = 0; // of this chart, among those that it has been
         QColor bgcolor;
 
         // which series share a plot, and what that plot is to show
         QList<QList<GenericSeriesInfo>> arrange() const;
+        static bool laned(const QList<ChartEngine::ChartSpec> &plots); // along the same time or distance
+        QList<ChartEngine::ChartSpec> inRows(const QList<ChartEngine::ChartSpec> &plots, int &rows) const;
         ChartEngine::ChartSpec describe(const QList<GenericSeriesInfo> &series, QVector<ChartEngine::Column::Handle> &shared) const;
 
         // when we get new settings/calls we
@@ -431,6 +442,7 @@ class GenericChart : public QWidget {
         ChartEngine::ChartGroup *charts() const;
         ChartEngine::ChartGroup *tile = NULL;
         std::function<bool()> seen;
+        QVector<ChartEngine::ChartScene::Action> actions;
         QSizeF tileSize;
         bool blocked;
 

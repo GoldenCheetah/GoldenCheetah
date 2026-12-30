@@ -29,7 +29,7 @@ struct AxisSpec
     enum Kind { Linear, Time, Category, Date, Minutes };
     QString id, name;
     Kind kind = Linear;
-    bool vertical = true, opposite = false; // opposite is the right hand side, or the top
+    bool vertical = true, opposite = false; // opposite is the top. Vertical ones are all on the left, and seen one at a time
     QColor color = Qt::gray;
     std::optional<double> from, to;         // the end that is not given fits the data
     int decimals = 2;                       // of a value read from it
@@ -66,11 +66,11 @@ struct SeriesSpec
     double base = 0;                        // where bars that are not stacked start, and the area under a line
     bool shaded = false;                    // bars that are not stacked are darker the higher up the plot they go
     QVector<QColor> colors;                 // of each slice
-    bool legend = true;                     // has an entry there
-    bool hidden = false;                    // until it is clicked there
+    bool legend = true;                     // has a name, as those in a legend had
+    bool hidden = false;                    // until its name is clicked
     bool values = false;                    // written beside each sample, or above each bar
     // When several things are compared, whose this is: an id, and its name. The name of the series is then
-    // what they have in common. The legend has a row for each subject when there is more than one such name
+    // what they have in common, and all those of a subject have one name on the chart, which is who it is
     QString subject, who;
     int tint = -1;                          // the column with that of each point, as in Points. Of an area, it is what is under the line from there on
     int moment = -1;                        // or the column with when each sample was, in seconds, to link it to other charts by
@@ -118,7 +118,7 @@ struct MarkerSpec
 struct ChartSpec
 {
     enum Bars { Grouped, Stacked, Percent };
-    enum Legend { Bottom, Left, Top, Right, Nowhere };
+    enum Legend { Bottom, Left, Top, Right, Nowhere }; // which is saved, and that scripts ask for. Names are in the same place for all, but Nowhere
     QString title;
     QString panel;                          // what this one is, when it is one of several that a window shows
     Theme theme;
@@ -130,6 +130,9 @@ struct ChartSpec
     Bars bars = Grouped;
     double scale = 1;                       // the user's, of text and symbols. Everything above already has it
     int chart = 0;                          // another number is another chart, which has nothing hidden of the one before
+    int row = -1;                           // which it is, when it is one of several that each have a part of the time. What fits a series is of all
+                                            // of rowsFrom to rowsTo, and names have the average of their part while nothing is pointed at or selected
+    double rowsFrom = -std::numeric_limits<double>::infinity(), rowsTo = std::numeric_limits<double>::infinity();
     bool animate = false;                   // the user asked for this chart to be animated as it appears
 
     const AxisSpec *axis(const QString &id) const

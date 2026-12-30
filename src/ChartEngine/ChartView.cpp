@@ -2,7 +2,10 @@
 #include "ChartView.h"
 #include "PainterRenderer.h"
 
+#include <QAccessible>
+#include <QGuiApplication>
 #include <QMouseEvent>
+#include <QPalette>
 #include <QPainter>
 #include <QPointer>
 #include <QSvgGenerator>
@@ -12,6 +15,7 @@ namespace ChartEngine {
 ChartView::ChartView(QWidget *parent, Renderer renderer) : QWidget(parent), canvas_(this, this, [this]() { canvasChanged(); })
 {
     setMouseTracking(true);
+    setFocusPolicy(Qt::StrongFocus);
     connect(&charts_, &ChartGroup::changed, this, &ChartView::redraw);
     connect(&charts_, &ChartGroup::clicked, this, &ChartView::clicked);
     connect(&charts_, &ChartGroup::holding, this, [this](bool on) { if (on) setCursor(Qt::ClosedHandCursor); else unsetCursor(); });
@@ -58,6 +62,7 @@ ChartView::Frame ChartView::frame()
     if (dirty_) {
         overlay_.clear();
         charts_.drawOverlay(overlay_, QRectF(rect()));
+        if (ringed_) drawFocus(overlay_, QRectF(rect()));
     }
     dirty_ = 0;
     frames_++;
@@ -98,6 +103,7 @@ void ChartView::resizeEvent(QResizeEvent *)
 
 void ChartView::mouseMoveEvent(QMouseEvent *e)
 {
+    if (charts_.pressed() && !(e->buttons() & Qt::LeftButton)) charts_.forget(); // it was let go of somewhere else
     if (!charts_.move(e->position())) e->ignore();
 }
 
@@ -123,5 +129,49 @@ void ChartView::wheelEvent(QWheelEvent *e)
 }
 
 void ChartView::leaveEvent(QEvent *) { charts_.leave(); }
+
+void ChartView::hideEvent(QHideEvent *) { charts_.forget(); }
+
+void ChartView::keyPressEvent(QKeyEvent *e)
+{
+    if (!key(charts_, e)) { e->ignore(); return; }
+    e->accept();
+    say(this, charts_.sentence());
+}
+
+// it shows that it has the keyboard when that is how it was reached
+void ChartView::focusInEvent(QFocusEvent *e)
+{
+    ringed_ = e->reason() == Qt::TabFocusReason || e->reason() == Qt::BacktabFocusReason;
+    if (ringed_) say(this, charts_.sentence());
+    redraw(ChartScene::Overlay);
+}
+
+void ChartView::focusOutEvent(QFocusEvent *)
+{
+    ringed_ = false;
+    redraw(ChartScene::Overlay);
+}
+
+bool key(ChartGroup &charts, const QKeyEvent *e)
+{
+    return !(e->modifiers() & ~(Qt::ShiftModifier | Qt::KeypadModifier)) && charts.key(e->key(), e->modifiers() & Qt::ShiftModifier);
+}
+
+void say(QWidget *who, const QString &what)
+{
+    if (who->accessibleDescription() == what) return;
+    who->setAccessibleDescription(what);
+    if (!QAccessible::isActive() || what.isEmpty()) return;
+    QAccessibleAnnouncementEvent event(who, what);
+    QAccessible::updateAccessibility(&event);
+}
+
+void drawFocus(DrawList &list, const QRectF &r)
+{
+    Shape ring { Shape::Card, r.topLeft(), r.bottomRight(), QGuiApplication::palette().color(QPalette::Highlight), QColor(), 1, {} };
+    ring.ring = 2;
+    list.push_back(ring);
+}
 
 }

@@ -26,7 +26,27 @@ inline void check(bool ok, const QString &what)
 inline bool near(double a, double b, double by = 1e-6) { return std::abs(a - b) <= by; }
 inline void finish(ChartScene &s) { for (int i = 0; i < 100 && s.advance(16); i++) {} }
 inline DrawList drawn(const ChartScene &s) { DrawList l; s.draw(l); return l; }
-inline DrawList over(const ChartScene &s) { DrawList l; s.drawOverlay(l); return l; }
+inline DrawList over(const ChartScene &s)
+{
+    DrawList l;
+    s.drawOverlay(l);
+    for (const auto &i : l) if (std::holds_alternative<Curve>(i)) { check(false, "there is a curve over a chart, where the GPU draws none"); break; }
+    return l;
+}
+inline bool writes(const DrawList &l, const QString &what)
+{
+    return std::any_of(l.begin(), l.end(), [&](const auto &d) { const Text *t = std::get_if<Text>(&d); return t && t->text == what; });
+}
+// one series of a chart, with a chart to itself
+inline ChartSpec laneOf(const ChartSpec &from, int i)
+{
+    ChartSpec one = from;
+    one.series = { from.series[i] };
+    one.axes.removeIf([&](const AxisSpec &a) { return a.vertical && a.id != from.series[i].yaxis; });
+    one.markers.clear();
+    one.bands.clear();
+    return one;
+}
 inline const QColor gl_ground(30, 30, 30);
 
 inline void testText()
@@ -164,6 +184,7 @@ inline void testColumns()
     check(curveSamples(c, 1).count == 2, "and so does a band");
 }
 
+inline QList<ChartSpec> rowsOf(const ChartSpec &from, int rows, double each);
 inline void testCopies(const Rides &rides)
 {
     Offscreen gpu;
@@ -197,6 +218,19 @@ inline void testCopies(const Rides &rides)
     const qint64 before = RhiRenderer::sampleBytesSent();
     use();
     check(RhiRenderer::sampleBytesSent() == before, "after that hover, zoom, selection and resizing send nothing");
+
+    // rows of it
+    ChartGroup g;
+    ChartSpec all = rideSpec(rides.stress);
+    for (SeriesSpec &s : all.series) s.moment = s.x;
+    g.setCount(15);
+    g.setShape(15, false);
+    g.share(QRectF(0, 0, 1000, 15 * 170), false);
+    const QList<ChartSpec> rows = rowsOf(all, 15, 1200);
+    for (int i = 0; i < 15; i++) g.scene(i)->setSpec(rows[i], false);
+    g.arrange();
+    for (int down = 0; down < 15 * 170; down += 500) { g.share(QRectF(0, -down, 1000, 15 * 170), false); DrawList l; g.draw(l, QRectF(0, 0, 1000, 500)); gpu.draw(l, {}, gl_ground); }
+    check(RhiRenderer::sampleBytesSent() - before <= samples * 4 * 10 * 2, QString("rows of a ride send no more than one chart of it, %1 KB").arg((RhiRenderer::sampleBytesSent() - before) / 1024));
 
     ChartScene other;
     other.setRect(QRectF(500, 0, 500, 500));
@@ -491,11 +525,22 @@ inline void testMouse(const Rides &rides)
     s.setRect(QRectF(0, 0, 1200, 600));
     s.setSpec(rideSpec(rides.typical), false);
     const QRectF p = s.plot();
-    check(s.spec().series.size() == 7 && s.legendRect("").isValid(), "the legend has the x axis and 7 series");
+    {
+        bool named = s.spec().series.size() == 7;
+        QRectF last;
+        QVector<QRectF> rects;
+        for (const SeriesSpec &x : s.spec().series) {
+            const QRectF r = s.nameRect(x.id);
+            named &= r.left() > s.plot().right() && s.rect().contains(r) && r.contains(s.eyeRect(x.id));
+            for (const QRectF &o : rects) named &= !o.intersects(r.adjusted(0, 0.01, 0, -0.01));
+            rects << r;
+        }
+        check(named, "names: each of 7 series has one beside the plot, with an eye, and none is over another");
+    }
 
     // hover on a line chart
     s.move(p.center());
-    check(near(s.readout("").split(':')[0].toInt(), 1), "hover: the legend shows the time, " + s.readout(""));
+    check(near(s.readout("").split(':')[0].toInt(), 1), "hover: the time is known, " + s.readout(""));
     bool all = true;
     for (const SeriesSpec &x : s.spec().series) all &= !s.readout(x.id).isEmpty();
     check(all, "hover: and a value for every series");
@@ -504,31 +549,152 @@ inline void testMouse(const Rides &rides)
     int marks = 0, texts = 0;
     for (const auto &i : over(s)) { if (auto e = std::get_if<Shape>(&i)) marks += e->kind == Shape::Ellipse; if (std::get_if<Text>(&i)) texts++; }
     check(marks == 7, "hover: with a marker on each");
-    check(texts >= 8 + 8, "hover: the pointer's value is on every axis");
+    check(texts == 7 + 2, "hover: the pointer's value is on the axes that are seen, " + QString::number(texts));
     s.leave();
     check(s.readout("WATTS").isEmpty(), "leave: the values are cleared");
 
-    // over an axis
-    check(s.move(s.axisRect("HR").center()) == ChartScene::Everything && s.isolated() == "HR", "axis: hover isolates its series");
-    s.advance(50);
-    check(s.opacity("WATTS") > 0 && s.opacity("WATTS") < 1, "axis: the others fade");
-    finish(s);
-    check(s.opacity("WATTS") == 0 && s.opacity("HR") == 1, "axis: and are gone");
-    s.move(p.center());
-    finish(s);
-    check(s.opacity("WATTS") == 1 && s.isolated().isEmpty(), "axis: they return when the pointer leaves");
+    // one y axis, of the curve in front
+    {
+        const auto seen = [&]() { QStringList l; for (const AxisSpec &a : s.spec().axes) if (a.vertical && !s.axisRect(a.id).isEmpty()) l << a.id; return l.join(" "); };
+        const auto lines = [&]() { QVector<QColor> l; for (const auto &i : drawn(s)) if (auto c = std::get_if<Curve>(&i)) l << c->color; return l; };
+        const auto grid = [&]() { QVector<double> l; for (const auto &i : drawn(s)) if (auto g = std::get_if<Shape>(&i)) if (g->kind == Shape::Line && g->color == s.spec().theme.grid) l << g->a.y(); return l; };
+        const QVector<double> first = grid();
+        const QString front = s.spec().series[0].yaxis;
+        check(seen() == front && s.inFront() == &s.spec().series[0], "front: only the y axis of the first series is seen, " + seen());
+        check(s.move(s.nameRect("HR").center()) == ChartScene::Everything && seen() == "HR", "front: pointing at a name shows its axis instead, " + seen());
+        check(lines().last() == s.spec().find("HR")->color, "front: and draws its curve over the others");
+        check(s.plot() == p, "front: and the plot stays where it is");
+        check(!first.isEmpty() && grid() != first, "front: and the grid is that of the axis");
+        check(s.move(p.center()) == ChartScene::Everything && seen() == front && grid() == first, "front: as it was when the pointer leaves");
+        s.move(s.nameRect("HR").center());
+        check(s.leave() == ChartScene::Everything && seen() == front, "front: also when it leaves the chart");
+        s.setHidden(s.spec().series[0].id, true);
+        check(seen() == s.spec().series[1].yaxis, "front: the next is in front when the first is hidden, " + seen());
+        s.setHidden(s.spec().series[0].id, false);
+        finish(s);
+    }
 
-    // the legend
-    s.press(s.legendRect("CAD").center());
-    s.release(s.legendRect("CAD").center());
+    // over an axis
+    {
+        const auto w = rides.typical.data->column(rides.typical.column("WATTS"));
+        const auto axis = [&](double level) { const Range r = s.range("WATTS"); return QPointF(s.axisRect("WATTS").center().x(), p.bottom() - (level - r.from) / r.span() * p.height()); };
+        int more = 0;
+        for (int i = 0; i < w->count(); i++) more += (*w)[i] > 250.5;
+        check(s.move(axis(250.5)) == ChartScene::Everything && s.along() == "WATTS", "axis: the pointer is on it");
+        const QStringList parts = s.beyond().section(' ', 0, 0).split(':');
+        const int said = parts.value(0).toInt() * 3600 + parts.value(1).toInt() * 60 + parts.value(2).toInt();
+        check(near(said, more, 3), QString("axis: it says how long was above, %1 for %2 s").arg(s.beyond()).arg(more));
+        double sum = 0, high = 1e9;
+        bool lit = false, grey = true;
+        for (const auto &i : drawn(s)) {
+            if (const Shape *b = std::get_if<Shape>(&i)) if (b->kind == Shape::Rect && near(b->a.x(), p.left(), 0.01) && b->b.x() > p.left() + 1 && b->b.x() < p.center().x() && b->b.y() <= p.bottom() + 0.01) { sum += b->b.x() - b->a.x(); high = std::min(high, b->a.y()); }
+            if (const Curve *c = std::get_if<Curve>(&i)) lit |= c->color == s.spec().find("WATTS")->color && near(c->clip.bottom(), axis(250.5).y(), 0.5);
+        }
+        for (const auto &i : drawn(s)) if (const Curve *c = std::get_if<Curve>(&i)) if (!c->fill && near(c->clip.bottom(), p.bottom(), 1)) grey &= c->color != s.spec().find("WATTS")->color;
+        check(sum > 0 && lit && grey, "axis: with bars along it, and only what is above the pointer in color");
+        {
+            // as many of each whole number, so every bar but those at the ends is as long
+            std::vector<double> xs, ys;
+            for (int i = 0; i < 4000; i++) { xs.push_back(i); ys.push_back(i % 400); }
+            ChartSpec c = rideSpec(rides.typical, 1);
+            c.series[0].data = Dataset::make({ Column::make(std::move(xs)), Column::make(std::move(ys)) });
+            c.series[0].x = 0; c.series[0].y = 1;
+            ChartScene even;
+            even.setRect(s.rect());
+            even.setSpec(c, false);
+            even.move(QPointF(even.axisRect(c.series[0].yaxis).center().x(), even.plot().center().y()));
+            std::vector<double> longs;
+            for (const auto &i : drawn(even)) if (const Shape *b = std::get_if<Shape>(&i)) if (b->kind == Shape::Rect && near(b->a.x(), even.plot().left(), 0.01) && b->b.x() > b->a.x() + 1 && b->b.x() < even.plot().center().x()) longs.push_back(b->b.x() - b->a.x());
+            double least = 1e9, most = 0;
+            for (size_t i = 1; i + 1 < longs.size(); i++) { least = std::min(least, longs[i]); most = std::max(most, longs[i]); }
+            check(longs.size() > 20 && near(least, most, 0.01), QString("axis: whole numbers are spread evenly over the bars, %1 of %2 to %3").arg(longs.size()).arg(least).arg(most));
+        }
+        {
+            // a stop in the recording is not time at the value before it
+            std::vector<double> xs, ys;
+            for (int i = 0; i < 200; i++) { xs.push_back(i < 100 ? i : 5000 + i); ys.push_back(i % 2 ? 100 : 300); }
+            ChartSpec c = rideSpec(rides.typical, 1);
+            c.series[0].data = Dataset::make({ Column::make(std::move(xs)), Column::make(std::move(ys)) });
+            c.series[0].x = 0; c.series[0].y = 1;
+            ChartScene stop;
+            stop.setRect(s.rect());
+            stop.setSpec(c, false);
+            stop.move(QPointF(stop.axisRect(c.series[0].yaxis).center().x(), stop.plot().center().y()));
+            check(stop.beyond().startsWith("0:01:40 ") && stop.beyond().endsWith(" 50%"), "axis: a stop in the recording is no time at a value, " + stop.beyond());
+        }
+        {
+            const int was = s.spreadsMade();
+            for (int i = 0; i < 10; i++) { s.move(axis(200 + 10 * i)); drawn(s); s.beyond(); }
+            check(s.spreadsMade() == was, QString("axis: it is worked out once for what is seen, %1").arg(s.spreadsMade() - was));
+        }
+        check(s.move(axis(300)) == ChartScene::Everything, "axis: moving along it draws the curves again, as they are lit above it");
+        s.move(p.center());
+        check(s.along().isEmpty() && s.beyond().isEmpty(), "axis: until the pointer leaves");
+        s.key(Qt::Key_A, false);
+        const QString first = s.beyond();
+        for (int i = 0; i < 10; i++) s.key(Qt::Key_Up, false);
+        check(!first.isEmpty() && s.beyond() != first && s.sentence().endsWith(s.beyond()), "axis: the keyboard goes there too, " + s.sentence());
+        s.key(Qt::Key_Escape, false);
+        check(s.along().isEmpty(), "axis: and escape leaves it");
+    }
+
+    // names
+    s.press(s.eyeRect("CAD").center());
+    s.release(s.eyeRect("CAD").center());
     finish(s);
-    check(s.hidden("CAD") && s.opacity("CAD") == 0, "legend: a click hides a series");
+    check(s.hidden("CAD") && s.opacity("CAD") == 0, "names: a click on the eye hides a series");
     s.move(p.center());
-    check(s.readout("CAD").isEmpty(), "legend: and it has no value");
-    s.press(s.legendRect("CAD").center());
-    s.release(s.legendRect("CAD").center());
+    check(s.readout("CAD").isEmpty(), "names: and it has no value");
+    s.press(s.eyeRect("CAD").center());
+    s.release(s.eyeRect("CAD").center());
     finish(s);
-    check(!s.hidden("CAD"), "legend: another shows it");
+    check(!s.hidden("CAD"), "names: another shows it");
+    {
+        const auto click = [&](QPointF at) { s.press(at); s.release(at); finish(s); };
+        const auto name = [&](const char *id) { const QRectF r = s.nameRect(id); return QPointF(r.right() - 3, r.center().y()); };
+        const auto greys = [&]() { int n = 0; for (const auto &i : drawn(s)) if (auto c = std::get_if<Curve>(&i)) n += c->color == s.spec().theme.grid; return n; };
+        const auto says = [&](const QString &what) { return writes(over(s), what); };
+        s.move(name("HR"));
+        check(greys() == 6, QString("names: the others are grey while one is pointed at, %1").arg(greys()));
+        click(name("HR"));
+        s.move(p.center());
+        check(s.inFront()->id == "HR" && !s.hidden("HR") && greys() == 0, "names: a click keeps it in front, and hides nothing");
+        s.setHidden("HR", true);
+        check(s.inFront()->id == "WATTS" && s.nameRect("HR").isValid(), "names: one that is hidden is not in front, and keeps its name");
+        click(name("HR"));
+        check(!s.hidden("HR"), "names: a click anywhere on it brings it back");
+        click(name("HR"));
+        s.move(p.center());
+        check(s.inFront()->id == "WATTS", "names: another click on what was kept lets it go");
+        check(says(s.readout("CAD")) && !s.readout("CAD").isEmpty(), "names: the value at the pointer is with the name");
+        s.leave();
+        s.press(QPointF(p.left() + p.width() * 0.25, 60)); s.move(QPointF(p.left() + p.width() * 0.5, 90)); s.release(QPointF(p.left() + p.width() * 0.5, 90));
+        s.leave();
+        const double mean = s.stats("HR").meany;
+        bool found = false;
+        for (const auto &i : over(s)) if (auto x = std::get_if<Text>(&i)) { bool ok; const double v = x->text.toDouble(&ok); found |= ok && std::abs(v - mean) < 0.51; }
+        check(found, QString("names: and the average of what is selected when it is not there, %1").arg(mean));
+        s.letGo();
+
+        // a tile with room for three
+        ChartScene low;
+        low.setAnimated(false);
+        low.setRect(QRectF(0, 0, 800, 7 * QFontMetricsF(s.spec().theme.legend).height() + 60));
+        low.setSpec(s.spec(), false);
+        const auto count = [&]() { QStringList l; for (const SeriesSpec &x : low.spec().series) if (low.nameRect(x.id).isValid()) l << x.id; return l; };
+        const QStringList before = count();
+        check(before.size() >= 2 && before.size() < 7 && before.contains("WATTS"), "names: only those that fit are on a small tile, with that in front, " + before.join(" "));
+        const QString other = low.spec().series.last().id;
+        low.setFront(other);
+        check(!before.contains(other) && count().contains(other) && count().size() == before.size(), "names: whichever that is, " + count().join(" "));
+        low.setRect(QRectF(0, 0, 160, 400));
+        const QStringList left = count();
+        const QRectF with = low.plot();
+        ChartSpec bare = low.spec();
+        bare.legend = ChartSpec::Nowhere;
+        low.setSpec(bare, false);
+        check(left.isEmpty() && with == low.plot(), "names: and none when it is too narrow, where the plot has the room");
+    }
 
     // select a range
     const QPointF a = p.topLeft() + QPointF(p.width() * 0.25, 50), b = p.topLeft() + QPointF(p.width() * 0.5, 90);
@@ -573,8 +739,75 @@ inline void testMouse(const Rides &rides)
     finish(s);
     check(s.range("time") == Range { 0, 7200 }, "zoom: a double click elsewhere shows everything");
     s.press(a); s.move(b); s.release(b);
-    s.press(p.topLeft() + QPointF(5, 5)); s.release(p.topLeft() + QPointF(5, 5));
-    check(!s.selecting(), "select: a click clears it");
+    s.press(p.bottomLeft() + QPointF(5, -5)); s.release(p.bottomLeft() + QPointF(5, -5));
+    check(s.selecting() && s.pinned() && near(*s.pinned(), 7200 * 5 / p.width(), 1), "pin: a click pins a moment, and leaves what is selected");
+    {
+        const auto w = rides.typical.data->column(rides.typical.column("WATTS"));
+        const auto says = [&](const QString &what) { return writes(over(s), what); };
+        const auto at = [&](double t) { return QPointF(p.left() + p.width() * t / 7200, p.center().y()); };
+        const auto click = [&](QPointF q) { s.press(q); s.release(q); };
+        check(s.letGo() != ChartScene::Nothing && !s.pinned() && s.selecting(), "escape: lets go of the pin first");
+        s.letGo();
+        check(!s.selecting(), "escape: then of what is selected");
+        s.setFront("HR");
+        s.letGo();
+        check(s.inFront()->id == "WATTS", "escape: then of the curve that was kept in front");
+        s.zoomTo("time", { 1000, 2000 });
+        finish(s);
+        s.letGo();
+        finish(s);
+        check(s.range("time") == Range { 0, 7200 }, "escape: then of the zoom");
+        check(s.letGo() == ChartScene::Nothing, "escape: and there is nothing left");
+
+        click(at(1000));
+        const int one = int(std::lround(*s.pinned()));
+        s.leave();
+        check(says(s.spec().axis("WATTS")->decimals ? QString::number((*w)[one]) : QString::number(std::lround((*w)[one]))), QString("pin: its values are with the names when the pointer is not there, %1").arg((*w)[one]));
+        int other = one + 900;
+        while (std::lround((*w)[other]) == std::lround((*w)[one])) other++;
+        s.move(at(other));
+        const int there = int(std::lround(s.readout("").section(':', 0, 0).toInt() * 3600 + s.readout("").section(':', 1, 1).toInt() * 60 + s.readout("").section(':', 2, 2).toInt()));
+        const long by = std::lround((*w)[there]) - std::lround((*w)[one]);
+        check(says((by < 0 ? QString(QChar(0x2212)) : QString("+")) + QString::number(std::abs(by))), QString("pin: and the difference from them when it is, %1").arg(by));
+        check(s.sentence().contains("from the pin") && s.sentence().contains("Heartrate") | s.sentence().contains(s.spec().find("HR")->name), "words: they say the same, " + s.sentence());
+        // a double click on what is selected zooms, and pins nothing
+        s.press(a); s.move(b); s.release(b);
+        const double had = *s.pinned();
+        twice(s.selection().center());
+        finish(s);
+        check(s.range("time").span() < 7000 && s.pinned() == had, "pin: the first click of a double click moves no pin");
+        while (s.letGo() != ChartScene::Nothing) finish(s);
+
+        // all of it with the keyboard
+        s.leave();
+        s.key(Qt::Key_Right, false);
+        check(near(s.readout("").section(':', 0, 0).toInt(), 1), "keys: the pointer starts in the middle, " + s.readout(""));
+        const QString first = s.readout("");
+        s.key(Qt::Key_Right, false);
+        const QString second = s.readout("");
+        s.key(Qt::Key_Left, false);
+        check(second > first && s.readout("") == first, "keys: right and left move it, " + second);
+        for (int i = 0; i < 20; i++) s.key(Qt::Key_Right, true);
+        const auto k = s.stats("WATTS");
+        check(s.selecting() && near(k.minx, 3600, 40) && near(k.maxx - k.minx, 720, 5), QString("keys: with shift they pick a stretch, %1 to %2").arg(k.minx).arg(k.maxx));
+        s.key(Qt::Key_Enter, false);
+        finish(s);
+        check(near(s.range("time").span(), 720, 5) && !s.selecting(), "keys: enter zooms to it");
+        s.key(Qt::Key_Enter, false);
+        check(s.pinned().has_value(), "keys: and pins when nothing is selected");
+        s.key(Qt::Key_Down, false);
+        check(s.inFront()->id == "HR", "keys: down brings the next to the front");
+        s.key(Qt::Key_H, false);
+        check(s.hidden("HR") && s.inFront()->id == "WATTS", "keys: h hides that in front");
+        check(!s.key(Qt::Key_Up, false), "keys: up is not wanted at the first");
+        s.key(Qt::Key_Down, false);
+        check(!s.hidden(s.inFront()->id) && s.inFront()->id != "WATTS", "keys: down goes past one that is hidden, to " + s.inFront()->id);
+        s.key(Qt::Key_Up, false);
+        s.setHidden("HR", false);
+        int most = 0;
+        while (s.key(Qt::Key_Escape, false) && most < 10) { finish(s); most++; }
+        check(most > 1 && most < 10 && !s.pinned() && s.range("time") == Range { 0, 7200 } && s.readout("").isEmpty(), QString("keys: escape lets go of it all, in %1").arg(most));
+    }
     s.setRect(QRectF(100, 50, 1200, 600));
     check(s.plot() == p.translated(100, 50), "a chart that is moved is not laid out again");
 
@@ -588,7 +821,7 @@ inline void testMouse(const Rides &rides)
     const auto pick = c.picked();
     const QPointF found = c.position(pick.series, pick.sample) - dot - QPointF(1, 1);
     check(pick.sample >= 0 && found.manhattanLength() <= 3, "scatter: the nearest point is found");
-    check(!c.readout(pick.series).isEmpty() && !c.readout("").isEmpty(), "scatter: and its values are in the legend");
+    check(!c.readout(pick.series).isEmpty() && !c.readout("").isEmpty(), "scatter: and it has its values");
     c.press(dot); c.release(dot);
     check(c.clicked().sample >= 0 && !c.selecting(), "scatter: a click on a point is reported");
     c.move(c.plot().topLeft() + QPointF(3, 3));
@@ -608,7 +841,7 @@ inline void testMouse(const Rides &rides)
     z.setRect(QRectF(0, 0, 800, 400));
     z.setSpec(zonesSpec(rides.typical), false);
     z.move(QPointF(z.position("first", 2).x(), z.plot().center().y()));
-    check(z.readout("") == "Z3" && !z.readout("first").isEmpty() && !z.readout("second").isEmpty(), "bars: the legend shows every bar of the category");
+    check(z.readout("") == "Z3" && !z.readout("first").isEmpty() && !z.readout("second").isEmpty(), "bars: there is a value for every bar of the category");
 }
 
 inline int count(const DrawList &l, Shape::Kind kind) { int n = 0; for (const auto &i : l) if (auto s = std::get_if<Shape>(&i)) n += s->kind == kind; return n; }
@@ -639,7 +872,7 @@ inline void testKinds()
     const QStringList names = words(drawn(side));
     check(names.contains("Z1") && names.contains("(blank)") && names.contains("Z3") && names.contains("4"), "bars: a category with no name is blank, and one that was not named has its number");
     stack.move(QPointF(stack.position("b0", 3).x(), stack.plot().center().y()));
-    check(stack.readout("") == "4" && stack.readout("b0") == "10" && stack.readout("b1").isEmpty() && stack.readout("b2") == "5", "stacked bars: the legend has each value, and none where it is missing");
+    check(stack.readout("") == "4" && stack.readout("b0") == "10" && stack.readout("b1").isEmpty() && stack.readout("b2") == "5", "stacked bars: each has its value, and none where it is missing");
     stack.setAnimated(false);
     stack.setHidden("b0", true);
     finish(stack);
@@ -841,11 +1074,12 @@ inline void testKinds()
         bands++;
         clear &= s->a.x() >= inside_.left() - 0.01 && s->b.x() <= inside_.right() + 0.01 && s->a.x() < s->b.x();
     }
+    check(steps.nameRect("stairs").bottom() < steps.plot().top(), "names: a histogram has them along the top");
     check(bands == 2 && clear && words(stepped).contains("Low") && words(stepped).contains("High") && !words(stepped).contains("Beyond"), QString("bands: %1 are drawn, as far as the axis goes, and one beyond it is not").arg(bands));
 
     // minutes are written with their seconds, and marked at whole ones
     ChartSpec pace = markedSpec();
-    for (AxisSpec &axis : pace.axes) if (axis.vertical) { axis.kind = AxisSpec::Minutes; axis.from = 4; axis.to = 6; }
+    for (AxisSpec &axis : pace.axes) if (axis.vertical) { axis.kind = AxisSpec::Minutes; axis.log = false; axis.from = 4; axis.to = 6; }
     ChartScene paced;
     show(paced, pace);
     const QStringList times = words(drawn(paced));
@@ -862,7 +1096,7 @@ inline void testKinds()
     narrow.setRect(QRectF(0, 0, 190, 200));
     bool inside = false;
     for (const auto &item : drawn(narrow)) if (const Text *t = std::get_if<Text>(&item)) if (t->text == "Time (minutes)") {
-        if (!(t->align & Qt::AlignHCenter)) continue; // it is in the legend too
+        if (!(t->align & Qt::AlignHCenter)) continue; // it is said at the top too
         const double half = QFontMetricsF(t->font).horizontalAdvance(t->text) / 2;
         inside = t->at.x() - half >= -0.01 && t->at.x() + half <= 190.01;
     }
@@ -901,17 +1135,15 @@ inline void testKinds()
     m.setSpec(again, true);
     check(m.spec().series[0].data == held && !m.moving() | (m.opacity("p") == 1), "the same samples again are not taken for new ones");
 
-    // the places for a legend
+    // wherever a script asked for the legend
     for (auto where : { ChartSpec::Left, ChartSpec::Right, ChartSpec::Bottom, ChartSpec::Top }) {
         ChartScene l;
         show(l, markedSpec(where));
-        const QRectF r = l.legendRect("p"), p = l.plot();
-        const bool ok = where == ChartSpec::Left ? r.right() < p.left() : where == ChartSpec::Right ? r.left() > p.right() : where == ChartSpec::Top ? r.bottom() < p.top() : r.top() > p.bottom();
-        check(ok && l.rect().contains(r), QString("legend: at the %1").arg(where == ChartSpec::Left ? "left" : where == ChartSpec::Right ? "right" : where == ChartSpec::Top ? "top" : "bottom"));
+        check(l.nameRect("p").left() > l.plot().right() && l.rect().contains(l.nameRect("p")), QString("names: at the ends of curves, for place %1").arg(int(where)));
     }
     ChartScene none;
     show(none, markedSpec(ChartSpec::Nowhere));
-    check(!none.legendRect("p").isValid(), "legend: or nowhere");
+    check(!none.nameRect("p").isValid(), "names: or nowhere");
     ChartSpec empty = markedSpec();
     for (SeriesSpec &s : empty.series) s.data = numbers({ {}, {}, {} });
     show(none, empty);
@@ -1014,11 +1246,27 @@ inline void testWidget(const Rides &rides)
     QTest::mouseRelease(&v, Qt::LeftButton, {}, p.toPoint() + QPoint(100, 0));
     check(v.scene()->selecting(), "a drag selects");
     QTest::mouseClick(&v, Qt::LeftButton, {}, p.toPoint() - QPoint(200, 0));
-    check(!v.scene()->selecting(), "a click clears it");
+    check(v.scene()->pinned().has_value(), "a click pins");
+    for (int i = 0; i < 2; i++) { QKeyEvent e(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier); QApplication::sendEvent(&v, &e); }
+    check(!v.scene()->pinned() && !v.scene()->selecting(), "and escape reaches it, to let go");
+    check(!v.accessibleDescription().isEmpty(), "what is seen is there for accessibility tools: " + v.accessibleDescription());
     QTest::mousePress(&v, Qt::LeftButton, {}, p.toPoint());
     QTest::qWait(500);
     check(v.cursor().shape() == Qt::ClosedHandCursor, "holding the button still starts a pan");
     QTest::mouseRelease(&v, Qt::LeftButton, {}, p.toPoint());
+
+    // the button is let go of where the chart does not hear of it
+    const auto held = [&](const QPoint &at, Qt::MouseButtons buttons) { QMouseEvent e(QEvent::MouseMove, at, v.mapToGlobal(at), Qt::NoButton, buttons, Qt::NoModifier); QApplication::sendEvent(&v, &e); };
+    for (bool hides : { true, false }) {
+        v.charts().deselect();
+        QTest::mousePress(&v, Qt::LeftButton, {}, p.toPoint());
+        held(p.toPoint() + QPoint(60, 0), Qt::LeftButton);
+        const bool was = v.charts().pressed();
+        if (hides) { v.hide(); v.show(); }
+        held(p.toPoint() + QPoint(200, 0), hides ? Qt::LeftButton : Qt::NoButton);
+        check(was && !v.charts().pressed() && v.scene()->selection().width() < 100, hides ? "a drag ends when the chart is hidden" : "and when the mouse comes back with no button down");
+        QTest::mouseRelease(&v, Qt::LeftButton, {}, p.toPoint());
+    }
 
     // there is no GPU to be had without a screen, so this is what happens on a machine that has none
     int told = 0;
@@ -1085,36 +1333,26 @@ inline void testExport(const Rides &rides)
     check(most >= 7201, QString("its lines have every sample, %1 points").arg(most));
 }
 
-// several subjects: the legend has a row for each, with values and real dates
+// several subjects: each has a name, with values and real dates
 inline void testCompared()
 {
-    auto text = [](const DrawList &l, const QString &what) { return std::any_of(l.begin(), l.end(), [&](const auto &d) { const Text *t = std::get_if<Text>(&d); return t && t->text == what; }); };
-    for (auto place : { ChartSpec::Top, ChartSpec::Bottom, ChartSpec::Left, ChartSpec::Right }) {
+    {
         ChartScene s;
         s.setAnimated(false);
         s.setRect(QRectF(0, 0, 1400, 500));
-        s.setSpec(comparedSpec(place), false);
-        const QRectF spring = s.legendRowRect("s1"), autumn = s.legendRowRect("s3"), distance = s.legendColumnRect("Distance"), longest = s.legendColumnRect("Longest"), cell = s.legendRect("1/s3");
-        check(spring.isValid() && autumn.top() > spring.bottom() && longest.left() > distance.right() && near(cell.top(), autumn.top()) && near(cell.left(), longest.left())
-              && !s.plot().intersects(autumn) && !s.plot().intersects(cell), QString("compared: a row for each subject and a column for each series, legend place %1").arg(int(place)));
-
+        s.setSpec(comparedSpec(), false);
+        const auto click = [&](QRectF r) { s.press(r.center()); s.release(r.center()); };
+        const auto count = [&](const QString &what) { int n = 0; for (const auto &d : drawn(s)) if (const Text *t = std::get_if<Text>(&d)) n += t->text == what; return n; };
+        check(count("Summer") == 1 && count("Distance") == 0 && s.nameRect("0/s2") == s.nameRect("1/s2") && s.nameRect("0/s2").left() > s.plot().right(), "compared: one name for each subject, however many series it has");
         s.move(s.position("0/s1", 30));
-        check(s.readout("0/s1").endsWith(" (02 Apr 26)") && s.readout("0/s2").endsWith(" (03 Jul 26)") && s.readout("").toDouble() == 30 && text(over(s), s.readout("1/s3")),
+        check(s.readout("0/s1").endsWith(" (02 Apr 26)") && s.readout("0/s2").endsWith(" (03 Jul 26)") && s.readout("").toDouble() == 30 && writes(over(s), s.readout("0/s3")),
               QString("compared: values say which day they are from, as %1").arg(s.readout("0/s1")));
         s.move(s.position("0/s1", 80));
         check(!s.readout("0/s2").isEmpty() && s.readout("0/s3").isEmpty(), "compared: one that has ended has no value");
-
-        auto click = [&](QRectF r) { s.press(r.center()); s.release(r.center()); };
-        click(autumn);
-        check(s.hidden("0/s3") && s.hidden("1/s3") && !s.hidden("0/s1"), "compared: a click on a subject hides it");
-        click(autumn);
-        click(longest);
-        check(!s.hidden("0/s3") && s.hidden("1/s1") && s.hidden("1/s2") && s.hidden("1/s3") && !s.hidden("0/s1"), "compared: a click on a series hides it for them all");
-        click(s.legendRect("1/s2"));
-        check(!s.hidden("1/s2") && s.hidden("1/s1"), "compared: a click on a value is for that one alone");
-        click(longest);
-        click(longest);
-        check(!s.hidden("1/s1") && !s.hidden("1/s2"), "compared: and then on the series is for them all again");
+        click(s.eyeRect("0/s3"));
+        check(s.hidden("0/s3") && s.hidden("1/s3") && !s.hidden("0/s1"), "compared: the eye hides all of a subject");
+        click(s.eyeRect("0/s3"));
+        check(!s.hidden("0/s3") && !s.hidden("1/s3"), "compared: and shows it again");
     }
     ChartScene s;
     s.setAnimated(false);
@@ -1130,7 +1368,7 @@ inline void testCompared()
     s.setSpec(noted, false);
     QMap<double, int> lines;
     for (const auto &d : drawn(s)) if (const Text *t = std::get_if<Text>(&d)) if (t->text.endsWith(" First") || t->text.endsWith(" Second")) lines[t->at.y()]++;
-    check(lines.size() == 3 && lines.first() == 2 && lines.last() == 2 && lines.firstKey() > s.legendRowRect("s3").bottom() && lines.lastKey() < s.plot().top(), "compared: what is said of each subject is on a line of its own under the table");
+    check(std::accumulate(lines.begin(), lines.end(), 0) == 6 && lines.lastKey() < s.plot().top(), "compared: what is said of each subject is above the plot");
     for (MarkerSpec &m : noted.markers) { m.kind = MarkerSpec::Corner; m.corner = Qt::AlignRight | (m.label.endsWith("First") ? Qt::AlignTop : Qt::AlignBottom); }
     s.setSpec(noted, false);
     QMap<double, int> tops, bottoms;
@@ -1146,10 +1384,7 @@ inline void testCompared()
     check(inside && tops.size() == each && bottoms.size() == each && tops.lastKey() < bottoms.firstKey(), "text in a corner is inside the plot, each on a line of its own");
     check(up.values() == down.values(), "and in the same order at the top and the bottom");
     s.setSpec(comparedSpec(ChartSpec::Top, 1), false);
-    check(s.legendColumnRect("Distance").isEmpty() && text(drawn(s), "Summer") && !text(drawn(s), "Distance") && s.legendRect("0/s2").isValid(), "compared: with one series there is an entry for each subject");
-    s.setSpec(comparedSpec(), false);
-    s.setRect(QRectF(0, 0, 260, 500));
-    check(s.legendColumnRect("Distance").isEmpty() && text(drawn(s), "Summer Distance"), "compared: and for each of both when there is no room for a table");
+    check(writes(drawn(s), "Summer") && !writes(drawn(s), "Distance") && s.nameRect("0/s2").isValid(), "compared: with one series there is a name for each subject too");
 }
 
 // charts of one ride, with a gap in it from 40 to 60 s
@@ -1193,6 +1428,598 @@ inline void testUneven()
 
     // nothing is drawn for what neither can show
     check(whole.setLinked({ 5.0, Range { 1, 2 }, false }) == ChartScene::Nothing, "linked: one without any times has nothing to draw");
+}
+
+// what can be done with a stretch, and all there is of a ride while zoomed in to a part of it
+inline void testStretch(const Rides &rides)
+{
+    ChartGroup g;
+    int acts = 0;
+    QString last;
+    QObject::connect(&g, &ChartGroup::acted, &g, [&](QString what) { last = what; acts++; });
+    g.add(); g.add();
+    g.share(QRectF(0, 0, 900, 900), false);
+    ChartSpec c = rideSpec(rides.typical, 2);
+    for (SeriesSpec &s : c.series) s.moment = s.x;
+    ChartScene &one = *g.scene(0), &two = *g.scene(1);
+    one.setSpec(c, false);
+    two.setSpec(c, false);
+    g.arrange();
+    g.setActions({ { "keep", "Keep as interval", Qt::Key_K } });
+    const auto settled = [&]() { for (int i = 0; i < 100 && g.advance(16); i++) {} };
+    const QRectF was = one.plot(), below = two.plot();
+    const auto x = [&](double part) { return was.left() + was.width() * part; };
+    const auto y = [&]() { return one.plot().center().y(); };
+    const auto drag = [&](double from, double to) { g.press({ x(from), y() }); g.move({ x(to), y() }); g.release({ x(to), y() }); };
+    const auto click = [&](QPointF at) { g.move(at); g.press(at); g.release(at); };
+
+    g.press({ x(0.2), y() });
+    g.move({ x(0.4), y() });
+    check(one.selecting() && one.plot() == was && one.buttonRect("zoom").isEmpty(), "bar: not while dragging, as the plot would move");
+    g.release({ x(0.4), y() });
+    const QRectF keep = one.buttonRect("keep"), zoom = one.buttonRect("zoom");
+    check(!keep.isEmpty() && !zoom.isEmpty() && !keep.intersects(zoom) && zoom.bottom() < one.plot().top(), "bar: there once it is let go, above the plot");
+    check(one.plot().left() == was.left() && one.plot().right() == was.right() && near(one.selection().left(), x(0.2), 1), "bar: what is selected is in the same place along it");
+    check(two.selecting() && two.buttonRect("keep").isEmpty() && two.plot() == below, "bar: only the first of those with the same x axis has it");
+    g.press(keep.center());
+    g.release({ keep.center().x(), y() });
+    check(acts == 0 && one.selecting(), "bar: a button that is left before it is let go does nothing");
+    click(keep.center());
+    check(acts == 1 && last == "keep" && one.selecting(), "bar: a click on one asks for it once");
+    g.key(Qt::Key_K, false);
+    check(acts == 2, "bar: as does its key");
+    g.deselect();
+    check(!one.selecting() && !two.selecting() && one.plot() == was, "bar: it goes with the selection, in all of them");
+    g.key(Qt::Key_K, false);
+    check(acts == 2, "bar: and then the key does nothing");
+    g.setActions({});
+    drag(0.2, 0.4);
+    check(one.buttonRect("keep").isEmpty() && !one.buttonRect("zoom").isEmpty(), "bar: zooming in can always be done");
+
+    check(one.strip().isEmpty() && two.strip().isEmpty(), "strip: not there while all is seen");
+    click(one.buttonRect("zoom").center());
+    settled();
+    const auto seen = [&]() { return one.range("time"); };
+    check(near(seen().from, 1440, 10) && near(seen().to, 2880, 10) && !one.selecting(), QString("bar: zooms in, %1 to %2").arg(seen().from).arg(seen().to));
+    const QRectF s = two.strip();
+    check(one.strip().isEmpty() && !s.isEmpty() && s.top() > two.plot().bottom() && s.bottom() <= two.rect().bottom(), "strip: under the last of them while zoomed in");
+    check(near(two.window().left(), s.left() + s.width() * 0.2, 2) && near(two.window().right(), s.left() + s.width() * 0.4, 2), "strip: marks the part that is seen");
+    int whole = 0;
+    for (const auto &i : drawn(two)) if (const Curve *k = std::get_if<Curve>(&i)) whole += near(k->clip.top(), s.top(), 0.01) && near(k->sx.map(0), s.left(), 0.5) && near(k->sx.map(7200), s.right(), 0.5);
+    check(whole == 1, "strip: has all of the curve in front");
+
+    const auto pull = [&](double from, double to) { const double h = s.center().y(); g.press({ s.left() + s.width() * from, h }); g.move({ s.left() + s.width() * to, h }); g.release({ s.left() + s.width() * to, h }); settled(); };
+    pull(0.3, 0.5);
+    check(near(seen().from, 2880, 15) && near(seen().span(), 1440, 1), QString("strip: dragging it moves along, to %1").arg(seen().from));
+    pull(0.6, 0.8);
+    check(near(seen().from, 2880, 15) && near(seen().to, 5760, 15), QString("strip: dragging an end shows more, to %1").arg(seen().to));
+    pull(0.4, 0.95);
+    check(seen().span() > 0 && seen().to <= 5775 && seen().from > 5000, "strip: an end does not go past the other");
+    {
+        const double h = s.center().y();
+        const auto end = [&](bool right) {
+            const double x = right ? two.window().right() + 1 : two.window().left() - 1, to = right ? s.right() + 50 : s.left() - 50;
+            g.press({ x, h });
+            g.move({ to, h });
+            return to;
+        };
+        g.release({ end(true), h });
+        const double to = end(false);
+        check(seen() == Range { 0, 7200 } && !two.strip().isEmpty(), "strip: it stays while an end of it is dragged as far as it goes");
+        g.release({ to, h });
+        settled();
+        check(two.strip().isEmpty(), "strip: and goes when it is let go");
+        drag(0.8, 0.9);
+        click(one.buttonRect("zoom").center());
+        settled();
+    }
+    {
+        const QRectF a = one.plot(), b = two.strip();
+        drag(0.3, 0.6);
+        const QRectF c = one.buttonRect("zoom");
+        for (int i = 0; i < 2; i++) g.scene(i)->setRect(g.scene(i)->rect().translated(0, -100));
+        check(near(two.strip().top(), b.top() - 100, 0.01) && near(one.buttonRect("zoom").top(), c.top() - 100, 0.01), "strip: it and the bar scroll with the chart");
+        for (int i = 0; i < 2; i++) g.scene(i)->setRect(g.scene(i)->rect().translated(0, 100));
+        g.deselect();
+        check(one.plot() == a && two.strip() == b, "strip: and back");
+    }
+    pull(0.1, 0.1);
+    check(near((seen().from + seen().to) / 2, 720, 15), QString("strip: a click elsewhere goes there, %1").arg((seen().from + seen().to) / 2));
+    pull(0.1, -0.5);
+    check(seen().from == 0 && seen().span() > 0, "strip: and no further than the start");
+    g.press({ x(0.99), y() }); g.release({ x(0.99), y() });
+    g.key(Qt::Key_Escape, false);
+    const Range before = seen();
+    for (int i = 0; i < 20; i++) g.key(Qt::Key_Right, false);
+    settled();
+    check(seen().from > before.from && near(seen().span(), before.span(), 1), "strip: at the edge the arrows move what is seen");
+    for (int i = 0; i < 5; i++) g.key(Qt::Key_Escape, false);
+    settled();
+    check(two.strip().isEmpty() && two.plot() == below, "strip: gone when all is seen again");
+
+    // no room, and no line
+    ChartScene small;
+    small.setRect(QRectF(0, 0, 300, 160));
+    small.setSpec(c, false);
+    small.zoomTo("time", { 1000, 2000 }, false);
+    check(small.strip().isEmpty() && small.plot().height() > 60, "strip: not on a chart that has no room for it");
+    ChartScene dots;
+    dots.setRect(QRectF(0, 0, 900, 500));
+    dots.setSpec(scatterSpec(rides.typical), false);
+    const QRectF p = dots.plot();
+    dots.setActions({ { "keep", "Keep", Qt::Key_K } });
+    dots.press(p.center()); dots.move(p.center() + QPointF(80, 80)); dots.release(p.center() + QPointF(80, 80));
+    check(dots.selecting() && dots.plot() == p && dots.buttonRect("keep").isEmpty() && dots.buttonRect("zoom").isEmpty(), "bar: none for a box on a scatter, as the points would move under it");
+    dots.zoomToSelection();
+    check(dots.strip().isEmpty(), "strip: nor has it one");
+}
+
+// a ride in lanes, in rows of equal time, and in both
+inline QList<ChartSpec> rowsOf(const ChartSpec &from, int rows, double each)
+{
+    QList<ChartSpec> all;
+    for (int r = 0; r < rows; r++) {
+        ChartSpec c = from;
+        for (AxisSpec &a : c.axes) if (a.id == "time") { a.id = QString("time#%1").arg(r); a.from = r * each; a.to = (r + 1) * each; }
+        for (SeriesSpec &s : c.series) s.xaxis = QString("time#%1").arg(r);
+        c.row = r;
+        all << c;
+    }
+    return all;
+}
+
+inline void testLanes(const Rides &rides)
+{
+    ChartSpec c = rideSpec(rides.typical, 3);
+    for (SeriesSpec &s : c.series) s.moment = s.x;
+    const auto lane = [&](int i) { return laneOf(c, i); };
+    const auto settled = [](ChartGroup &g) { for (int i = 0; i < 100 && g.advance(16); i++) {} };
+    const auto click = [](ChartGroup &g, QPointF at) { g.move(at); g.press(at); g.release(at); };
+    {
+        ChartGroup g;
+        g.setCount(3);
+        g.setShape(1, true);
+        g.share(QRectF(0, 0, 1000, 700), false);
+        for (int i = 0; i < 3; i++) g.scene(i)->setSpec(lane(i), false);
+        g.arrange();
+        ChartScene &top = *g.scene(0), &middle = *g.scene(1), &bottom = *g.scene(2);
+        check(near(top.plot().left(), bottom.plot().left(), 0.01) && near(top.plot().left(), middle.plot().left(), 0.01) && near(top.plot().right(), bottom.plot().right(), 0.01) && near(top.plot().right(), middle.plot().right(), 0.01), "lanes: plots begin and end at the same place");
+        check(near(top.plot().height(), middle.plot().height(), 1) && near(top.plot().height(), bottom.plot().height(), 1), QString("lanes: and are as high, %1 and %2").arg(top.plot().height()).arg(bottom.plot().height()));
+        check(top.axisRect("time").isEmpty() && middle.axisRect("time").isEmpty() && !bottom.axisRect("time").isEmpty(), "lanes: there is one time axis, under the last");
+        check(!top.axisRect(c.series[0].yaxis).isEmpty() && !middle.axisRect(c.series[1].yaxis).isEmpty(), "lanes: and a y axis for each");
+        const double high = top.plot().height();
+        click(g, middle.eyeRect(c.series[1].id).center());
+        settled(g);
+        check(middle.hidden(c.series[1].id) && middle.rect().height() < 80 && top.plot().height() > high * 1.2 && !middle.eyeRect(c.series[1].id).isEmpty(), QString("lanes: one that is hidden leaves its room to the others, %1 from %2").arg(top.plot().height()).arg(high));
+        click(g, middle.eyeRect(c.series[1].id).center());
+        settled(g);
+        check(!middle.hidden(c.series[1].id) && near(top.plot().height(), high, 0.01), "lanes: until it is shown again");
+        g.move(QPointF(middle.plot().center()));
+        check(!top.readout(c.series[0].id).isEmpty() && !bottom.readout(c.series[2].id).isEmpty(), "lanes: the pointer is on all of them");
+    }
+
+    const double each = 1200;
+    ChartGroup g;
+    std::optional<ChartScene::Linked> said;
+    QString asked;
+    QRectF reached;
+    QObject::connect(&g, &ChartGroup::linked, &g, [&](ChartScene::Linked l) { said = l; });
+    QObject::connect(&g, &ChartGroup::acted, &g, [&](QString what) { asked = what; });
+    QObject::connect(&g, &ChartGroup::reached, &g, [&](QRectF r) { reached = r; });
+    g.setCount(6);
+    g.setShape(6, false);
+    g.setActions({ { "keep", "Keep", Qt::Key_K } });
+    g.share(QRectF(0, 0, 1000, 1500), false);
+    const int made = Column::created();
+    const QList<ChartSpec> specs = rowsOf(c, 6, each);
+    for (int i = 0; i < 6; i++) g.scene(i)->setSpec(specs[i], false);
+    g.arrange();
+    check(Column::created() == made, "rows: no samples are copied for them");
+    const auto row = [&](int i) -> ChartScene & { return *g.scene(i); };
+    const auto x = [&](int i) { return QString("time#%1").arg(i); };
+    const QString first = c.series[0].id, other = c.series[1].id;
+    check(row(2).range(x(2)) == Range { 2400, 3600 } && row(0).range(c.series[0].yaxis) == row(5).range(c.series[0].yaxis) && near(row(0).plot().width(), row(5).plot().width(), 0.01), "rows: each has the next part of the time, on the same scale");
+    {
+        const auto w = c.series[0].data->column(c.series[0].y);
+        double sum = 0; int n = 0;
+        for (int i = 2400; i <= 3600; i++) { sum += (*w)[i]; n++; }
+        const QString mean = QString::number(std::lround(sum / n));
+        bool has = false;
+        for (const auto &i : over(row(2))) if (auto t = std::get_if<Text>(&i)) has |= std::abs(t->text.toDouble() - sum / n) < 1;
+        check(has, "rows: each says its averages, " + mean);
+    }
+    const auto at = [&](double t) { const int i = std::clamp(int(t / each), 0, 5); const QRectF p = row(i).plot(); return QPointF(p.left() + p.width() * (t - i * each) / each, p.center().y()); };
+
+    // a selection runs on
+    g.move(at(1000));
+    g.press(at(1000));
+    g.move(at(1100));
+    g.move(at(3000));
+    const auto some = [&]() { QString s; for (int i = 0; i < 6; i++) s += row(i).selecting() ? "x" : "-"; return s; };
+    check(some() == "xxx---" && near(row(1).selection().width(), row(1).plot().width(), 0.01), "rows: a selection runs on from one to the next, " + some());
+    check(said && said->stretch && near(said->stretch->from, 1000, 2) && near(said->stretch->to, 3000, 2), "rows: and is one stretch for others");
+    check(row(0).buttonRect("keep").isEmpty(), "rows: with no bar while it is dragged");
+    g.release(at(3000));
+    check(some() == "xxx---" && !row(0).buttonRect("keep").isEmpty() && row(1).buttonRect("keep").isEmpty() && row(0).buttonRect("zoom").isEmpty(), "rows: then the first of them has the bar, and there is no zooming");
+    check(said && said->stretch && near(said->stretch->to, 3000, 2), "rows: which changes nothing of the selection");
+    int lengths = 0;
+    for (int r = 0; r < 6; r++) for (const auto &i : drawn(row(r))) if (auto t = std::get_if<Text>(&i)) if (t->align == (Qt::AlignHCenter | Qt::AlignTop) && t->text.startsWith("0:33:")) lengths += r == 0 ? 1 : 100;
+    check(lengths == 1, QString("rows: how long it is in all is written once, where it starts, %1").arg(lengths));
+    {
+        const auto &t = *c.series[0].data->column(c.series[0].x), &w = *c.series[0].data->column(c.series[0].y);
+        double sum = 0; int n = 0;
+        for (int i = 0; i < t.count(); i++) if (t[i] >= said->stretch->from && t[i] <= said->stretch->to) { sum += w[i]; n++; }
+        g.leave();
+        QVector<int> has(6);
+        for (int r = 0; r < 6; r++) for (const auto &i : over(row(r))) if (auto t = std::get_if<Text>(&i)) has[r] += std::abs(t->text.toDouble() - sum / n) < 0.006;
+        check(!has.contains(0), QString("rows: the average is of all that is selected, in every row, %1").arg(sum / n));
+        QVector<double> slopes;
+        for (int r : { 0, 1, 2 }) for (const auto &i : drawn(row(r))) if (auto l = std::get_if<Shape>(&i); l && l->kind == Shape::Line && l->color == c.theme.marker) { slopes << (l->b.y() - l->a.y()) / (l->b.x() - l->a.x()) / row(r).plot().height(); break; }
+        check(slopes.count() == 3 && near(slopes[0], slopes[1], 1e-6) && near(slopes[1], slopes[2], 1e-6), QString("rows: and so is its trend, %1").arg(slopes.count()));
+    }
+    bool grey = false, colored = false;
+    for (const auto &i : drawn(row(4))) if (auto k = std::get_if<Curve>(&i)) grey |= k->selecting && (k->to < row(4).plot().left() || k->from > row(4).plot().right());
+    for (const auto &i : drawn(row(1))) if (auto k = std::get_if<Curve>(&i)) colored |= k->selecting && k->from <= row(1).plot().left() + 0.01 && k->to >= row(1).plot().right() - 0.01;
+    check(grey && colored, "rows: what is not selected is grey in the others too");
+    click(g, row(0).buttonRect("keep").center());
+    check(asked == "keep", "rows: it can be kept");
+    g.press(at(2000)); g.move(at(2100)); g.move(at(3200)); g.release(at(3200));
+    check(said->stretch && near(said->stretch->from, 2200, 4) && near(said->stretch->to, 4200, 4), QString("rows: it is moved as one, to %1").arg(said->stretch ? said->stretch->from : 0));
+    g.press(at(3000)); g.move(at(3100)); g.move(at(9000)); g.release(at(9000));
+    check(said->stretch && near(said->stretch->to, 7200, 4) && near(said->stretch->to - said->stretch->from, 2000, 8), "rows: and no further than the end, as long as it was");
+    g.press(at(5000)); g.release(at(5000));
+    check(row(4).pinned() && row(0).pinned() && some().contains("x"), "rows: a click pins in all of them");
+    g.key(Qt::Key_Escape, false);
+    check(!row(0).pinned() && some().contains("x"), "rows: escape lets go of that");
+    g.key(Qt::Key_Escape, false);
+    check(!some().contains("x") && !said->stretch, "rows: and then of the selection in all of them");
+
+    // what is hidden or in front is so in every row
+    click(g, row(3).eyeRect(first).center());
+    settled(g);
+    check(row(0).hidden(first) && row(5).hidden(first) && row(5).inFront()->id == row(3).inFront()->id, "rows: what is hidden in one is in all");
+    click(g, row(1).eyeRect(first).center());
+    click(g, row(2).nameRect(other).center() + QPointF(20, 0));
+    g.leave();
+    check(!row(0).hidden(first) && row(0).inFront()->id == other && row(5).inFront()->id == other, "rows: and what is in front");
+    const QPointF p = at(1500);
+    g.wheel(p, 3, true);
+    g.doubleClick(p);
+    settled(g);
+    check(row(1).range(x(1)) == Range { 1200, 2400 }, "rows: they are not zoomed");
+
+    // the keyboard
+    click(g, at(1190));
+    g.key(Qt::Key_Escape, false);
+    for (int i = 0; i < 12; i++) g.key(Qt::Key_Right, false);
+    check(reached == row(1).rect() && !row(1).readout(first).isEmpty() && row(0).readout(first).isEmpty(), "rows: right goes on to the next, " + row(1).readout(""));
+    for (int i = 0; i < 30; i++) g.key(Qt::Key_Left, true);
+    check(some() == "xx----", "rows: with shift it picks from one to another, " + some());
+    asked.clear();
+    g.key(Qt::Key_K, false);
+    check(asked == "keep", "rows: which can be kept");
+    asked.clear();
+    for (int i = 0; i < 4000 && row(3).readout(first).isEmpty(); i++) g.key(Qt::Key_Right, false);
+    check(some() == "xx----" && !row(3).readout(first).isEmpty(), "rows: the arrows go on without it");
+    g.key(Qt::Key_K, false);
+    check(asked == "keep", "rows: and it can still be kept");
+    g.deselect();
+    check(!some().contains("x"), "rows: and is gone then");
+    g.leave();
+    g.move(at(1000));
+    g.press(at(4000));
+    check(row(0).readout(first).isEmpty() && !row(3).readout(first).isEmpty(), "rows: a press that comes with no move takes the pointer along");
+    g.release(at(4000));
+    g.key(Qt::Key_Escape, false);
+
+    // lanes in rows
+    ChartGroup both;
+    both.setCount(18);
+    both.setShape(6, true);
+    both.share(QRectF(0, 0, 1000, 2400), false);
+    for (int k = 0; k < 3; k++) { const QList<ChartSpec> one = rowsOf(lane(k), 6, each); for (int r = 0; r < 6; r++) both.scene(r * 3 + k)->setSpec(one[r], false); }
+    both.arrange();
+    int axes = 0, lined = 0;
+    for (int i = 0; i < 18; i++) { axes += !both.scene(i)->axisRect(x(i / 3)).isEmpty(); lined += near(both.scene(i)->plot().left(), both.scene(0)->plot().left(), 0.01); }
+    check(axes == 6 && lined == 18, QString("lanes in rows: a time axis for each row, and all in line, %1 and %2").arg(axes).arg(lined));
+    const QPointF from = both.scene(1)->plot().center(), to = both.scene(8)->plot().center();
+    both.press(from); both.move(from + QPointF(20, 0)); both.move(to); both.release(to);
+    int picked = 0;
+    for (int i = 0; i < 18; i++) picked += both.scene(i)->selecting();
+    check(picked == 9 && near(both.scene(0)->selection().left(), from.x(), 1) && near(both.scene(6)->selection().right(), to.x(), 1), QString("lanes in rows: a selection is in every lane of its rows, %1").arg(picked));
+    const double high = both.scene(3)->plot().height();
+    click(both, both.scene(10)->eyeRect(other).center());
+    settled(both);
+    check(both.scene(1)->hidden(other) && both.scene(16)->hidden(other) && both.scene(3)->plot().height() > high, "lanes in rows: a lane is hidden in all of them");
+}
+
+// what is at the edges of all that: little room, things that are hidden, and what is let go of half way
+inline void testEdges(const Rides &rides)
+{
+    ChartSpec c = rideSpec(rides.typical, 3);
+    for (SeriesSpec &s : c.series) s.moment = s.x;
+    const auto settled = [](ChartGroup &g) { for (int i = 0; i < 100 && g.advance(16); i++) {} };
+    const auto click = [](ChartGroup &g, QPointF at) { g.move(at); g.press(at); g.release(at); };
+    const auto across = [](const ChartScene &s, double p) { return QPointF(s.plot().left() + s.plot().width() * p, s.plot().center().y()); };
+    const auto drag = [&](ChartGroup &g, ChartScene &s, double from, double to) { g.press(across(s, from)); g.move(across(s, (from + to) / 2)); g.move(across(s, to)); g.release(across(s, to)); settled(g); };
+    std::optional<ChartScene::Linked> said;
+    QString asked;
+    const auto make = [&](ChartGroup &g, int rows, int lanes, double high, const ChartSpec &of) {
+        g.setCount(rows * lanes);
+        g.setShape(rows, lanes > 1);
+        g.setActions({ { "keep", "Keep", Qt::Key_K } });
+        g.share(QRectF(0, 0, 1000, high), false);
+        for (int k = 0; k < lanes; k++) {
+            const ChartSpec one = lanes > 1 ? laneOf(of, k) : of;
+            const QList<ChartSpec> all = rows > 1 ? rowsOf(one, rows, 7200.0 / rows) : QList<ChartSpec>{ one };
+            for (int r = 0; r < rows; r++) g.scene(r * lanes + k)->setSpec(all[r], false);
+        }
+        g.arrange();
+        QObject::connect(&g, &ChartGroup::linked, &g, [&](ChartScene::Linked l) { said = l; });
+        QObject::connect(&g, &ChartGroup::acted, &g, [&](QString what) { asked = what; });
+    };
+    const auto lined = [](ChartGroup &g) { for (int i = 1; i < g.count(); i++) if (!near(g.scene(i)->plot().left(), g.scene(0)->plot().left(), 0.01) || !near(g.scene(i)->plot().right(), g.scene(0)->plot().right(), 0.01)) return false; return true; };
+    {
+        ChartGroup g; make(g, 6, 1, 6 * 170, c);
+        drag(g, *g.scene(0), 0.2, 0.6);
+        check(!g.scene(0)->buttonRect("keep").isEmpty() && g.scene(0)->plot().height() > 55, QString("low: the lowest row there is has room for the bar, and a plot of %1").arg(g.scene(0)->plot().height()));
+        g.key(Qt::Key_Return, false);
+        check(g.scene(0)->pinned().has_value(), "rows: enter pins, as there is no zooming to what is selected");
+    }
+    {
+        ChartGroup g; make(g, 1, 3, 3 * 90, c);
+        ChartScene &a = *g.scene(0), &b = *g.scene(1), &d = *g.scene(2);
+        const auto even = [&]() { return QString("%1 %2 %3").arg(a.plot().height()).arg(b.plot().height()).arg(d.plot().height()); };
+        drag(g, b, 0.2, 0.6);
+        check(!a.buttonRect("keep").isEmpty() && near(a.plot().height(), b.plot().height(), 1) && near(b.plot().height(), d.plot().height(), 1), "low: the first lane has room for the bar, and all plots are as high, " + even());
+        click(g, a.buttonRect("zoom").center());
+        settled(g);
+        check(a.buttonRect("keep").isEmpty() && !d.strip().isEmpty() && near(a.plot().height(), d.plot().height(), 1) && d.strip().bottom() < d.rect().bottom(), "low: and the last for the strip, " + even());
+        g.share(QRectF(0, 0, 1000, 3 * 75), false);
+        bool all = true;
+        for (ChartScene *s : { &a, &b, &d }) all &= !s->eyeRect(s->spec().series[0].id).isEmpty();
+        check(all, "low: a lane that is lower than its name has it still, " + even());
+        g.share(QRectF(0, 0, 1000, 420), false);
+        drag(g, b, 0.2, 0.6);
+        click(g, a.eyeRect(a.spec().series[0].id).center()); settled(g);
+        check(a.buttonRect("keep").isEmpty() && !b.buttonRect("keep").isEmpty(), "hidden: the next lane has the bar, when the first has nothing in it");
+        click(g, d.eyeRect(d.spec().series[0].id).center()); settled(g);
+        check(d.strip().isEmpty() && !b.strip().isEmpty() && d.axisRect("time").isEmpty() && !b.axisRect("time").isEmpty() && b.plot().height() > 60, "hidden: and the one before the last the strip and the time axis, " + even());
+        g.press(b.strip().center()); g.move(b.strip().center() + QPointF(30, 0)); g.release(b.strip().center() + QPointF(30, 0));
+        check(a.range("time") == b.range("time") && b.range("time") == d.range("time"), "hidden: which moves all of them");
+        said->stretch.reset();
+        for (ChartScene *s : { &a, &d }) { click(g, s->eyeRect(s->spec().series[0].id).center()); settled(g); }
+        check(!a.buttonRect("keep").isEmpty() && b.buttonRect("keep").isEmpty() && !d.strip().isEmpty() && b.strip().isEmpty(), "hidden: until they are shown again");
+    }
+    {
+        ChartGroup g; make(g, 2, 3, 2 * 270, c);
+        drag(g, *g.scene(1), 0.2, 0.6);
+        click(g, g.scene(0)->eyeRect(c.series[0].id).center()); settled(g);
+        check(g.scene(0)->buttonRect("keep").isEmpty() && !g.scene(1)->buttonRect("keep").isEmpty() && g.scene(4)->buttonRect("keep").isEmpty(), "hidden: so it is with lanes in rows");
+    }
+    {
+        // the one that was dragged in is hidden, which leaves the selection in the others
+        ChartGroup g; make(g, 1, 3, 600, c);
+        ChartScene &b = *g.scene(1);
+        drag(g, b, 0.2, 0.6);
+        const auto was = said->stretch;
+        click(g, b.eyeRect(b.spec().series[0].id).center()); settled(g);
+        check(was && said->stretch == was, "hidden: what was selected in it is still selected for other charts");
+        asked.clear();
+        g.key(Qt::Key_K, false);
+        check(asked == "keep", "hidden: and can be kept from the keyboard");
+    }
+    {
+        ChartSpec fine = c; // one has more decimals on its axis, the more room there is
+        fine.axes << AxisSpec { "fine", "Fine" };
+        fine.series[1] = SeriesSpec { "fine", "Fine", SeriesSpec::Line, "time", "fine", numbers({ { 0, 7200 }, { 0, 0.0002 } }), 0, 1 };
+        ChartGroup g; make(g, 1, 3, 280, fine);
+        const bool before = lined(g);
+        g.share(QRectF(0, 0, 1000, 1400), false);
+        check(before && lined(g), "lanes: they are in line at another size");
+        Theme large = c.theme;
+        large.labels.setPointSizeF(large.labels.pointSizeF() * 1.8);
+        for (int i = 0; i < 3; i++) g.scene(i)->setTheme(large);
+        g.arrange();
+        check(lined(g), "lanes: and with other text");
+    }
+    {
+        // the same trend in every row, which is that of the whole ride
+        ChartSpec t = c;
+        MarkerSpec m;
+        m.id = "trend"; m.kind = MarkerSpec::Trend; m.series = t.series[0].id; m.color = Qt::magenta;
+        t.markers = { m };
+        ChartScene whole;
+        whole.setRect(QRectF(0, 0, 1000, 400));
+        whole.setSpec(t, false);
+        const auto texts = [](const ChartScene &s) { QStringList l; for (const auto &i : drawn(s)) if (auto x = std::get_if<Text>(&i); x && x->text.startsWith("y = ")) l << x->text; return l; };
+        ChartGroup g; make(g, 6, 1, 1500, t);
+        QStringList all;
+        QVector<double> ends;
+        for (int r = 0; r < 6; r++) {
+            const ChartScene &s = *g.scene(r);
+            all << texts(s);
+            const QString y = t.series[0].yaxis;
+            for (const auto &i : drawn(s)) if (auto l = std::get_if<Shape>(&i); l && l->kind == Shape::Line && l->color.rgb() == QColor(Qt::magenta).rgb())
+                for (double at : { l->a.y(), l->b.y() }) ends << s.range(y).from + (s.plot().bottom() - at) / s.plot().height() * s.range(y).span();
+        }
+        bool on = ends.count() == 12;
+        for (int r = 1; r < 6 && on; r++) on = near(ends[r * 2], ends[r * 2 - 1], 0.01);
+        check(all.count() == 1 && all == texts(whole), "rows: the trend is that of all of it, and is written once, " + all.join(" / "));
+        check(on, "rows: and goes on from one to the next");
+    }
+    {
+        ChartScene s;
+        s.setAnimated(false);
+        s.setRect(QRectF(0, 0, 1000, 400));
+        s.setSpec(c, false);
+        const auto over = [&]() { s.move(QPointF(s.axisRect(s.inFront()->yaxis).center())); };
+        over();
+        const QString was = s.along();
+        s.setFront(c.series[1].id);
+        check(was == c.series[0].yaxis && s.along() == c.series[1].yaxis && s.beyond().contains("above"), "over an axis: another that is brought to the front has its own values there, " + s.beyond());
+        s.setHidden(c.series[1].id, true);
+        check(s.along() == s.inFront()->yaxis && s.along() != c.series[1].yaxis, "over an axis: and when that is hidden, the next");
+        s.setHidden(c.series[1].id, false);
+        s.setFront(QString());
+
+        // the ends
+        const QRectF p = s.plot();
+        const auto go = [&](double from, double to) { s.press(across(s, from)); s.move(across(s, (from + to) / 2)); s.move(across(s, to)); };
+        go(0.5, 0.8); s.release(across(s, 0.8));
+        const double wide = s.selection().width();
+        go(0.6, 0.99); s.release(across(s, 0.99));
+        check(near(s.selection().width(), wide, 0.01) && near(s.selection().right(), p.right(), 0.01), QString("a selection is moved no further than the end, as wide as it was, %1 and %2").arg(s.selection().width()).arg(wide));
+        const QRectF had = s.selection();
+        go(0.1, 0.3);
+        const bool other = s.selection() != had;
+        s.letGo();
+        check(other && s.selection() == had, "escape: while selecting, what was selected before is again");
+        s.release(across(s, 0.3));
+        s.deselect();
+        s.move(across(s, 0.4));
+        const auto x = s.pointerX();
+        const QString there = s.readout(QString());
+        s.setRect(QRectF(0, -130, 1000, 400));
+        check(x && s.pointerX() == x && s.readout(QString()) == there, "a chart that is scrolled takes the pointer along");
+        s.setRect(QRectF(50, -130, 1000, 400));
+        check(s.pointerX() && near(*s.pointerX(), *x, 0.001), "and sideways");
+    }
+    {
+        // the keyboard, in rows
+        ChartGroup g; make(g, 6, 1, 1500, c);
+        const auto keys = [&](int key, bool shift, int n) { for (int i = 0; i < n; i++) g.key(key, shift); };
+        click(g, across(*g.scene(0), 0.2));
+        g.key(Qt::Key_Escape, false);
+        keys(Qt::Key_Right, true, 5);
+        const auto first = said->stretch;
+        g.key(Qt::Key_Escape, false);
+        const bool gone = !said->stretch;
+        keys(Qt::Key_Right, true, 3);
+        check(first && gone && said->stretch && said->stretch->from >= first->to - 2, "rows: after escape, shift starts another selection from there");
+        g.move(across(*g.scene(2), 0.5));
+        g.key(Qt::Key_Right, true);
+        check(said->stretch && said->stretch->from > 2 * 1200, "rows: and after the mouse has moved");
+        const auto kept = said->stretch;
+        g.press(across(*g.scene(3), 0.2)); g.move(across(*g.scene(3), 0.3)); g.move(across(*g.scene(4), 0.5));
+        const bool other = said->stretch != kept;
+        const bool wanted = g.key(Qt::Key_Escape, false);
+        check(other && wanted && said->stretch == kept, "rows: escape while selecting has what was selected before");
+        const auto after = said->stretch;
+        g.move(across(*g.scene(5), 0.5));
+        g.release(across(*g.scene(5), 0.5));
+        check(said->stretch == after, "rows: and nothing more comes of that press");
+    }
+    {
+        ChartGroup g; make(g, 1, 1, 400, c);
+        ChartScene &s = *g.scene();
+        g.press(across(s, 0.2)); g.move(across(s, 0.4));
+        g.forget();
+        const QRectF had = s.selection();
+        g.move(across(s, 0.7));
+        check(!had.isEmpty() && s.selection() == had && !s.sizing(), "when the mouse goes elsewhere with its button down, moving it back selects nothing more");
+    }
+    {
+        // the plots stay where they are until the button is up, whichever lane it is in
+        ChartGroup g;
+        make(g, 1, 3, 3 * 90, c);
+        settled(g);
+        const auto where = [&]() { return QVector<QRectF> { g.scene(0)->plot(), g.scene(1)->plot(), g.scene(2)->plot() }; };
+        const auto was = where();
+        g.press(across(*g.scene(1), 0.3));
+        g.move(across(*g.scene(1), 0.5));
+        g.move(across(*g.scene(1), 0.6));
+        const bool still = where() == was;
+        g.release(across(*g.scene(1), 0.6));
+        check(still && !g.scene(0)->buttonRect("keep").isEmpty() && where() != was, "a drag in one lane moves no other, until it is let go");
+    }
+    {
+        // a hidden lane has what it needs at another width too, where it may have no name
+        ChartGroup g;
+        make(g, 1, 3, 600, c);
+        g.scene(1)->setHidden(c.series[1].id, true);
+        g.arrange();
+        g.share(QRectF(0, 0, 130, 600), false);
+        QVector<double> now, then;
+        for (int i = 0; i < 3; i++) now << g.scene(i)->rect().height();
+        g.arrange();
+        for (int i = 0; i < 3; i++) then << g.scene(i)->rect().height();
+        check(now == then, QString("narrow: the lanes are as high as they will be, %1 and %2").arg(now[1]).arg(then[1]));
+    }
+    {
+        ChartSpec d = c;
+        for (AxisSpec &a : d.axes) if (a.id == c.series[1].yaxis) a.shown = false;
+        ChartScene s;
+        s.setRect(QRectF(0, 0, 1000, 400));
+        s.setSpec(d, false);
+        s.key(Qt::Key_Down, false);
+        check(s.inFront()->id == c.series[2].id, "down skips a curve with no axis to show, " + s.inFront()->id);
+
+        // little room for names
+        s.setFront(QString());
+        s.setSpec(c, false);
+        s.setRect(QRectF(0, 0, 600, 155));
+        int names = 0;
+        for (const SeriesSpec &one : c.series) names += !s.nameRect(one.id).isEmpty();
+        s.setHidden(c.series[1].id, true);
+        check(names == 2 && !s.nameRect(c.series[1].id).isEmpty(), QString("low: one that is hidden has its name still, of the %1 there is room for").arg(names));
+        s.setHidden(c.series[0].id, true);
+        check(s.inFront()->id == c.series[2].id && !s.nameRect(c.series[2].id).isEmpty() && !s.nameRect(c.series[0].id).isEmpty(), "low: but the one in front comes first, and then a hidden one");
+        s.key(Qt::Key_H, true);
+        check(!s.hidden(c.series[0].id) && !s.hidden(c.series[1].id), "keys: shift and h brings back all that is hidden");
+        check(!s.key(Qt::Key_H, true), "keys: and is not wanted when nothing is");
+        s.setRect(QRectF(0, 0, 600, 115));
+        names = 0;
+        for (const SeriesSpec &one : c.series) names += !s.nameRect(one.id).isEmpty();
+        s.setHidden(c.series[0].id, true);
+        check(names == 1 && !s.nameRect(s.inFront()->id).isEmpty() && s.inFront()->id == c.series[1].id, QString("low: and with room for %1, it is that of the one in front").arg(names));
+    }
+    {
+        // points at one place, of which the pointer is on the first
+        ChartSpec d;
+        d.theme = darkTheme();
+        d.axes << AxisSpec { "x", "X", AxisSpec::Linear, false } << AxisSpec { "y", "Y" };
+        d.series << SeriesSpec { "s", "S", SeriesSpec::Scatter, "x", "y", numbers({ { 1, 2, 2, 2, 3 }, { 1, 2, 2, 2, 3 } }), 0, 1 };
+        ChartScene s;
+        s.setRect(QRectF(0, 0, 600, 400));
+        s.setSpec(d, false);
+        QStringList went;
+        for (int i = 0; i < 5; i++) { s.key(Qt::Key_Right, false); went << QString::number(s.picked().sample); }
+        check(went.join(" ") == "0 1 2 3 4", "right goes on past points that are at one place, " + went.join(" "));
+
+        // what is said with a value: under it at the end of a curve, and after it where there is little room
+        ChartSpec e;
+        e.theme = darkTheme();
+        e.axes << AxisSpec { "x", "X", AxisSpec::Time, false } << AxisSpec { "y", "Y" };
+        e.series << SeriesSpec { "s", "S", SeriesSpec::Line, "x", "y", numbers({ { 0, 10, 20 }, { 1, 2, 3 } }, { "5:00\n1 May", "4:00\n2 May", "" }), 0, 1 };
+        for (double high : { 300.0, 90.0 }) {
+            ChartScene l;
+            l.setRect(QRectF(0, 0, 600, high));
+            l.setSpec(e, false);
+            l.move(QPointF(l.position("s", 1).x(), l.plot().center().y()));
+            const DrawList o = ::over(l);
+            check(l.readout("s") == "2 (4:00, 2 May)" && (high > 200 ? writes(o, "2") && writes(o, "4:00") && writes(o, "2 May") : !writes(o, "2 May") && std::any_of(o.begin(), o.end(), [](const auto &d) { const Text *t = std::get_if<Text>(&d); return t && t->text.startsWith("2 ("); })),
+                  QString("more is said with a value, %1 high: ").arg(high) + l.readout("s"));
+            l.move(QPointF(l.position("s", 2).x() - 1, l.plot().center().y()));
+            check(l.readout("s") == "3" && writes(::over(l), "3"), "and nothing where there is no more to say");
+        }
+
+        const auto dots = [&]() { int n = 0; ChartScene l; l.setRect(QRectF(0, 0, 600, 300)); l.setSpec(e, false); l.move(QPointF(l.position("s", 1).x(), l.plot().center().y())); for (const auto &i : ::over(l)) if (auto d = std::get_if<Shape>(&i)) n += d->kind == Shape::Ellipse; return n; };
+        const int line = dots();
+        e.series[0].line = Qt::NoPen;
+        check(line == 1 && dots() == 0, "there is no dot on a series that has nothing drawn, only what is written at it");
+
+        // names along the top, with less room than they need
+        d.series[0].name = "A series with a name that is much longer than there is any room for";
+        s.setRect(QRectF(0, 0, 260, 300));
+        s.setSpec(d, false);
+        double right = 0;
+        for (const auto &i : drawn(s)) if (auto t = std::get_if<Text>(&i); t && t->text.startsWith("A ser")) right = t->at.x() + QFontMetricsF(t->font).horizontalAdvance(t->text);
+        s.move(s.position("s", 4));
+        double value = 0;
+        for (const auto &i : ::over(s)) if (auto t = std::get_if<Text>(&i); t && t->text == "3" && t->align == (Qt::AlignLeft | Qt::AlignTop)) value = t->at.x();
+        check(right > 0 && right < value && value < 250, QString("low: a long name along the top is cut short, and has its value after it, %1 and %2").arg(right).arg(value));
+    }
 }
 
 inline void testLinked()
@@ -1272,9 +2099,29 @@ inline void testLinked()
     check(dots.selecting() && last && last->stretch && last->stretch->from > 50, "linked: and a box on a scatter does not take it away");
     g.press(dots.plot().topLeft() + QPointF(3, 3)); g.release(dots.plot().topLeft() + QPointF(3, 3));
     g.press(at(apart, 55)); g.release(at(apart, 55));
+    for (int i = 0; i < 2; i++) g.key(Qt::Key_Escape, false);
     QObject::disconnect(heard);
     QObject::disconnect(echo);
     g.press(at(line, 70)); g.release(at(line, 70));
+    check(line.pinned() && beside.pinned() && near(*beside.pinned(), *line.pinned()) && near(*line.pinned(), 90, 1) && !apart.pinned(), "linked: one beside it is pinned with it");
+    for (int i = 0; i < 2; i++) g.key(Qt::Key_Escape, false);
+    check(!line.pinned() && !beside.pinned() && !line.selecting() && !beside.selecting(), "linked: and lets go with it");
+    g.setLinked({});
+    g.leave();
+
+    // the keyboard goes from one to the next, and what it points at is linked as well
+    g.press(at(line, 50)); g.release(at(line, 50));
+    for (int i = 0; i < 3; i++) g.key(Qt::Key_Escape, false);
+    g.key(Qt::Key_Right, false);
+    check(!line.readout("s").isEmpty() && !beside.readout("s").isEmpty(), "linked: a pointer that is moved with the keyboard is on those beside it");
+    g.key(Qt::Key_Down, false);
+    g.key(Qt::Key_Down, false);
+    g.key(Qt::Key_Right, false);
+    check(dots.picked().sample >= 0 && g.sentence() == dots.sentence(), "linked: down goes on to the next chart");
+    g.key(Qt::Key_Down, false);
+    check(!g.key(Qt::Key_Down, false), "linked: until the last");
+    for (int i = 0; i < 4; i++) { g.key(Qt::Key_Escape, false); g.key(Qt::Key_Up, false); }
+    for (int i = 0; i < 4; i++) for (ChartScene *c : { &line, &beside, &dots, &apart }) c->letGo();
     g.setLinked({});
     g.leave();
 
@@ -1298,7 +2145,7 @@ inline void testLinked()
     check(near(curve(drawn(line)).from, line.position("s", 50).x(), 1) && line.selecting(), "linked: an interval that is pointed at comes before the selection");
     g.press(at(line, 25)); g.move(at(line, 35)); g.release(at(line, 35));
     check(near(curve(drawn(line)).from, line.position("s", 25).x(), 1) && near(curve(drawn(line)).to, line.position("s", 35).x(), 1), "linked: but not before one that is made since");
-    g.press(at(line, 10)); g.move(at(line, 10)); g.release(at(line, 10));
+    g.key(Qt::Key_Escape, false);
     g.press(at(line, 10)); g.move(at(line, 20)); g.release(at(line, 20));
     line.setLinked({});
     check(near(curve(drawn(line)).from, line.selection().left(), 1), "linked: which is there again after it");
@@ -1319,7 +2166,13 @@ inline void testLinked()
 
     // another activity
     dots.setLinked({ 30.0, Range { 10, 20 }, false });
-    dots.setTraces({ { "rpm", "y", { 50, 60, 70 }, { 110, 120, 130 }, true } });
+    SeriesSpec extra;
+    extra.id = "extra";
+    extra.xaxis = "rpm";
+    extra.yaxis = "y";
+    extra.steps = true;
+    extra.data = Dataset::make({ Column::make({ 50, 60, 70 }), Column::make({ 110, 120, 130 }) });
+    dots.setOver({ extra });
     check(curve(drawn(dots)).x && curve(drawn(dots)).x->count() == 5, "linked: a curve can be drawn over one, in steps");
     ChartSpec again = spec(SeriesSpec::Scatter, 2, 1, "rpm");
     dots.setSpec(again, false);
@@ -1348,7 +2201,7 @@ inline int runTests(const Rides &rides, const QString &only)
         { "text", []() { testText(); } }, { "thinning", [&]() { testThinning(rides); } }, { "copies", [&]() { testColumns();
     testCopies(rides); } },
         { "shapes", []() { testShapes(); } }, { "pictures", []() { testPictures(); } }, { "colors", []() { testPointColors(); } }, { "clips", [&]() { testClips(rides); } }, { "placed", [&]() { testPlaced(rides); } }, { "kinds", []() { testKinds(); } }, { "mouse", [&]() { testMouse(rides); } }, { "transitions", [&]() { testTransitions(rides); } },
-        { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } }, { "compared", []() { testCompared(); } }, { "linked", []() { testLinked(); testUneven(); } } };
+        { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } }, { "compared", []() { testCompared(); } }, { "linked", []() { testLinked(); testUneven(); } }, { "stretch", [&]() { testStretch(rides); } }, { "lanes", [&]() { testLanes(rides); } }, { "edges", [&]() { testEdges(rides); } } };
     for (const auto &t : tests) if (only.isEmpty() || t.first == only) t.second();
     printf("%d of %d checks failed\n", gl_failed, gl_checked);
     return gl_failed || !gl_checked ? 1 : 0;
@@ -1360,7 +2213,7 @@ inline int saveImages(const Rides &rides, const QString &folder)
     Offscreen gpu;
     gpu.size(QSize(1100, 560), 2);
     const QVector<QPair<QString, ChartSpec>> all { { "ride", rideSpec(rides.typical, 7, true) }, { "stress", rideSpec(rides.stress) }, { "scatter", scatterSpec(rides.typical) },
-                                                   { "zones", zonesSpec(rides.typical) }, { "shapes", shapesSpec() }, { "stacked", barsSpec(ChartSpec::Stacked) }, { "pie", pieSpec() }, { "marked", markedSpec() }, { "bests", bestsSpec() }, { "compared", comparedSpec() } };
+                                                   { "zones", zonesSpec(rides.typical) }, { "shapes", shapesSpec() }, { "stacked", barsSpec(ChartSpec::Stacked) }, { "pie", pieSpec() }, { "marked", markedSpec() }, { "bests", bestsSpec() }, { "compared", comparedSpec() }, { "pinned", rideSpec(rides.typical, 7, true) }, { "named", rideSpec(rides.typical, 7, true) }, { "along", rideSpec(rides.typical, 7, true) }, { "stretch", rideSpec(rides.typical, 7, true) }, { "piled", scatterSpec(rides.typical) } };
     for (const auto &c : all) {
         ChartScene s;
         s.setRect(QRectF(0, 0, 1100, 560));
@@ -1369,12 +2222,48 @@ inline int saveImages(const Rides &rides, const QString &folder)
             const QPointF at = s.plot().center();
             s.press(at - QPointF(150, 100)); s.move(at + QPointF(80, 90)); s.release(at + QPointF(80, 90));
         }
+        if (c.first == "pinned") { const QPointF at(s.plot().left() + s.plot().width() * 0.3, s.plot().center().y()); s.press(at); s.release(at); }
         s.move(s.plot().center() + QPointF(-30, 20));
+        if (c.first == "named") { s.setHidden("CAD", true); s.setAnimated(false); s.move(s.nameRect("HR").center() + QPointF(20, 0)); }
+        if (c.first == "stretch") {
+            const QPointF at = s.plot().center();
+            s.setActions({ { "keep", "Keep as interval", 0 } });
+            s.zoomTo("time", { 1500, 4500 }, false);
+            s.press(at); s.move(at + QPointF(200, 0)); s.release(at + QPointF(200, 0));
+        }
+        if (c.first == "along" || c.first == "piled") s.move(QPointF(s.axisRect(s.inFront()->yaxis).center().x(), s.plot().center().y()));
         DrawList l = drawn(s);
         s.drawOverlay(l);
         gpu.image(l, gl_ground).save(folder + "/" + c.first + "-gpu.png");
         gpu.reference(l, gl_ground).save(folder + "/" + c.first + "-qpainter.png");
     }
+    // lanes, rows, and lanes in rows
+    ChartSpec c = rideSpec(rides.typical, 4);
+    for (SeriesSpec &s : c.series) s.moment = s.x;
+    const auto lane = [&](int i) { return laneOf(c, i); };
+    const auto save = [&](const char *name, int rows, int lanes) {
+        gpu.size(QSize(1100, 900), 2);
+        ChartGroup g;
+        g.setCount(rows * lanes);
+        g.setShape(rows, lanes > 1);
+        g.setActions({ { "keep", "Keep as interval", 0 } });
+        g.share(QRectF(0, 0, 1100, 900), false);
+        for (int k = 0; k < lanes; k++) {
+            const QList<ChartSpec> all = rows > 1 ? rowsOf(lanes > 1 ? lane(k) : c, rows, 7200.0 / rows) : QList<ChartSpec>{ lane(k) };
+            for (int r = 0; r < rows; r++) g.scene(r * lanes + k)->setSpec(all[r], false);
+        }
+        g.arrange();
+        const QPointF a = g.scene(0)->plot().center(), b = g.scene(rows * lanes - 1)->plot().center() + QPointF(150, 0);
+        g.press(a); g.move(a + QPointF(20, 0)); g.move(b); g.release(b);
+        g.leave();
+        DrawList l;
+        g.draw(l, QRectF(0, 0, 1100, 900));
+        g.drawOverlay(l, QRectF(0, 0, 1100, 900));
+        gpu.image(l, gl_ground).save(folder + "/" + name + ".png");
+    };
+    save("lanes", 1, 4);
+    save("rows", 4, 1);
+    save("lanesinrows", 3, 3);
     return 0;
 }
 

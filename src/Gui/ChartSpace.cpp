@@ -1205,6 +1205,7 @@ ChartSpace::event(QEvent *event)
 void
 ChartSpace::keyPressEvent(QKeyEvent *event)
 {
+    if (state == NONE && chartKey(event)) return; // a chart lets go of what it has before the tile does
     if (event->key() == Qt::Key_Escape && state != NONE) cancel();
     else if (event->key() == Qt::Key_Escape && full) fill(NULL);
     else if (event->matches(QKeySequence::Undo) && canUndo()) undo();

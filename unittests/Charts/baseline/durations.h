@@ -212,6 +212,78 @@ void compareDurations(Context *context, RideItem *ride)
             newDurations(context, NULL, all, "\"$series\":\"SPEED\"", QString(",\"filter\":\"filter:%1 \"").arg(of), QString("durations-") + of), QString(of) == "isRun" ? "CV 12.5 kph | 04:48 min/km | D' 109 m | Vmax 13.4 kph | Z3Z4" : "CV 3.3 kph | 01:51 min/100m | D' 28 m | Vmax 3.7 kph | Z1Z2Z3Z4Z5Z6");
 }
 
+// what is said with a best when it is pointed at: its day, and its pace
+void testBestReadout(Context *context, RideItem *ride)
+{
+    using namespace ChartEngine;
+    const QDate epoch(1900, 1, 1);
+    const auto open = [&](bool trends, const QString &values, const QString &more) {
+        std::unique_ptr<GcChartWindow> holds(GcWindowRegistry::newGcWindow(trends ? GcWindowTypes::UserTrends : GcWindowTypes::UserAnalysis, context));
+        holds->resize(900, 500);
+        holds->setProperty("settings", QString("{\"title\":\"T \",\"legendpos\":2,\"orientation\":2,\"kind\":\"durations\",\"values\":{%1}%2}").arg(values, more));
+        holds->show();
+        UserChart *chart = holds->findChild<UserChart*>();
+        if (trends) chart->setDateRange(DateRange(QDate(2026, 1, 1), QDate(2026, 12, 31)));
+        settle(50);
+        return holds;
+    };
+    const auto on = [](GcChartWindow *holds, const QString &name, int secs) {
+        ChartScene *s = engines(holds).value(0).scene();
+        for (const SeriesSpec &one : s->spec().series) if (one.name == name) {
+            const Column &xs = *one.data->column(one.x);
+            int best = 0;
+            for (int i=0; i<xs.count(); i++) if (std::abs(xs[i] - secs) < std::abs(xs[best] - secs)) best = i;
+            s->move(QPointF(s->position(one.id, best).x(), s->plot().center().y()));
+            return std::tuple(s->readout(one.id), int(xs[best]), (*one.data->column(one.y))[best]);
+        }
+        return std::tuple(QString(), 0, 0.0);
+    };
+    // the best of any activity is on the day of one that has it
+    const auto dayOf = [&](RideFile::SeriesType series, const QString &said, int secs, double value, const std::function<bool(const RideItem *)> &counts) {
+        const QRegularExpressionMatch m = QRegularExpression("([0-9]{2} [A-Za-z]{3} [0-9]{4})\\)$").match(said);
+        const QDate day = QLocale::c().toDate(m.captured(1), "dd MMM yyyy");
+        for (RideItem *r : context->athlete->rideCache->rides()) if (r->dateTime.date() == day && counts(r))
+            if (const auto &own = r->fileCache()->meanMaxArray(series); own.count() > secs && std::abs(own[secs] - value) < 0.01) return true;
+        return false;
+    };
+    const auto any = [](const RideItem *) { return true; };
+    for (int secs : { 5, 60, 300, 1200 }) {
+        std::unique_ptr<GcChartWindow> year = open(true, "", "");
+        const auto [said, at, value] = on(year.get(), "Bests", secs);
+        results.check(qPrintable(QString("a best of %1 s says which day it is from").arg(secs)), dayOf(RideFile::watts, said, at, value, any), said);
+        if (secs == 300) {
+            const ChartScene *s = engines(year.get()).value(0).scene();
+            results.check("and has the colors of the zones still", std::any_of(s->spec().series.begin(), s->spec().series.end(), [](const SeriesSpec &one) { return one.name == "Bests" && one.tint >= 0; }));
+            engines(year.get()).value(0).widget->view()->charts().move(QPointF(s->position("Bests", 300).x(), s->plot().center().y()));
+            settle(20);
+            year->grab().save(out.filePath("durations-readout.png"));
+        }
+    }
+    {
+        std::unique_ptr<GcChartWindow> year = open(true, "\"$efforts\":1,\"$shade\":0", "");
+        const auto [said, at, value] = on(year.get(), "Best efforts", 600);
+        results.check("a best effort says it too", dayOf(RideFile::watts, said, at, value, any), said);
+        std::unique_ptr<GcChartWindow> own = open(false, "", "");
+        own->findChild<UserChart*>()->setRide(ride);
+        settle(50);
+        const auto [mine, then, watts] = on(own.get(), "Bests", 300);
+        results.check("so does one of the months before an activity", dayOf(RideFile::watts, mine, then, watts, any), mine);
+        results.check("and the curve of the activity itself has no need to", !std::get<0>(on(own.get(), "Activity", 300)).isEmpty() && !std::get<0>(on(own.get(), "Activity", 300)).contains("("), std::get<0>(on(own.get(), "Activity", 300)));
+    }
+    for (const char *of : { "isRun", "isSwim" }) {
+        const bool runs = !qstrcmp(of, "isRun");
+        std::unique_ptr<GcChartWindow> year = open(true, "\"$series\":\"SPEED\"", QString(",\"filter\":\"filter:%1 \"").arg(of));
+        const PaceZones *zones = context->athlete->paceZones(!runs);
+        const double conversion = GlobalContext::context()->useMetricUnits ? 1 : MILES_PER_KM;
+        for (const char *name : { "Bests", "Model" }) {
+            const auto [said, at, value] = on(year.get(), name, 300);
+            const QString pace = zones->kphToPaceString(value / conversion, zones->metricPace()) + " " + zones->paceUnits(zones->metricPace());
+            const bool best = !qstrcmp(name, "Bests");
+            results.check(qPrintable(QString("%1 of speed, %2, has a pace").arg(name, of)), said.contains("(" + pace) && (!best || dayOf(RideFile::kph, said, at, value / conversion, [&](const RideItem *r) { return runs ? r->isRun : r->isSwim; })), said);
+        }
+    }
+}
+
 // each that is compared, by its name
 QMap<QString, QMap<QString, QVector<QPointF>>> comparedDurations(GcChartWindow *holds)
 {
@@ -379,6 +451,7 @@ void testMoreDurations(Context *context, RideItem *ride)
     results.check("a run has its pace and D' by the setting for them", miles.said.contains("07:4") && miles.said.contains("min/mile | D' 119 yd") && miles.said.contains("CV 12.5 kph"), miles.said);
 
     testDurationFormulas(context, ride);
+    testBestReadout(context, ride);
 
     // a curve for each interval that is selected, of the bests in it
     const auto chart = open(false, "");
@@ -505,6 +578,18 @@ void testPause(Context *context, RideItem *ride)
     const int from = ride->ride()->timeIndex(part.start + 60);
     const QVector<double> before = ride->bestsOf(Specification(&part, 1), RideFile::watts);
     results.check("the bests of an interval are kept", before.count() > 100 && ride->bestsOf(Specification(&part, 1), RideFile::watts).constData() == before.constData());
+    // which need not work out other series to have those of what was recorded
+    for (RideFile::SeriesType series : { RideFile::watts, RideFile::wattsKg, RideFile::IsoPower, RideFile::xPower, RideFile::cad, RideFile::hr, RideFile::kph, RideFile::nm, RideFile::vam }) {
+        const Specification spec(&part, 1);
+        RideFile whole(ride->ride());
+        for (RideFileIterator it(ride->ride(), spec); it.hasNext(); ) whole.appendPoint(*it.next());
+        whole.recalculateDerivedSeries();
+        QVector<float> want;
+        MeanMaxComputer(&whole, want, series).run();
+        QVector<double> bests;
+        if (want.count()) RideFileCache::doubleArray(bests, want, series);
+        results.check(qPrintable(QString("the bests of an interval are the same without them, %1").arg(RideFile::seriesName(series))), bests == RideFileCache::meanMaxOf(ride->ride(), spec, series), QString::number(bests.count()));
+    }
     // one that the Editor chart does not have, as that tells the activity of an edit too
     for (RideItem *other : context->athlete->rideCache->rides()) {
         if (other == ride || other == context->currentRideItem() || other->sport != ride->sport || !other->ride() || other->ride()->dataPoints().count() < 1000) continue;

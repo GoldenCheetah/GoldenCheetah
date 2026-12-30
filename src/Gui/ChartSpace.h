@@ -142,6 +142,7 @@ class ChartSpaceItem : public PageItem
 
         // name
         QString name;
+        QString called() const override { return name; }
 
         // datafilter - only relevant on trends view
         QString datafilter;

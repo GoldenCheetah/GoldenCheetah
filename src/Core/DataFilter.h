@@ -143,7 +143,9 @@ class Leaf {
         void findSymbols(QStringList &symbols); // when working with formulas
         void visit(const std::function<void(Leaf*)> &); // this one, and every one there is below it
         bool choosesPlanned(); // does it ask whether an activity is planned
-        bool wantsEfforts() const; // of a meanmax()
+        bool wants(const char *what) const; // of a meanmax(), when that is its second parameter
+        bool wantsEfforts() const { return wants("efforts"); }
+        bool wantsDates() const { return wants("dates"); }
         bool wantsInterval() const; // of a meanmax()
         bool wantsFitted() const; // of a pdmodel()
         bool choosesIntervals(); // does it ask for the selected ones
@@ -222,7 +224,7 @@ public:
     struct ZoneLabels { QStringList labels, names; bool differ = false; };
     QHash<QString, ZoneLabels> *zoneLabels = nullptr;
     bool comparing = false; // for comparing()
-    const IntervalItem *pointed = nullptr; // the only one that intervals() has, as if it was selected, for as long as it is pointed at
+    IntervalItem *pointed = nullptr; // the only one that intervals() has, as if it was selected, which need not be one that the activity has
 
     // Whatever runs a program does this first, or it has what was kept the last time. Not for the indexes
     // below, which are where the last sample was found when it is run for one after another

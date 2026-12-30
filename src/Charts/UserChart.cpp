@@ -128,6 +128,10 @@ UserChart::setHost(ChartHost *x)
     if (rangemode || !host) return;
     connect(host, &ChartHost::linkChanged, this, &UserChart::relink);
     connect(chart, &GenericChart::linked, this, [this](const ChartEngine::ChartScene::Linked &what) { if (host && !compared_) host->link(this, what); });
+    connect(chart, &GenericChart::acted, this, [this](QString action) {
+        if (action != "keep" || compared_ || !host || !host->keep(this)) return;
+        chart->deselect();
+    });
 }
 
 void
@@ -136,13 +140,28 @@ UserChart::relink()
     if (rangemode || !host) return;
     if (!shown()) { unlinked = true; return; }
     unlinked = false;
-    chart->setLinked(compared_ ? ChartEngine::ChartScene::Linked() : host->linked(this));
+    const ChartEngine::ChartScene::Linked linked = compared_ ? ChartEngine::ChartScene::Linked() : host->linked(this);
+    chart->setLinked(linked);
 
-    // one that has no time in it to show an interval on has the curve of it, as if it was selected
+    // one that has no time in it to show a stretch or an interval on has the curves of it, as if it was a selected interval
     IntervalItem *now = compared_ || chart->timed() ? NULL : host->pointedAt();
+    if (!now && linked.stretch && ride && !chart->timed()) now = asInterval(*linked.stretch);
     if (now == pointed) return;
     pointed = now;
-    chart->setTraces(now ? traces(now) : QVector<ChartEngine::ChartScene::Trace>());
+    chart->setOver(now ? curvesOf(now) : QList<GenericSeriesInfo>());
+}
+
+// Its metrics are only worked out if a program asks for one, see intervals() in DataFilter.cpp
+IntervalItem *
+UserChart::asInterval(const ChartEngine::Range &stretch)
+{
+    if (selection && selection->rideItem() == ride && selection->start == stretch.from && selection->stop == stretch.to) return selection.get();
+    std::unique_ptr<IntervalItem> made = std::make_unique<IntervalItem>(ride, tr("Selection"), stretch.from, stretch.to, 0, 0, 0, QColor(1,1,1,1), false, RideFileInterval::USER);
+    made->metrics().clear();
+    made->stretch = true; // see stretchMetric()
+    traced.remove(selection.get());
+    selection = std::move(made); // the one before is there until now, so this is never at the same place
+    return selection.get();
 }
 
 static Specification
@@ -152,11 +171,11 @@ ofInterval(IntervalItem *interval, RideItem *ride)
 }
 
 // what the series that are of the selected intervals have for this one
-QVector<ChartEngine::ChartScene::Trace>
-UserChart::traces(IntervalItem *interval)
+QList<GenericSeriesInfo>
+UserChart::curvesOf(IntervalItem *interval)
 {
-    if (const auto had = traced.constFind(interval); had != traced.constEnd() && had->start == interval->start && had->stop == interval->stop) return had->traces;
-    QVector<ChartEngine::ChartScene::Trace> list;
+    if (const auto had = traced.constFind(interval); had != traced.constEnd() && had->start == interval->start && had->stop == interval->stop) return had->curves;
+    QList<GenericSeriesInfo> list;
     std::list<FilterSet> filters;
     const QVector<Subject> subjects = this->subjects(filters);
     const int kind = this->kind();
@@ -168,8 +187,10 @@ UserChart::traces(IntervalItem *interval)
             series.user1 = NULL;
             compute(series, subjects[0], from.eachinterval ? ofInterval(interval, subjects[0].ride) : Specification());
             delete static_cast<UserChartData*>(series.user1);
-            const int draw = drawnAs(series);
-            if (draw != GC_CHART_SCATTER) list << ChartEngine::ChartScene::Trace { series.xname, series.yname, series.xseries, series.yseries, draw == GC_CHART_STEPS };
+            series.user1 = NULL;
+            series.draw = drawnAs(series);
+            skipZeros(series);
+            if (series.draw != GC_CHART_SCATTER) list << series;
         }
         tracing = NULL;
     }
@@ -282,6 +303,17 @@ UserChart::comparing() const
     return host && host->comparing(rangemode);
 }
 
+// all that a program can ask of them, as their metrics follow from that
+QStringList
+UserChart::intervalsNow() const
+{
+    QStringList all;
+    if (RideItem *item = const_cast<RideItem*>(context->currentRideItem()))
+        for (const IntervalItem *p : item->intervals())
+            all << QString("%1 %2 %3 %4 %5 %6 %7 %8").arg(quintptr(p)).arg(p->start, 0, 'g', 17).arg(p->stop, 0, 'g', 17).arg(p->selected).arg(p->test).arg(int(p->type)).arg(p->color.name(), p->name);
+    return all;
+}
+
 void
 UserChart::intervalRefresh()
 {
@@ -298,7 +330,7 @@ UserChart::intervalRefresh()
         // when we last refreshed it was also 0 then just ignore
         // this signal (on ride change the ride changed signal
         // will trigger a refresh, lets not duplicate it)
-        if (ints !=0 || intervals !=0) {
+        if ((ints !=0 || intervals !=0) && intervalsNow() != intervalsThen) { // two signals may tell of the same change
             refresh();
         }
     }
@@ -362,12 +394,15 @@ UserChart::refresh()
             if (p != NULL && p->selected == true) intervals++;
         }
     }
+    intervalsThen = intervalsNow();
 
     // ok, we've run out of excuses, looks like we need to plot
     chart->setBackgroundColor(RGBColor(chartinfo.bgcolor));
     chart->initialiseChart(chartinfo.title, kind(), chartinfo.animate, chartinfo.legendpos, chartinfo.stack, chartinfo.orientation, chartinfo.scale);
+    chart->setRows(chartinfo.rows);
 
     compared_ = comparing();
+    chart->setActions(rangemode || compared_ ? QVector<ChartEngine::ChartScene::Action>() : QVector<ChartEngine::ChartScene::Action>{ { "keep", tr("Keep as interval"), Qt::Key_K } });
     zoneLabels.clear();
     if (subjects.count() == 1) draw(subjects[0]);
     else draw(subjects);
@@ -380,6 +415,7 @@ UserChart::refresh()
     // it has nothing selected now, and nothing of what others have
     traced.clear();
     pointed = NULL;
+    selection.reset();
     if (host && !rangemode) host->link(this, ChartEngine::ChartScene::Linked());
     relink();
 
@@ -631,6 +667,15 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject, const Spec
     series.fseries = ucd->f.asString();
     series.moments = ucd->moments.asNumeric();
     if (!rangemode && !ucd->fmoments && isTime(series, subject.ride)) series.moments = series.xseries;
+    series.texts.clear();
+    if (const int n = qMin(series.xseries.count(), series.yseries.count()); n && ucd->ftexts && !ucd->texts.isNumber && ucd->texts.asString().count() % n == 0) {
+        const QVector<QString> &said = ucd->texts.asString();
+        for (int i=0; i<n && !said.isEmpty(); i++) {
+            QStringList all;
+            for (int k=i; k<said.count(); k+=n) if (!said[k].isEmpty()) all << said[k];
+            series.texts << all.join('\n'); // each on a line of its own, where there is room
+        }
+    }
     series.tinted = ucd->fz != NULL;
     series.pointcolors = ucd->z.isVector() && ucd->z.isNumber ? ucd->z.asNumeric() : QVector<double>();
 
@@ -687,6 +732,7 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject, const Spec
     if (xsmooth >= 2 || ysmooth >= 2 || ygroupby > 0 || xgroupby > 0) {
         ucd->x.asNumeric() = series.xseries;
         ucd->y.asNumeric() = series.yseries;
+        series.texts.clear(); // they were of other samples
     }
 
     // pie charts need labels
@@ -880,6 +926,7 @@ UserChart::skipZeros(GenericSeriesInfo &series)
         series.xseries[n] = series.xseries[i];
         if (i < series.pointcolors.count()) series.pointcolors[n] = series.pointcolors[i];
         if (i < series.moments.count()) series.moments[n] = series.moments[i];
+        if (i < series.texts.count()) series.texts[n] = series.texts[i];
         for (GenericAnnotationInfo &note : series.annotations) if (note.type == GenericAnnotationInfo::Points && i < note.labels.count()) note.labels[n] = note.labels[i];
         if (i < series.fseries.count()) series.fseries[n] = series.fseries[i];
         series.yseries[n++] = series.yseries[i];
@@ -887,6 +934,7 @@ UserChart::skipZeros(GenericSeriesInfo &series)
     series.xseries.resize(n);
     series.yseries.resize(n);
     if (series.fseries.count() > n) series.fseries.resize(n);
+    if (series.texts.count() > n) series.texts.resize(n);
     if (series.pointcolors.count() > n) series.pointcolors.resize(n);
     if (series.moments.count() > n) series.moments.resize(n);
     for (GenericAnnotationInfo &note : series.annotations) if (note.type == GenericAnnotationInfo::Points && note.labels.count() > n) note.labels.resize(n);
@@ -1409,6 +1457,7 @@ UserChart::write(const GenericChartInfo &chartinfo, const QList<GenericSeriesInf
     out << "\"intervalrefresh\": "  << (chartinfo.intervalrefresh ? "true" : "false") << ",\n";
     out << "\"legendpos\": "     << chartinfo.legendpos << ",\n";
     out << "\"stack\": "         << (chartinfo.stack ? "true" : "false") << ",\n";
+    if (chartinfo.rows) out << "\"rows\": " << chartinfo.rows << ",\n";
     out << "\"orientation\": "   << chartinfo.orientation << ",\n";
     out << "\"bgcolor\": \""       << chartinfo.bgcolor.name() << "\", \n";
     if (chartinfo.kind != "") out << "\"kind\": \"" << chartinfo.kind << "\",\n";
@@ -1533,6 +1582,7 @@ UserChart::read(const QString &x, GenericChartInfo &chartinfo, QList<GenericSeri
     chartinfo.animate = obj["animate"].toBool();
     chartinfo.legendpos = obj["legendpos"].toInt();
     chartinfo.stack = obj["stack"].toBool();
+    chartinfo.rows = qBound(0, obj["rows"].toInt(), 1440); // not there when there are none
     chartinfo.orientation = obj["orientation"].toInt();
     if (obj.contains("bgcolor")) chartinfo.bgcolor = obj["bgcolor"].toString();
     if (obj.contains("scale")) chartinfo.scale = obj["scale"].toDouble();
@@ -1888,6 +1938,7 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     QFormLayout *cf = new QFormLayout();
     vf->addLayout(cf);
     vf->addStretch();
+    layoutForm = cf;
 
     // laying out the chart tab
     cf->addRow("  ", (QWidget*)NULL);
@@ -1923,14 +1974,11 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     zz = new QHBoxLayout();
     legpos = new QComboBox(this);
     legpos->addItem(tr("None"), 4);
-    legpos->addItem(tr("Top"), 2);
-    legpos->addItem(tr("Left"), 1);
-    legpos->addItem(tr("Right"), 3);
-    legpos->addItem(tr("Bottom"), 0);
-    legpos->setCurrentIndex(1); // top is default
+    legpos->addItem(tr("At the curves"), ChartEngine::ChartSpec::Top); // as is any other place that was saved
+    legpos->setCurrentIndex(1);
     zz->addWidget(legpos);
     zz->addStretch();
-    cf->addRow(tr("Legend"), zz);
+    cf->addRow(tr("Names"), zz);
 
     scale = new QSlider(Qt::Horizontal, this);
     scale->setTickInterval(1);
@@ -1950,6 +1998,14 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     cf->addRow(" ", animate);
     stack = new QCheckBox(tr("Single series per plot"));
     cf->addRow(" ", stack);
+
+    // the widths that the ride plot has
+    rows = new QComboBox(this);
+    rows->addItem(tr("None"), 0);
+    for (int minutes : { 5, 10, 15, 20, 30, 45, 60, 120 }) rows->addItem(tr("%1 minutes").arg(minutes), minutes);
+    rows->setToolTip(tr("Cuts a chart along time into rows, one under the other"));
+    cf->addRow(tr("Rows"), rows);
+    cf->setRowVisible(rows, !rangemode);
 
     intervalrefresh = new QCheckBox(tr("Refresh for intervals"), this);
     intervalrefresh->setChecked(chart.intervalrefresh);
@@ -2077,6 +2133,7 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     connect(animate, SIGNAL(stateChanged(int)), this, SLOT(updateChartInfo()));
     connect(legpos, SIGNAL(currentIndexChanged(int)), this, SLOT(updateChartInfo()));
     connect(stack, SIGNAL(stateChanged(int)), this, SLOT(updateChartInfo()));
+    connect(rows, SIGNAL(currentIndexChanged(int)), this, SLOT(updateChartInfo()));
     connect(intervalrefresh, SIGNAL(stateChanged(int)), this, SLOT(updateChartInfo()));
     connect(orientation, SIGNAL(currentIndexChanged(int)), this, SLOT(updateChartInfo()));
     connect(scale, SIGNAL(valueChanged(int)), this, SLOT(updateChartInfo()));
@@ -2106,6 +2163,8 @@ UserChartSettings::refreshChartInfo()
     if (index >=0) legpos->setCurrentIndex(index);
     else legpos->setCurrentIndex(1);
     stack->setChecked(chartinfo.stack);
+    if (rows->findData(chartinfo.rows) < 0) rows->addItem(tr("%1 minutes").arg(chartinfo.rows), chartinfo.rows);
+    rows->setCurrentIndex(rows->findData(chartinfo.rows));
     index=orientation->findData(chartinfo.orientation);
     if (index >= 0) orientation->setCurrentIndex(index);
     else orientation->setCurrentIndex(0);
@@ -2141,6 +2200,7 @@ UserChartSettings::updateChartInfo()
     chartinfo.animate = animate->isChecked();
     chartinfo.legendpos = legpos->itemData(legpos->currentIndex()).toInt();
     chartinfo.stack = stack->isChecked();
+    chartinfo.rows = rows->currentData().toInt();
     chartinfo.orientation = orientation->itemData(orientation->currentIndex()).toInt();
     if (scale->value() != int(1 + (chartinfo.scale-1)*2)) chartinfo.scale = 1 + ((scale->value() - 1) * 0.5); // it may be between two of them
     chartinfo.intervalrefresh = intervalrefresh->isChecked();
@@ -2257,6 +2317,7 @@ void
 UserChartSettings::setTiled()
 {
     asTable->hide();
+    layoutForm->setRowVisible(rows, false); // there is no room for them
 }
 
 // One more like those that are there, of something else

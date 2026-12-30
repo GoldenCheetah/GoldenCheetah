@@ -45,6 +45,7 @@ UserChartData::UserChartData(Context *context, UserChart *parent, QString script
     fd = rt->functions.contains("d") ? rt->functions.value("d") : NULL;
     ff = rt->functions.contains("f") ? rt->functions.value("f") : NULL;
     fmoments = rt->functions.contains("moments") ? rt->functions.value("moments") : NULL;
+    ftexts = rt->functions.contains("texts") ? rt->functions.value("texts") : NULL;
 
 }
 
@@ -65,7 +66,7 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
     rt->begin();
 
     // clear previous data
-    relevant=x=y=z=d=t=f=moments=Result(0);
+    relevant=x=y=z=d=t=f=moments=texts=Result(0);
 
     // init and relevant may ask for what is in the file too
     if (!rangemode) item->ride();
@@ -120,6 +121,7 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
     if (fy) y = root->eval(rt, fy, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
     if (fz) z = root->eval(rt, fz, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
     if (fmoments && !rangemode) moments = root->eval(rt, fmoments, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
+    if (ftexts) texts = root->eval(rt, ftexts, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
     if (ft) t = root->eval(rt, ft, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
     if (fd) d = root->eval(rt, fd, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
     if (ff) f = root->eval(rt, ff, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);

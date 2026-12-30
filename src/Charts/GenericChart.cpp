@@ -69,6 +69,7 @@ GenericChart::GenericChart(QWidget *parent, Context *context) : QWidget(parent),
     main->addWidget(engine);
     connect(engine, SIGNAL(clicked(int,QString,int)), this, SLOT(sampleClicked(int,QString,int)));
     connect(&engine->view()->charts(), &ChartGroup::linked, this, &GenericChart::linked);
+    connect(&engine->view()->charts(), &ChartGroup::acted, this, &GenericChart::acted);
 
     // watch for color/themes change
     connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
@@ -90,6 +91,7 @@ GenericChart::configChanged(qint32)
 
     engine->setTheme(GCColor::chartTheme(bgcolor, scale));
     for (int i=0; tile && i<tile->count(); i++) tile->scene(i)->setTheme(GCColor::chartTheme(bgcolor, scale));
+    if (tile) tile->arrange();
     setUpdatesEnabled(true);
 }
 
@@ -108,6 +110,8 @@ GenericChart::setTile(ChartGroup *group, std::function<bool()> seen)
     tile = group;
     this->seen = seen;
     connect(tile, &ChartGroup::linked, this, &GenericChart::linked);
+    connect(tile, &ChartGroup::acted, this, &GenericChart::acted);
+    tile->setActions(actions);
     connect(tile, &ChartGroup::clicked, this, [this](ChartScene *scene, QString series, int sample) {
         for (int i=0; i<tile->count(); i++) if (tile->scene(i) == scene) { sampleClicked(i, series, sample); return; }
     });
@@ -120,9 +124,10 @@ GenericChart::charts() const
 }
 
 void
-GenericChart::setTraces(const QVector<ChartScene::Trace> &traces)
+GenericChart::setActions(const QVector<ChartScene::Action> &list)
 {
-    charts()->setTraces(traces);
+    actions = list;
+    charts()->setActions(list);
 }
 
 bool
@@ -187,7 +192,7 @@ GenericChart::addCurve(QString name, QVector<double> xseries, QVector<double> ys
     return true;
 }
 
-// configure axis, after curves added
+// configure axis, after curves added. Vertical ones are all on the left, so to align one to the right does nothing
 bool
 GenericChart::configureAxis(QString name, bool visible, int align, double min, double max,
                       int type, QString labelcolor, QString color, bool log, QStringList categories)
@@ -251,7 +256,27 @@ static Dataset::Handle samples(const GenericSeriesInfo &series, bool onlyy, cons
         if (!when) shared << (when = column(series.moments, count));
         columns.push_back(when);
     }
-    return Dataset::make(std::move(columns), keys, series.fseries);
+    return Dataset::make(std::move(columns), count && series.texts.count() == count ? series.texts : keys, series.fseries);
+}
+
+// Lines over the chart as it is, in the color of its text
+void
+GenericChart::setOver(const QList<GenericSeriesInfo> &all)
+{
+    QVector<SeriesSpec> list;
+    QVector<Column::Handle> shared;
+    for (const GenericSeriesInfo &info : all) {
+        if (info.xseries.isEmpty() || info.yseries.isEmpty()) continue;
+        SeriesSpec series;
+        series.id = series.name = info.name;
+        series.xaxis = info.xname;
+        series.yaxis = info.yname;
+        series.color = GCColor::chartTheme(bgcolor, scale).marker;
+        series.steps = info.draw == GC_CHART_STEPS;
+        series.data = samples(info, false, QStringList(), shared);
+        list << series;
+    }
+    charts()->setOver(list);
 }
 
 // A line through what a series shows, from one end of the chart to the other where it can be
@@ -563,17 +588,15 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
         // standard colors are encoded 1,1,x - where x is the index into the colorset
         const QColor color = RGBColor(QColor(info.color));
 
-        // axes alternate from side to side as we see them. Each y axis has the colour
-        // of the first series on it, and all x axes the same one
+        // x axes alternate between bottom and top as we see them, and have the same colour. Each y axis has
+        // that of the first series on it
         foreach (const QString &name, QStringList({ info.xname, info.yname })) {
             if (find(name)) continue;
             AxisSpec axis;
             axis.id = name;
             axis.name = name == "x" || name == "y" ? "" : name; // equivalent to being blank
             axis.vertical = name != info.xname;
-            int before = 0;
-            for (const AxisSpec &a : spec.axes) if (a.vertical == axis.vertical) before++;
-            axis.opposite = before % 2;
+            if (!axis.vertical) axis.opposite = std::count_if(spec.axes.constBegin(), spec.axes.constEnd(), [](const AxisSpec &a) { return !a.vertical; }) % 2;
             axis.color = axis.labels = axis.vertical && !overlaid ? color : spec.theme.marker;
             axis.zero = true;
             axis.margin = 0;
@@ -700,7 +723,6 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
         if (info.zero) axis.margin = 0.1; // for what is written over the highest
         if (info.minx != -1 && std::isfinite(info.minx)) axis.from = info.minx;
         if (info.maxx != -1 && std::isfinite(info.maxx)) axis.to = info.maxx;
-        if (axis.vertical && (info.align == 1 || info.align == 3)) axis.opposite = info.align == 3;
         if (!axis.vertical && (info.align == 0 || info.align == 2)) axis.opposite = info.align == 2;
         switch (static_cast<int>(info.type)) {
         case GenericAxisInfo::CONTINUOUS: axis.kind = AxisSpec::Linear; break;
@@ -763,6 +785,69 @@ GenericChart::sampleClicked(int plot, QString series, int sample)
     if (ride) context->viewActivity(ride);
 }
 
+// Every series is of one activity, in the order it was recorded, and they have an x axis in common. What is compared has
+// no moments, and nor has anything in Trends
+bool
+GenericChart::laned(const QList<ChartSpec> &plots)
+{
+    bool any = false; // or they are all empty
+    for (const ChartSpec &plot : plots) {
+        if (plot.series.isEmpty()) return false;
+        for (const SeriesSpec &s : plot.series) {
+            any |= s.moment >= 0;
+            if ((s.moment < 0 && s.data->column(s.y)->count()) || (s.type != SeriesSpec::Line && s.type != SeriesSpec::Area) || s.xaxis != plots[0].series[0].xaxis || !s.data->column(s.x)->ascending()) return false;
+        }
+    }
+    return any;
+}
+
+// The same plots for each part of the time, which have the same samples. An x axis has another name in each row, as those
+// with the same are taken to show the same part
+QList<ChartSpec>
+GenericChart::inRows(const QList<ChartSpec> &plots, int &rows) const
+{
+    double each = rowminutes * 60;
+    double low = 1e99, high = -1e99;
+    for (const ChartSpec &plot : plots) for (const SeriesSpec &s : plot.series) {
+        const Column::Handle &x = s.data->column(s.x);
+        if (s.moment < 0) continue; // it has nothing
+        if (x != s.data->column(s.moment)) return plots; // by distance
+        if (x->count()) { low = qMin(low, x->lowest()); high = qMax(high, x->highest()); }
+    }
+    // or the part that the axis is of
+    const AxisSpec *along = plots[0].axis(plots[0].series[0].xaxis);
+    if (along && along->from) low = *along->from;
+    if (along && along->to) high = *along->to;
+    if (!(high > low)) return plots;
+    while ((high - low) / each > 300) each *= 2; // days of it
+    const double first = along && along->from ? low : std::floor(low / each) * each;
+    rows = qMax(1, int(std::ceil((high - first) / each)));
+    if (rows == 1) return plots;
+
+    QList<ChartSpec> all;
+    const QString id = plots[0].series[0].xaxis;
+    for (int r=0; r<rows; r++) for (const ChartSpec &plot : plots) {
+        ChartSpec spec = plot;
+        const QString own = id + QString("#%1").arg(r);
+        const auto rename = [&](QString &axis) { if (axis == id) axis = own; };
+        for (AxisSpec &a : spec.axes) if (a.id == id) {
+            a.id = own;
+            a.from = first + r * each;
+            a.to = first + (r + 1) * each;
+            if (r < rows - 1) a.name.clear();
+        }
+        for (SeriesSpec &s : spec.series) rename(s.xaxis);
+        for (BandSpec &b : spec.bands) { rename(b.axis); rename(b.along); }
+        for (MarkerSpec &m : spec.markers) rename(m.axis);
+        if (r) spec.markers.removeIf([](const MarkerSpec &m) { return m.kind == MarkerSpec::Note; }); // once is enough, see ChartSpec::row
+        spec.row = r;
+        spec.rowsFrom = low;
+        spec.rowsTo = high;
+        all << spec;
+    }
+    return all;
+}
+
 // everything has been set, so describe it and draw it
 void
 GenericChart::finaliseChart()
@@ -777,17 +862,22 @@ GenericChart::finaliseChart()
     QList<ChartSpec> plots;
     QVector<Column::Handle> shared; // the x values, which series on different plots have in common too
     foreach (const QList<GenericSeriesInfo> &together, arrange()) plots << describe(together, shared);
+    int rows = 1;
+    const bool lined = laned(plots), lanes = lined && plots.count() > 1 && orientation == Qt::Vertical;
+    if (lined && rowminutes > 0 && !tile && (lanes || plots.count() == 1)) plots = inRows(plots, rows);
 
     if (tile) {
         tile->setCount(plots.count());
+        tile->setShape(1, lanes);
         setTileSize(tileSize);
         for (int i=0; i<plots.count(); i++) {
             ChartSpec spec = plots[i];
             spec.title.clear(); // the tile has it already
             tile->scene(i)->setSpec(spec, spec.animate && seen());
         }
+        tile->arrange();
         emit tile->changed(ChartScene::Everything);
-    } else engine->setSpecs(plots, orientation != Qt::Vertical);
+    } else engine->setSpecs(plots, orientation != Qt::Vertical, rows, lanes);
 
     // set current and wipe rest
     currentPlots = plots;

@@ -292,7 +292,7 @@ extra = {
     # apart from the rest, as those are laid out a little differently when there is another tab
                 + perspective(2, [user(46, annotated), user(46, marked), user(46, pie | dict(title='Large pie', scale=1.5)),
                                   python('Python axes', python_axes), python('Python dates', python_dates), python('Python same name', python_same),
-                                  overview(42, 'More tiles', [panels, marked, styles, annotated])], 'Details')
+                                  overview(42, 'More tiles', [panels | dict(rows=30), marked, styles, annotated])], 'Details')
                 + perspective(2, [user(46, c) for c in programs[:3]], 'Programs')
                 + perspective(2, [user(46, c) for c in (two, own, metrics, scatter, panels, bars('Bars', BAR), stacked, percent, pie, kept)] + [window(1, 'Ignores'), compared_tiles('analysis', 42, two), window(10, 'Was PfPv'), window(15, 'Was Scatter', xseries=0, yseries=2, trendLine=1), window(20, 'Was HrPw', shadeZones=False), window(6, 'Was Histogram', series=0, bin=10.0, zeroes=False, shade=True)], 'Compared') # becomes a User Chart
                 + perspective(2, [every['analysis']], 'Tiles'),

@@ -282,6 +282,9 @@ RideItem::bestsOf(const Specification &spec, RideFile::SeriesType series)
         if (const auto had = intervalBests.constFind(key); had != intervalBests.constEnd()) return *had;
     }
     const QVector<double> bests = RideFileCache::meanMaxOf(file, spec, series);
+
+    // a stretch that is being dragged is another at each step, so only those of the intervals it has are kept
+    if (std::none_of(intervals_.constBegin(), intervals_.constEnd(), [&](const IntervalItem *i) { return i->start == spec.secsStart() && i->stop == spec.secsEnd(); })) return bests;
     QMutexLocker locker(&intervalBestsLock);
     return *intervalBests.insert(key, bests);
 }

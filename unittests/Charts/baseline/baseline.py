@@ -14,6 +14,8 @@ result on a real screen is not included.
 doc/agents/CHARTING.md 7.1 says. R pages are resized as well. It also loads every chart and
 layout in the repository, and checks that nothing is lost when they are saved.
 
+Charts that the engine draws have a second image, <name>-plot.png, with no legend.
+
 Activities and Trends are recorded twice, the second time with three intervals or
 two date ranges being compared. A chart is laid out a pixel or so differently the second
 time it is shown, so an image from one is not to be compared with the other.
@@ -154,6 +156,7 @@ def compare(old, new):
             # older recordings do not have what is on the tiles, or in a panel of results
             for what in 'tiles', 'panel':
                 if all((d/f'{name}-{what}.txt').exists() for d in (old, new)): kinds.append((f'{what} differ{"s" if what == "panel" else ""}', f'-{what}.txt'))
+            if all((d/f'{name}-plot.png').exists() for d in (old, new)): kinds.append(('plot differs', '-plot.png')) # without its legend
             result = ', '.join(w for w, ext in kinds if not same(ext))
         if result: failed += 1; print(f'{name}: {result}')
     print(f'{len(a.keys() & b.keys())} charts compared, {failed} different')
