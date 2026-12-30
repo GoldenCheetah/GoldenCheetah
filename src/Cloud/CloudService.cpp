@@ -1787,8 +1787,9 @@ CloudServiceAutoDownload::run()
             CloudService *service = (Context::isValid(context)) ? CloudServiceFactory::instance().newService(worklist[i], context) : nullptr;
             if (service == nullptr) continue;
 
-            // we want to trap received files
-            connect(service, SIGNAL(readComplete(QByteArray*,QString,QString)), this, SLOT(readComplete(QByteArray*,QString,QString)));
+            // we want to trap received files, and block until each one is processed:
+            // a data processor can run an event loop, which would let the next one in
+            connect(service, SIGNAL(readComplete(QByteArray*,QString,QString)), this, SLOT(readComplete(QByteArray*,QString,QString)), Qt::BlockingQueuedConnection);
 
             // open connection
             QStringList errors;
