@@ -4797,7 +4797,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     }
                     return Result(results);
                 } else {
-                    return Result(Utils::removeDP(QString("%1").arg("g", r.number())));
+                    return Result(Utils::removeDP(QString("%1").arg(r.number())));
                 }
             }
 
