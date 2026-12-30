@@ -89,10 +89,13 @@ class PDModel : public QObject
         virtual double y(double /* t */) const = 0;
         virtual double begins() const { return 1; } // the seconds that y(0) is for
 
+        // what y() has for so many seconds, when it is not in minutes. Less than one is as one
+        double at(double seconds) const { return y(std::max(seconds, 1.0) - begins()); }
+
         // return an estimate of vo2max using the predicted 5m power
         // if using a model using w/kg then it will return ml/min/kg
         // if using a model using watts then it will return ml/min
-        virtual double vo2max() { return 10.8 * y(300) + 7; }
+        virtual double vo2max() { return 10.8 * at(300) + 7; }
 
         // what capabilities do you have ?
         // sticking with 4 key measures for now

@@ -8141,7 +8141,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                             double value = 0;
 
                             // get the model estimate for our duration
-                            if (PDModel *pdm = prepared(df, model, pde.parameters)) return Result(pdm->y(duration));
+                            if (PDModel *pdm = prepared(df, model, pde.parameters)) return Result(pdm->at(duration));
 
                         } else {
 
@@ -8182,7 +8182,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                                 if (toDuration == true || parm == "vo2max") {
 
                                     // get the model estimate for our duration
-                                    if (PDModel *pdm = prepared(df, model, pde.parameters)) v1=v2 = toDuration ? pdm->y(duration) : pdm->vo2max();
+                                    if (PDModel *pdm = prepared(df, model, pde.parameters)) v1=v2 = toDuration ? pdm->at(duration) : pdm->vo2max();
 
                                 } else {
 
