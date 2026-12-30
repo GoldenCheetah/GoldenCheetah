@@ -36481,7 +36481,7 @@ Mehr Informationen: GC Wiki - Simulate_the_physics_of_bicycle_ride.</translation
     <message>
         <location filename="../../Metrics/SpecialFields.cpp" line="85"/>
         <source>Aerobic Training Effect</source>
-        <translation>Aerobe Trainingseffekt</translation>
+        <translation>Aerober Trainingseffekt</translation>
     </message>
     <message>
         <location filename="../../Metrics/SpecialFields.cpp" line="86"/>

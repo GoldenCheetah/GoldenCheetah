@@ -143,8 +143,26 @@ void
 LTMSettings::translateMetrics(bool useMetricUnits)
 {
     const RideMetricFactory &factory = RideMetricFactory::instance();
+    QList<MetricDetail> pmMetrics;
     // run over all chart metrics and replace name and unit
     for (int j=0; j<metrics.count(); j++){
+        // PMC metrics have their own translated catalogue outside RideMetricFactory.
+        MetricDetail &metric = metrics[j];
+        if (metric.type == METRIC_PM) {
+            if (pmMetrics.isEmpty())
+                pmMetrics = LTMTool::providePMmetrics();
+
+            for (const MetricDetail &pm : pmMetrics) {
+                if (pm.symbol != metric.symbol) continue;
+                // Keep custom legend labels and the chart's axis units.
+                if (metric.uname == metric.name)
+                    metric.uname = pm.name;
+                metric.name = pm.name;
+                break;
+            }
+            continue;
+        }
+
         // get access to the metric using the .symbol() as key,
         // since only CHART.XML and home-layout.xml are mapped
         const RideMetric *m = factory.rideMetric(metrics[j].symbol);
