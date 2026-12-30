@@ -21,6 +21,7 @@
 #include "PythonSyntax.h"
 
 #include "Colors.h"
+#include "Utils.h"
 #include "AbstractView.h"
 #include "RideFileCommand.h"
 #include "HelpWhatsThis.h"
@@ -414,6 +415,7 @@ PythonChart::PythonChart(Context *context, bool ridesummary) : GcChartWindow(con
 PythonChart::~PythonChart()
 {
     if (canvas) delete canvas->page();
+    removePage();
 }
 
 // switch between rendering to a web page and rendering to a chart page
@@ -673,4 +675,20 @@ void
 PythonChart::webpage(QUrl url)
 {
     if (canvas) canvas->setUrl(url);
+
+    // the page before this one is not needed any more
+    QString file = url.toLocalFile();
+    if (file != pagefile) {
+        removePage();
+        pagefile = file;
+    }
+}
+
+// Scripts write a new GC_*.html to the temporary folder each time they run, and can't
+// delete it as it is loaded after they end. Any other file is the user's, so is kept.
+void
+PythonChart::removePage()
+{
+    if (!pagefile.isEmpty()) Utils::removeTempFile(pagefile, "GC_*.html");
+    pagefile.clear();
 }

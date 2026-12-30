@@ -807,6 +807,18 @@ bool isImage(QString filename)
     return false;
 }
 
+// canonical, as the temporary folder is a link on macOS. the file itself is not resolved
+bool removeTempFile(const QString &path, const QString &wildcard)
+{
+    QFileInfo file(path);
+    QString folder = QFileInfo(file.absolutePath()).canonicalFilePath();
+
+    if (folder.isEmpty() || folder != QFileInfo(QDir::tempPath()).canonicalFilePath()) return false;
+    if (!QDir::match(wildcard, file.fileName())) return false;
+
+    return QFile::remove(file.absoluteFilePath());
+}
+
 // used std::sort, std::lower_bound et al
 
 bool doubledescend(const double &s1, const double &s2) { return s1 > s2; }

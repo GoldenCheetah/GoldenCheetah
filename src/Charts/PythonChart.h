@@ -164,6 +164,10 @@ class PythonChart : public GcChartWindow, public PythonHost {
         QString text; // if Rtool not alive
         bool ridesummary;
         QSyntaxHighlighter *syntax;
+
+        // the file being shown, if the page is one
+        QString pagefile;
+        void removePage();
 };
 
 
