@@ -908,6 +908,9 @@ UserChartSettings::seriesClicked(int row,int)
 
     if (dialog.exec()) {
 
+        // if the chart was refreshed meanwhile the data it had is deleted, and this is the new
+        edit.user1 = seriesinfo[row].user1;
+
         // check it isn't a duplicate
         bool duplicate = false;
         QString name = edit.name;
@@ -971,40 +974,7 @@ UserChartSettings::editSeries()
     // make sure something is selected
     QList<QTableWidgetItem*> items = seriesTable->selectedItems();
     if (items.count() < 1) return;
-    int index = seriesTable->row(items.first());
-
-    GenericSeriesInfo edit = seriesinfo[index];
-    EditUserSeriesDialog dialog(context, rangemode, edit);
-
-    if (dialog.exec()) {
-
-        // check it isn't a duplicate
-        bool duplicate = false;
-        QString name = edit.name;
-        int dup=1;
-        do {
-            duplicate = false;
-            for(int i=0; i<seriesinfo.count(); i++) {
-
-                // don't check against the one we are editing!
-                if (i == index) continue;
-
-                if (seriesinfo.at(i).name == edit.name) {
-                    duplicate=true;
-                    edit.name= name + QString("_%1").arg(dup);
-                    dup++;
-                    break;
-                }
-            }
-        } while (duplicate);
-
-        // apply!
-        seriesinfo[index] = edit;
-
-        // update
-        refreshSeriesTab();
-        chartConfigChanged();
-    }
+    seriesClicked(seriesTable->row(items.first()), 0);
 }
 
 void
