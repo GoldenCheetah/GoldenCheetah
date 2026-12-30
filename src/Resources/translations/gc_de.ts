@@ -808,34 +808,34 @@ Sie müssen diesen möglicherweise manuell deaktivieren.</translation>
         <translation>Athleten-ID</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="884"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="885"/>
         <source>Sync on start</source>
         <translation>Beim Start synchronisieren</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="887"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="888"/>
         <source>Sync on import</source>
         <translation>Beim Import synchronisieren</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="890"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="891"/>
         <source>Supported measures</source>
         <translation>Unterstützte Messwerte</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="889"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="890"/>
         <source>no autosync</source>
         <translation>Kein Auto-Sync</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="884"/>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="887"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="885"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="888"/>
         <source>Yes</source>
         <translation>Ja</translation>
     </message>
     <message>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="884"/>
-        <location filename="../../Cloud/AddCloudWizard.cpp" line="887"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="885"/>
+        <location filename="../../Cloud/AddCloudWizard.cpp" line="888"/>
         <source>No</source>
         <translation>Nein</translation>
     </message>
@@ -1234,72 +1234,72 @@ Wenn Sie sich für das Kopieren in die Bibliothek entscheiden, wird die Datei in
 <context>
     <name>AddPerspectiveDialog</name>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1880"/>
+        <location filename="../../Gui/Perspective.cpp" line="1884"/>
         <source>Edit Perspective</source>
         <translation>Perspektive bearbeiten</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1881"/>
+        <location filename="../../Gui/Perspective.cpp" line="1885"/>
         <source>Add Perspective</source>
         <translation>Perspektive hinzufügen</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1890"/>
+        <location filename="../../Gui/Perspective.cpp" line="1894"/>
         <source>Perspective Name</source>
         <translation>Name für die Perspektive</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1900"/>
+        <location filename="../../Gui/Perspective.cpp" line="1904"/>
         <source>Switch expression</source>
         <translation>Ausdruck wechseln</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1901"/>
+        <location filename="../../Gui/Perspective.cpp" line="1905"/>
         <source>Activities filter</source>
         <translation>Filter für Aktivitäten</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1906"/>
+        <location filename="../../Gui/Perspective.cpp" line="1910"/>
         <source>Don&apos;t switch</source>
         <translation>Nicht wechseln</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1907"/>
+        <location filename="../../Gui/Perspective.cpp" line="1911"/>
         <source>Erg Workout</source>
         <translation>Workout Erg</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1908"/>
+        <location filename="../../Gui/Perspective.cpp" line="1912"/>
         <source>Slope Workout</source>
         <translation>Workout-Steigung</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1909"/>
+        <location filename="../../Gui/Perspective.cpp" line="1913"/>
         <source>Video Workout</source>
         <translation>Workout-Video</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1910"/>
+        <location filename="../../Gui/Perspective.cpp" line="1914"/>
         <source>Map Workout</source>
         <translation>Workout-Karte</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1912"/>
+        <location filename="../../Gui/Perspective.cpp" line="1916"/>
         <source>Switch for</source>
         <translation>Schalter für</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1916"/>
+        <location filename="../../Gui/Perspective.cpp" line="1920"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1917"/>
+        <location filename="../../Gui/Perspective.cpp" line="1921"/>
         <source>Add</source>
         <translation>Hinzufügen</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1918"/>
+        <location filename="../../Gui/Perspective.cpp" line="1922"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
@@ -1833,192 +1833,192 @@ Gerät gefunden.
 <context>
     <name>AgendaWindow</name>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="386"/>
-        <location filename="../../Charts/AgendaWindow.cpp" line="390"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="385"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="389"/>
         <source>day(s)</source>
         <translation>Tage(e)</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="406"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="405"/>
         <source>all dates</source>
         <translation>Alle Daten</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="407"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="406"/>
         <source>today</source>
         <translation>heute</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="408"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="407"/>
         <source>no dates</source>
         <translation>keine Termine</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="419"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="418"/>
         <source>Agenda Basics</source>
         <translation>Grundlagen der Agenda</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="420"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="419"/>
         <source>Back to Include</source>
         <translation>Einbeziehen der vergangen</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="421"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="420"/>
         <source>Ahead to Include</source>
         <translation>Einbeziehen der kommenden</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="423"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="422"/>
         <source>Main Line</source>
         <translation>Hauptzeile</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="424"/>
-        <location filename="../../Charts/AgendaWindow.cpp" line="433"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="423"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="432"/>
         <source>Field</source>
         <translation>Feld</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="425"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="424"/>
         <source>Fallback Field</source>
         <translation>Ausweichfeld</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="427"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="426"/>
         <source>Metric Line</source>
         <translation>Metrikzeile</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="396"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="395"/>
         <source>Available Metrics</source>
         <translation>Vorhandene Metriken</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="396"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="395"/>
         <source>Selected Metrics</source>
         <translation>Ausgewählte Metriken</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="400"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="399"/>
         <source>Configure Metrics</source>
         <translation>Metriken konfigurieren</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="402"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="401"/>
         <source>Show Names of Metrics</source>
         <translation>Namen der Metriken anzeigen</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="431"/>
-        <location filename="../../Charts/AgendaWindow.cpp" line="442"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="430"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="441"/>
         <source>Detail Line</source>
         <translation>Detailzeile</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="432"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="431"/>
         <source>Show Line for</source>
         <translation>Zeile anzeigen für</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="434"/>
-        <location filename="../../Charts/AgendaWindow.cpp" line="443"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="433"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="442"/>
         <source>Visible Lines</source>
         <translation>Sichtbare Zeile</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="450"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="449"/>
         <source>Activities</source>
         <translation>Aktivitäten</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="451"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="450"/>
         <source>Metrics</source>
         <translation>Metriken</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="452"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="451"/>
         <source>Events</source>
         <translation>Events</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="576"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="575"/>
         <source>Unnamed %1</source>
         <translation>Unbenannt %1</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="578"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="577"/>
         <source>&lt;unknown&gt;</source>
         <translation>&lt;unbekannt&gt;</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="597"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="596"/>
         <source>N/A</source>
         <translation>N.V.</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="649"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="648"/>
         <source>%1 • %2 days</source>
         <translation>%1 • %2 Tage</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="651"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="650"/>
         <source>%1 • %2 day</source>
         <translation>%1 • %2 Tag</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="656"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="655"/>
         <source>%1 • %2 weeks</source>
         <translation>%1 • %2 Wochen</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="658"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="657"/>
         <source>%1 • %2 week</source>
         <translation>%1 • %2 Woche</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="663"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="662"/>
         <source>%1 • %2 months</source>
         <translation>%1 • %2 Monate</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="665"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="664"/>
         <source>%1 • %2 month</source>
         <translation>%1 • %2 Monat</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="702"/>
-        <location filename="../../Charts/AgendaWindow.cpp" line="821"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="701"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="820"/>
         <source>Uncategorized</source>
         <translation>Unkategorisiert</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="705"/>
-        <location filename="../../Charts/AgendaWindow.cpp" line="822"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="704"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="821"/>
         <source>Category A</source>
         <translation>Kategorie A</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="708"/>
-        <location filename="../../Charts/AgendaWindow.cpp" line="823"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="707"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="822"/>
         <source>Category B</source>
         <translation>Kategorie B</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="711"/>
-        <location filename="../../Charts/AgendaWindow.cpp" line="824"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="710"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="823"/>
         <source>Category C</source>
         <translation>Kategorie C</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="714"/>
-        <location filename="../../Charts/AgendaWindow.cpp" line="825"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="713"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="824"/>
         <source>Category D</source>
         <translation>Kategorie D</translation>
     </message>
     <message>
-        <location filename="../../Charts/AgendaWindow.cpp" line="717"/>
-        <location filename="../../Charts/AgendaWindow.cpp" line="827"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="716"/>
+        <location filename="../../Charts/AgendaWindow.cpp" line="826"/>
         <source>Category E</source>
         <translation>Kategorie E</translation>
     </message>
@@ -4680,27 +4680,27 @@ gespeichert</translation>
 <context>
     <name>Azum</name>
     <message>
-        <location filename="../../Cloud/Azum.cpp" line="75"/>
+        <location filename="../../Cloud/Azum.cpp" line="61"/>
         <source>There is no token</source>
         <translation>Es gibt kein Token</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Azum.cpp" line="81"/>
+        <location filename="../../Cloud/Azum.cpp" line="67"/>
         <source>There is no selected athlete</source>
         <translation>Es gibt keinen ausgewählten Athleten</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Azum.cpp" line="127"/>
+        <location filename="../../Cloud/Azum.cpp" line="113"/>
         <source>JSON parser error</source>
         <translation>JSON-Parser-Fehler</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Azum.cpp" line="173"/>
+        <location filename="../../Cloud/Azum.cpp" line="159"/>
         <source>No selected athlete</source>
         <translation>Kein Athlet ausgewählt</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Azum.cpp" line="297"/>
+        <location filename="../../Cloud/Azum.cpp" line="280"/>
         <source>Completed.</source>
         <translation>Abgeschlossen.</translation>
     </message>
@@ -7305,243 +7305,243 @@ ddd, dd.MMM yyyy</translation>
 <context>
     <name>CalendarWindow</name>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="400"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="398"/>
         <source>Delete Activity</source>
         <translation>Aktivität löschen</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="400"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="398"/>
         <source>Are you sure you want to delete %1?</source>
         <translation>Soll %1 wirklich gelöscht werden?</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="907"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="905"/>
         <source>Day</source>
         <translation>Tag</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="908"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="906"/>
         <source>Week</source>
         <translation>Woche</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="909"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="907"/>
         <source>Month</source>
         <translation>Monat</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="926"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="924"/>
         <source>mins</source>
         <translation>Minuten</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="928"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="926"/>
         <source>Always</source>
         <translation>Immer</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="929"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="927"/>
         <source>If upcoming or missed</source>
         <translation>wenn bevorstehend und verpasst</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="930"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="928"/>
         <source>If upcoming</source>
         <translation>wenn bevorstehend</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="931"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="929"/>
         <source>Never</source>
         <translation>Nie</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="932"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="930"/>
         <source>Day View</source>
         <translation>Tagesansicht</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="934"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="932"/>
         <source>Week View</source>
         <translation>Wochenansicht</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="936"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="934"/>
         <source>Month View</source>
         <translation>Monatsansicht</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="941"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="939"/>
         <source>Show Label</source>
         <translation>Label anzeigen</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="954"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="952"/>
         <source>Available Metrics</source>
         <translation>Vorhandene Metriken</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="954"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="952"/>
         <source>Selected Metrics</source>
         <translation>Ausgewählte Metriken</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="960"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="958"/>
         <source>Calendar Basics</source>
         <translation>Kalender-Grundlagen</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="961"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="959"/>
         <source>Startup View</source>
         <translation>Startansicht</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="962"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="960"/>
         <source>First Day of Week</source>
         <translation>Erster Tag der Woche</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="963"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="961"/>
         <source>Minimum Display Duration</source>
         <translation>Minimale Anzeigedauer</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="965"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="963"/>
         <source>Default Times</source>
         <translation>Standardzeiten</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="966"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="964"/>
         <source>New Measure Time</source>
         <translation>Zeit neuer Messwerte</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="967"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="965"/>
         <source>Default Start Time</source>
         <translation>Standard-Startzeit</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="968"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="966"/>
         <source>Default End Time</source>
         <translation>Standard-Endzeit</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="970"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="968"/>
         <source>Summary Options</source>
         <translation>Zusammenfassung Optionen</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="971"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="969"/>
         <source>Include Planned</source>
         <translation>Geplante Aktivitäten miteinbeziehen</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="972"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="970"/>
         <source>Show Summary In</source>
         <translation>Zusammenfassung anzeigen in:</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="978"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="976"/>
         <source>Main Line</source>
         <translation>Hauptzeile</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="979"/>
-        <location filename="../../Charts/CalendarWindow.cpp" line="987"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="977"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="985"/>
         <source>Field</source>
         <translation>Feld</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="980"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="978"/>
         <source>Fallback Field</source>
         <translation>Ausweichfeld</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="982"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="980"/>
         <source>Metric Line</source>
         <translation>Metrikzeile</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="983"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="981"/>
         <source>Metric</source>
         <translation>Metrik</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="986"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="984"/>
         <source>Detail Line (Day and Week View only)</source>
         <translation>Detailzeile (nur Tages- und Wochenansicht)</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="990"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="988"/>
         <source>General</source>
         <translation>Allgemein</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="991"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="989"/>
         <source>Calendar Entries</source>
         <translation>Kalendereinträge</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="992"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="990"/>
         <source>Summary</source>
         <translation>Zusammenfassung</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1427"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1425"/>
         <source>Unnamed %1</source>
         <translation>Unbenannt %1</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1429"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1427"/>
         <source>&lt;unknown&gt;</source>
         <translation>&lt;unbekannt&gt;</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1591"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1589"/>
         <source>day</source>
         <translation>Tag</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1593"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1591"/>
         <source>days</source>
         <translation>Tage</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1598"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1596"/>
         <source>week</source>
         <translation>Woche</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1600"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1598"/>
         <source>weeks</source>
         <translation>Wochen</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1605"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1603"/>
         <source>month</source>
         <translation>Monat</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1607"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1605"/>
         <source>months</source>
         <translation>Monate</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1691"/>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1710"/>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1728"/>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1807"/>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1833"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1689"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1708"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1726"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1805"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1831"/>
         <source>Failed</source>
         <translation>Fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1728"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1726"/>
         <source>No matching activity found</source>
         <translation>Keine passende Aktivität gefunden</translation>
     </message>
     <message>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1890"/>
-        <location filename="../../Charts/CalendarWindow.cpp" line="1895"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1888"/>
+        <location filename="../../Charts/CalendarWindow.cpp" line="1893"/>
         <source>Paste failed: %1</source>
         <translation>Einfügen fehlgeschlagen: %1</translation>
     </message>
@@ -8368,17 +8368,17 @@ Möchten Sie fortfahren?</translation>
 <context>
     <name>CloudServiceAutoDownloadWidget</name>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="2074"/>
+        <location filename="../../Cloud/CloudService.cpp" line="2098"/>
         <source>Downloading</source>
         <translation>Herunterladen von</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="2075"/>
+        <location filename="../../Cloud/CloudService.cpp" line="2099"/>
         <source>Checking</source>
         <translation>Überprüfen Sie</translation>
     </message>
     <message>
-        <location filename="../../Cloud/CloudService.cpp" line="2111"/>
+        <location filename="../../Cloud/CloudService.cpp" line="2135"/>
         <source>Last 30 days</source>
         <translation>Letzte 30 Tage</translation>
     </message>
@@ -8729,6 +8729,11 @@ Dies kann zu Inkonsistenzen zwischen ihren lokalen GoldenCheetah-Aktivitäten un
         <location filename="../../Cloud/CloudService.cpp" line="1644"/>
         <source>Completed.</source>
         <translation>Abgeschlossen.</translation>
+    </message>
+    <message>
+        <location filename="../../Cloud/CloudService.cpp" line="1691"/>
+        <source>Rejected by a data processor</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -9751,7 +9756,7 @@ Möchten Sie die Änderung durchführen und GoldenCheetah neu starten?</translat
 <context>
     <name>DataFilterEdit</name>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2686"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2704"/>
         <source>Warning: sample() is slow -- update code to use samples()</source>
         <translation>Warnung: sample() ist langsam - Code auf samples() aktualisieren</translation>
     </message>
@@ -10521,136 +10526,136 @@ then click &quot;Rescan&quot; to check again.</source>
 <context>
     <name>EditMetricDetailDialog</name>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2007"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2025"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2008"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2026"/>
         <source>Axis Label / Units</source>
         <translation>Achsenbeschriftung / Einheiten</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1607"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1625"/>
         <source>Curve Settings</source>
         <translation>Kurveneinstellungen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1573"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1591"/>
         <source>Estimate %1 %2 Power</source>
         <translation>Schätzung %1 %2 Leistung</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1577"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1595"/>
         <source>Endurance Index</source>
         <translation>Ausdauerindex</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1578"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1596"/>
         <source>Vo2Max Estimate</source>
         <translation>VO2max-Schätzung</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1615"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1633"/>
         <source>Metric</source>
         <translation>Metrik</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1616"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1634"/>
         <source>Best</source>
         <translation>Beste</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1617"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1635"/>
         <source>Estimate</source>
         <translation>Schätzung</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1618"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1636"/>
         <source>PMC</source>
         <translation>PMC</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1619"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1637"/>
         <source>Formula</source>
         <translation>Formel</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1620"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1638"/>
         <source>Measure</source>
         <translation>Messwert</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1621"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1639"/>
         <source>Performance</source>
         <translation>Leistung</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1622"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1640"/>
         <source>Banister</source>
         <translation>Banister</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1694"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1777"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1712"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1795"/>
         <source>seconds</source>
         <translation>Sekunden</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1695"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1778"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1713"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1796"/>
         <source>minutes</source>
         <translation>Minuten</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1696"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1779"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1714"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1797"/>
         <source>hours</source>
         <translation>Stunden</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1733"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1826"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1751"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1844"/>
         <source>Peak</source>
         <translation>Spitze</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1791"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1809"/>
         <source>Absolute</source>
         <translation>Absolut</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1792"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1810"/>
         <source>Per Kilogram</source>
         <translation>Per Kilogramm</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1823"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1841"/>
         <source>Total</source>
         <translation>Summe</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1824"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1842"/>
         <source>Running Total</source>
         <translation>Summe Laufen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1825"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1843"/>
         <source>Average</source>
         <translation>Durchschnitt</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1827"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1845"/>
         <source>Low</source>
         <translation>Niedrigster</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1830"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1848"/>
         <source>Aggregate:</source>
         <translation>Aggregiere:</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1838"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1856"/>
         <source># type in a formula to use
 # for e.g. BikeStress / Duration
 # as you type the available metrics
@@ -10665,335 +10670,335 @@ then click &quot;Rescan&quot; to check again.</source>
 </translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1849"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1867"/>
         <source>Weekly Best Performances</source>
         <translation>Wochenbestleistungen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1850"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1868"/>
         <source>Submaximal Weekly Best</source>
         <translation>Submaximale Wochenbestleistungen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1851"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1869"/>
         <source>Performance Tests</source>
         <translation>Leistungstests</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1868"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1886"/>
         <source>Short Term Stress (STS/ATL)</source>
         <translation>Kurzzeitbelastung (STS/ATL)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1869"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1887"/>
         <source>Long Term Stress  (LTS/CTL)</source>
         <translation>Langzeitbelastung (LTS/CTL)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1870"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1888"/>
         <source>Stress Balance    (SB/TSB)</source>
         <translation>Belastungsbilanz (SB/TSB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1871"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1889"/>
         <source>Stress Ramp Rate  (RR)</source>
         <translation>Belastungssteigerungsrate (RR)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1872"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1890"/>
         <source>Planned Short Term Stress (Planned STS/ATL)</source>
         <translation>Geplante Kurzzeitbelastung (Geplante STS/ATL)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1873"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1891"/>
         <source>Planned Long Term Stress  (Planned LTS/CTL)</source>
         <translation>Geplante Langzeitbelastung (Geplante LTS/CTL)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1874"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1892"/>
         <source>Planned Stress Balance    (Planned SB/TSB)</source>
         <translation>Geplante Belastungsbilanz (Geplante SB/TSB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1875"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1893"/>
         <source>Planned Stress Ramp Rate  (Planned RR)</source>
         <translation>Geplante Belastungssteigerungsrate (Geplante RR)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1876"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1894"/>
         <source>Expected Short Term Stress (Expected STS/ATL)</source>
         <translation>Voraussichtlich Kurzzeitbelastung (Voraussichtlich STS/ATL)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1877"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1895"/>
         <source>Expected Long Term Stress  (Expected LTS/CTL)</source>
         <translation>Voraussichtlich Langzeitbelastung (Voraussichtlich LTS/CTL)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1878"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1896"/>
         <source>Expected Stress Balance    (Expected SB/TSB)</source>
         <translation>Voraussichtlich Belastungsbilanz (Voraussichtlich SB/TSB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1879"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1897"/>
         <source>Expected Stress Ramp Rate  (Expected RR)</source>
         <translation>Voraussichtlich Belastungssteigerungsrate (Voraussichtlich RR)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1887"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1905"/>
         <source>Stress Type</source>
         <translation>Belastungstyp</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1892"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1910"/>
         <source>Negative Training Effect (NTE)</source>
         <translation>Negativer Trainingseffekt (NTE)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1893"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1911"/>
         <source>Positive Training Effect (PTE)</source>
         <translation>Positiver Trainingseffekt (PTE)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1894"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1912"/>
         <source>Performance (Power Index)</source>
         <translation>Leistung (Leistungsindex)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1895"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1913"/>
         <source>Predicted CP (Watts)</source>
         <translation>Vorhergesagte CP (Watt)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1912"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1930"/>
         <source>Curve Type</source>
         <translation>Kurventyp</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1919"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1937"/>
         <source>Perf. Metric</source>
         <translation>Leist. Metrik</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1949"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1967"/>
         <source>Metadata Field</source>
         <translation>Metadatenfeld</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1950"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1968"/>
         <source>PMC metric</source>
         <translation>PMC-Metrik</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1975"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1993"/>
         <source>Measure Group</source>
         <translation>Messwertgruppe</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1983"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2001"/>
         <source>Measure Field</source>
         <translation>Messwertfeld</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2003"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2021"/>
         <source>Filter</source>
         <translation>Filter</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2014"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2032"/>
         <source>Style</source>
         <translation>Darstellung</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2016"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2034"/>
         <source>Bar</source>
         <translation>Balken</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2017"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2035"/>
         <source>Line</source>
         <translation>Linie</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2018"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2036"/>
         <source>Sticks</source>
         <translatorcomment>???</translatorcomment>
         <translation>Stöcke</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2019"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2037"/>
         <source>Dots</source>
         <translation>Punkte</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2022"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2040"/>
         <source>Stack</source>
         <translation>Stapel</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2027"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2045"/>
         <source>Symbol</source>
         <translation>Symbol</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2029"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2047"/>
         <source>None</source>
         <translation>Kein(e)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2030"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2048"/>
         <source>Circle</source>
         <translation>Kreis</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2031"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2049"/>
         <source>Square</source>
         <translation>Quadrat</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2032"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2050"/>
         <source>Diamond</source>
         <translation>Raute</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2033"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2051"/>
         <source>Triangle</source>
         <translation>Dreieck</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2034"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2052"/>
         <source>Cross</source>
         <translation>Kreuz</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2035"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2053"/>
         <source>Hexagon</source>
         <translation>Sechseck</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2036"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2054"/>
         <source>Star</source>
         <translation>Stern</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2039"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2057"/>
         <source>Color</source>
         <translation>Farbe</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2043"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2061"/>
         <source>Fill curve</source>
         <translation>Kurve füllen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2047"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2065"/>
         <source>Data labels</source>
         <translatorcomment>???</translatorcomment>
         <translation>Beschriftungen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2054"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2072"/>
         <source>Highlight Highest</source>
         <translation>Höchste hervorheben</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2062"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2080"/>
         <source>Highlight Lowest</source>
         <translation>Niedrigste hervorheben</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2070"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2088"/>
         <source>Highlight Outliers</source>
         <translation>Ausreißer hervorheben</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2078"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2096"/>
         <source>Baseline</source>
         <translatorcomment>???</translatorcomment>
         <translation>Grundwert</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2086"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2104"/>
         <source>Smooth Curve</source>
         <translation>Kurve glätten</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2090"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2108"/>
         <source>No trend Line</source>
         <translation>Keine Trendlinie</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2091"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2109"/>
         <source>Linear Trend</source>
         <translation>Linearer Trend</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2092"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2110"/>
         <source>Quadratic Trend</source>
         <translation>Quadratischer Trend</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2093"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2111"/>
         <source>Moving Average</source>
         <translation>Gleitender Durchschnitt</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2094"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2112"/>
         <source>Simple Average</source>
         <translation>Einfacher Durchschnitt</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2097"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2115"/>
         <source>Ignore Zeros</source>
         <translation>Nullwerte ignorieren</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2142"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2160"/>
         <source>&amp;OK</source>
         <translation>&amp;OK</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2144"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2162"/>
         <source>&amp;Cancel</source>
         <translation>Abbre&amp;chen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2374"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2392"/>
         <source>Peak %1</source>
         <translation>Spitze %1</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2376"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2394"/>
         <source> second </source>
         <translation> Sekunde </translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2377"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2395"/>
         <source> minute </source>
         <translation> Minute </translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2379"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2397"/>
         <source> hour </source>
         <translation> Stunde </translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2399"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2417"/>
         <source>%1 - %2</source>
         <translation>%1 - %2</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2413"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2431"/>
         <source>Performances</source>
         <translation>Leistungen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2414"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2432"/>
         <source>Power Index</source>
         <translation>Leistungsindex</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="2531"/>
+        <location filename="../../Charts/LTMTool.cpp" line="2549"/>
         <source>Performances_%1_%2_%3</source>
         <translation>Leistungen_%1_%2_%3</translation>
     </message>
@@ -11402,93 +11407,93 @@ then click &quot;Rescan&quot; to check again.</source>
 <context>
     <name>EditUserAxisDialog</name>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1649"/>
+        <location filename="../../Charts/UserChart.cpp" line="1489"/>
         <source>Edit Axis</source>
         <translation>Achse bearbeiten</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1659"/>
+        <location filename="../../Charts/UserChart.cpp" line="1499"/>
         <source>&amp;OK</source>
         <translation>&amp;OK</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1660"/>
+        <location filename="../../Charts/UserChart.cpp" line="1500"/>
         <source>&amp;Cancel</source>
         <translation>Abbre&amp;chen</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1668"/>
+        <location filename="../../Charts/UserChart.cpp" line="1508"/>
         <source>Units</source>
         <translation>Einheiten</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1678"/>
+        <location filename="../../Charts/UserChart.cpp" line="1518"/>
         <source>Logarithmic Scale</source>
         <translation>Logarithmische Skala</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1675"/>
+        <location filename="../../Charts/UserChart.cpp" line="1515"/>
         <source>Type</source>
         <translation>Typ</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1679"/>
-        <location filename="../../Charts/UserChart.cpp" line="1698"/>
+        <location filename="../../Charts/UserChart.cpp" line="1519"/>
+        <location filename="../../Charts/UserChart.cpp" line="1538"/>
         <source> </source>
         <translation> </translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1681"/>
+        <location filename="../../Charts/UserChart.cpp" line="1521"/>
         <source>Fixed</source>
         <translation>Festgelegt</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1692"/>
+        <location filename="../../Charts/UserChart.cpp" line="1532"/>
         <source> from </source>
         <translation> von </translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1694"/>
+        <location filename="../../Charts/UserChart.cpp" line="1534"/>
         <source> to </source>
         <translation> bis </translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1697"/>
+        <location filename="../../Charts/UserChart.cpp" line="1537"/>
         <source>Range</source>
         <translation>Bereich</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1705"/>
+        <location filename="../../Charts/UserChart.cpp" line="1545"/>
         <source>Smoothing</source>
         <translation>Glättung</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1710"/>
+        <location filename="../../Charts/UserChart.cpp" line="1550"/>
         <source>None</source>
         <translation>Keine</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1711"/>
+        <location filename="../../Charts/UserChart.cpp" line="1551"/>
         <source>Day</source>
         <translation>Tag</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1712"/>
+        <location filename="../../Charts/UserChart.cpp" line="1552"/>
         <source>Week</source>
         <translation>Woche</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1713"/>
+        <location filename="../../Charts/UserChart.cpp" line="1553"/>
         <source>Month</source>
         <translation>Monat</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1714"/>
+        <location filename="../../Charts/UserChart.cpp" line="1554"/>
         <source>Year</source>
         <translation>Jahr</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1716"/>
+        <location filename="../../Charts/UserChart.cpp" line="1556"/>
         <source>Group By</source>
         <translation>Gruppieren nach</translation>
     </message>
@@ -11687,158 +11692,158 @@ then click &quot;Rescan&quot; to check again.</source>
 <context>
     <name>EditUserSeriesDialog</name>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1388"/>
+        <location filename="../../Charts/UserChart.cpp" line="1228"/>
         <source>Edit Data Series</source>
         <translation>Datenreihen bearbeiten</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1404"/>
+        <location filename="../../Charts/UserChart.cpp" line="1244"/>
         <source>&amp;OK</source>
         <translation>&amp;OK</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1405"/>
+        <location filename="../../Charts/UserChart.cpp" line="1245"/>
         <source>&amp;Cancel</source>
         <translation>Abbre&amp;chen</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1412"/>
+        <location filename="../../Charts/UserChart.cpp" line="1252"/>
         <source>Group</source>
         <translation>Gruppe</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1420"/>
+        <location filename="../../Charts/UserChart.cpp" line="1260"/>
         <source>Series Name</source>
         <translation>Name der Datenreihe</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1437"/>
+        <location filename="../../Charts/UserChart.cpp" line="1277"/>
         <source>Y units</source>
         <translation>Y-Einheiten</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1442"/>
+        <location filename="../../Charts/UserChart.cpp" line="1282"/>
         <source>X units</source>
         <translation>X-Einheiten</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1446"/>
+        <location filename="../../Charts/UserChart.cpp" line="1286"/>
         <source>Sum</source>
         <translation>Summe</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1447"/>
+        <location filename="../../Charts/UserChart.cpp" line="1287"/>
         <source>Average</source>
         <translation>Durchschnitt</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1448"/>
+        <location filename="../../Charts/UserChart.cpp" line="1288"/>
         <source>Peak</source>
         <translation>Spitze</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1449"/>
+        <location filename="../../Charts/UserChart.cpp" line="1289"/>
         <source>Low</source>
         <translation>Niedrigster</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1450"/>
+        <location filename="../../Charts/UserChart.cpp" line="1290"/>
         <source>Running Total</source>
         <translation>Summe Laufen</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1451"/>
+        <location filename="../../Charts/UserChart.cpp" line="1291"/>
         <source>Mean Square Root</source>
         <translation>Quadratisches Mittel</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1452"/>
+        <location filename="../../Charts/UserChart.cpp" line="1292"/>
         <source>Std Deviation</source>
         <translation>Standardabweichung</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1455"/>
+        <location filename="../../Charts/UserChart.cpp" line="1295"/>
         <source>Aggregate</source>
         <translation>Aggregieren</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1459"/>
-        <location filename="../../Charts/UserChart.cpp" line="1475"/>
+        <location filename="../../Charts/UserChart.cpp" line="1299"/>
+        <location filename="../../Charts/UserChart.cpp" line="1315"/>
         <source>None</source>
         <translation>Keine</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1460"/>
+        <location filename="../../Charts/UserChart.cpp" line="1300"/>
         <source>Solid</source>
         <translation>Durchgehend</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1461"/>
+        <location filename="../../Charts/UserChart.cpp" line="1301"/>
         <source>Dashed</source>
         <translation>Gestrichelt</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1462"/>
+        <location filename="../../Charts/UserChart.cpp" line="1302"/>
         <source>Dot</source>
         <translation>Punkt</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1463"/>
+        <location filename="../../Charts/UserChart.cpp" line="1303"/>
         <source>Dash Dot</source>
         <translation>Strichpunkt</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1464"/>
+        <location filename="../../Charts/UserChart.cpp" line="1304"/>
         <source>Fast Graphics</source>
         <translation>Schnelle Grafiken</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1465"/>
+        <location filename="../../Charts/UserChart.cpp" line="1305"/>
         <source>Show on Legend</source>
         <translation>Legende anzeigen</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1466"/>
+        <location filename="../../Charts/UserChart.cpp" line="1306"/>
         <source>Show Data Labels</source>
         <translation>Datenlabels anzeigen</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1472"/>
+        <location filename="../../Charts/UserChart.cpp" line="1312"/>
         <source>Line Style</source>
         <translation>Linienart</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1476"/>
+        <location filename="../../Charts/UserChart.cpp" line="1316"/>
         <source>Circle</source>
         <translation>Kreis</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1477"/>
+        <location filename="../../Charts/UserChart.cpp" line="1317"/>
         <source>Rectangle</source>
         <translation>Rechteck</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1482"/>
+        <location filename="../../Charts/UserChart.cpp" line="1322"/>
         <source>Symbol</source>
         <translation>Symbol</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1490"/>
+        <location filename="../../Charts/UserChart.cpp" line="1330"/>
         <source>Color</source>
         <translation>Farbe</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1493"/>
+        <location filename="../../Charts/UserChart.cpp" line="1333"/>
         <source>Fill curve</source>
         <translation>Kurve füllen</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1501"/>
+        <location filename="../../Charts/UserChart.cpp" line="1341"/>
         <source>Opacity (%)</source>
         <translation>Transparenz (%)</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="1507"/>
+        <location filename="../../Charts/UserChart.cpp" line="1347"/>
         <source>Size/Width</source>
         <translation>Größe/Breite</translation>
     </message>
@@ -15349,12 +15354,12 @@ Drehmomentkorrektur - Der absolute Korrekturwert in Nm (oder Pfund pro Quadratin
         <translation>Siehe https://developer.garmin.com/gc-developer-program/personal/personal-api</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Garmin.cpp" line="121"/>
+        <location filename="../../Cloud/Garmin.cpp" line="120"/>
         <source>Garmin service not initialized</source>
         <translation>Garmin-Dienst nicht initialisiert</translation>
     </message>
     <message>
-        <location filename="../../Cloud/Garmin.cpp" line="185"/>
+        <location filename="../../Cloud/Garmin.cpp" line="184"/>
         <source>Completed.</source>
         <translation>Abgeschlossen.</translation>
     </message>
@@ -16017,17 +16022,17 @@ Drehmomentkorrektur - Der absolute Korrekturwert in Nm (oder Pfund pro Quadratin
 <context>
     <name>GcWindowDialog</name>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1308"/>
+        <location filename="../../Gui/Perspective.cpp" line="1312"/>
         <source>Chart Setup</source>
         <translation>Diagrammeinstellungen</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1367"/>
+        <location filename="../../Gui/Perspective.cpp" line="1371"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1368"/>
+        <location filename="../../Gui/Perspective.cpp" line="1372"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
@@ -18811,37 +18816,37 @@ Ziehen Sie .svg-Dateien hierher, um Symbole hinzuzufügen.</translation>
 <context>
     <name>ImportChartDialog</name>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1734"/>
+        <location filename="../../Gui/Perspective.cpp" line="1738"/>
         <source>Import Charts</source>
         <translation>Diagramm importieren</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1740"/>
+        <location filename="../../Gui/Perspective.cpp" line="1744"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1741"/>
+        <location filename="../../Gui/Perspective.cpp" line="1745"/>
         <source>Import</source>
         <translation>Importieren</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1752"/>
+        <location filename="../../Gui/Perspective.cpp" line="1756"/>
         <source>View</source>
         <translation>Ansicht</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1753"/>
+        <location filename="../../Gui/Perspective.cpp" line="1757"/>
         <source>Title</source>
         <translation>Titel</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1780"/>
+        <location filename="../../Gui/Perspective.cpp" line="1784"/>
         <source>Plan</source>
         <translation>Planung</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1805"/>
+        <location filename="../../Gui/Perspective.cpp" line="1809"/>
         <source>Unknown</source>
         <translation>Unbekannt</translation>
     </message>
@@ -18850,17 +18855,17 @@ Ziehen Sie .svg-Dateien hierher, um Symbole hinzuzufügen.</translation>
         <translation type="vanished">Tagebuch</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1781"/>
+        <location filename="../../Gui/Perspective.cpp" line="1785"/>
         <source>Trends</source>
         <translation>Trends</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1779"/>
+        <location filename="../../Gui/Perspective.cpp" line="1783"/>
         <source>Activities</source>
         <translation>Aktivitäten</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1782"/>
+        <location filename="../../Gui/Perspective.cpp" line="1786"/>
         <source>Train</source>
         <translation>Training</translation>
     </message>
@@ -20129,14 +20134,14 @@ Ziehen Sie .svg-Dateien hierher, um Symbole hinzuzufügen.</translation>
         <translation>Phase löschen</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1365"/>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1378"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1368"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1381"/>
         <source>Add Event</source>
         <translation>Event hinzufügen</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1515"/>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1528"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1518"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1531"/>
         <source>Add Phase</source>
         <translation>Phase hinzufügen</translation>
     </message>
@@ -20212,28 +20217,28 @@ Ziehen Sie .svg-Dateien hierher, um Symbole hinzuzufügen.</translation>
         <translation>Filter %1 löschen</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1274"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1277"/>
         <source>Edit Season</source>
         <translation>Saison bearbeiten</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1274"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1277"/>
         <source>You can only edit user defined seasons. Please select a season you have created for editing.</source>
         <translation>Sie können nur benutzerdefinierte Saisons bearbeiten. Bitte wählen Sie eine von Ihnen definierte Saison.</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1352"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1355"/>
         <source>Delete Season</source>
         <translation>Saison löschen</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1352"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1355"/>
         <source>You can only delete user defined seasons. Please select a season you have created for deletion.</source>
         <translation>Sie können nur benutzerdefinierte Saisons löschen. Bitte wählen Sie eine von Ihnen definierte Saison.</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1365"/>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1378"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1368"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1381"/>
         <source>You can only add events to user defined seasons. Please select a season you have created before adding an event.</source>
         <translation>Sie können Events nur zu benutzerdefinierten Saisons hinzufügen. Bitte wählen Sie eine von Ihnen definierte Saison bevor Sie einen Event hinzufügen.</translation>
     </message>
@@ -20242,79 +20247,79 @@ Ziehen Sie .svg-Dateien hierher, um Symbole hinzuzufügen.</translation>
         <translation type="vanished">Das neue Ereignis konnte nicht in ihren Remote-Kalender hochgeladen werden.</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1515"/>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1528"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1518"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1531"/>
         <source>You can only add phases to user defined seasons. Please select a season you have created before adding a phase.</source>
         <translation>Sie können Phasen nur zu benutzerdefinierten Saisons hinzufügen. Bitte wählen Sie eine von Ihnen definierte Saison bevor Sie eine Phase hinzufügen.</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1567"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1570"/>
         <source>Add Chart</source>
         <translation>Diagramm hinzufügen</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1574"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1577"/>
         <source>Edit Chart</source>
         <translation>Diagramm bearbeiten</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1575"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1578"/>
         <source>Delete Chart</source>
         <translation>Diagramm löschen</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1584"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1587"/>
         <source>Delete Selected Charts</source>
         <translation>Ausgewählte Diagramme löschen</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1592"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1595"/>
         <source>Export Chart</source>
         <translation>Diagramm exportieren</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1594"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1597"/>
         <source>Export Selected Charts</source>
         <translation>Ausgewählte Diagramme exportieren</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1606"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1609"/>
         <source>Import Charts</source>
         <translation>Diagramm importieren</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1613"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1616"/>
         <source>Reset to default</source>
         <translation>Auf Standardwerte zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1706"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1709"/>
         <source>Export Charts</source>
         <translation>Diagramme exportieren</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1706"/>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1726"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1709"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1729"/>
         <source>Chart File (*.xml)</source>
         <translation>Diagrammdatei (*.xml)</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1757"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1760"/>
         <source>Entry Error</source>
         <translation>Eingabefehler</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1757"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1760"/>
         <source>Selected file (%1) does not exist</source>
         <translation>Gewählte Datei (%1) nicht vorhanden</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1768"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1771"/>
         <source>You are about to reset the chart sidebar to the default setup</source>
         <translation>Sie sind dabei alle Diagramme in der Seitenleiste auf die Voreinstellungen zurückzusetzen</translation>
     </message>
     <message>
-        <location filename="../../Gui/LTMSidebar.cpp" line="1769"/>
+        <location filename="../../Gui/LTMSidebar.cpp" line="1772"/>
         <source>Do you want to continue?</source>
         <translation>Möchten Sie die Diagramme zurücksetzen?</translation>
     </message>
@@ -20322,82 +20327,82 @@ Ziehen Sie .svg-Dateien hierher, um Symbole hinzuzufügen.</translation>
 <context>
     <name>LTMTool</name>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1318"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1328"/>
         <source>Metric</source>
         <translation>Metrik</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="75"/>
+        <location filename="../../Charts/LTMTool.cpp" line="83"/>
         <source>Filter</source>
         <translation>Filter</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="81"/>
+        <location filename="../../Charts/LTMTool.cpp" line="89"/>
         <source>Date range</source>
         <translation>Datumsbereich</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="85"/>
+        <location filename="../../Charts/LTMTool.cpp" line="93"/>
         <source>Days</source>
         <translation>Tage</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="86"/>
+        <location filename="../../Charts/LTMTool.cpp" line="94"/>
         <source>Weeks</source>
         <translation>Wochen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="87"/>
+        <location filename="../../Charts/LTMTool.cpp" line="95"/>
         <source>Months</source>
         <translation>Monate</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="88"/>
+        <location filename="../../Charts/LTMTool.cpp" line="96"/>
         <source>Years</source>
         <translation>Jahre</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="89"/>
+        <location filename="../../Charts/LTMTool.cpp" line="97"/>
         <source>Time Of Day</source>
         <translation>Tageszeit</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="90"/>
+        <location filename="../../Charts/LTMTool.cpp" line="98"/>
         <source>All</source>
         <translation>Alles</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="92"/>
+        <location filename="../../Charts/LTMTool.cpp" line="100"/>
         <source>Group by</source>
         <translation>Gruppieren nach</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="103"/>
+        <location filename="../../Charts/LTMTool.cpp" line="111"/>
         <source>Shade Zones</source>
         <translation>Zonen anzeigen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="106"/>
+        <location filename="../../Charts/LTMTool.cpp" line="114"/>
         <source>Show Legend</source>
         <translation>Legende anzeigen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="109"/>
+        <location filename="../../Charts/LTMTool.cpp" line="117"/>
         <source>Show Events</source>
         <translation>Events anzeigen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="112"/>
+        <location filename="../../Charts/LTMTool.cpp" line="120"/>
         <source>Show Banister Helper</source>
         <translation>Banister-Hilfsfenster anzeigen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="122"/>
+        <location filename="../../Charts/LTMTool.cpp" line="130"/>
         <source>Stack Zoom</source>
         <translation>Zoom Stapelanzeige</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="147"/>
+        <location filename="../../Charts/LTMTool.cpp" line="155"/>
         <source>Charts</source>
         <translation>Diagramme</translation>
     </message>
@@ -20410,355 +20415,355 @@ Ziehen Sie .svg-Dateien hierher, um Symbole hinzuzufügen.</translation>
         <translation type="vanished">Runter</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="326"/>
+        <location filename="../../Charts/LTMTool.cpp" line="336"/>
         <source>Skiba Long Term Stress</source>
         <translation>Skiba Langzeitbelastung (LTS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="328"/>
-        <location filename="../../Charts/LTMTool.cpp" line="343"/>
-        <location filename="../../Charts/LTMTool.cpp" line="404"/>
-        <location filename="../../Charts/LTMTool.cpp" line="419"/>
-        <location filename="../../Charts/LTMTool.cpp" line="480"/>
-        <location filename="../../Charts/LTMTool.cpp" line="495"/>
-        <location filename="../../Charts/LTMTool.cpp" line="555"/>
-        <location filename="../../Charts/LTMTool.cpp" line="570"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1100"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1115"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1176"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1191"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1324"/>
+        <location filename="../../Charts/LTMTool.cpp" line="338"/>
+        <location filename="../../Charts/LTMTool.cpp" line="353"/>
+        <location filename="../../Charts/LTMTool.cpp" line="414"/>
+        <location filename="../../Charts/LTMTool.cpp" line="429"/>
+        <location filename="../../Charts/LTMTool.cpp" line="490"/>
+        <location filename="../../Charts/LTMTool.cpp" line="505"/>
+        <location filename="../../Charts/LTMTool.cpp" line="565"/>
+        <location filename="../../Charts/LTMTool.cpp" line="580"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1110"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1125"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1186"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1201"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1334"/>
         <source>Stress</source>
         <translation>Belastung</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="341"/>
+        <location filename="../../Charts/LTMTool.cpp" line="351"/>
         <source>Skiba Short Term Stress</source>
         <translation>Skiba Kurzzeitbelastung (STS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="356"/>
+        <location filename="../../Charts/LTMTool.cpp" line="366"/>
         <source>Skiba Stress Balance</source>
         <translation>Skiba Belastungsbilanz</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="358"/>
-        <location filename="../../Charts/LTMTool.cpp" line="434"/>
-        <location filename="../../Charts/LTMTool.cpp" line="510"/>
-        <location filename="../../Charts/LTMTool.cpp" line="585"/>
-        <location filename="../../Charts/LTMTool.cpp" line="661"/>
-        <location filename="../../Charts/LTMTool.cpp" line="737"/>
-        <location filename="../../Charts/LTMTool.cpp" line="813"/>
-        <location filename="../../Charts/LTMTool.cpp" line="889"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1130"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1206"/>
+        <location filename="../../Charts/LTMTool.cpp" line="368"/>
+        <location filename="../../Charts/LTMTool.cpp" line="444"/>
+        <location filename="../../Charts/LTMTool.cpp" line="520"/>
+        <location filename="../../Charts/LTMTool.cpp" line="595"/>
+        <location filename="../../Charts/LTMTool.cpp" line="671"/>
+        <location filename="../../Charts/LTMTool.cpp" line="747"/>
+        <location filename="../../Charts/LTMTool.cpp" line="823"/>
+        <location filename="../../Charts/LTMTool.cpp" line="899"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1140"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1216"/>
         <source>Stress Balance</source>
         <translation>Belastungsbilanz</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="371"/>
+        <location filename="../../Charts/LTMTool.cpp" line="381"/>
         <source>Skiba STS Ramp</source>
         <translation>Skiba STS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="373"/>
-        <location filename="../../Charts/LTMTool.cpp" line="388"/>
-        <location filename="../../Charts/LTMTool.cpp" line="449"/>
-        <location filename="../../Charts/LTMTool.cpp" line="464"/>
-        <location filename="../../Charts/LTMTool.cpp" line="525"/>
-        <location filename="../../Charts/LTMTool.cpp" line="540"/>
-        <location filename="../../Charts/LTMTool.cpp" line="600"/>
-        <location filename="../../Charts/LTMTool.cpp" line="615"/>
-        <location filename="../../Charts/LTMTool.cpp" line="676"/>
-        <location filename="../../Charts/LTMTool.cpp" line="691"/>
-        <location filename="../../Charts/LTMTool.cpp" line="752"/>
-        <location filename="../../Charts/LTMTool.cpp" line="767"/>
-        <location filename="../../Charts/LTMTool.cpp" line="828"/>
-        <location filename="../../Charts/LTMTool.cpp" line="843"/>
-        <location filename="../../Charts/LTMTool.cpp" line="904"/>
-        <location filename="../../Charts/LTMTool.cpp" line="919"/>
-        <location filename="../../Charts/LTMTool.cpp" line="980"/>
-        <location filename="../../Charts/LTMTool.cpp" line="995"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1145"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1160"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1221"/>
-        <location filename="../../Charts/LTMTool.cpp" line="1236"/>
+        <location filename="../../Charts/LTMTool.cpp" line="383"/>
+        <location filename="../../Charts/LTMTool.cpp" line="398"/>
+        <location filename="../../Charts/LTMTool.cpp" line="459"/>
+        <location filename="../../Charts/LTMTool.cpp" line="474"/>
+        <location filename="../../Charts/LTMTool.cpp" line="535"/>
+        <location filename="../../Charts/LTMTool.cpp" line="550"/>
+        <location filename="../../Charts/LTMTool.cpp" line="610"/>
+        <location filename="../../Charts/LTMTool.cpp" line="625"/>
+        <location filename="../../Charts/LTMTool.cpp" line="686"/>
+        <location filename="../../Charts/LTMTool.cpp" line="701"/>
+        <location filename="../../Charts/LTMTool.cpp" line="762"/>
+        <location filename="../../Charts/LTMTool.cpp" line="777"/>
+        <location filename="../../Charts/LTMTool.cpp" line="838"/>
+        <location filename="../../Charts/LTMTool.cpp" line="853"/>
+        <location filename="../../Charts/LTMTool.cpp" line="914"/>
+        <location filename="../../Charts/LTMTool.cpp" line="929"/>
+        <location filename="../../Charts/LTMTool.cpp" line="990"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1005"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1155"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1170"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1231"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1246"/>
         <source>Ramp</source>
         <translation>Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="386"/>
+        <location filename="../../Charts/LTMTool.cpp" line="396"/>
         <source>Skiba LTS Ramp</source>
         <translation>Skiba LTS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="402"/>
+        <location filename="../../Charts/LTMTool.cpp" line="412"/>
         <source>Aerobic TISS Long Term Stress</source>
         <translation>Aerobe TISS Langzeitbelastung (LTS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="417"/>
+        <location filename="../../Charts/LTMTool.cpp" line="427"/>
         <source>Aerobic TISS Short Term Stress</source>
         <translation>Aerobe TISS Kurzzeitbelastung (STS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="432"/>
+        <location filename="../../Charts/LTMTool.cpp" line="442"/>
         <source>Aerobic TISS Stress Balance</source>
         <translation>Aerobe TISS Belastungsbilanz (SB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="447"/>
+        <location filename="../../Charts/LTMTool.cpp" line="457"/>
         <source>Aerobic TISS STS Ramp</source>
         <translation>Aerober TISS STS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="462"/>
+        <location filename="../../Charts/LTMTool.cpp" line="472"/>
         <source>Aerobic TISS LTS Ramp</source>
         <translation>Aerober TISS LTS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="478"/>
+        <location filename="../../Charts/LTMTool.cpp" line="488"/>
         <source>Anaerobic TISS Long Term Stress</source>
         <translation>Anaerobe TISS Langzeitbelastung (LTS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="493"/>
+        <location filename="../../Charts/LTMTool.cpp" line="503"/>
         <source>Anaerobic TISS Short Term Stress</source>
         <translation>Anaerobe TISS Kurzzeitbelastung (STS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="508"/>
+        <location filename="../../Charts/LTMTool.cpp" line="518"/>
         <source>Anaerobic TISS Stress Balance</source>
         <translation>Anerobe TISS Belastungsbilanz (SB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="523"/>
+        <location filename="../../Charts/LTMTool.cpp" line="533"/>
         <source>Anaerobic TISS STS Ramp</source>
         <translation>Anerober TISS STS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="538"/>
+        <location filename="../../Charts/LTMTool.cpp" line="548"/>
         <source>Anaerobic TISS LTS Ramp</source>
         <translation>Anaerober TISS LTS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="553"/>
+        <location filename="../../Charts/LTMTool.cpp" line="563"/>
         <source>Daniels Long Term Stress</source>
         <translation>Daniels Langzeitbelastung (LTS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="568"/>
+        <location filename="../../Charts/LTMTool.cpp" line="578"/>
         <source>Daniels Short Term Stress</source>
         <translation>Daniels Kurzzeitbelastung (STS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="583"/>
+        <location filename="../../Charts/LTMTool.cpp" line="593"/>
         <source>Daniels Stress Balance</source>
         <translation>Daniels Belastungsbilanz (SB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="598"/>
+        <location filename="../../Charts/LTMTool.cpp" line="608"/>
         <source>Daniels STS Ramp</source>
         <translation>Daniels STS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="613"/>
+        <location filename="../../Charts/LTMTool.cpp" line="623"/>
         <source>Daniels LTS Ramp</source>
         <translation>Daniels LTS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="629"/>
+        <location filename="../../Charts/LTMTool.cpp" line="639"/>
         <source>Work (Kj) Long Term Stress</source>
         <translation>Arbeit (kJ) Langzeitbelastung (LTS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="631"/>
-        <location filename="../../Charts/LTMTool.cpp" line="646"/>
-        <location filename="../../Charts/LTMTool.cpp" line="707"/>
-        <location filename="../../Charts/LTMTool.cpp" line="722"/>
-        <location filename="../../Charts/LTMTool.cpp" line="783"/>
-        <location filename="../../Charts/LTMTool.cpp" line="798"/>
+        <location filename="../../Charts/LTMTool.cpp" line="641"/>
+        <location filename="../../Charts/LTMTool.cpp" line="656"/>
+        <location filename="../../Charts/LTMTool.cpp" line="717"/>
+        <location filename="../../Charts/LTMTool.cpp" line="732"/>
+        <location filename="../../Charts/LTMTool.cpp" line="793"/>
+        <location filename="../../Charts/LTMTool.cpp" line="808"/>
         <source>Stress (Kj)</source>
         <translation>Belastung (kJ)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="644"/>
+        <location filename="../../Charts/LTMTool.cpp" line="654"/>
         <source>Work (Kj) Short Term Stress</source>
         <translation>Arbeit (kJ) Kurzzeitbelastung ( STS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="659"/>
+        <location filename="../../Charts/LTMTool.cpp" line="669"/>
         <source>Work (Kj) Stress Balance</source>
         <translation>Arbeit (kJ) Belastungsbilanz</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="674"/>
+        <location filename="../../Charts/LTMTool.cpp" line="684"/>
         <source>Work (Kj) STS Ramp</source>
         <translation>Arbeit (kJ) STS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="689"/>
+        <location filename="../../Charts/LTMTool.cpp" line="699"/>
         <source>Work (Kj) LTS Ramp</source>
         <translation>Arbeit (kJ) LTS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="705"/>
+        <location filename="../../Charts/LTMTool.cpp" line="715"/>
         <source>W&apos; Work (Kj) Long Term Stress</source>
         <translation>W&apos;-Arbeit (kJ) Langzeitbelastung (LTS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="720"/>
+        <location filename="../../Charts/LTMTool.cpp" line="730"/>
         <source>W&apos; Work (Kj) Short Term Stress</source>
         <translation>W&apos;-Arbeit (kJ) Kurzzeitbelastung (STS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="735"/>
+        <location filename="../../Charts/LTMTool.cpp" line="745"/>
         <source>W&apos; Work (Kj) Stress Balance</source>
         <translation>W&apos;-Arbeit (kJ) Belastungsbilanz (SB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="750"/>
+        <location filename="../../Charts/LTMTool.cpp" line="760"/>
         <source>W&apos; Work (Kj) STS Ramp</source>
         <translation>W&apos;-Arbeit (kJ) STS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="765"/>
+        <location filename="../../Charts/LTMTool.cpp" line="775"/>
         <source>W&apos; Work (Kj) LTS Ramp</source>
         <translation>W&apos;-Arbeit (kJ) LTS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="781"/>
+        <location filename="../../Charts/LTMTool.cpp" line="791"/>
         <source>Below CP Work (Kj) Long Term Stress</source>
         <translation>Sub-CP-Arbeit (kJ) Langzeitbelastung (LTS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="796"/>
+        <location filename="../../Charts/LTMTool.cpp" line="806"/>
         <source>Below CP Work (Kj) Short Term Stress</source>
         <translation>Sub-CP-Arbeit (kJ) Kurzzeitbelastung (STS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="811"/>
+        <location filename="../../Charts/LTMTool.cpp" line="821"/>
         <source>Below CP Work (Kj) Stress Balance</source>
         <translation>Sub-CP-Arbeit (kJ) Belastungsbilanz (SB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="826"/>
+        <location filename="../../Charts/LTMTool.cpp" line="836"/>
         <source>Below CP Work (Kj) STS Ramp</source>
         <translation>Sub-CP-Arbeit (kJ) STS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="841"/>
+        <location filename="../../Charts/LTMTool.cpp" line="851"/>
         <source>Below CP Work (Kj) LTS Ramp</source>
         <translation>Sub-CP-Arbeit (kJ) LTS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="857"/>
+        <location filename="../../Charts/LTMTool.cpp" line="867"/>
         <source>Distance (km|mi) Long Term Stress</source>
         <translation>Distanz (km|mi) LTS</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="859"/>
-        <location filename="../../Charts/LTMTool.cpp" line="874"/>
+        <location filename="../../Charts/LTMTool.cpp" line="869"/>
+        <location filename="../../Charts/LTMTool.cpp" line="884"/>
         <source>Stress (km|mi)</source>
         <translation>Belastung (km|mi)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="872"/>
+        <location filename="../../Charts/LTMTool.cpp" line="882"/>
         <source>Distance (km|mi) Short Term Stress</source>
         <translation>Distanz (km|mi) Kurzzeitbelastung (STS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="887"/>
+        <location filename="../../Charts/LTMTool.cpp" line="897"/>
         <source>Distance (km|mi) Stress Balance</source>
         <translation>Distanz (km|mi) Belastungsbilanz (SB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="902"/>
+        <location filename="../../Charts/LTMTool.cpp" line="912"/>
         <source>Distance (km|mi) STS Ramp</source>
         <translation>Distanz (km|mi) STS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="917"/>
+        <location filename="../../Charts/LTMTool.cpp" line="927"/>
         <source>Distance (km|mi) LTS Ramp</source>
         <translation>Distanz (km|mi) LTS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="933"/>
+        <location filename="../../Charts/LTMTool.cpp" line="943"/>
         <source>Coggan Chronic Training Load</source>
         <translation>Coggan Langzeit-Trainingsbelastung (CTL)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="948"/>
+        <location filename="../../Charts/LTMTool.cpp" line="958"/>
         <source>Coggan Acute Training Load</source>
         <translation>Coggan Kurzzeit-Trainingsbelastung (ATL)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="963"/>
+        <location filename="../../Charts/LTMTool.cpp" line="973"/>
         <source>Coggan Training Stress Balance</source>
         <translation>Coggan Trainingsbelastungsbilanz (SB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="978"/>
+        <location filename="../../Charts/LTMTool.cpp" line="988"/>
         <source>Coggan STS Ramp</source>
         <translation>Coggan STS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="993"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1003"/>
         <source>Coggan LTS Ramp</source>
         <translation>Coggan LTS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1008"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1018"/>
         <source>Coggan Expected Chronic Training Load</source>
         <translation>Coggan Erwartete Langzeit-Trainingsbelastung (CTL)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1023"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1033"/>
         <source>Coggan Expected Acute Training Load</source>
         <translation>Coggan Erwartete Kurzzeit-Trainingsbelastung (ATL)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1038"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1048"/>
         <source>Coggan Expected Training Stress Balance</source>
         <translation>Coggan Erwartete Trainingsbelastungsbilanz (SB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1053"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1063"/>
         <source>Coggan Planned Chronic Training Load</source>
         <translation>Coggan geplante Langzeit-Trainingsbelastung (CTL)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1068"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1078"/>
         <source>Coggan Planned Acute Training Load</source>
         <translation>Coggan geplante Kurzzeit-Trainingsbelastung (ATL)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1083"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1093"/>
         <source>Coggan Planned Training Stress Balance</source>
         <translation>Coggan geplante Trainingsbelastungsbilanz (SB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1099"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1109"/>
         <source>TRIMP Long Term Stress</source>
         <translation>TRIMP Langzeitbelastung (LTS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1113"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1123"/>
         <source>TRIMP Short Term Stress</source>
         <translation>TRIMP Kurzzeitbelastung (STS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1128"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1138"/>
         <source>TRIMP Stress Balance</source>
         <translation>TRIMP Belastungsbilanz (SB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1143"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1153"/>
         <source>TRIMP STS Ramp</source>
         <translation>TRIMP STS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1158"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1168"/>
         <source>TRIMP LTS Ramp</source>
         <translation>TRIMP LTS Anstieg</translation>
     </message>
@@ -20767,112 +20772,112 @@ Ziehen Sie .svg-Dateien hierher, um Symbole hinzuzufügen.</translation>
         <translation type="vanished">Bearbeiten</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="125"/>
+        <location filename="../../Charts/LTMTool.cpp" line="133"/>
         <source>Use sidebar chart settings</source>
         <translation>Verwende Diagrammeinstellungen aus der Seitenleiste</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="288"/>
+        <location filename="../../Charts/LTMTool.cpp" line="298"/>
         <source>Basic</source>
         <translation>Grundeinstellungen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="289"/>
+        <location filename="../../Charts/LTMTool.cpp" line="299"/>
         <source>Preset</source>
         <translation>Voreinstellungen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1174"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1184"/>
         <source>TriScore Long Term Stress</source>
         <translation>TriScore Langzeitbelastung (LTS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1189"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1199"/>
         <source>TriScore Short Term Stress</source>
         <translation>TriScore Kurzzeitbelastung (STS)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1204"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1214"/>
         <source>TriScore Stress Balance</source>
         <translation>TriScore Belastungsbilanz (SB)</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1219"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1229"/>
         <source>TriScore STS Ramp</source>
         <translation>TriScore STS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1234"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1244"/>
         <source>TriScore LTS Ramp</source>
         <translation>TriScore LTS Anstieg</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1322"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1332"/>
         <source>Estimate</source>
         <translation>Schätzen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1326"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1336"/>
         <source>Formula</source>
         <translation>Formel</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1328"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1338"/>
         <source>Measure</source>
         <translation>Messwert</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1330"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1340"/>
         <source>Performance</source>
         <translation>Leistung</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1332"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1342"/>
         <source>Banister</source>
         <translation>Banister</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1509"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1527"/>
         <source>Chart %1</source>
         <translation>Diagramm %1</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="95"/>
+        <location filename="../../Charts/LTMTool.cpp" line="103"/>
         <source>Data Table</source>
         <translation>Daten als Tabelle</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="99"/>
+        <location filename="../../Charts/LTMTool.cpp" line="107"/>
         <source>Show Stack</source>
         <translation>Gestapelt anzeigen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="156"/>
+        <location filename="../../Charts/LTMTool.cpp" line="164"/>
         <source>Add Current</source>
         <translation>Aktuelles hinzufügen</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="155"/>
+        <location filename="../../Charts/LTMTool.cpp" line="163"/>
         <source>Apply</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="290"/>
+        <location filename="../../Charts/LTMTool.cpp" line="300"/>
         <source>Curves</source>
         <translation>Daten</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1307"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1317"/>
         <source>Type</source>
         <translation>Typ</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1307"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1317"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
     <message>
-        <location filename="../../Charts/LTMTool.cpp" line="1320"/>
+        <location filename="../../Charts/LTMTool.cpp" line="1330"/>
         <source>Peak</source>
         <translation>Spitze</translation>
     </message>
@@ -21594,62 +21599,62 @@ Ziehen Sie .svg-Dateien hierher, um Symbole hinzuzufügen.</translation>
         <translation>linked() hat keine Parameter</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3908"/>
+        <location filename="../../Core/DataFilter.cpp" line="3912"/>
         <source>Date</source>
         <translation>Datum</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3909"/>
+        <location filename="../../Core/DataFilter.cpp" line="3913"/>
         <source>Time</source>
         <translation>Zeit</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3910"/>
+        <location filename="../../Core/DataFilter.cpp" line="3914"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3911"/>
+        <location filename="../../Core/DataFilter.cpp" line="3915"/>
         <source>Start</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3912"/>
+        <location filename="../../Core/DataFilter.cpp" line="3916"/>
         <source>Stop</source>
         <translation>Stopp</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3913"/>
+        <location filename="../../Core/DataFilter.cpp" line="3917"/>
         <source>Type</source>
         <translation>Typ</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3914"/>
+        <location filename="../../Core/DataFilter.cpp" line="3918"/>
         <source>Test</source>
         <translation>Test</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3915"/>
+        <location filename="../../Core/DataFilter.cpp" line="3919"/>
         <source>Color</source>
         <translation>Farbe</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3916"/>
+        <location filename="../../Core/DataFilter.cpp" line="3920"/>
         <source>Route</source>
         <translation>Route</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3917"/>
+        <location filename="../../Core/DataFilter.cpp" line="3921"/>
         <source>Selected</source>
         <translation>Ausgewählt</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3918"/>
+        <location filename="../../Core/DataFilter.cpp" line="3922"/>
         <source>File Name</source>
         <translation>Dateiname</translation>
     </message>
     <message>
-        <location filename="../../Core/DataFilter.cpp" line="3919"/>
+        <location filename="../../Core/DataFilter.cpp" line="3923"/>
         <source>Linked File Name</source>
         <translation>Verknüpfter Dateiname</translation>
     </message>
@@ -24471,124 +24476,124 @@ Please check your preference settings.</source>
 <context>
     <name>Measures</name>
     <message>
-        <location filename="../../Core/Measures.cpp" line="340"/>
+        <location filename="../../Core/Measures.cpp" line="345"/>
         <source>Body</source>
         <translation>Körper</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="342"/>
+        <location filename="../../Core/Measures.cpp" line="347"/>
         <source>Weight</source>
         <translation>Gewicht</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="342"/>
+        <location filename="../../Core/Measures.cpp" line="347"/>
         <source>Fat Mass</source>
         <translation>Fettmasse</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="342"/>
+        <location filename="../../Core/Measures.cpp" line="347"/>
         <source>Muscle Mass</source>
         <translation>Muskelmasse</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="342"/>
+        <location filename="../../Core/Measures.cpp" line="347"/>
         <source>Bone Mass</source>
         <translation>Knochenmasse</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="342"/>
+        <location filename="../../Core/Measures.cpp" line="347"/>
         <source>Lean Mass</source>
         <translation>Magermasse</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="342"/>
+        <location filename="../../Core/Measures.cpp" line="347"/>
         <source>Fat Percent</source>
         <translation>Körperfett (Prozent)</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="343"/>
+        <location filename="../../Core/Measures.cpp" line="348"/>
         <source>kg</source>
         <translation>kg</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="343"/>
-        <location filename="../../Core/Measures.cpp" line="344"/>
-        <location filename="../../Core/Measures.cpp" line="358"/>
-        <location filename="../../Core/Measures.cpp" line="359"/>
+        <location filename="../../Core/Measures.cpp" line="348"/>
+        <location filename="../../Core/Measures.cpp" line="349"/>
+        <location filename="../../Core/Measures.cpp" line="363"/>
+        <location filename="../../Core/Measures.cpp" line="364"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="344"/>
+        <location filename="../../Core/Measures.cpp" line="349"/>
         <source>lbs</source>
         <translation>lbs</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="355"/>
+        <location filename="../../Core/Measures.cpp" line="360"/>
         <source>Hrv</source>
         <translation>HRV</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="357"/>
+        <location filename="../../Core/Measures.cpp" line="362"/>
         <source>RMSSD</source>
         <translation>RMSSD</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="357"/>
+        <location filename="../../Core/Measures.cpp" line="362"/>
         <source>HR</source>
         <translation>HF</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="357"/>
+        <location filename="../../Core/Measures.cpp" line="362"/>
         <source>AVNN</source>
         <translation>AVNN</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="357"/>
+        <location filename="../../Core/Measures.cpp" line="362"/>
         <source>SDNN</source>
         <translation>SDNN</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="357"/>
+        <location filename="../../Core/Measures.cpp" line="362"/>
         <source>PNN50</source>
         <translation>PNN50</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="357"/>
+        <location filename="../../Core/Measures.cpp" line="362"/>
         <source>LF</source>
         <translation>LF</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="357"/>
+        <location filename="../../Core/Measures.cpp" line="362"/>
         <source>HF</source>
         <translation>HF</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="357"/>
+        <location filename="../../Core/Measures.cpp" line="362"/>
         <source>Recovery Points</source>
         <translation>Erholungspunkte</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="358"/>
-        <location filename="../../Core/Measures.cpp" line="359"/>
+        <location filename="../../Core/Measures.cpp" line="363"/>
+        <location filename="../../Core/Measures.cpp" line="364"/>
         <source>msec</source>
         <translation>ms</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="358"/>
-        <location filename="../../Core/Measures.cpp" line="359"/>
+        <location filename="../../Core/Measures.cpp" line="363"/>
+        <location filename="../../Core/Measures.cpp" line="364"/>
         <source>bpm</source>
         <translation>1/min</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="358"/>
-        <location filename="../../Core/Measures.cpp" line="359"/>
+        <location filename="../../Core/Measures.cpp" line="363"/>
+        <location filename="../../Core/Measures.cpp" line="364"/>
         <source>msec^2</source>
         <translation>ms^2</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="358"/>
-        <location filename="../../Core/Measures.cpp" line="359"/>
+        <location filename="../../Core/Measures.cpp" line="363"/>
+        <location filename="../../Core/Measures.cpp" line="364"/>
         <source>Rec.Points</source>
         <translation>Rec.Punkte</translation>
     </message>
@@ -24825,7 +24830,7 @@ Please check your preference settings.</source>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="208"/>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="281"/>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="283"/>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="452"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="454"/>
         <source>%1 Measures</source>
         <translation>%1 Messwerte</translation>
     </message>
@@ -24841,7 +24846,7 @@ Please check your preference settings.</source>
     </message>
     <message>
         <location filename="../../Cloud/MeasuresDownload.cpp" line="281"/>
-        <location filename="../../Cloud/MeasuresDownload.cpp" line="452"/>
+        <location filename="../../Cloud/MeasuresDownload.cpp" line="454"/>
         <source>Downloading of measures failed with error: %1</source>
         <translation>Das Herunterladen von Messungen ist mit einem Fehler fehlgeschlagen:%1</translation>
     </message>
@@ -29025,198 +29030,198 @@ Möchten Sie fortfahren?</translation>
         <translation>Fehlerhafter Diagrammtyp (%1).</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="854"/>
+        <location filename="../../Gui/Perspective.cpp" line="855"/>
         <source>Are you sure you want to remove the chart?</source>
         <translation>Diagramm wirklich entfernen?</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="855"/>
+        <location filename="../../Gui/Perspective.cpp" line="856"/>
         <source>Remove</source>
         <translation>Entfernen</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1462"/>
+        <location filename="../../Gui/Perspective.cpp" line="1466"/>
         <source>Ride Log</source>
         <translation>Aktivitätenliste</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1463"/>
+        <location filename="../../Gui/Perspective.cpp" line="1467"/>
         <source>Aerobic Power</source>
         <translation>Aerobe Leistung</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1464"/>
+        <location filename="../../Gui/Perspective.cpp" line="1468"/>
         <source>Anaerobic Power</source>
         <translation>Anaerobe Leistung</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1465"/>
+        <location filename="../../Gui/Perspective.cpp" line="1469"/>
         <source>Cadence</source>
         <translation>Trittfrequenz</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1466"/>
+        <location filename="../../Gui/Perspective.cpp" line="1470"/>
         <source>Calendar</source>
         <translation>Kalender</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1467"/>
+        <location filename="../../Gui/Perspective.cpp" line="1471"/>
         <source>CP</source>
         <translation>CP</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1468"/>
+        <location filename="../../Gui/Perspective.cpp" line="1472"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1469"/>
+        <location filename="../../Gui/Perspective.cpp" line="1473"/>
         <source>Distance</source>
         <translation>Distanz</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1470"/>
+        <location filename="../../Gui/Perspective.cpp" line="1474"/>
         <source>Edit</source>
         <translation>Bearbeiten</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1471"/>
+        <location filename="../../Gui/Perspective.cpp" line="1475"/>
         <source>Elapsed Time</source>
         <translation>Vergangene Zeit</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1472"/>
+        <location filename="../../Gui/Perspective.cpp" line="1476"/>
         <source>Heartrate</source>
         <translation>Herzfrequenz</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1473"/>
+        <location filename="../../Gui/Perspective.cpp" line="1477"/>
         <source>Lap</source>
         <translation>Runde</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1474"/>
+        <location filename="../../Gui/Perspective.cpp" line="1478"/>
         <source>Map</source>
         <translation>Karte</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1475"/>
+        <location filename="../../Gui/Perspective.cpp" line="1479"/>
         <source>Performance</source>
         <translation>Leistung</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1476"/>
+        <location filename="../../Gui/Perspective.cpp" line="1480"/>
         <source>PMC</source>
         <translation>PMC</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1477"/>
+        <location filename="../../Gui/Perspective.cpp" line="1481"/>
         <source>Power</source>
         <translation>Leistung</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1478"/>
+        <location filename="../../Gui/Perspective.cpp" line="1482"/>
         <source>QA</source>
         <translation>QA</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1479"/>
+        <location filename="../../Gui/Perspective.cpp" line="1483"/>
         <source>Ride</source>
         <translation>Aktivität</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1480"/>
+        <location filename="../../Gui/Perspective.cpp" line="1484"/>
         <source>Speed</source>
         <translation>Geschwindigkeit</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1481"/>
+        <location filename="../../Gui/Perspective.cpp" line="1485"/>
         <source>Summary</source>
         <translation>Zusammenfassung</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1482"/>
+        <location filename="../../Gui/Perspective.cpp" line="1486"/>
         <source>Target Power</source>
         <translation>Zielleistung</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1483"/>
+        <location filename="../../Gui/Perspective.cpp" line="1487"/>
         <source>Time and Distance</source>
         <translation>Zeit und Distanz</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1484"/>
+        <location filename="../../Gui/Perspective.cpp" line="1488"/>
         <source>Time In Zone</source>
         <translation>Zeit in Zone</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1485"/>
+        <location filename="../../Gui/Perspective.cpp" line="1489"/>
         <source>W&apos; In Zone</source>
         <translation>W&apos; in Zone</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1486"/>
+        <location filename="../../Gui/Perspective.cpp" line="1490"/>
         <source>Sustained In Zone</source>
         <translation>Anhaltend in der Zone</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1487"/>
+        <location filename="../../Gui/Perspective.cpp" line="1491"/>
         <source>Training Mix</source>
         <translation>Trainingsmix</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1488"/>
+        <location filename="../../Gui/Perspective.cpp" line="1492"/>
         <source>Navigator</source>
         <translation>Navigator</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1489"/>
+        <location filename="../../Gui/Perspective.cpp" line="1493"/>
         <source>W/kg</source>
         <translation>W/kg</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1490"/>
+        <location filename="../../Gui/Perspective.cpp" line="1494"/>
         <source>Workout</source>
         <translation>Workout</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1491"/>
+        <location filename="../../Gui/Perspective.cpp" line="1495"/>
         <source>Stress</source>
         <translation>Belastung</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1492"/>
+        <location filename="../../Gui/Perspective.cpp" line="1496"/>
         <source>Scatter</source>
         <translation>Streudiagramm</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1493"/>
-        <location filename="../../Gui/Perspective.cpp" line="1495"/>
+        <location filename="../../Gui/Perspective.cpp" line="1497"/>
+        <location filename="../../Gui/Perspective.cpp" line="1499"/>
         <source>HrPw</source>
         <translation>HF/Leistung</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1494"/>
+        <location filename="../../Gui/Perspective.cpp" line="1498"/>
         <source>Activity Log</source>
         <translation>Aktivitätenliste</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1496"/>
+        <location filename="../../Gui/Perspective.cpp" line="1500"/>
         <source>Tracker</source>
         <translation>Kennzahlen (KPI)</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1497"/>
+        <location filename="../../Gui/Perspective.cpp" line="1501"/>
         <source>CP History</source>
         <translation>CP-Historie</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1498"/>
+        <location filename="../../Gui/Perspective.cpp" line="1502"/>
         <source>Library</source>
         <translation>Bibliothek</translation>
     </message>
     <message>
-        <location filename="../../Gui/Perspective.cpp" line="1499"/>
+        <location filename="../../Gui/Perspective.cpp" line="1503"/>
         <source>CV</source>
         <translation>CV</translation>
     </message>
@@ -29806,57 +29811,57 @@ Möchten Sie fortfahren?</translation>
 <context>
     <name>PlanAdherenceWindow</name>
     <message>
-        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="286"/>
+        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="285"/>
         <source>Absolute</source>
         <translation>Absolut</translation>
     </message>
     <message>
-        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="287"/>
+        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="286"/>
         <source>Percentage</source>
         <translation>Prozentwert</translation>
     </message>
     <message>
-        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="292"/>
+        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="291"/>
         <source>Activity title</source>
         <translation>Titel der Aktivität</translation>
     </message>
     <message>
-        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="293"/>
+        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="292"/>
         <source>Field</source>
         <translation>Feld</translation>
     </message>
     <message>
-        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="294"/>
+        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="293"/>
         <source>Fallback Field</source>
         <translation>Ausweichfeld</translation>
     </message>
     <message>
-        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="296"/>
+        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="295"/>
         <source>Adherence window (days)</source>
         <translation>Einhaltungszeitraum (Tage)</translation>
     </message>
     <message>
-        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="297"/>
+        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="296"/>
         <source>Before</source>
         <translation>Zuvor</translation>
     </message>
     <message>
-        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="298"/>
+        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="297"/>
         <source>After</source>
         <translation>Danach</translation>
     </message>
     <message>
-        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="300"/>
+        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="299"/>
         <source>Statistics display</source>
         <translation>Statistikanzeige</translation>
     </message>
     <message>
-        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="344"/>
+        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="343"/>
         <source>Unnamed %1</source>
         <translation>Unbenannt %1</translation>
     </message>
     <message>
-        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="346"/>
+        <location filename="../../Charts/PlanAdherenceWindow.cpp" line="345"/>
         <source>&lt;unknown&gt;</source>
         <translation>&lt;unbekannt&gt;</translation>
     </message>
@@ -30364,17 +30369,17 @@ on and that its display says, &quot;Host&quot;</source>
 <context>
     <name>PythonChart</name>
     <message>
-        <location filename="../../Charts/PythonChart.cpp" line="296"/>
+        <location filename="../../Charts/PythonChart.cpp" line="297"/>
         <source>Web charting</source>
         <translation>Webgrafik</translation>
     </message>
     <message>
-        <location filename="../../Charts/PythonChart.cpp" line="312"/>
+        <location filename="../../Charts/PythonChart.cpp" line="313"/>
         <source>Show Console</source>
         <translation>Konsole anzeigen</translation>
     </message>
     <message>
-        <location filename="../../Charts/PythonChart.cpp" line="400"/>
+        <location filename="../../Charts/PythonChart.cpp" line="401"/>
         <source>Warning: Python is disabled</source>
         <translation>Warnung: Python ist deaktiviert</translation>
     </message>
@@ -30382,7 +30387,7 @@ on and that its display says, &quot;Host&quot;</source>
 <context>
     <name>PythonConsole</name>
     <message>
-        <location filename="../../Charts/PythonChart.cpp" line="49"/>
+        <location filename="../../Charts/PythonChart.cpp" line="50"/>
         <source>Python Console (%1)</source>
         <translation>Python-Konsole (%1)</translation>
     </message>
@@ -30436,12 +30441,12 @@ yyyy</translation>
         <translation>Aktivitäten</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="149"/>
+        <location filename="../../Core/Measures.cpp" line="154"/>
         <source>Problem Saving Measures</source>
         <translation>Problem beim Speichern der Messwerte</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="150"/>
+        <location filename="../../Core/Measures.cpp" line="155"/>
         <location filename="../../Core/NamedSearch.cpp" line="275"/>
         <location filename="../../Core/RouteParser.cpp" line="108"/>
         <location filename="../../Core/Seasons.cpp" line="321"/>
@@ -30451,22 +30456,22 @@ yyyy</translation>
         <translation>Datei: %1 kann nicht zum &apos;Schreiben&apos; geöffnet werden. Bitte die Dateieigenschaften prüfen.</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="200"/>
+        <location filename="../../Core/Measures.cpp" line="205"/>
         <source>Problem Reading Measures</source>
         <translation>Probleme beim Lesen der Messwerte</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="201"/>
+        <location filename="../../Core/Measures.cpp" line="206"/>
         <source>File: %1 cannot be opened for &apos;Reading&apos;. Please check file properties.</source>
         <translation>Datei: %1 kann nicht zum &apos;Lesen&apos; geöffnet werden. Bitte die Dateieigenschaften prüfen.</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="214"/>
+        <location filename="../../Core/Measures.cpp" line="219"/>
         <source>Problem Parsing Measures</source>
         <translation>Probleme bei der Syntaxanalyse der Messwerte</translation>
     </message>
     <message>
-        <location filename="../../Core/Measures.cpp" line="215"/>
+        <location filename="../../Core/Measures.cpp" line="220"/>
         <source>File: %1 is not a proper JSON file. Parsing error: %2</source>
         <translation>Datei: %1 is keine gültige JSON-Datei. Parsing-Fehler: %2</translation>
     </message>
@@ -32471,18 +32476,18 @@ Wenn Sie Python nicht benötigen, können Sie es unter &quot;Optionen &gt; Allge
         <translation>Datei: %1 kann nicht zum &apos;Schreiben&apos; geöffnet werden. Bitte die Dateieigenschaften prüfen.</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="850"/>
+        <location filename="../../Core/RideCache.cpp" line="852"/>
         <source>seconds</source>
         <translation>Sekunden</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1070"/>
-        <location filename="../../Core/RideCache.cpp" line="1075"/>
+        <location filename="../../Core/RideCache.cpp" line="1072"/>
+        <location filename="../../Core/RideCache.cpp" line="1077"/>
         <source>%1 is already linked to %2</source>
         <translation>%1 is already linked to %2</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1092"/>
+        <location filename="../../Core/RideCache.cpp" line="1094"/>
         <source>The following activities have unsaved changes:
 %1
 
@@ -32493,25 +32498,25 @@ Linking will modify both activities. You must save or discard changes first.</so
 Durch das Verknüpfen werden beide Aktivitäten geändert. Sie müssen die Änderungen zuerst speichern oder verwerfen.</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1129"/>
-        <location filename="../../Core/RideCache.cpp" line="1275"/>
-        <location filename="../../Core/RideCache.cpp" line="1420"/>
-        <location filename="../../Core/RideCache.cpp" line="1776"/>
+        <location filename="../../Core/RideCache.cpp" line="1131"/>
+        <location filename="../../Core/RideCache.cpp" line="1277"/>
+        <location filename="../../Core/RideCache.cpp" line="1422"/>
+        <location filename="../../Core/RideCache.cpp" line="1778"/>
         <source>No activity given</source>
         <translation>Keine Aktivität angegeben</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1135"/>
+        <location filename="../../Core/RideCache.cpp" line="1137"/>
         <source>Activity is not linked</source>
         <translation>Aktivität ist nicht verknüpft</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1141"/>
+        <location filename="../../Core/RideCache.cpp" line="1143"/>
         <source>Linked activity not found: %1</source>
         <translation>Verknüpfte Aktivität nicht gefunden: %1</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1158"/>
+        <location filename="../../Core/RideCache.cpp" line="1160"/>
         <source>The following activities have unsaved changes:
 %1
 
@@ -32522,17 +32527,17 @@ Unlinking will modify both activities. You must save or discard changes first.</
 Durch das Aufheben der Verknüpfung werden beide Aktivitäten geändert. Sie müssen zunächst die Änderungen speichern oder verwerfen.</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1197"/>
+        <location filename="../../Core/RideCache.cpp" line="1199"/>
         <source>No activities given</source>
         <translation>Keine Aktivitäten angegeben</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1218"/>
+        <location filename="../../Core/RideCache.cpp" line="1220"/>
         <source>No valid linked activities to unlink</source>
         <translation>Keine gültigen verknüpften Aktivitäten zum Entkoppeln</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1227"/>
+        <location filename="../../Core/RideCache.cpp" line="1229"/>
         <source>The following activities have unsaved changes:
 %1
 
@@ -32543,20 +32548,20 @@ Unlinking will modify these activities. You must save or discard changes first.<
 Durch das Aufheben der Verknüpfung werden diese Aktivitäten geändert. Sie müssen die Änderungen zuerst speichern oder verwerfen.</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1280"/>
+        <location filename="../../Core/RideCache.cpp" line="1282"/>
         <source>Invalid date/time specified</source>
         <translatorcomment>Ungültiges Datum/Ungültige Uhrzeit angegeben</translatorcomment>
         <translation>Ungültiges Datum/Ungültige Uhrzeit angegeben</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1289"/>
-        <location filename="../../Core/RideCache.cpp" line="1439"/>
-        <location filename="../../Core/RideCache.cpp" line="1519"/>
+        <location filename="../../Core/RideCache.cpp" line="1291"/>
+        <location filename="../../Core/RideCache.cpp" line="1441"/>
+        <location filename="../../Core/RideCache.cpp" line="1521"/>
         <source>Target file already exists: %1</source>
         <translation>Zieldatei existiert bereits: %1</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1310"/>
+        <location filename="../../Core/RideCache.cpp" line="1312"/>
         <source>The following activities have unsaved changes:
 %1
 
@@ -32567,62 +32572,62 @@ Moving will update the link reference. You must save or discard changes first.</
 Durch das Verschieben wird die Linkreferenz aktualisiert. Sie müssen zuerst die Änderungen speichern oder verwerfen.</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1333"/>
+        <location filename="../../Core/RideCache.cpp" line="1335"/>
         <source>Failed to open activity file</source>
         <translation>Aktivitätsdatei konnte nicht geöffnet werden</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1352"/>
+        <location filename="../../Core/RideCache.cpp" line="1354"/>
         <source>Failed to rename files: %1</source>
         <translation>Umbenennung der Dateien fehlgeschlagen: %1</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1363"/>
+        <location filename="../../Core/RideCache.cpp" line="1365"/>
         <source>Failed to save activity file after rename</source>
         <translation>Das Speichern der Aktivitätsdatei ist nach der Umbenennung fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1425"/>
+        <location filename="../../Core/RideCache.cpp" line="1427"/>
         <source>Invalid date specified</source>
         <translation>Ungültiges Datum angegeben</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1488"/>
+        <location filename="../../Core/RideCache.cpp" line="1490"/>
         <source>No items specified</source>
         <translation>Keine Artikel angegeben</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1498"/>
+        <location filename="../../Core/RideCache.cpp" line="1500"/>
         <source>Invalid source item</source>
         <translation>Ungültiges Quellelement</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1503"/>
+        <location filename="../../Core/RideCache.cpp" line="1505"/>
         <source>Source item is not a planned activity: %1</source>
         <translation>Quellelement ist keine geplante Aktivität: %1</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1508"/>
+        <location filename="../../Core/RideCache.cpp" line="1510"/>
         <source>Invalid target date for: %1</source>
         <translation>Ungültiges Zieldatum für: %1</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1535"/>
+        <location filename="../../Core/RideCache.cpp" line="1537"/>
         <source>No files specified</source>
         <translation>Keine Dateien angegeben</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1560"/>
+        <location filename="../../Core/RideCache.cpp" line="1562"/>
         <source>Failed to copy %1 of %2 activities: %3</source>
         <translation>Kopieren von %1 von %2 Aktivitäten fehlgeschlagen: %3</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1581"/>
+        <location filename="../../Core/RideCache.cpp" line="1583"/>
         <source>Invalid from date specified</source>
         <translation>Ungültig ab angegebenem Datum</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1625"/>
+        <location filename="../../Core/RideCache.cpp" line="1627"/>
         <source>This operation will shift %1 planned activities.
 
 </source>
@@ -32631,7 +32636,7 @@ Durch das Verschieben wird die Linkreferenz aktualisiert. Sie müssen zuerst die
 </translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1627"/>
+        <location filename="../../Core/RideCache.cpp" line="1629"/>
         <source>Planned activities with unsaved changes:
 %1
 
@@ -32642,7 +32647,7 @@ Durch das Verschieben wird die Linkreferenz aktualisiert. Sie müssen zuerst die
 </translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1630"/>
+        <location filename="../../Core/RideCache.cpp" line="1632"/>
         <source>Linked actual activities with unsaved changes:
 %1
 
@@ -32654,52 +32659,52 @@ Durch das Verschieben wird die Linkreferenz aktualisiert. Sie müssen zuerst die
 </translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="2012"/>
+        <location filename="../../Core/RideCache.cpp" line="2014"/>
         <source>Cannot link two activities of the same type. One must be planned, one actual.</source>
         <translation>Sie können nur eine geplante mit einer tatsächlich ausgeführten Aktivität verknüpfen.</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1633"/>
+        <location filename="../../Core/RideCache.cpp" line="1635"/>
         <source>All affected activities must be saved or changes discarded before shifting.</source>
         <translation>Alle betroffenen Aktivitäten müssen vor dem Wechsel gespeichert oder Änderungen verworfen werden.</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1757"/>
+        <location filename="../../Core/RideCache.cpp" line="1759"/>
         <source>Failed to shift %1 of %2 activities: %3</source>
         <translation>Das Verschieben von %1 von %2 Aktivitäten ist fehlgeschlagen: %3</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1801"/>
+        <location filename="../../Core/RideCache.cpp" line="1803"/>
         <source>Failed to save: %1</source>
         <translation>Speichern fehlgeschlagen: %1</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="1822"/>
+        <location filename="../../Core/RideCache.cpp" line="1824"/>
         <source>Failed to rename activity file from %1 to %2</source>
         <translation>Die Umbenennung der Aktivitätsdatei von %1 in %2 ist fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="2004"/>
+        <location filename="../../Core/RideCache.cpp" line="2006"/>
         <source>Invalid activities for linking</source>
         <translation>Ungültige Aktivitäten für die Verknüpfung</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="2008"/>
+        <location filename="../../Core/RideCache.cpp" line="2010"/>
         <source>Can&apos;t link to self</source>
         <translation>Kann nicht auf sich selbst verlinken</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="2030"/>
+        <location filename="../../Core/RideCache.cpp" line="2032"/>
         <source>Failed to copy file</source>
         <translation>Kopieren der Datei fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="2039"/>
+        <location filename="../../Core/RideCache.cpp" line="2041"/>
         <source>Failed to open copied file</source>
         <translation>Kopierte Datei konnte nicht geöffnet werden</translation>
     </message>
     <message>
-        <location filename="../../Core/RideCache.cpp" line="2056"/>
+        <location filename="../../Core/RideCache.cpp" line="2058"/>
         <source>Failed to write modified file</source>
         <translation>Die geänderte Datei konnte nicht gespeichert werden.</translation>
     </message>
@@ -34049,7 +34054,7 @@ Möchten Sie fortfahren?</translation>
         <location filename="../../Gui/RideImportWizard.cpp" line="744"/>
         <location filename="../../Gui/RideImportWizard.cpp" line="822"/>
         <location filename="../../Gui/RideImportWizard.cpp" line="1017"/>
-        <location filename="../../Gui/RideImportWizard.cpp" line="1152"/>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1159"/>
         <source>Error</source>
         <translation>Fehler</translation>
     </message>
@@ -34113,17 +34118,22 @@ Der automatische Import aus den festgelegten Verzeichnissen ist abgeschlossen.</
         <translation>Verarbeiten...</translation>
     </message>
     <message>
-        <location filename="../../Gui/RideImportWizard.cpp" line="1130"/>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1117"/>
+        <source>Rejected by a data processor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1137"/>
         <source>Error - Moving %1 to activities folder</source>
         <translation>Fehler - Beim Verschieben von %1 in den Aktivitätsordner</translation>
     </message>
     <message>
-        <location filename="../../Gui/RideImportWizard.cpp" line="1137"/>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1144"/>
         <source>Error - Import of activitiy file failed</source>
         <translation>Fehler - Der Import der Aktivitätsdatei ist fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../../Gui/RideImportWizard.cpp" line="1134"/>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1141"/>
         <source>Error - .JSON creation failed</source>
         <translation>Fehler - .JSON konnte nicht erstellt werden</translation>
     </message>
@@ -34238,19 +34248,19 @@ Der automatische Import aus den festgelegten Verzeichnissen ist abgeschlossen.</
         <translation>;</translation>
     </message>
     <message>
-        <location filename="../../Gui/RideImportWizard.cpp" line="1123"/>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1130"/>
         <source>File Saved</source>
         <translation>Datei gespeichert</translation>
     </message>
     <message>
-        <location filename="../../Gui/RideImportWizard.cpp" line="1157"/>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1164"/>
         <source>Import Complete. %1 of %2 successful.</source>
         <translation>Import vollständig. %1 von %2 erfolgreich.</translation>
     </message>
     <message>
         <location filename="../../Gui/RideImportWizard.cpp" line="801"/>
         <location filename="../../Gui/RideImportWizard.cpp" line="981"/>
-        <location filename="../../Gui/RideImportWizard.cpp" line="1162"/>
+        <location filename="../../Gui/RideImportWizard.cpp" line="1169"/>
         <source>Finish</source>
         <translation>Fertig</translation>
     </message>
@@ -39074,155 +39084,155 @@ F3 drücken, wenn fertig.</translation>
 <context>
     <name>UserChartSettings</name>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="772"/>
+        <location filename="../../Charts/UserChart.cpp" line="642"/>
         <source>Chart</source>
         <translation>Diagramm</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="782"/>
+        <location filename="../../Charts/UserChart.cpp" line="652"/>
         <source>Sub-title</source>
         <translation>Untertitel</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="785"/>
+        <location filename="../../Charts/UserChart.cpp" line="655"/>
         <source>Description</source>
         <translation>Beschreibung</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="791"/>
+        <location filename="../../Charts/UserChart.cpp" line="661"/>
         <source>Line Chart</source>
         <translation>Liniendiagramm</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="792"/>
+        <location filename="../../Charts/UserChart.cpp" line="662"/>
         <source>Scatter Chart</source>
         <translation>Streudiagramm</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="793"/>
+        <location filename="../../Charts/UserChart.cpp" line="663"/>
         <source>Bar Chart</source>
         <translation>Balkendiagramm</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="794"/>
+        <location filename="../../Charts/UserChart.cpp" line="664"/>
         <source>Stacked Bar Chart</source>
         <translation>Gestapeltes Balkendiagramm</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="795"/>
+        <location filename="../../Charts/UserChart.cpp" line="665"/>
         <source>Stacked Percent Chart</source>
         <translation>Gestapeltes Prozentdiagramm</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="796"/>
+        <location filename="../../Charts/UserChart.cpp" line="666"/>
         <source>Pie Chart</source>
         <translation>Kreisdiagramm</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="800"/>
-        <location filename="../../Charts/UserChart.cpp" line="908"/>
-        <location filename="../../Charts/UserChart.cpp" line="1351"/>
+        <location filename="../../Charts/UserChart.cpp" line="670"/>
+        <location filename="../../Charts/UserChart.cpp" line="778"/>
+        <location filename="../../Charts/UserChart.cpp" line="1191"/>
         <source>Type</source>
         <translation>Typ</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="804"/>
+        <location filename="../../Charts/UserChart.cpp" line="674"/>
         <source>Vertical</source>
         <translation>Vertikal</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="805"/>
+        <location filename="../../Charts/UserChart.cpp" line="675"/>
         <source>Horizontal</source>
         <translation>Horizontal</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="808"/>
+        <location filename="../../Charts/UserChart.cpp" line="678"/>
         <source>Layout</source>
         <translation>Layout</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="812"/>
+        <location filename="../../Charts/UserChart.cpp" line="682"/>
         <source>None</source>
         <translation>Keine</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="813"/>
+        <location filename="../../Charts/UserChart.cpp" line="683"/>
         <source>Top</source>
         <translation>Oben</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="814"/>
+        <location filename="../../Charts/UserChart.cpp" line="684"/>
         <source>Left</source>
         <translation>Links</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="815"/>
+        <location filename="../../Charts/UserChart.cpp" line="685"/>
         <source>Right</source>
         <translation>Rechts</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="816"/>
+        <location filename="../../Charts/UserChart.cpp" line="686"/>
         <source>Bottom</source>
         <translation>Unten</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="820"/>
+        <location filename="../../Charts/UserChart.cpp" line="690"/>
         <source>Legend</source>
         <translation>Legende</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="829"/>
+        <location filename="../../Charts/UserChart.cpp" line="699"/>
         <source>Font scaling</source>
         <translation>Skalieren der Schrift</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="831"/>
-        <location filename="../../Charts/UserChart.cpp" line="833"/>
+        <location filename="../../Charts/UserChart.cpp" line="701"/>
+        <location filename="../../Charts/UserChart.cpp" line="703"/>
         <source>Background</source>
         <translation>Hintergrund</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="836"/>
+        <location filename="../../Charts/UserChart.cpp" line="706"/>
         <source>Animate</source>
         <translation>Animieren</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="838"/>
+        <location filename="../../Charts/UserChart.cpp" line="708"/>
         <source>Single series per plot</source>
         <translation>Datenreihen einzeln plotten</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="841"/>
+        <location filename="../../Charts/UserChart.cpp" line="711"/>
         <source>Refresh for intervals</source>
         <translation>Aktualisieren für Intervalle</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="848"/>
+        <location filename="../../Charts/UserChart.cpp" line="718"/>
         <source>Series</source>
         <translation>Datenreihe</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="864"/>
-        <location filename="../../Charts/UserChart.cpp" line="908"/>
-        <location filename="../../Charts/UserChart.cpp" line="1193"/>
-        <location filename="../../Charts/UserChart.cpp" line="1351"/>
+        <location filename="../../Charts/UserChart.cpp" line="734"/>
+        <location filename="../../Charts/UserChart.cpp" line="778"/>
+        <location filename="../../Charts/UserChart.cpp" line="1033"/>
+        <location filename="../../Charts/UserChart.cpp" line="1191"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="864"/>
-        <location filename="../../Charts/UserChart.cpp" line="1193"/>
+        <location filename="../../Charts/UserChart.cpp" line="734"/>
+        <location filename="../../Charts/UserChart.cpp" line="1033"/>
         <source>Group</source>
         <translation>Gruppe</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="864"/>
-        <location filename="../../Charts/UserChart.cpp" line="1193"/>
+        <location filename="../../Charts/UserChart.cpp" line="734"/>
+        <location filename="../../Charts/UserChart.cpp" line="1033"/>
         <source>Y Formula</source>
         <translation>Y-Formel</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="872"/>
+        <location filename="../../Charts/UserChart.cpp" line="742"/>
         <source>Duplicate</source>
         <translation>Duplizieren</translation>
     </message>
@@ -39239,7 +39249,7 @@ F3 drücken, wenn fertig.</translation>
         <translation type="vanished">Runter</translation>
     </message>
     <message>
-        <location filename="../../Charts/UserChart.cpp" line="893"/>
+        <location filename="../../Charts/UserChart.cpp" line="763"/>
         <source>Axes</source>
         <translation>Achsen</translation>
     </message>
