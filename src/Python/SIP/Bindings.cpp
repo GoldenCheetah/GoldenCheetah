@@ -1721,7 +1721,17 @@ Bindings::deleteActivity(PyObject *activity) const
     if (scriptContext.deleteActivities == nullptr || scriptContext.item) return false;
 
     RideItem *item = fromDateTime(activity);
-    if (item == nullptr) return false;
+    if (item == nullptr) {
+
+        // the activity being imported is not in the RideCache yet, the import does not add it
+        RideFile *f = scriptContext.rideFile;
+        if (f == nullptr || activity == NULL || !PyDate_Check(activity)) return false;
+        QDateTime dateTime(QDate(PyDateTime_GET_YEAR(activity), PyDateTime_GET_MONTH(activity), PyDateTime_GET_DAY(activity)),
+                           QTime(PyDateTime_DATE_GET_HOUR(activity), PyDateTime_DATE_GET_MINUTE(activity), PyDateTime_DATE_GET_SECOND(activity), PyDateTime_DATE_GET_MICROSECOND(activity)/10));
+        if (dateTime.toUTC() != f->startTime().toUTC()) return false;
+        f->rejected = true;
+        return true;
+    }
 
     // deleted once the script has finished
     if (!scriptContext.deleteActivities->contains(item)) scriptContext.deleteActivities->append(item);

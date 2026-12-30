@@ -402,6 +402,7 @@ class RideFile : public QObject // QObject to emit signals
         bool removeTag(QString name) { return tags_.remove(name); }
 
         Context *context;
+        bool rejected = false; // a data processor asked not to add the activity being imported
         double getWeight(); // legacy - moved to Athlete::getWeight
         double getHeight(); // legacy - moved to Athlete::getHeight
  
