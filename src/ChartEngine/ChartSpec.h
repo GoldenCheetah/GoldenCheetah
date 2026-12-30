@@ -73,6 +73,7 @@ struct SeriesSpec
     // what they have in common. The legend has a row for each subject when there is more than one such name
     QString subject, who;
     int tint = -1;                          // the column with that of each point, as in Points. Of an area, it is what is under the line from there on
+    int moment = -1;                        // or the column with when each sample was, in seconds, to link it to other charts by
     int dates = -1;                         // the column with the day each sample is from, when x counts from a start
     Dataset::Handle drawn;                  // what the line and the area under it go through, x and then y, when that is not the samples
 };

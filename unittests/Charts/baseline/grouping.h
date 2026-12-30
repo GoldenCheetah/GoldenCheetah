@@ -411,7 +411,9 @@ void testFilter(Context *context, Results &results)
         results.check("and those of both dates when it is moved", moved.success && ready && moves->fileName != was && kept(from.date()) == 0 && kept(to.date()) == 0 && kept(other) == 1 && !athlete->bests[{ -1, -1 }].contains(was) && athlete->bests[{ -1, -1 }].contains("another"),
                       moved.error + QString(" %1, %2 and %3").arg(kept(from.date())).arg(kept(to.date())).arg(kept(other)));
         athlete->bests.remove({ -1, -1 });
+        athlete->rideCache->cancel(); // what the first began, or it reads the activity as this one closes it
         athlete->rideCache->moveActivity(moves, from);
+        athlete->rideCache->cancel();
     }
 
     UserChart ride(NULL, context, false);

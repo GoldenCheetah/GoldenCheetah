@@ -26,6 +26,7 @@
 #include "RideCache.h"
 #include "ChartHost.h"
 #include "ChartOptions.h"
+#include "ChartView.h"
 #include "ChartWidget.h"
 #include "Voronoi.h"
 #include "LTMOutliers.h"
@@ -67,6 +68,7 @@ GenericChart::GenericChart(QWidget *parent, Context *context) : QWidget(parent),
     engine = new ChartWidget(this);
     main->addWidget(engine);
     connect(engine, SIGNAL(clicked(int,QString,int)), this, SLOT(sampleClicked(int,QString,int)));
+    connect(&engine->view()->charts(), &ChartGroup::linked, this, &GenericChart::linked);
 
     // watch for color/themes change
     connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
@@ -105,9 +107,31 @@ GenericChart::setTile(ChartGroup *group, std::function<bool()> seen)
 {
     tile = group;
     this->seen = seen;
+    connect(tile, &ChartGroup::linked, this, &GenericChart::linked);
     connect(tile, &ChartGroup::clicked, this, [this](ChartScene *scene, QString series, int sample) {
         for (int i=0; i<tile->count(); i++) if (tile->scene(i) == scene) { sampleClicked(i, series, sample); return; }
     });
+}
+
+ChartGroup *
+GenericChart::charts() const
+{
+    return tile ? tile : &engine->view()->charts();
+}
+
+void
+GenericChart::setTraces(const QVector<ChartScene::Trace> &traces)
+{
+    int what = ChartScene::Nothing;
+    for (int i=0; i<charts()->count(); i++) what |= charts()->scene(i)->setTraces(traces);
+    if (what != ChartScene::Nothing) emit charts()->changed(what);
+}
+
+bool
+GenericChart::timed() const
+{
+    for (const ChartSpec &plot : currentPlots) for (const SeriesSpec &series : plot.series) if (series.moment >= 0) return true;
+    return false;
 }
 
 void
@@ -205,9 +229,12 @@ static Dataset::Handle samples(const GenericSeriesInfo &series, bool onlyy, cons
     auto column = [](const QVector<double> &from, qsizetype count) { return Column::make(std::vector<double>(from.constBegin(), from.constBegin() + count)); };
     if (onlyy) return Dataset::make({ column(series.yseries, series.yseries.count()) }, keys, series.fseries);
     const qsizetype count = qMin(series.xseries.count(), series.yseries.count());
-    Column::Handle x;
-    for (const Column::Handle &c : shared)
-        if (c->count() == count && std::equal(c->values().begin(), c->values().end(), series.xseries.constBegin())) { x = c; break; }
+    const auto had = [&](const QVector<double> &values) -> Column::Handle {
+        for (const Column::Handle &c : shared)
+            if (c->count() == count && std::equal(c->values().begin(), c->values().end(), values.constBegin())) return c;
+        return Column::Handle();
+    };
+    Column::Handle x = had(series.xseries);
     // one that is nowhere along x is missing. It takes the place of the one before, so they stay in order
     QVector<double> ys = series.yseries;
     if (!x) {
@@ -220,6 +247,12 @@ static Dataset::Handle samples(const GenericSeriesInfo &series, bool onlyy, cons
     std::vector<Column::Handle> columns { x, column(ys, count) };
     if (series.dates.count() >= count && !series.dates.isEmpty()) columns.push_back(column(series.dates, count));
     else if (series.pointcolors.count() == count && count) columns.push_back(column(series.pointcolors, count)); // not when comparing, see describe()
+    // and last, when they were. That may be what x is, and is the same for all the series of a ride
+    if (series.subject.isEmpty() && count && series.moments.count() == count) {
+        Column::Handle when = had(series.moments);
+        if (!when) shared << (when = column(series.moments, count));
+        columns.push_back(when);
+    }
     return Dataset::make(std::move(columns), keys, series.fseries);
 }
 
@@ -610,7 +643,11 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
         const bool onlyy = bar || type == GC_CHART_PIE;
         series.data = samples(info, onlyy, keys, shared);
         if (onlyy) series.x = series.y = 0;
-        else if (!compared && info.dates.isEmpty() && series.data->columns() == 3) series.tint = 2; // or it has that of its subject
+        else {
+            const int count = series.data->column(1)->count();
+            if (!compared && info.dates.isEmpty() && count && info.pointcolors.count() == count) series.tint = 2; // or it has that of its subject
+            if (info.subject.isEmpty() && count && info.moments.count() == count) series.moment = series.data->columns() - 1;
+        }
 
         // Two bars may have the same name. Otherwise the last to be added wins
         if (spec.find(series.id)) {

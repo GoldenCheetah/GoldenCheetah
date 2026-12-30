@@ -137,6 +137,7 @@ class GenericSeriesInfo {
         QString subject, who;
         QVector<double> dates;
 
+        QVector<double> moments; // when each sample was, in seconds from the start of its activity, or empty. See ChartHost::link()
         QVector<double> pointcolors; // of each sample, as 0xRRGGBB, or empty when they are all the same
 
         // GC_CHART_LINE, GC_CHART_STEPS, GC_CHART_SCATTER or GC_CHART_BAR, when it is not drawn as the type of the chart says. A line on
@@ -372,6 +373,11 @@ class GenericChart : public QWidget {
         void setTile(ChartEngine::ChartGroup *group, std::function<bool()> seen);
         void setTileSize(QSizeF size);
 
+        // what is pointed at and selected in other charts, and the curves of an interval that is
+        void setLinked(const ChartEngine::ChartScene::Linked &what) { charts()->setLinked(what); }
+        void setTraces(const QVector<ChartEngine::ChartScene::Trace> &traces);
+        bool timed() const; // does any series say when its samples were
+
         // what comes next is another chart, so the curves that are hidden now are not hidden in it
         void becomeAnother() { number++; }
 
@@ -388,6 +394,8 @@ class GenericChart : public QWidget {
 
         // On a sample that is not of one activity. X is as the chart has it, which is the place along the axis of a bar
         void pointClicked(QString series, int sample, double x);
+
+        void linked(ChartEngine::ChartScene::Linked what); // something else is pointed at or selected
 
     protected:
 
@@ -420,6 +428,7 @@ class GenericChart : public QWidget {
 
     private:
         Context *context;
+        ChartEngine::ChartGroup *charts() const;
         ChartEngine::ChartGroup *tile = NULL;
         std::function<bool()> seen;
         QSizeF tileSize;

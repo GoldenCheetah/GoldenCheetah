@@ -209,7 +209,7 @@ class ChartSpace : public ChartPage
         GcWindow *window;
 
         // The window it is in says what is being compared. The athlete view has none
-        const ChartHost *host() const;
+        ChartHost *host() const;
         bool comparing() const;
         QVector<TileSubject> subjects(const ChartSpaceItem *item) const;
         FilterSet filters(const ChartSpaceItem *item, Context *athlete, FilterSet fs) const;

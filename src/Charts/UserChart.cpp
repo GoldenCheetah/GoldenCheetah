@@ -112,6 +112,58 @@ UserChart::UserChart(QWidget *parent, Context *context, bool rangemode, QString 
 }
 
 void
+UserChart::setHost(ChartHost *x)
+{
+    host = x;
+    if (rangemode) return;
+    connect(host, &ChartHost::linkChanged, this, &UserChart::relink);
+    connect(chart, &GenericChart::linked, this, [this](const ChartEngine::ChartScene::Linked &what) { if (host && !compared_) host->link(this, what); });
+}
+
+void
+UserChart::relink()
+{
+    if (rangemode || !host) return;
+    if (!shown()) { unlinked = true; return; }
+    unlinked = false;
+    chart->setLinked(compared_ ? ChartEngine::ChartScene::Linked() : host->linked(this));
+
+    // one that has no time in it to show an interval on has the curve of it, as if it was selected
+    IntervalItem *now = compared_ || chart->timed() ? NULL : host->pointedAt();
+    if (now == pointed) return;
+    pointed = now;
+    chart->setTraces(now ? traces(now) : QVector<ChartEngine::ChartScene::Trace>());
+}
+
+// what the series that are of the selected intervals have for this one
+QVector<ChartEngine::ChartScene::Trace>
+UserChart::traces(IntervalItem *interval)
+{
+    if (traced.contains(interval)) return traced.value(interval);
+    static const QRegularExpression selected("\\bintervals\\s*\\(\\s*selected\\s*\\)");
+    QVector<ChartEngine::ChartScene::Trace> list;
+    std::list<FilterSet> filters;
+    const QVector<Subject> subjects = this->subjects(filters);
+    const int kind = this->kind();
+    if (subjects.count() == 1 && subjects[0].ride && !GenericChart::barred(kind) && kind != GC_CHART_PIE && kind != GC_CHART_SCATTER) {
+        tracing = interval;
+        for (const GenericSeriesInfo &from : std::as_const(seriesinfo)) {
+            if (!from.eachinterval && !from.string1.contains(selected)) continue;
+            GenericSeriesInfo series = from;
+            series.user1 = NULL;
+            compute(series, subjects[0], from.eachinterval ? Specification(interval, subjects[0].ride->ride() ? subjects[0].ride->ride()->recIntSecs() : 1) : Specification());
+            delete static_cast<UserChartData*>(series.user1);
+            const int draw = drawnAs(series);
+            if (draw != GC_CHART_SCATTER) list << ChartEngine::ChartScene::Trace { series.xname, series.yname, series.xseries, series.yseries, draw == GC_CHART_STEPS };
+        }
+        tracing = NULL;
+    }
+    matched.clear();
+    traced.insert(interval, list);
+    return list;
+}
+
+void
 UserChart::configChanged(qint32)
 {
     setUpdatesEnabled(false);
@@ -310,6 +362,12 @@ UserChart::refresh()
     // all done
     chart->finaliseChart();
 
+    // it has nothing selected now, and nothing of what others have
+    traced.clear();
+    pointed = NULL;
+    if (host && !rangemode) host->link(this, ChartEngine::ChartScene::Linked());
+    relink();
+
     // several are not compared in a table
     const bool numbers = chartinfo.table && !compared_ && !seen;
     if (numbers) fillTable(seriesinfo);
@@ -502,6 +560,19 @@ periodOf(int groupby)
     }
 }
 
+// Has it a time axis, and a value for each sample of the ride? A program that means something else by the same numbers,
+// as one of durations does, says so by having a moments { } with nothing in it
+bool
+UserChart::isTime(const GenericSeriesInfo &series, RideItem *item) const
+{
+    const int ax = GenericAxisInfo::findAxis(axisinfo, series.xname);
+    const RideFile *ride = item ? item->ride() : NULL;
+    if (ax == -1 || axisinfo[ax].type != GenericAxisInfo::TIME || !ride || ride->dataPoints().isEmpty() || ride->dataPoints().count() != series.xseries.count()) return false;
+    const auto &points = ride->dataPoints();
+    for (int i=0; i<points.count(); i++) if (points[i]->secs != series.xseries[i]) return false;
+    return true;
+}
+
 // run the program of a series for a ride or dates, and prepare what it returns
 void
 UserChart::compute(GenericSeriesInfo &series, const Subject &subject, const Specification &spec)
@@ -524,12 +595,15 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject, const Spec
     }
     if (compared_) ucd->rt->zoneLabels = &zoneLabels;
     ucd->rt->comparing = compared_;
+    ucd->rt->pointed = tracing;
     if (rangemode && !chartinfo.pagefilter && ucd->factivity && perspective_ && perspective_->isFiltered())
         ucd->page = FilterSet(true, perspective_->filterlist(subject.range, false, QStringList(), subject.context));
     ucd->compute(subject.ride, spec, subject.range);
     series.xseries = ucd->x.asNumeric();
     series.yseries = ucd->y.asNumeric();
     series.fseries = ucd->f.asString();
+    series.moments = ucd->moments.asNumeric();
+    if (!rangemode && !ucd->fmoments && isTime(series, subject.ride)) series.moments = series.xseries;
     series.tinted = ucd->fz != NULL;
     series.pointcolors = ucd->z.isVector() && ucd->z.isNumber ? ucd->z.asNumeric() : QVector<double>();
 
@@ -551,10 +625,12 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject, const Spec
     // lets pre-process the data- and might as well use sampling if losing resolution- some performance benefits here
     if (xsmooth >= 2) {
         series.xseries = Utils::smooth_sma(series.xseries, GC_SMOOTH_CENTERED, xsmooth, 3);
+        series.moments = Utils::sample(series.moments, 3);
         series.yseries = Utils::sample(series.yseries, 3);
     }
     if (ysmooth >= 2) {
         series.yseries = Utils::smooth_sma(series.yseries, GC_SMOOTH_CENTERED, ysmooth, 3);
+        series.moments = Utils::sample(series.moments, 3);
         series.xseries = Utils::sample(series.xseries, 3);
     }
 
@@ -766,6 +842,7 @@ UserChart::skipZeros(GenericSeriesInfo &series)
         }
         series.xseries[n] = series.xseries[i];
         if (i < series.pointcolors.count()) series.pointcolors[n] = series.pointcolors[i];
+        if (i < series.moments.count()) series.moments[n] = series.moments[i];
         if (i < series.fseries.count()) series.fseries[n] = series.fseries[i];
         series.yseries[n++] = series.yseries[i];
     }
@@ -773,6 +850,7 @@ UserChart::skipZeros(GenericSeriesInfo &series)
     series.yseries.resize(n);
     if (series.fseries.count() > n) series.fseries.resize(n);
     if (series.pointcolors.count() > n) series.pointcolors.resize(n);
+    if (series.moments.count() > n) series.moments.resize(n);
 }
 
 // how a series is drawn, which it may say itself unless the chart is a pie

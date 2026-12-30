@@ -18,6 +18,7 @@ struct Range
 {
     double from = 0, to = 1;
     double span() const { return to - from; }
+    bool contains(double v) const { return v >= from && v <= to; }
     bool operator==(const Range &) const = default;
 };
 
@@ -81,6 +82,25 @@ public:
     // moves everything on by this long. True if there is more to come
     bool advance(double ms);
     bool moving() const { return moving_; }
+
+    // What charts of the same activity share, in seconds from its start. A series with a moment says when each of its samples was
+    struct Linked
+    {
+        std::optional<double> moment;       // that is pointed at
+        std::optional<Range> stretch;       // that is selected, or an interval that is pointed at
+        bool pointed = false;               // it is pointed at, which for as long as it lasts comes before what is selected here
+        bool operator==(const Linked &) const = default;
+    };
+    Linked linked() const;                  // what this one has to share. A selection on a scatter is no stretch of time
+    Redraw setLinked(const Linked &from);   // what another has, which changes nothing of what is selected in this one
+
+    // One beside it with the same x axis: it has the same pointer and selection, and shows the same part
+    Redraw follow(const ChartScene &other);
+    bool follows(const ChartScene &other) const;
+
+    // Drawn over it, for as long as an interval is pointed at, by one that has no time in it to show a stretch of
+    struct Trace { QString xaxis, yaxis; QVector<double> x, y; bool steps = false; };
+    Redraw setTraces(const QVector<Trace> &traces);
 
     void draw(DrawList &list) const;
     void drawOverlay(DrawList &list) const;
@@ -162,6 +182,14 @@ private:
     QString format(const AxisSpec &axis, double value) const;
     QString value(const AxisSpec &axis, double value) const;
     void hover();
+    std::optional<QPointF> pointedAt() const; // by the mouse, or by a chart that is linked to this one
+    int sampleAt(const SeriesSpec &series, double moment) const;
+    bool timed(const SeriesSpec &series) const;
+    bool inTime(const SeriesSpec &series) const;
+    bool byLink() const { return linked_.stretch && (linked_.pointed || !selection_); }
+    void choose();
+    QRectF stretch(const SeriesSpec &series, const Range &when) const;
+    void drawLinked(DrawList &list) const;
     void fade();
     const SeriesSpec *series(const QString &id) const;
     const AxisSpec *xAxis() const;
@@ -196,6 +224,12 @@ private:
     struct Selection { Range x, y; };   // as parts of each axis's full range, 0 to 1, so that it moves with the data
     std::optional<Selection> selection_, cleared_; // cleared by the last click, which may be the first of a double click
     std::optional<Selection> asSelection(QRectF pixels) const;
+
+    Linked linked_;                     // from another chart
+    std::optional<double> followed_;    // where on the x axis the pointer is in one beside it
+    QHash<QString, Dataset::Handle> chosen_; // of a scatter, what is in the stretch that is linked
+    struct Drawn { QString xaxis, yaxis; Column::Handle x, y; };
+    QVector<Drawn> traces_;
 
     QHash<QString, int> hovered_;       // the sample of each series
     QString nearest_;                   // the one whose sample is nearest to the pointer

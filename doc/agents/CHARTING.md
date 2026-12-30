@@ -360,6 +360,8 @@ its name on *Series* beside the formula, its colour behind *Edit* and its units 
   samples, sent to the GPU once. A point without one has the colour of the series, as in the legend. When comparing, all have that of whose they are.
 - **Samples are always metric**, so `conversion(SPEED)` gives what to multiply them by for the units of the user: 1 but for speed, distance and altitude. The histogram kind uses it too.
 - A line can leave out zeros (`skipzeros`), as LTM does, because `trend()` gives 0 for a period without activities. New curves in Trends do.
+- **A program says when its samples were** with `moments { }`, in seconds from the start of the activity, one for each point. That is what links a scatter to the other charts of the activity (10.6). Where x is a time axis and has the times of the samples
+  themselves it need not. One whose x is a duration, as in a curve of bests, has `moments { c(); }`, or it could be taken for such.
 - An option may do nothing with some values of another. `needs($shade, $series, POWER, HEARTRATE)` in `parameters { }` turns it off with any other series, and says "Not for Cadence". *Built.* It goes by the value of another
   option and not by a formula, as that is all the charts so far need, and a formula would be run each time the settings are shown. One that is off keeps its value, and turns off nothing else. The program still has to do without it.
 
@@ -879,6 +881,24 @@ scatter point, legend clicks, hover, wheel scrolling, and tile drag and resize.
 
 **Also gone, in M6:** Overview tiles and `ChartSpace` read the global cursor position (`QCursor::pos()`) in 15 places, some while painting. They now use
 `ChartSpace::pointer()`, which follows the events that the page gets, and nothing is decided while painting.
+
+### 10.6 Charts that are linked
+
+Built in M9. Charts of one activity show what is pointed at and selected in each other, by when it was. Nothing else about a chart has to be known.
+
+| | What it is | On a line over time | On a scatter | On a histogram, or durations |
+|---|---|---|---|---|
+| **Moment** | A point under the pointer | The pointer, and the values then | A dot | Nothing |
+| **Stretch** | What is selected on a line over time | The rest is grey | The other dots are grey | Nothing |
+| **Interval** | One that is pointed at in a list, on the map or on AllPlot | As a stretch, for as long as it lasts, in front of what is selected | The same | Its curve, as when it is selected |
+
+- **In the engine**, `ChartScene::linked()` is what a chart has and `setLinked()` what another has. A series has a `moment`, the column with the time of each sample. A moment only draws what is over the chart. A stretch draws it all, and which dots are in it is worked out once.
+- **Plots of one chart with the same x axis** follow each other in full: pointer, selection and zoom (`ChartScene::follow()`, `ChartGroup::link()`).
+- **Between charts**, `ChartHost::link()` and `linked()`, over two signals of `Context` that only it uses. It leaves out other activities, forgets all when another is selected, and withdraws what a chart had when its window is hidden.
+- **The curve of an interval** is made by the series of the selected intervals, run as if that was the only one (`DataFilterRuntime::pointed`), and kept until the chart is drawn again.
+- What is selected in a chart itself comes before a stretch from another. Of two others, the last to change counts.
+- **Not linked:** charts when comparing, and Trends. A box on a scatter does nothing elsewhere, which is open (7.5). AllPlot, the map and the old CP window send an interval, but no moment or stretch, until they are converted.
+- **Not given back:** pointing at the average of an interval on Scatter or Pedal force v velocity pointed at that interval everywhere. Now it doesn't.
 
 ---
 
@@ -2282,6 +2302,25 @@ chart, `Estimator` and `estimate()` make their calls, and with too few points, n
 - The Extended model needs more than 4000 seconds with our settings. With less, its line is drawn along 0 and all its results are 0.
 - In Trends the y axis can end below the curve: the axis is made for P-max of the model, which is lower than the best of 1 second.
 
+**The charts are a kind of User Chart**, `durations`, for an activity and for dates. The seven in our layouts name the kind and what is chosen in it, and nothing else. Ones that users have saved open in the old window until M10a.
+
+- **The options:** *Data*, *Model* (none, 2 parameter, 3 parameter, Extended), *Fit* (envelope, least squares), *Fit to* (bests, or performance tests when there are 3), *Only the best efforts* and *Shade zones*. For an activity also *Months of bests before the activity*.
+- **Dropped:** the percentiles beside the results, which only the old window has now. Heat, effort, delta and percent are not on in any chart we ship, nor are the limits of each part of the fit, which are those we ship.
+- **For it, and for any formula:** `pdfit()`, `pdmodel()`, `activities(sport, ...)`, `meanmax(SERIES, efforts, ...)`, `references()`, `comparing()`, `annotate(points, ...)`, a series for each selected interval (`eachinterval`), and `$series = POWER` in a formula.
+- **Compared with the old window**, on a ride, a run, a swim and a year, with `--part --only '^durations$'`: bests, best efforts, tests, the curve of the activity and what a model was fitted to are the same. So is the Extended model, and the other two are once moved by a second, see below.
+
+**Numbers that change**, from the old window:
+
+- The models of 2 and 3 parameters were drawn a second early, and least squares on bests that are not filtered was fitted a second out.
+- D' of a run or a swim was 3.6 times too large, as kph times seconds was taken to be metres: 392 is 109 m for the run and 102 is 28 m for the swim.
+- A fit that can't be, such as a P-max below 0, is not shown. It is fitted to the bests in place of the tests, and says so. With no data there are no results.
+- Which are best efforts is worked out once, by `RideFileCache::bestEfforts()`, for the old window and for `meanmax(efforts)`. The regression in it was a second out, and its power index went to 120 s in a formula and to 2 hours in the chart. `keep.pix` has the picture of now.
+- In Trends performance tests are shown when the sports are mixed. The old one showed none.
+- `string()` of one number had 6 places and spaces before it, and is that number now.
+
+**Looks that change:** a line of bests that is not shaded is a line, a model ends at the last best and not after 5 hours, dots are 6 pixels and crosses upright, labels of tests that would overlap are left out and have no pace, and the y axis fits the curve.
+In any User Chart, a series that has nothing is no longer named in the legend, unless none has anything.
+
 #### What a formula gets its values from
 
 Anything new uses what is in this table, or adds to it. It does not work the same out again.
@@ -2298,6 +2337,10 @@ Anything new uses what is in this table, or adds to it. It does not work the sam
 | Which activities | `DataFilterRuntime::activities()`, for every function about many of them: what is filtered, `activities()`, the dates, and none that are planned unless a filter says so |
 | What is filtered | `DataFilterRuntime::activityFilter()`. That is `only`, which `UserChart::refresh()` sets once for all curves of a chart that has a filter or follows its page, and `ChartSpace::filters()` for a tile. Without it, it is `DataFilter::filtersOf()` |
 | What is kept while a program runs | `DataFilterRuntime`, and `begin()` forgets it. Whatever runs a program calls that first |
+| Best efforts | `RideFileCache::bestEfforts()`, for `meanmax(SERIES, efforts)` and the old CP window. The rest are the bests of `meanmax()` |
+| A model of power or speed by duration | `PDModel`, by `pdfit()` and `pdmodel()`. The estimates of an athlete are fitted by `Estimator` |
+| Zones, and lines at a value | `zones()`, `config()`, and `references()` for the reference lines of the user |
+| Which moment a sample is of | `moments { }` of a program, and `SeriesSpec::moment` |
 | What a metric is called | `DataFilter::nameOf()`, and `metricNamed()` for the metric of a name. `formulaNames()` is all of them |
 
 **Numbers that change** in charts, tiles and summaries that are there already:

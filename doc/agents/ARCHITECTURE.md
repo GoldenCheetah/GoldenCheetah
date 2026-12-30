@@ -313,7 +313,8 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   which `GenericChart` makes. The engine draws it, on the GPU, through
   `Charts/ChartWidget`. Every `GcChartWindow` has a
   `ChartHost` (`Charts/ChartHost`): one notification of what changed, held back while
-  the chart is hidden, plus the theme and what is being compared.
+  the chart is hidden, plus the theme, what is being compared, and what is pointed
+  at and selected in the other charts of the activity (`CHARTING.md` §10.6).
 - **Overview** (`Charts/Overview.h`) is a configurable tile dashboard; built-in
   layouts are `.gchart` files in `Resources/charts/`. The athlete view uses the same page:
   - `Gui/ChartPage` is one widget with one GPU surface for all that is on it. It has the zoom, scrolling, mouse and

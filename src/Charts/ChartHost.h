@@ -2,6 +2,7 @@
 #ifndef _GC_ChartHost_h
 #define _GC_ChartHost_h 1
 
+#include "ChartScene.h"
 #include "ChartSpec.h"
 #include "Specification.h"
 
@@ -16,6 +17,8 @@ class Context;
 class GcChartWindow;
 class QLabel;
 class RideItem;
+
+class IntervalItem;
 
 // One thing a chart is about: an activity, an interval or a date range
 struct ChartSubject
@@ -89,6 +92,12 @@ class ChartHost : public QObject
         enum Compares { Never, IgnoresIntervals, IgnoresDates, Itself };
         static Compares compares(int type);
 
+        // The charts of an activity show what is pointed at and selected in each other, by when it was. A chart
+        // says what it has, and is told with linkChanged() to ask for what the others have. See 10.6 of doc/agents/CHARTING.md
+        void link(QObject *chart, const ChartEngine::ChartScene::Linked &has);
+        ChartEngine::ChartScene::Linked linked(const QObject *chart) const;
+        IntervalItem *pointedAt() const;    // in a list or on another chart, or NULL
+
     signals:
 
         // Something being watched has changed, and the chart can be seen. A hidden chart
@@ -97,6 +106,9 @@ class ChartHost : public QObject
 
         // the configuration changed. Sent to hidden charts too, as the tab bar uses their color
         void configChanged(qint32);
+
+        // Something else is pointed at or selected, in this window or another. Only sent when the window can be seen
+        void linkChanged();
 
     protected:
 
@@ -113,6 +125,18 @@ class ChartHost : public QObject
         GcChartWindow *window;
         Context *context;
         QLabel *notice = NULL;
+        void unlink();
+        void tellLink();
+        void sendStretch(QObject *chart, const std::optional<ChartEngine::Range> &stretch);
+
+        // what a chart in this window has, and the last that any chart of this activity said
+        struct Has { QPointer<QObject> chart; ChartEngine::ChartScene::Linked what; };
+        QList<Has> has;
+        QPointer<QObject> pointer, selector;
+        std::optional<double> moment;
+        std::optional<ChartEngine::Range> stretch;
+        IntervalItem *interval = NULL;      // may be gone, see pointedAt()
+
         int watching = 0, pending = 0, generation = 0, pause = 5000;
         QTimer later;                   // for the values that have changed since
         QElapsedTimer told;

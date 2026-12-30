@@ -104,9 +104,9 @@ bool ChartGroup::move(QPointF at)
 {
     // whatever took the press has the mouse until the button is let go
     ChartScene *s = pressed_ ? pressed_ : under(at);
-    if (over_ && over_ != s) tell(over_->leave());
+    if (over_ && over_ != s) { tell(over_->leave()); link(over_); }
     over_ = s;
-    if (s) tell(s->move(at));
+    if (s) { tell(s->move(at)); link(s); }
     return s;
 }
 
@@ -128,6 +128,7 @@ bool ChartGroup::release(QPointF at)
     pressed_ = nullptr;
     if (!s) return false;
     tell(s->release(at));
+    link(s);
     const ChartScene::Pick pick = s->clicked();
     // last, because whoever hears it may delete the chart
     if (pick.sample >= 0) emit clicked(s, pick.series, pick.sample);
@@ -138,20 +139,37 @@ void ChartGroup::doubleClick(QPointF at)
 {
     hold_.stop();
     pressed_ = nullptr;
-    if (ChartScene *s = under(at)) tell(s->doubleClick(at));
+    if (ChartScene *s = under(at)) { tell(s->doubleClick(at)); link(s); }
 }
 
 bool ChartGroup::wheel(QPointF at, double steps, bool zoom)
 {
     ChartScene *s = under(at);
     const auto wanted = s ? s->wheel(at, steps, zoom) : std::nullopt;
-    if (wanted) tell(*wanted);
+    if (wanted) { tell(*wanted); link(s); }
     return wanted.has_value();
 }
 
 void ChartGroup::leave()
 {
-    if (over_ && !pressed_) { tell(over_->leave()); over_ = nullptr; }
+    if (over_ && !pressed_) { tell(over_->leave()); link(over_); over_ = nullptr; }
+}
+
+void ChartGroup::link(const ChartScene *from)
+{
+    const ChartScene::Linked now = from->linked();
+    for (auto &s : scenes_) if (s.get() != from) {
+        tell(s->follow(*from));
+        if (!s->follows(*from)) tell(s->setLinked(now));
+    }
+    if (now == linked_) return;
+    linked_ = now;
+    emit linked(now);
+}
+
+void ChartGroup::setLinked(const ChartScene::Linked &from)
+{
+    for (auto &s : scenes_) tell(s->setLinked(from));
 }
 
 void ChartGroup::forget()

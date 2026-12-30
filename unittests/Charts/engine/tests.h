@@ -1152,13 +1152,131 @@ inline void testCompared()
     check(s.legendColumnRect("Distance").isEmpty() && text(drawn(s), "Summer Distance"), "compared: and for each of both when there is no room for a table");
 }
 
+// charts of one ride, with a gap in it from 40 to 60 s
+inline void testLinked()
+{
+    std::vector<double> secs, watts, rpm, back;
+    for (int i = 0; i < 100; i++) {
+        if (i >= 40 && i < 60) continue;
+        secs.push_back(i);
+        watts.push_back(100 + i);
+        rpm.push_back(90 - (i * 37) % 50);
+        back.push_back(i);
+    }
+    const Dataset::Handle data = Dataset::make({ Column::make(std::move(secs)), Column::make(std::move(watts)), Column::make(std::move(rpm)), Column::make(std::move(back)) });
+    const auto spec = [&](SeriesSpec::Type type, int x, int y, const QString &along) {
+        ChartSpec c;
+        c.legend = ChartSpec::Bottom;
+        AxisSpec ax, ay;
+        ax.id = along; ax.vertical = false;
+        ay.id = "y"; ay.vertical = true;
+        c.axes = { ax, ay };
+        SeriesSpec s;
+        s.id = "s"; s.name = "s"; s.type = type; s.data = data; s.x = x; s.y = y; s.xaxis = along; s.yaxis = "y"; s.moment = 3; s.color = Qt::red;
+        if (type == SeriesSpec::Scatter) { s.symbol = Symbol::Circle; s.line = Qt::NoPen; }
+        c.series = { s };
+        return c;
+    };
+    ChartGroup g;
+    std::optional<ChartScene::Linked> said;
+    int what = 0;
+    QObject::connect(&g, &ChartGroup::linked, &g, [&](ChartScene::Linked l) { said = l; });
+    QObject::connect(&g, &ChartGroup::changed, &g, [&](int w) { what |= w; });
+    for (int i = 0; i < 4; i++) g.add();
+    g.share(QRectF(0, 0, 800, 1200), false);
+    ChartScene &line = *g.scene(0), &beside = *g.scene(1), &dots = *g.scene(2), &apart = *g.scene(3);
+    line.setSpec(spec(SeriesSpec::Line, 0, 1, "time"), false);
+    beside.setSpec(spec(SeriesSpec::Line, 0, 2, "time"), false);
+    dots.setSpec(spec(SeriesSpec::Scatter, 2, 1, "rpm"), false);
+    apart.setSpec(spec(SeriesSpec::Line, 0, 1, "other"), false);
+    const auto at = [&](const ChartScene &c, int i) { return QPointF(c.position("s", i).x(), c.plot().center().y()); };
+    const auto ellipses = [](const DrawList &l) { int n = 0; for (const auto &d : l) if (const Shape *s = std::get_if<Shape>(&d)) n += s->kind == Shape::Ellipse; return n; };
+    const auto curve = [](const DrawList &l) { for (const auto &d : l) if (const Curve *c = std::get_if<Curve>(&d)) return *c; return Curve(); };
+
+    // a moment
+    what = 0;
+    g.move(at(line, 30));
+    check(said && said->moment && near(*said->moment, 30) && !said->stretch, "linked: pointing at a line says when that was");
+    check(what == ChartScene::Overlay, "linked: and only what is over the charts is drawn again");
+    check(beside.readout("s").toDouble() == (*data->column(2))[30], "linked: one beside it with the same axis has its value then, " + beside.readout("s"));
+    check(ellipses(over(dots)) == 2, "linked: which on a scatter is one dot, with an edge");
+    check(!apart.readout("s").isEmpty() && ellipses(over(apart)) == 1, "linked: and a chart with another axis has it by the time");
+    g.move(at(line, 30) + QPointF(line.position("s", 59).x() - line.position("s", 20).x(), 0) / 2);
+    g.leave();
+    check(said && !said->moment && beside.readout("s").isEmpty() && ellipses(over(dots)) == 0 && ellipses(over(apart)) == 0, "linked: nothing is left of it when the pointer leaves");
+    g.setLinked({ 50.0, {}, false });
+    check(ellipses(over(dots)) == 0 && line.readout("s").isEmpty(), "linked: a moment in a gap is on none of them");
+    g.setLinked({ 5000.0, {}, false });
+    check(ellipses(over(dots)) == 0 && line.readout("s").isEmpty(), "linked: nor is one after the end");
+    g.setLinked({});
+
+    // from a scatter
+    g.move(dots.position("s", 70));
+    check(said && said->moment && near(*said->moment, (*data->column(3))[dots.picked().sample]), "linked: pointing at a dot says when it was");
+    check(!line.readout("s").isEmpty(), "linked: and the lines show it");
+    g.leave();
+
+    // a stretch
+    g.press(at(line, 10)); g.move(at(line, 20)); g.release(at(line, 20));
+    check(said && said->stretch && near(said->stretch->from, 10, 1) && near(said->stretch->to, 20, 1), "linked: a selection is a stretch of time");
+    check(beside.selecting() && near(beside.selection().left(), beside.position("s", 10).x(), 1) && near(beside.selection().right(), beside.position("s", 20).x(), 1), "linked: one beside it has the same selection");
+    int grey = 0, colored = 0;
+    for (const auto &d : drawn(dots)) if (const Points *p = std::get_if<Points>(&d)) (p->selecting ? grey : colored) += p->x->count();
+    check(grey == 80 && near(colored, 11, 1), QString("linked: a scatter is grey but for the dots of that time, %1 of %2").arg(colored).arg(grey));
+    const Curve c = curve(drawn(apart));
+    check(!apart.selecting() && c.selecting && near(c.from, apart.position("s", 10).x(), 10) && near(c.to, apart.position("s", 20).x(), 10), "linked: and a line with another axis is but for that part");
+    ChartScene::Linked hover { {}, Range { 70, 80 }, true };
+    line.setLinked(hover);
+    check(near(curve(drawn(line)).from, line.position("s", 50).x(), 1) && line.selecting(), "linked: an interval that is pointed at comes before the selection");
+    line.setLinked({});
+    check(near(curve(drawn(line)).from, line.selection().left(), 1), "linked: which is there again after it");
+    dots.setLinked({ {}, Range { 41, 59 }, true });
+    colored = 0;
+    for (const auto &d : drawn(dots)) if (const Points *p = std::get_if<Points>(&d)) colored += p->selecting ? 0 : p->x->count();
+    check(colored == 0, "linked: nothing is in a stretch where nothing was recorded");
+    apart.setLinked({ {}, Range { 41, 59 }, true });
+    check(curve(drawn(apart)).selecting && curve(drawn(apart)).to < 0, "linked: nor is any of a line");
+
+    // shown and moved together
+    g.doubleClick(line.selection().center());
+    for (int i = 0; i < 100 && g.advance(16); i++) {}
+    check(near(line.range("time").from, beside.range("time").from) && near(line.range("time").to, beside.range("time").to) && line.range("time").span() < 20, "linked: one beside it is zoomed with it");
+    check(apart.range("other").span() > 90, "linked: and one with another axis is not");
+    g.doubleClick(line.plot().center());
+    check(beside.range("time").span() > 90, "linked: and back");
+
+    // another activity
+    dots.setLinked({ 30.0, Range { 10, 20 }, false });
+    dots.setTraces({ { "rpm", "y", { 50, 60, 70 }, { 110, 120, 130 }, true } });
+    check(curve(drawn(dots)).x && curve(drawn(dots)).x->count() == 5, "linked: a curve can be drawn over one, in steps");
+    ChartSpec again = spec(SeriesSpec::Scatter, 2, 1, "rpm");
+    dots.setSpec(again, false);
+    grey = 0;
+    for (const auto &d : drawn(dots)) if (const Points *p = std::get_if<Points>(&d)) grey += p->selecting;
+    check(!grey && ellipses(over(dots)) == 0 && !curve(drawn(dots)).x, "linked: nothing of it is there once the chart is told of another");
+    again.series[0].moment = -1;
+    dots.setSpec(again, false);
+    dots.setLinked({ 30.0, Range { 10, 20 }, false });
+    for (const auto &d : drawn(dots)) if (const Points *p = std::get_if<Points>(&d)) grey += p->selecting;
+    check(!grey && ellipses(over(dots)) == 0, "linked: nor on one that does not say when its samples were");
+
+    // one sample
+    ChartSpec one = spec(SeriesSpec::Scatter, 0, 1, "rpm");
+    one.series[0].data = Dataset::make({ Column::make({ 5 }), Column::make({ 7 }), Column::make({ 1 }), Column::make({ 12 }) });
+    dots.setSpec(one, false);
+    dots.setLinked({ 12.0, Range { 12, 12 }, false });
+    check(ellipses(over(dots)) == 2, "linked: one sample is enough");
+    dots.setLinked({ 30.0, {}, false });
+    check(ellipses(over(dots)) == 0, "linked: and is only at its own time");
+}
+
 inline int runTests(const Rides &rides, const QString &only)
 {
     const QVector<QPair<QString, std::function<void()>>> tests {
         { "text", []() { testText(); } }, { "thinning", [&]() { testThinning(rides); } }, { "copies", [&]() { testColumns();
     testCopies(rides); } },
         { "shapes", []() { testShapes(); } }, { "pictures", []() { testPictures(); } }, { "colors", []() { testPointColors(); } }, { "clips", [&]() { testClips(rides); } }, { "placed", [&]() { testPlaced(rides); } }, { "kinds", []() { testKinds(); } }, { "mouse", [&]() { testMouse(rides); } }, { "transitions", [&]() { testTransitions(rides); } },
-        { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } }, { "compared", []() { testCompared(); } } };
+        { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } }, { "compared", []() { testCompared(); } }, { "linked", []() { testLinked(); } } };
     for (const auto &t : tests) if (only.isEmpty() || t.first == only) t.second();
     printf("%d of %d checks failed\n", gl_failed, gl_checked);
     return gl_failed || !gl_checked ? 1 : 0;

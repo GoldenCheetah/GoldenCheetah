@@ -2,6 +2,7 @@
 #include "ChartHost.h"
 
 #include "Athlete.h"
+#include "IntervalItem.h"
 #include "Colors.h"
 #include "Context.h"
 #include "GcWindowRegistry.h"
@@ -41,6 +42,27 @@ ChartHost::ChartHost(GcChartWindow *window, Context *context) : QObject(window),
     connect(context, &Context::rideDeleted, this, [this]() { valuesChanged(false); });
     connect(context, &Context::rideSaved, this, [this]() { valuesChanged(false); });
     if (context->athlete && context->athlete->seasons) connect(context->athlete->seasons, &Seasons::seasonsChanged, this, [this]() { valuesChanged(true); });
+
+    // what was linked is of the ride before
+    connect(window, &GcWindow::rideItemChanged, this, [this]() { unlink(); });
+    connect(context, &Context::rideSelected, this, [this]() { unlink(); });
+    connect(context, &Context::intervalHover, this, [this](IntervalItem *item) { if (item == interval) return; interval = item; tellLink(); });
+    connect(context, &Context::momentPointed, this, [this](QObject *chart, const RideItem *ride, double at) {
+        if (ride != this->context->currentRideItem()) return;
+        const std::optional<double> now = std::isfinite(at) ? std::optional(at) : std::nullopt;
+        if (!now && pointer != chart) return; // another has it by now
+        pointer = chart;
+        moment = now;
+        tellLink();
+    });
+    connect(context, &Context::stretchSelected, this, [this](QObject *chart, const RideItem *ride, double start, double stop) {
+        if (ride != this->context->currentRideItem()) return;
+        const bool none = !std::isfinite(start) || !std::isfinite(stop);
+        if (none && selector != chart) return;
+        selector = chart;
+        stretch = none ? std::nullopt : std::optional(ChartEngine::Range { start, stop });
+        tellLink();
+    });
 
     connect(context, &Context::configChanged, this, [this](qint32 state) {
         emit configChanged(state);
@@ -86,9 +108,78 @@ ChartHost::eventFilter(QObject *object, QEvent *event)
         // The view is about to tell us which ride or dates to show, which will bring
         // the chart up to date. If it does not then we do.
         if (pending) QTimer::singleShot(0, this, [this]() { if (window->isVisible()) deliver(); });
+
+        // and what is linked, which it was not told of
+        QTimer::singleShot(0, this, [this]() {
+            for (const Has &one : std::as_const(has)) if (one.chart && one.what.stretch) sendStretch(one.chart, one.what.stretch);
+            tellLink();
+        });
     }
+    // others don't show what can't be seen
+    if (object == window && event->type() == QEvent::Hide)
+        for (const Has &one : std::as_const(has)) if (one.chart && context) {
+            context->notifyMomentPointed(one.chart, context->currentRideItem(), std::nan(""));
+            sendStretch(one.chart, std::nullopt);
+        }
     if (object == window && event->type() == QEvent::Resize) placeNotice();
     return false;
+}
+
+void
+ChartHost::tellLink()
+{
+    if (window->isVisible()) emit linkChanged();
+}
+
+void
+ChartHost::unlink()
+{
+    has.clear();
+    pointer = selector = nullptr;
+    moment.reset();
+    stretch.reset();
+    interval = NULL;
+}
+
+void
+ChartHost::sendStretch(QObject *chart, const std::optional<ChartEngine::Range> &what)
+{
+    context->notifyStretchSelected(chart, context->currentRideItem(), what ? what->from : std::nan(""), what ? what->to : std::nan(""));
+}
+
+void
+ChartHost::link(QObject *chart, const ChartEngine::ChartScene::Linked &what)
+{
+    has.removeIf([](const Has &one) { return !one.chart; });
+    auto one = std::find_if(has.begin(), has.end(), [&](const Has &one) { return one.chart == chart; });
+    if (one == has.end()) { has << Has { chart, {} }; one = has.end() - 1; }
+    const ChartEngine::ChartScene::Linked was = one->what;
+    one->what = what;
+
+    // only what is new, as it would take the place of what another has selected since
+    if (was.moment != what.moment) context->notifyMomentPointed(chart, context->currentRideItem(), what.moment ? *what.moment : std::nan(""));
+    if (was.stretch != what.stretch) sendStretch(chart, what.stretch);
+}
+
+ChartEngine::ChartScene::Linked
+ChartHost::linked(const QObject *chart) const
+{
+    ChartEngine::ChartScene::Linked l;
+    if (pointer && pointer != chart) l.moment = moment;
+    if (selector && selector != chart) l.stretch = stretch;
+    if (const IntervalItem *item = pointedAt()) {
+        l.stretch = ChartEngine::Range { item->start, item->stop };
+        l.pointed = true;
+    }
+    return l;
+}
+
+// it may have been deleted since, or be of another activity
+IntervalItem *
+ChartHost::pointedAt() const
+{
+    RideItem *ride = const_cast<RideItem*>(context->currentRideItem());
+    return interval && ride && ride->intervals().contains(interval) ? interval : NULL;
 }
 
 bool

@@ -33,6 +33,7 @@
 #include <QPointer>
 #include <list>
 #include "GenericChart.h"
+#include "ChartHost.h"
 #include "ChartOptions.h"
 #include "ColorButton.h"
 #include "DataFilter.h"
@@ -42,7 +43,6 @@ class ChartSpace;
 class UserChartSettings;
 class UserChartOverviewItem;
 class UserChartWindow;
-class ChartHost;
 class DataFilterEdit;
 class SearchFilterBox;
 class UserChart : public QWidget {
@@ -96,10 +96,10 @@ class UserChart : public QWidget {
         // then never shown. What it misses meanwhile it is told of again when catchUp() says so
         void setTile(ChartEngine::ChartGroup *group, std::function<bool()> seen);
         void setTileSize(QSizeF size) { chart->setTileSize(size); }
-        bool catchUp() { const bool was = missed; missed = false; stale |= was; return was; }
+        bool catchUp() { const bool was = missed; missed = false; stale |= was; if (unlinked && !was) relink(); return was; }
 
         // of the window it is in, which says what is being compared
-        void setHost(const ChartHost *x) { host = x; }
+        void setHost(ChartHost *x);
         bool comparing() const;                 // is this chart to show what is being compared?
         bool compared() const { return compared_; } // and does it now?
 
@@ -135,6 +135,9 @@ class UserChart : public QWidget {
 
         // chart config changed?
         void chartConfigChanged();
+
+        // what other charts of the activity point at or have selected, see ChartHost::link()
+        void relink();
 
         // another kind of chart, see ChartKinds.h
         void setKind(const QString &id);
@@ -175,6 +178,11 @@ class UserChart : public QWidget {
         };
         QVector<Subject> subjects(std::list<FilterSet> &filters);
         void compute(GenericSeriesInfo &series, const Subject &subject, const Specification &spec = Specification()); // of an interval, or all of it
+        QVector<ChartEngine::ChartScene::Trace> traces(IntervalItem *interval);
+        QHash<IntervalItem*, QVector<ChartEngine::ChartScene::Trace>> traced; // those there have been since it was last drawn
+        IntervalItem *pointed = NULL, *tracing = NULL; // the interval that has one now, and while it is worked out
+        bool unlinked = false; // since it could not be seen
+        bool isTime(const GenericSeriesInfo &series, RideItem *ride) const;
         const QStringList &matching(Context *athlete, const QString &filter);
         QHash<QPair<Context*, QString>, QStringList> matched; // by the filters of the series, only while it is drawn
         QString sliceColor(const GenericSeriesInfo &series, int i, int count) const;
@@ -206,7 +214,7 @@ class UserChart : public QWidget {
         DateRange dr, selected; // what it is of, and what is selected
         int intervals; // remember how many intervals were selected when we last refreshed
 
-        const ChartHost *host;
+        QPointer<ChartHost> host; // which may go before this does
         bool compared_;                         // it shows what is in the compare pane, even if that is one thing or none
 
         QString undo; // settings before the last change of kind

@@ -109,7 +109,7 @@ ChartSpace::addItem(int order, int column, int span, int deep, ChartSpaceItem *i
     if (!stale) tell(item); // or with all the others, when the page is told what it is of
 }
 
-const ChartHost *
+ChartHost *
 ChartSpace::host() const
 {
     GcChartWindow *chart = qobject_cast<GcChartWindow*>(window);

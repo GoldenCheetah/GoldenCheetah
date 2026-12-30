@@ -217,6 +217,7 @@ public:
     struct ZoneLabels { QStringList labels, names; bool differ = false; };
     QHash<QString, ZoneLabels> *zoneLabels = nullptr;
     bool comparing = false; // for comparing()
+    const IntervalItem *pointed = nullptr; // the only one that intervals() has, as if it was selected, for as long as it is pointed at
 
     // Whatever runs a program does this first, or it has what was kept the last time. Not for the indexes
     // below, which are where the last sample was found when it is run for one after another

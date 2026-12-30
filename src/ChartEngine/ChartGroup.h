@@ -46,21 +46,28 @@ public:
     void doubleClick(QPointF at);
     bool wheel(QPointF at, double steps, bool zoom);
     void leave();
+
+    // Those with the same x axis have the pointer, the selection and what is shown of it in common. Charts that are
+    // elsewhere are linked by when each sample was, through whoever has them
+    void setLinked(const ChartScene::Linked &from);
     void forget();                      // whatever the mouse was doing, as it has gone elsewhere
 
 signals:
     void changed(int what);             // a ChartScene::Redraw
     void holding(bool on);              // the button was kept down, to move what is shown
+    void linked(ChartEngine::ChartScene::Linked what); // something else is pointed at or selected in here
     void clicked(ChartEngine::ChartScene *scene, QString series, int sample); // on a point
 
 private:
     ChartScene *under(QPointF at) const;
+    void link(const ChartScene *from);
     void tell(int what) { if (what != ChartScene::Nothing) emit changed(what); }
 
     std::vector<std::unique_ptr<ChartScene>> scenes_;
     ChartScene *over_ = nullptr, *pressed_ = nullptr;
     bool animated_ = true;
     double grain_ = 1;
+    ChartScene::Linked linked_; // as it was last said
     QTimer hold_;
 };
 

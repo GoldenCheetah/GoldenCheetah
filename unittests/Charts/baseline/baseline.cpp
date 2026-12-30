@@ -431,6 +431,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "mixed.h"
 #include "planned.h"
 #include "durations.h"
+#include "linked.h"
 
 namespace {
 
@@ -705,6 +706,9 @@ void run(MainWindow *window, Context *context)
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("durations").hasMatch()) {
         results.chart = "durations";
         testDurations(context, ride); // of an athlete of its own too
+    }
+    if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("linked").hasMatch()) {
+        testLinked(context, ride);
     }
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("history").hasMatch()) {
         results.chart = "history";

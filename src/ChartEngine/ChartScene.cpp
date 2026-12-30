@@ -19,6 +19,7 @@ namespace ChartEngine {
 namespace {
 
 constexpr double gl_fast = 150, gl_slow = 250;          // ms, of a fade and of a move
+const QRectF gl_nowhere(-1e6, -1e6, 1, 1);               // for a selection that has nothing in it
 constexpr double gl_near = 10;                          // pixels, to find a point
 constexpr double gl_margin = 6, gl_tick = 5, gl_marker = 7;
 constexpr double gl_pie = 0.7, gl_apart = 0.05;         // of the room there is, and how far slices are moved out
@@ -272,6 +273,11 @@ void ChartScene::setSpec(const ChartSpec &spec, bool animate)
     isolated_.clear();
     selection_.reset();
     cleared_.reset();
+    // it may be another activity, so whoever links them has to say it again
+    linked_ = Linked();
+    followed_.reset();
+    traces_.clear();
+    chosen_.clear();
     hovered_.clear();
     pick_ = Pick();
     mouse_ = Idle;
@@ -820,17 +826,184 @@ QRectF ChartScene::selection() const
 }
 
 // what is under the pointer
+std::optional<QPointF> ChartScene::pointedAt() const
+{
+    if (inside_) return plot_.contains(pointer_) ? std::optional(pointer_) : std::nullopt;
+    const AxisSpec *x = xAxis();
+    if (!x || scatter() || bars() || pie()) return std::nullopt;
+    double at = std::nan("");
+    if (followed_) at = *followed_;
+    else if (linked_.moment) {
+        // of the first that has a sample then
+        for (const SeriesSpec &s : spec_.series) {
+            const int i = visible(s) && inTime(s) ? sampleAt(s, *linked_.moment) : -1;
+            if (i >= 0) { at = toScale(*x, (*s.data->column(s.x))[i]); break; }
+        }
+    }
+    const QPointF p(scale(x->id).map(at), plot_.center().y());
+    return std::isfinite(p.x()) && plot_.contains(p) ? std::optional(p) : std::nullopt;
+}
+
+bool ChartScene::timed(const SeriesSpec &s) const { return s.data && s.moment >= 0 && s.moment < s.data->columns() && s.data->column(s.moment); }
+
+// its samples are in the order they were recorded, so a stretch of time is one of its x axis
+bool ChartScene::inTime(const SeriesSpec &s) const
+{
+    return timed(s) && (s.type == SeriesSpec::Line || s.type == SeriesSpec::Area)
+        && s.data->column(s.moment)->ascending() && s.data->column(s.x)->ascending();
+}
+
+// the one nearest to a moment, or -1 when that is where there are none
+int ChartScene::sampleAt(const SeriesSpec &s, double moment) const
+{
+    if (!timed(s)) return -1;
+    const Column &when = *s.data->column(s.moment);
+    const int count = std::min(when.count(), s.data->column(s.y)->count());
+    if (count < 1) return -1;
+    const auto [first, end] = when.ascending() ? visibleSamples(when, moment, moment) : std::pair(0, count);
+    int best = -1;
+    for (int i = first; i < std::min(end, count); i++) if (std::isfinite(when[i]) && (best < 0 || std::abs(when[i] - moment) < std::abs(when[best] - moment))) best = i;
+    const double apart = count > 1 ? (when.highest() - when.lowest()) / (count - 1) : 1; // on average
+    return best >= 0 && std::abs(when[best] - moment) <= std::max(1.0, apart) ? best : -1;
+}
+
+ChartScene::Linked ChartScene::linked() const
+{
+    Linked l;
+    const auto when = [&](const QString &id, int i) {
+        const SeriesSpec *s = series(id);
+        if (!s || i < 0 || !timed(*s) || i >= s->data->column(s->moment)->count()) return std::nan("");
+        return (*s->data->column(s->moment))[i];
+    };
+    if (inside_) {
+        double m = when(nearest_, hovered_.value(nearest_, -1));
+        for (const SeriesSpec &s : spec_.series) if (!std::isfinite(m)) m = when(s.id, hovered_.value(s.id, -1)); // or another that says when
+        if (std::isfinite(m)) l.moment = m;
+    }
+    if (selection_ && !scatter()) for (const SeriesSpec &s : spec_.series) {
+        if (!visible(s) || !inTime(s)) continue;
+        const Range full = axes_[s.xaxis].full;
+        const Column &xs = *column(s, s.x, s.xaxis);
+        const double from = at(full, selection_->x.from), to = at(full, selection_->x.to);
+        int a = -1, b = -1;
+        const auto [first, end] = visibleSamples(xs, from, to);
+        for (int i = first; i < end; i++) if (xs[i] >= from && xs[i] <= to) { if (a < 0) a = i; b = i; }
+        if (a >= 0 && b > a) l.stretch = Range { when(s.id, a), when(s.id, b) };
+        break;
+    }
+    return l;
+}
+
+ChartScene::Redraw ChartScene::setLinked(const Linked &from)
+{
+    if (from == linked_) return Nothing;
+    const bool other = from.stretch != linked_.stretch || from.pointed != linked_.pointed;
+    linked_ = from;
+    if (other) choose();
+    hover();
+    return other ? Everything : Overlay;
+}
+
+// The samples of a scatter that are in the stretch, once, as they may be anywhere in it
+void ChartScene::choose()
+{
+    chosen_.clear();
+    if (!linked_.stretch) return;
+    for (const SeriesSpec &s : spec_.series) {
+        if (s.type != SeriesSpec::Scatter || !timed(s)) continue;
+        const Column &when = *s.data->column(s.moment);
+        const Column::Handle from[] = { column(s, s.x, s.xaxis), column(s, s.y, s.yaxis), s.tint >= 0 ? s.data->column(s.tint) : nullptr };
+        std::vector<double> to[3];
+        for (int i = 0; i < std::min({ when.count(), from[0]->count(), from[1]->count() }); i++) {
+            if (!linked_.stretch->contains(when[i])) continue;
+            for (int k = 0; k < 3; k++) if (from[k]) to[k].push_back((*from[k])[i]);
+        }
+        chosen_.insert(s.id, Dataset::make({ Column::make(std::move(to[0])), Column::make(std::move(to[1])), from[2] ? Column::make(std::move(to[2])) : nullptr }));
+    }
+}
+
+// where a stretch of time is on the chart, for a series that is in that order. Empty when it has nothing then
+QRectF ChartScene::stretch(const SeriesSpec &s, const Range &r) const
+{
+    const Column &when = *s.data->column(s.moment), &xs = *column(s, s.x, s.xaxis);
+    const auto [first, end] = visibleSamples(when, r.from, r.to);
+    int a = -1, b = -1;
+    for (int i = first; i < std::min(end, xs.count()); i++) if (r.contains(when[i])) { if (a < 0) a = i; b = i; }
+    if (a < 0) return gl_nowhere;
+    const Scale sx = scale(s.xaxis);
+    return QRectF(QPointF(sx.map(xs[a]), plot_.top()), QPointF(sx.map(xs[b]), plot_.bottom()));
+}
+
+bool ChartScene::follows(const ChartScene &other) const
+{
+    const AxisSpec *a = xAxis(), *b = other.xAxis();
+    const auto lines = [](const ChartScene &s) { return !s.scatter() && !s.bars() && !s.pie(); };
+    return a && b && a->id == b->id && a->kind == b->kind && a->log == b->log && lines(*this) && lines(other);
+}
+
+ChartScene::Redraw ChartScene::follow(const ChartScene &other)
+{
+    if (!follows(other)) return Nothing;
+    const QString id = xAxis()->id;
+    int what = Nothing;
+
+    const auto same = [&](const Range &a, const Range &b) { const double by = 1e-9 * std::max(1e-300, axes_[id].full.span()); return std::abs(a.from - b.from) <= by && std::abs(a.to - b.to) <= by; };
+    if (const Range to = other.range(id), r = to == other.axes_[id].full ? axes_[id].full : to; !same(range(id), r)) {
+        // where that is still on its way, so is this
+        const bool there = other.axes_[id].from.now() == to.from && other.axes_[id].to.now() == to.to;
+        zoomTo(id, r, !there);
+        what |= Everything;
+    }
+    std::optional<Selection> chosen;
+    if (other.selection_) {
+        const Range theirs = other.axes_[id].full, mine = axes_[id].full;
+        const auto across = [&](double p) { return std::clamp(part(mine, at(theirs, p)), 0.0, 1.0); };
+        chosen = Selection { { across(other.selection_->x.from), across(other.selection_->x.to) }, { 0, 1 } };
+    }
+    if (chosen.has_value() != selection_.has_value() || (chosen && (chosen->x != selection_->x))) {
+        selection_ = chosen;
+        what |= Everything;
+    }
+    const std::optional<double> pointed = other.inside_ && other.plot_.contains(other.pointer_) ? std::optional(other.scale(id).invert(other.pointer_.x())) : std::nullopt;
+    if (pointed != followed_ || what != Nothing) {
+        followed_ = pointed;
+        hover();
+        what |= Overlay;
+    }
+    return Redraw(what);
+}
+
+ChartScene::Redraw ChartScene::setTraces(const QVector<Trace> &traces)
+{
+    if (traces.isEmpty() && traces_.isEmpty()) return Nothing;
+    traces_.clear();
+    for (const Trace &t : traces) {
+        const AxisSpec *ax = spec_.axis(t.xaxis), *ay = spec_.axis(t.yaxis);
+        if (!ax || !ay) continue;
+        std::vector<double> x, y;
+        for (int i = 0; i < std::min(t.x.count(), t.y.count()); i++) {
+            if (t.steps && i) { x.push_back(toScale(*ax, t.x[i])); y.push_back(y.back()); }
+            x.push_back(toScale(*ax, t.x[i]));
+            y.push_back(toScale(*ay, t.y[i]));
+        }
+        if (!x.empty()) traces_.push_back({ t.xaxis, t.yaxis, Column::make(std::move(x)), Column::make(std::move(y)) });
+    }
+    return Everything;
+}
+
 void ChartScene::hover()
 {
     hovered_.clear();
     nearest_.clear();
     pick_ = Pick();
-    if (!inside_ || !plot_.contains(pointer_)) return;
+    const std::optional<QPointF> at = pointedAt();
+    if (!at) return;
+    const QPointF pointer = *at;
 
     if (pie()) {
         for (const SeriesSpec &s : spec_.series) for (int i = 0; s.data && i < s.data->column(s.y)->count(); i++) {
             const Wedge w = wedge(s, i);
-            const QPointF p = pointer_ - w.centre;
+            const QPointF p = pointer - w.centre;
             const double r = std::hypot(p.x(), p.y());
             if (w.sweep <= 0 || r > w.radius || r < w.radius * gl_hole) continue;
             const double turn = std::atan2(p.y(), p.x()) - w.start;
@@ -842,7 +1015,7 @@ void ChartScene::hover()
     if (!x) return;
 
     if (bars()) {
-        const int i = int(std::floor(scale(x->id).invert(pointer_.x()) + 0.5));
+        const int i = int(std::floor(scale(x->id).invert(pointer.x()) + 0.5));
         for (const SeriesSpec &s : spec_.series) {
             if (!visible(s) || !s.data || i < 0) continue;
             if (s.type == SeriesSpec::Bar) {
@@ -861,7 +1034,7 @@ void ChartScene::hover()
             const Scale sx = scale(s.xaxis), sy = scale(s.yaxis);
             auto xs = column(s, s.x, s.xaxis)->values(), ys = column(s, s.y, s.yaxis)->values();
             for (size_t i = 0; i < std::min(xs.size(), ys.size()); i++) {
-                const double dx = sx.map(xs[i]) - pointer_.x(), dy = sy.map(ys[i]) - pointer_.y(), d = dx * dx + dy * dy;
+                const double dx = sx.map(xs[i]) - pointer.x(), dy = sy.map(ys[i]) - pointer.y(), d = dx * dx + dy * dy;
                 if (d < best) { best = d; pick_ = { s.id, int(i), (*s.data->column(s.x))[int(i)], (*s.data->column(s.y))[int(i)] }; }
             }
         }
@@ -875,7 +1048,7 @@ void ChartScene::hover()
             if (!visible(s) || !s.data) continue;
             const Scale sx = scale(s.xaxis);
             const Column &xs = *column(s, s.x, s.xaxis), &ys = *column(s, s.y, s.yaxis);
-            const double v = sx.invert(pointer_.x());
+            const double v = sx.invert(pointer.x());
             auto [first, end] = visibleSamples(xs, v, v);
             end = std::min(end, ys.count());
             int best = -1;
@@ -889,7 +1062,7 @@ void ChartScene::hover()
             // a step is the value of all that it covers
             if (s.steps && best > 0 && xs[best] > v && std::isfinite(xs[best-1])) best--;
             if (best < 0 || !std::isfinite(ys[best])) continue;
-            const double away = std::abs(sx.map(xs[best]) - pointer_.x());
+            const double away = std::abs(sx.map(xs[best]) - pointer.x());
             if (away > gl_near * grain_ && !(before && after)) continue;
             hovered_[s.id] = best;
             if (away < closest) { closest = away; nearest_ = s.id; }
@@ -1566,7 +1739,10 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
     if (s.type == SeriesSpec::Bar) { drawBars(list, s, opacity); return; }
     if (s.type == SeriesSpec::Pie) { drawPie(list, s, opacity); return; }
 
-    const QRectF chosen = selection().normalized();
+    // what is not selected here, or not in the stretch that is in another chart, is grey
+    const bool theirs = byLink() && timed(s), apart = theirs && s.type == SeriesSpec::Scatter;
+    const bool grey = byLink() ? theirs && (apart || inTime(s)) : selecting();
+    const QRectF chosen = !grey ? QRectF() : apart ? gl_nowhere : theirs ? stretch(s, *linked_.stretch) : selection().normalized();
     const Column::Handle x = column(s, s.x, s.xaxis), y = column(s, s.y, s.yaxis);
     auto symbols = [&]() {
         if (s.symbol == Symbol::None) return;
@@ -1581,9 +1757,16 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
         p.size = s.size;
         p.color = faded(s.color, s.opacity);
         p.opacity = opacity;
-        p.selecting = selecting();
+        p.selecting = grey;
         p.selection = chosen;
         p.unselected = spec_.theme.unselected;
+        list.push_back(p);
+        const Dataset::Handle in = apart ? chosen_.value(s.id) : nullptr;
+        if (!in) return;
+        p.x = in->column(0);
+        p.y = in->column(1);
+        p.colors = in->column(2);
+        p.selecting = false;
         list.push_back(p);
     };
     Curve c;
@@ -1597,7 +1780,7 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
     c.dash = dash(s.line, c.width);
     c.opacity = opacity;
     c.color = s.type == SeriesSpec::Area ? s.color : faded(s.color, s.opacity);
-    c.selecting = selecting();
+    c.selecting = grey;
     c.from = chosen.left();
     c.to = chosen.right();
     c.unselected = spec_.theme.unselected;
@@ -1645,7 +1828,7 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
 void ChartScene::drawSelection(DrawList &list) const
 {
     const AxisSpec *x = xAxis();
-    if (!selection_ || !x) return;
+    if (!selection_ || !x || byLink()) return;
     const Theme &t = spec_.theme;
     const QRectF r = selection().normalized();
     list.push_back(Shape { Shape::Rect, r.topLeft(), r.bottomRight(), faded(t.marker, 0.07), QColor(), 1, {} });
@@ -1741,6 +1924,17 @@ void ChartScene::draw(DrawList &list) const
     // lines are over the bars, whichever comes first
     for (const SeriesSpec &s : spec_.series) if (s.type == SeriesSpec::Bar) drawSeries(list, s, opacity(s.id));
     for (const SeriesSpec &s : spec_.series) if (s.type != SeriesSpec::Bar) drawSeries(list, s, opacity(s.id));
+    for (const Drawn &d : traces_) {
+        Curve c;
+        c.x = d.x;
+        c.y = d.y;
+        c.sx = scale(d.xaxis);
+        c.sy = scale(d.yaxis);
+        c.clip = plot_;
+        c.width = t.lineWidth;
+        c.color = t.marker;
+        list.push_back(c);
+    }
     const QVector<double> down = levelLabels();
     for (int i = 0; i < spec_.markers.size(); i++) drawMarker(list, spec_.markers[i], down[i]);
     drawSelection(list);
@@ -1760,6 +1954,25 @@ void ChartScene::draw(DrawList &list) const
             list.pop_back();
             list.push_back(Shape { Shape::Line, QPointF(i.rect.left() + 2, i.rect.bottom() - 2), QPointF(i.rect.right() - 2, i.rect.bottom() - 2), off ? QColor(Qt::gray) : i.color, QColor(), 2, dash(i.line, 2) });
         }
+    }
+    list.push_back(Clip {});
+}
+
+// Where the pointer is in another chart
+void ChartScene::drawLinked(DrawList &list) const
+{
+    if (inside_) return;
+    const Theme &t = spec_.theme;
+    list.push_back(Clip { plot_ });
+    if (const std::optional<QPointF> p = pointedAt())
+        list.push_back(Shape { Shape::Line, QPointF(p->x(), plot_.top()), QPointF(p->x(), plot_.bottom()), t.marker, QColor(), 1, {} });
+    // which on a scatter is a dot for each series
+    if (linked_.moment && scatter()) for (const SeriesSpec &s : spec_.series) {
+        const int i = visible(s) ? sampleAt(s, *linked_.moment) : -1;
+        if (i < 0) continue;
+        const QPointF p = position(s.id, i), half(gl_marker / 2 * spec_.scale, gl_marker / 2 * spec_.scale);
+        list.push_back(Shape { Shape::Ellipse, p - half * 1.6, p + half * 1.6, t.background, QColor(), 1, {} });
+        list.push_back(Shape { Shape::Ellipse, p - half, p + half, t.text, QColor(), 1, {} });
     }
     list.push_back(Clip {});
 }
@@ -1807,6 +2020,7 @@ void ChartScene::drawOverlay(DrawList &list) const
         list.push_back(Text { number(std::round(w.sweep / (2 * M_PI) * 100), 0) + "%", large, s->color, wedge(*s, s->data->column(s->y)->count()).centre, Qt::AlignHCenter | Qt::AlignVCenter });
         list.push_back(Text { pick_.sample < s->data->keys().size() ? s->data->keys()[pick_.sample] : QString(), t.legend, t.marker, QPointF(plot_.center().x(), plot_.top()), Qt::AlignHCenter | Qt::AlignTop });
     }
+    drawLinked(list);
     list.push_back(Clip { plot_ });
     if (!pie()) for (auto i = hovered_.constBegin(); i != hovered_.constEnd(); ++i) {
         const SeriesSpec *s = series(i.key());

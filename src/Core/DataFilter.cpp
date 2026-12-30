@@ -6077,6 +6077,7 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
 
                 foreach(IntervalItem *ii, ride->intervals()) {
 
+                    if (df->pointed && ii != df->pointed) continue;
                     double value=0;
                     QString asstring;
                     if(symbol == "date") {
@@ -6117,8 +6118,8 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                     } else if(symbol == "route") {
                         asstring = ii->route.toString();
                     } else if(symbol == "selected") {
-                        value = ii->selected;
-                        asstring = QString("%1").arg(ii->selected);
+                        value = ii->selected || df->pointed;
+                        asstring = QString("%1").arg(value);
                     } else {
                         value = ii->getForSymbol(df->lookupMap.value(symbol,""), GlobalContext::context()->useMetricUnits);
                         if (wantstrings) e ? asstring = e->toString(value) : "(null)";
