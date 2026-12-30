@@ -39,10 +39,12 @@ int FixPyRunner::run(QString source, QString scriptKey, QString &errText)
         params.rideItem = rideItem;
         params.script = QString(line);
 
-        // activities are saved here, on the GUI thread, once the script has finished,
+        // activities are saved and deleted here, on the GUI thread, once the script has finished,
         // not in a Fix run by GC.postProcess(): that is on the thread of the calling script
         QStringList saveActivities;
+        QList<QPointer<RideItem>> deleteActivities;
         params.saveActivities = useNewThread ? &saveActivities : nullptr;
+        params.deleteActivities = useNewThread ? &deleteActivities : nullptr;
 
         if (useNewThread) {
             QFutureWatcher<void> watcher;
@@ -60,6 +62,9 @@ int FixPyRunner::run(QString source, QString scriptKey, QString &errText)
         foreach (QString fileName, saveActivities) {
             QString error;
             context->athlete->rideCache->saveActivity(context->athlete->rideCache->getRide(fileName), error);
+        }
+        foreach (QPointer<RideItem> item, deleteActivities) {
+            if (item) context->athlete->rideCache->removeRide(item->fileName);
         }
 
         // output on console
@@ -91,6 +96,7 @@ void FixPyRunner::execScript(FixPyRunParams *params)
     ScriptContext scriptContext(params->context, params->rideFile, params->rideItem, false,
                                 false, &editedRideFiles);
     scriptContext.saveActivities = params->saveActivities;
+    scriptContext.deleteActivities = params->deleteActivities;
     python->runline(scriptContext, params->script);
 
     // finish up commands on edited rides

@@ -1265,6 +1265,37 @@ static PyObject *meth_Bindings_saveActivity(PyObject *sipSelf, PyObject *sipArgs
 }
 
 
+PyDoc_STRVAR(doc_Bindings_deleteActivity, "deleteActivity(self, activity: Any) -> bool");
+
+extern "C" {static PyObject *meth_Bindings_deleteActivity(PyObject *, PyObject *, PyObject *);}
+static PyObject *meth_Bindings_deleteActivity(PyObject *sipSelf, PyObject *sipArgs, PyObject *sipKwds)
+{
+    PyObject *sipParseErr = SIP_NULLPTR;
+
+    {
+        PyObject * a0;
+        const ::Bindings *sipCpp;
+
+        static const char *sipKwdList[] = {
+            sipName_activity,
+        };
+
+        if (sipParseKwdArgs(&sipParseErr, sipArgs, sipKwds, sipKwdList, SIP_NULLPTR, "BP0", &sipSelf, sipType_Bindings, &sipCpp, &a0))
+        {
+            bool sipRes;
+
+            sipRes = sipCpp->deleteActivity(a0);
+
+            return PyBool_FromLong(sipRes);
+        }
+    }
+
+    sipNoMethod(sipParseErr, sipName_Bindings, sipName_deleteActivity, doc_Bindings_deleteActivity);
+
+    return SIP_NULLPTR;
+}
+
+
 PyDoc_STRVAR(doc_Bindings_setTag, "setTag(self, name: str, value: str, activity: Any = None) -> bool");
 
 extern "C" {static PyObject *meth_Bindings_setTag(PyObject *, PyObject *, PyObject *);}
@@ -1718,6 +1749,7 @@ static PyMethodDef methods_Bindings[] = {
     {sipName_configChart, SIP_MLMETH_CAST(meth_Bindings_configChart), METH_VARARGS|METH_KEYWORDS, doc_Bindings_configChart},
     {sipName_createXDataSeries, SIP_MLMETH_CAST(meth_Bindings_createXDataSeries), METH_VARARGS|METH_KEYWORDS, doc_Bindings_createXDataSeries},
     {sipName_delTag, SIP_MLMETH_CAST(meth_Bindings_delTag), METH_VARARGS|METH_KEYWORDS, doc_Bindings_delTag},
+    {sipName_deleteActivity, SIP_MLMETH_CAST(meth_Bindings_deleteActivity), METH_VARARGS|METH_KEYWORDS, doc_Bindings_deleteActivity},
     {sipName_deleteActivitySample, SIP_MLMETH_CAST(meth_Bindings_deleteActivitySample), METH_VARARGS|METH_KEYWORDS, doc_Bindings_deleteActivitySample},
     {sipName_deleteSeries, SIP_MLMETH_CAST(meth_Bindings_deleteSeries), METH_VARARGS|METH_KEYWORDS, doc_Bindings_deleteSeries},
     {sipName_deleteXData, SIP_MLMETH_CAST(meth_Bindings_deleteXData), METH_VARARGS|METH_KEYWORDS, doc_Bindings_deleteXData},
@@ -1766,7 +1798,7 @@ sipClassTypeDef sipTypeDef_goldencheetah_Bindings = {
     {
         sipNameNr_Bindings,
         {0, 0, 1},
-        44, methods_Bindings,
+        45, methods_Bindings,
         0, SIP_NULLPTR,
         {SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR, SIP_NULLPTR},
     },

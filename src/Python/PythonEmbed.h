@@ -23,6 +23,7 @@
 #include <QString>
 #include <QMap>
 #include <QStringList>
+#include <QPointer>
 
 #include "RideItem.h"
 #include "Specification.h"
@@ -65,6 +66,8 @@ class ScriptContext {
         // file names of the activities a Python Fix asked to save,
         // NULL where that is not possible
         QStringList *saveActivities = NULL;
+        // the activities it asked to delete, not by name since a save can rename the file
+        QList<QPointer<RideItem>> *deleteActivities = NULL;
 };
 
 // a plain C++ class, no QObject stuff

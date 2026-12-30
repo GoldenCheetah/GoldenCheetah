@@ -1713,6 +1713,22 @@ Bindings::saveActivity(PyObject *activity) const
 }
 
 bool
+Bindings::deleteActivity(PyObject *activity) const
+{
+    ScriptContext scriptContext = python->contexts.value(threadid());
+
+    // the same limits as saveActivity
+    if (scriptContext.deleteActivities == nullptr || scriptContext.item) return false;
+
+    RideItem *item = fromDateTime(activity);
+    if (item == nullptr) return false;
+
+    // deleted once the script has finished
+    if (!scriptContext.deleteActivities->contains(item)) scriptContext.deleteActivities->append(item);
+    return true;
+}
+
+bool
 Bindings::setTag(QString name, QString value, PyObject *activity) const
 {
     bool readOnly = python->contexts.value(threadid()).readOnly;
