@@ -1305,6 +1305,9 @@ GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **h
 
     win = GcWindowRegistry::newGcWindow(type, context);
 
+    // web charts are deprecated, so a new one isn't. One that was saved or shared goes by what it says
+    if (type == GcWindowTypes::Python || type == GcWindowTypes::PythonSeason) win->setProperty("asWeb", false);
+
     // before we do anything, we need to set the perspective, in case
     // the chart uses it to decide something - apologies for the convoluted
     // method to determine the perspective, but its rare to use this outside

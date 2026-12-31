@@ -77,7 +77,7 @@ class PythonChart : public GcChartWindow, public PythonHost {
     Q_PROPERTY(QString script READ getScript WRITE setScript USER true)
     Q_PROPERTY(QString state READ getState WRITE setState USER true)
     Q_PROPERTY(bool showConsole READ showConsole WRITE setConsole USER true)
-    Q_PROPERTY(bool asWeb READ asWeb WRITE setWeb USER true)
+    Q_PROPERTY(bool asWeb READ asWeb WRITE setAsWeb USER true)
 
     public:
         PythonChart(Context *context, bool ridesummary);
@@ -98,6 +98,10 @@ class PythonChart : public GcChartWindow, public PythonHost {
 
         bool asWeb() const { return web->isChecked(); }
         void setWeb(bool);
+
+        // As it was saved. One that does not say is a web chart, as they all were once. They are deprecated,
+        // so only one that was saved as one can still be switched
+        void setAsWeb(bool);
 
         bool showConsole() const { return (showCon ? showCon->isChecked() : consoleSaved); }
         void setConsole(bool);
@@ -129,6 +133,7 @@ class PythonChart : public GcChartWindow, public PythonHost {
         Context *context;
         QString text; // if Rtool not alive
         bool consoleSaved = true; // nor is there a checkbox
+        QLabel *deprecated;
         bool ridesummary;
         QSyntaxHighlighter *syntax;
         PythonScript *runs = NULL; // the script, as the queue has it

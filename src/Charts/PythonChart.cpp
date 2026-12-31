@@ -75,6 +75,10 @@ PythonChart::PythonChart(Context *context, bool ridesummary) : GcChartWindow(con
     QVBoxLayout *clv = new QVBoxLayout(c);
     web = new QCheckBox(tr("Web charting"), this);
     clv->addWidget(web);
+    deprecated = new QLabel(tr("Web charts are deprecated. This one still works, but new ones can't be made. "
+                               "Draw with GC.setChart() and GC.addCurve() instead."), this);
+    deprecated->setWordWrap(true);
+    clv->addWidget(deprecated);
 
     // sert no render widget
     canvas=NULL;
@@ -172,6 +176,15 @@ PythonChart::~PythonChart()
 {
     if (canvas) delete canvas->page();
     removePage();
+}
+
+void
+PythonChart::setAsWeb(bool x)
+{
+    if (python && python->loaded) setWeb(x);
+    else web->setChecked(x); // so that it is saved again
+    web->setHidden(!x);
+    deprecated->setHidden(!x);
 }
 
 // switch between rendering to a web page and rendering to a chart page
