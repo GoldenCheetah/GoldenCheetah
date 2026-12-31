@@ -1318,18 +1318,20 @@ charts convert, and dropped options are listed. *User test:* each chart in norma
 - *Web charting* is on in a new chart today [V, the constructor of `PythonChart`]. It is to be off, and only shown in a chart that was saved with it on. **A saved chart that doesn't say has to stay a web chart**, as that was the default when it was saved. One that is imported from a file counts as saved.
 - In any other chart `GC.webpage()` does nothing but say so in the console, and on the tile. It stays in the API (12).
 - They stay for all of v4.0. When they are removed is question 21.
-- **All five Python charts in our layouts are web charts** [V], so none is left in what we ship. What takes their place is proposed, and Mark has still to agree:
+- **All five Python charts in our layouts are web charts** [V], and **all five are redeveloped. GC4 ships with no HTML pages for charts** (Mark, 31 December 2026). How each is done is proposed:
 
 | Chart | Layout | What it is | Instead |
 |---|---|---|---|
 | Tri Mix | Trends, Triathlon | Pies of activities, time and distance by sport | A User Chart, of the kind `breakdown` |
 | HRV Trends | Trends, Measures | Averages of 7 days in a band of 60 days | A User Chart |
 | SS-SR | Activities, Swim | Stroke rate against pace, over zones | A User Chart, or a script with `GC.setChart` if the zones need it |
-| Images | Activities, General | Pictures of the activity | Not a chart. Taken out, see question 22 |
-| Segments | Activities, General | A map and tables of route segments | Not a chart. Taken out, see question 22 |
+| Images | Activities, General | Pictures of the activity | A tile of our own that shows them. Not a chart, so its design comes with GC4, see question 22 |
+| Segments | Activities, General | A map and tables of route segments | Tiles: a table and a route, as the Overview has both. What it needs beyond those comes with the design of GC4, see question 22 |
+
+The first three are done in M12. Images and Segments stay as they are in our layouts until theirs are done, which has to be before v4.0.
 
 *Exit:* the same script gives the same chart in a window and on a tile. A tile that can't be seen runs nothing. Nothing goes to the wrong chart, or crashes, when the activity is changed quickly, or a tile, tab or athlete is closed, with several script tiles and a User Chart with a Python formula on one page.
-A layout goes through a build without Python and R and back, and is the same. No layout that we ship has a web chart. The time to select a ride with several script tiles is recorded. A web chart that was saved by an older release works as it did, and a new one can't be made. *User test:* your own scripts on an Overview.
+A layout goes through a build without Python and R and back, and is the same. No layout that we ship has a web chart, but for Images and Segments until they are done. The time to select a ride with several script tiles is recorded. A web chart that was saved by an older release works as it did, and a new one can't be made. *User test:* your own scripts on an Overview.
 
 **If the design is not back when this is done:** qwt out of the calculations, and S13 and S33, both from M11. Neither needs the design.
 
@@ -2759,7 +2761,7 @@ Moving providers off the GUI thread needs care. The DataFilter parser uses globa
 | 19 | Where are notes, and names of reference lines, kept? | For M10, with the drag on AllPlot |
 | 20 | Does a chart saved with *Animate* off stay still when *Motion* is on by default? | For M13 |
 | 21 | When are Python web charts removed, and `GC.webpage()` with them? | **Decided:** not in v4.0 (Mark, 31 December 2026). Users get time to move. Which later release is open |
-| 22 | Do Images and Segments get something in their place? | Not in this plan, as neither is a chart. For the use cases of GC4. Layouts that users have keep them |
+| 22 | When are Images and Segments redeveloped, and as what? | **Decided:** they are, before v4.0 (Mark, 31 December 2026). As tiles, once the design of GC4 says what they are to do. They need a milestone then |
 | 23 | Do averages in the legend leave out zeros where our metrics do? | **Decided: no, and no exceptions** (Mark, 31 December 2026). They are of what is plotted (7.6) |
 
 The order of work is in section 11.
