@@ -20,6 +20,7 @@
 #define _GC_OverviewItem_h 1
 
 // basics
+#include <QJsonObject>
 #include "ChartSpace.h"
 #include "MetricSelect.h"
 #include "DataFilter.h"
@@ -110,6 +111,34 @@ class OverviewItemConfig : public QWidget
         // background color
         ColorButton *bgcolor;
 
+};
+
+// A tile that only another version of GoldenCheetah knows. It is kept, and saved as it was
+class UnknownOverviewItem : public ChartSpaceItem
+{
+    Q_OBJECT
+
+    public:
+
+        UnknownOverviewItem(ChartSpace *parent, const QJsonObject &saved);
+        ~UnknownOverviewItem();
+
+        void itemPaint(QPainter *painter) override { paintMessage(painter, why()); }
+        void itemGeometryChanged() override {}
+        void setData(RideItem *) override {}
+        void setDateRange(DateRange) override {}
+        void setCompared(const QVector<TileSubject> &) override {}
+        QWidget *config() override { return settings; }
+
+        // all it was saved with, but for where it is, as the members of a JSON object
+        QString members() const;
+
+    private:
+
+        static QString why();
+
+        const QJsonObject saved;
+        QPointer<QWidget> settings;
 };
 
 class KPIOverviewItem : public ChartSpaceItem

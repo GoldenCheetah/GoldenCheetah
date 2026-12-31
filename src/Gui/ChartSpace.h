@@ -84,6 +84,9 @@ class ChartSpaceItem : public PageItem
         virtual bool growsToCompare() const { return false; } // when there are more than there is room for
         int deepToCompare(double width) const;
         QColor textColor() const;
+        bool inSight() const;           // it is on the page, and that is on the screen
+        QRectF inside() const;          // under its name
+        void paintMessage(QPainter *painter, const QString &text) const; // in place of what it shows
         double cornerRadius() const;
         QRectF subjectsArea() const { return QRectF(40, 122, geometry().width() - 80, 56); } // for their names, under the title
         virtual QRectF hotspot() { return QRectF(0,0,0,0); } // don't steal events from this area of the item

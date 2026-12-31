@@ -16,6 +16,7 @@ struct ChartProperty
     bool known;                 // or we don't know how to save one of this type
 
     static QList<ChartProperty> read(const QObject *chart);
+    // the type may be blank, if it was kept from a .gchart file by a build that doesn't have the chart
     static void write(QObject *chart, const QString &name, const QString &type, const QString &value);
 
     // the type is not in a .gchart file, so look for it. Blank when the chart has no such property

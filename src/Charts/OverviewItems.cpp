@@ -82,6 +82,31 @@ static void setFilter(ChartSpaceItem *item, Specification &spec)
         spec.setFilterSet(item->parent->filters(item, item->parent->context, DataFilter::filtersOf(item->parent->context)));
 }
 
+UnknownOverviewItem::UnknownOverviewItem(ChartSpace *parent, const QJsonObject &saved) : ChartSpaceItem(parent, saved["name"].toString()), saved(saved)
+{
+    type = saved["type"].toInt();
+    settings = new QLabel(why());
+    settings->hide();
+}
+
+UnknownOverviewItem::~UnknownOverviewItem() { delete settings; }
+
+QString
+UnknownOverviewItem::why()
+{
+    return tr("This version of GoldenCheetah can't show this tile. It is kept as it was.");
+}
+
+QString
+UnknownOverviewItem::members() const
+{
+    QJsonObject rest = saved;
+    for (const char *place : { "type", "span", "deep", "column", "order", "row" }) rest.remove(place);
+    if (!rest.contains("name")) rest["name"] = "";
+    const QString json = Utils::jsonescape(QJsonDocument(rest).toJson(QJsonDocument::Compact));
+    return json.mid(1, json.length() - 2);
+}
+
 RPEOverviewItem::RPEOverviewItem(ChartSpace *parent, QString name) : ChartSpaceItem(parent, name)
 {
     // a META widget, "RPE" using the FOSTER modified 0-10 scale

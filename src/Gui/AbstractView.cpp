@@ -1019,7 +1019,7 @@ bool ViewParser::startElement( const QString&, const QString&, const QString &na
 
         // new chart
         type = static_cast<GcWinID>(typeStr.toInt());
-        chart = GcWindowRegistry::newGcWindow(type, context);
+        chart = GcWindowRegistry::newGcWindow(type, context, true);
         if (chart != NULL) {
             chart->setProperty("title", QVariant(title));
         }

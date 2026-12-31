@@ -302,6 +302,25 @@ ChartSpaceItem::textColor() const
     return GCColor::luminance(RGBColor(const_cast<ChartSpaceItem*>(this)->color())) < 127 ? QColor(200,200,200) : QColor(70,70,70);
 }
 
+bool ChartSpaceItem::inSight() const { return onscene && parent->isVisible() && parent->inView(this); }
+QRectF ChartSpaceItem::inside() const { return QRectF(20, ROWHEIGHT * 2, geometry().width() - 40, geometry().height() - (ROWHEIGHT * 2 + 20)); }
+
+void
+ChartSpaceItem::paintMessage(QPainter *painter, const QString &text) const
+{
+    painter->setPen(textColor());
+    painter->setFont(parent->smallfont);
+
+    // of what doesn't fit the end is shown, as scripts say last what is wrong
+    const QRectF in = inside();
+    const int how = Qt::AlignLeft | Qt::TextWrapAnywhere;
+    const bool fits = painter->boundingRect(in, how | Qt::AlignTop, text).height() <= in.height();
+    painter->save();
+    painter->setClipRect(in, Qt::IntersectClip);
+    painter->drawText(in, how | (fits ? Qt::AlignTop : Qt::AlignBottom | Qt::TextDontClip), text); // or Qt leaves out the last lines
+    painter->restore();
+}
+
 bool
 ChartSpaceItem::paintCompared(QPainter *painter) const
 {
@@ -797,8 +816,7 @@ ChartSpace::viewChanged()
     if (held.started) dragged();
     if (full && full->onscene && group->state() != QAbstractAnimation::Running) full->setGeometry(filled());
 
-    if (!isVisible()) return;
-    foreach (ChartSpaceItem *item, items) if (item->onscene && inView(item)) item->seen();
+    foreach (ChartSpaceItem *item, items) if (item->inSight()) item->seen();
 }
 
 void

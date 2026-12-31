@@ -92,10 +92,14 @@ GcWindowRegistry::initialize()
     { VIEW_ANALYSIS, tr("Pedal Force vs Velocity"),GcWindowTypes::PfPv },
     { VIEW_ANALYSIS, tr("Heartrate vs Power"),GcWindowTypes::HrPw },
     { VIEW_ANALYSIS, tr("Map"),GcWindowTypes::RideMapWindow },
+#ifdef GC_WANT_R
     { VIEW_ANALYSIS, tr("R Chart"),GcWindowTypes::RConsole },
     { VIEW_TRENDS|VIEW_PLAN, tr("R Chart "),GcWindowTypes::RConsoleSeason },
+#endif
+#ifdef GC_WANT_PYTHON
     { VIEW_ANALYSIS, tr("Python Chart"),GcWindowTypes::Python },
     { VIEW_TRENDS|VIEW_PLAN, tr("Python Chart "),GcWindowTypes::PythonSeason },
+#endif
     //{ VIEW_ANALYSIS, tr("Bing Map"),GcWindowTypes::BingMap },
     { VIEW_ANALYSIS, tr("Scatter"),GcWindowTypes::Scatter },
     { VIEW_ANALYSIS, tr("Aerolab"),GcWindowTypes::Aerolab },
@@ -165,9 +169,23 @@ GcWindowRegistry::relevanceForId(GcWinID id)
     return 0;
 }
 
+// one that this build can't show. What was saved of it is saved again
+static GcChartWindow *
+keptWindow(Context *context)
+{
+    GcChartWindow *returning = new GcChartWindow(context);
+    QLabel *why = new QLabel(GcWindowRegistry::tr("This version of GoldenCheetah can't show this chart. It is kept as it was."));
+    why->setAlignment(Qt::AlignCenter);
+    why->setWordWrap(true);
+    QVBoxLayout *layout = new QVBoxLayout;
+    layout->addWidget(why);
+    returning->setChartLayout(layout);
+    return returning;
+}
+
 // instantiate a new window
 GcChartWindow *
-GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
+GcWindowRegistry::newGcWindow(GcWinID id, Context *context, bool keeps)
 {
     GcChartWindow *returning = NULL;
 
@@ -181,15 +199,15 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
     case GcWindowTypes::RConsole: returning = new RChart(context, true); break;
     case GcWindowTypes::RConsoleSeason: returning = new RChart(context, false); break;
 #else
-    case GcWindowTypes::RConsole: returning = new GcChartWindow(context); break;
-    case GcWindowTypes::RConsoleSeason: returning = new GcChartWindow(context); break;
+    case GcWindowTypes::RConsole: returning = keptWindow(context); break;
+    case GcWindowTypes::RConsoleSeason: returning = keptWindow(context); break;
 #endif
 #ifdef GC_WANT_PYTHON
     case GcWindowTypes::Python: returning = new PythonChart(context, true); break;
     case GcWindowTypes::PythonSeason: returning = new PythonChart(context, false); break;
 #else
     case GcWindowTypes::PythonSeason:
-    case GcWindowTypes::Python: returning = new GcChartWindow(context); break;
+    case GcWindowTypes::Python: returning = keptWindow(context); break;
 #endif
     case GcWindowTypes::Distribution: returning = new RetiredDistribution(context); id=GcWindowTypes::UserTrends; break; // now a User Chart, in Plan too - note id gets reset
     case GcWindowTypes::PerformanceManager: 
@@ -272,7 +290,12 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context)
     case GcWindowTypes::Calendar: returning = new CalendarWindow(context); break;
     case GcWindowTypes::Agenda: returning = new AgendaWindow(context); break;
     case GcWindowTypes::PlanAdherence: returning = new PlanAdherenceWindow(context); break;
-    default: return NULL; break;
+    case GcWindowTypes::Race: // deprecated, and nothing took their place
+    case GcWindowTypes::Train: return NULL;
+    default:
+        if (!keeps || static_cast<int>(id) <= 0) return NULL;
+        returning = keptWindow(context);
+        break;
     }
     if (returning) returning->setProperty("type", QVariant::fromValue<GcWinID>(id));
     return returning;

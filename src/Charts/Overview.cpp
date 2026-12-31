@@ -235,6 +235,14 @@ OverviewWindow::getConfiguration() const
         config += "\"order\":" + QString("%1").arg(item->order) + ",";
         if (item->row >= 0) config += "\"row\":" + QString("%1").arg(item->row) + ",";
 
+        // one that isn't known here is saved as it was
+        if (UnknownOverviewItem *unknown = qobject_cast<UnknownOverviewItem*>(item)) {
+            config += unknown->members() + " }";
+            if (space->allItems().last() != item) config += ",";
+            config += "\n";
+            continue;
+        }
+
         if (item->type != OverviewItemType::USERCHART) {
             config += "\"color\":\"" + item->bgcolor + "\",";
         }
@@ -547,6 +555,12 @@ defaultsetup:
                 add->datafilter = datafilter;
                 space->addItem(order,column,span,deep, add);
             }
+            break;
+
+        // from another version, which may be used again
+        default :
+            add = new UnknownOverviewItem(space, obj);
+            space->addItem(order,column,span,deep, add);
             break;
         }
 

@@ -5,6 +5,7 @@
 
 #include <QDataStream>
 #include <QDate>
+#include <QMap>
 #include <QMetaProperty>
 #include <QTime>
 #include <QVariant>
@@ -46,6 +47,16 @@ fromText(const QString &type, const QString &text)
     return QVariant();
 }
 
+// A chart that this build doesn't have, as those in Python and R, is an empty window. It has none of the
+// properties that were saved, so holds on to them as they were
+static const char *gl_kept = "savedProperties";
+
+static bool
+keeps(const QObject *chart)
+{
+    return !qstrcmp(chart->metaObject()->className(), "GcChartWindow");
+}
+
 QList<ChartProperty>
 ChartProperty::read(const QObject *chart)
 {
@@ -58,13 +69,25 @@ ChartProperty::read(const QObject *chart)
         add.known = toText(add.type, p.read(chart), add.value);
         list << add;
     }
+    const QVariantMap kept = chart->property(gl_kept).toMap();
+    for (auto i = kept.begin(); i != kept.end(); ++i) {
+        const QStringList saved = i.value().toStringList();
+        list << ChartProperty { i.key(), saved[0], saved[1], true };
+    }
     return list;
 }
 
 void
 ChartProperty::write(QObject *chart, const QString &name, const QString &type, const QString &value)
 {
-    const QVariant v = fromText(type, value);
+    if (keeps(chart) && chart->metaObject()->indexOfProperty(name.toLatin1()) < 0) {
+        QVariantMap kept = chart->property(gl_kept).toMap();
+        kept.insert(name, QStringList { type, value });
+        chart->setProperty(gl_kept, kept);
+        return;
+    }
+
+    const QVariant v = fromText(type.isEmpty() ? typeOf(chart, name) : type, value);
     if (v.isValid()) chart->setProperty(name.toLatin1(), v);
 }
 

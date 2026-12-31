@@ -982,7 +982,7 @@ GcChartWindow::serializeChartToQTextStream(QTextStream& out) {
     out <<"\t\t\"PROPERTIES\":{\n";
 
     foreach (const ChartProperty &p, ChartProperty::read(this))
-        if (p.known) out<<"\t\t\t\""<<p.name<<"\":\""<<(p.type == "QString" ? Utils::jsonprotect(p.value) : p.value)<<"\",\n";
+        if (p.known) out<<"\t\t\t\""<<p.name<<"\":\""<<(p.type == "QString" || p.type.isEmpty() ? Utils::jsonprotect(p.value) : p.value)<<"\",\n";
 
     // a last unused property, just to make it well formed json
     // regardless of how many properties we ever have

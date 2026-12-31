@@ -277,10 +277,10 @@ Perspective::importChart(QMap<QString,QString>properties, bool select)
     prop.toFront();
     while(prop.hasNext()) {
         prop.next();
-        if (prop.key() == "VIEW" || prop.key()=="TYPE") continue;
+        if (prop.key() == "VIEW" || prop.key()=="TYPE" || prop.key() == "__LAST__") continue;
 
         const QString type = ChartProperty::typeOf(chart, prop.key());
-        ChartProperty::write(chart, prop.key(), type, type == "QString" ? Utils::jsonunprotect(prop.value()) : prop.value());
+        ChartProperty::write(chart, prop.key(), type, type == "QString" || type.isEmpty() ? Utils::jsonunprotect(prop.value()) : prop.value());
     }
 
     // now set managed properties etc
@@ -1612,7 +1612,7 @@ Perspective::toXml(QTextStream &out)
         foreach (const ChartProperty &p, ChartProperty::read(chart))
             out<<"\t\t<property name=\""<<Utils::xmlprotect(p.name)<<"\" "
                <<"type=\""<<p.type<<"\" "
-               <<"value=\""<<(p.type == "QString" ? Utils::xmlprotect(p.value) : p.value)<<"\" />\n";
+               <<"value=\""<<(p.type == "QString" || p.type.isEmpty() ? Utils::xmlprotect(p.value) : p.value)<<"\" />\n";
         out<<"\t</chart>\n";
     }
     out<<"</layout>\n";
