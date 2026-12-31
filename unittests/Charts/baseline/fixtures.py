@@ -134,7 +134,7 @@ def user(type_, c): return window(type_, c['title'], settings=json.dumps(c))
 python_lines = '''
 GC.setChart(title="Python lines", type=GC.CHART_LINE, legpos=2)
 secs = GC.series(GC.SERIES_SECS)
-GC.addCurve(name="Power", x=secs, y=GC.series(GC.SERIES_WATTS), xaxis="Time", yaxis="Watts", color="#ffaa00", symbol=0, size=2, opacity=100)
+GC.addCurve(name="Power", x=secs, y=GC.series(GC.SERIES_WATTS), xaxis="Time", yaxis="Watts", color="#ffaa00", symbol=0, size=2)
 GC.addCurve(name="HR", x=secs, y=GC.series(GC.SERIES_HR), xaxis="Time", yaxis="BPM", color="#ff0000", symbol=0, size=2, line=2, opacity=100)
 GC.setAxis("Time", type=GC.AXIS_TIME, align=0)
 GC.setAxis("BPM", align=3, min=40, max=220)

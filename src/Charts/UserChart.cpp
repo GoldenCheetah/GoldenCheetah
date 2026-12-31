@@ -1517,7 +1517,6 @@ UserChart::write(const GenericChartInfo &chartinfo, const QList<GenericSeriesInf
         out << "\"color\": \""   << series.color << "\", ";
         out << "\"opacity\": "   << series.opacity << ", ";
         out << "\"legend\": "    << (series.legend ? "true" : "false") << ", ";
-        out << "\"opengl\": "    << (series.opengl ? "true" : "false") << ", ";
         out << "\"datalabels\": "    << (series.datalabels ? "true" : "false") << ", ";
         out << "\"aggregate\": " << static_cast<int>(series.aggregateby) << ", ";
         out << "\"fill\": "    << (series.fill ? "true" : "false"); // NOTE: no trailing comma- when adding something new
@@ -1641,6 +1640,7 @@ UserChart::read(const QString &x, GenericChartInfo &chartinfo, QList<GenericSeri
         add.size = series["size"].toDouble();
         add.color = series["color"].toString();
         add.opacity = series["opacity"].toDouble();
+        if (series.contains("opengl") && add.opacity == 1) add.opacity = 100; // from before that was no longer saved, when OpenGL drew it solid
         add.legend = series["legend"].toBool();
         add.opengl = series["opengl"].toBool();
         if (series.contains("aggregate")) add.aggregateby = static_cast<RideMetric::MetricType>(series["aggregate"].toInt());

@@ -217,6 +217,12 @@ QString jsonDiffers(const QJsonValue &was, const QJsonValue &now, QString path)
             if (b.value("type").toInt() != OverviewItemType::USERCHART || kind != (type == OverviewItemType::ZONE ? "zones" : "breakdown")) return path + " is not a User Chart of its kind but " + kind;
             for (const char *gone : { "type", "series", "polarized", "symbol", "meta", "color", "datafilter" }) a.remove(gone);
         }
+        // a curve that could not be seen can be, once, and what says that it is an old one is not saved
+        if (a.contains("opengl")) {
+            if (b.contains("opengl")) return path + " still has opengl";
+            a.remove("opengl");
+            if (a["opacity"].toDouble() == 1) a["opacity"] = 100;
+        }
         foreach (QString key, a.keys()) {
             // the x axis of a User Chart always has the colour of the theme
             if ((key == "axiscolor" || key == "labelcolor") && a["orientation"].toInt() == Qt::Horizontal) continue;

@@ -1966,7 +1966,7 @@ fixture rounds them. `l1_sustain` to `l10_sustain` are 0 for any interval, by de
 5. *Dates count from the start of each range*, with the real date in the legend. Recommended, as ranges would otherwise be drawn one after the other.
 6. *Nothing ticked draws nothing*, where the old charts vary. Recommended, as showing the selected ride would look like a comparison.
 
-**Found, and not changed:** the Model curve of the shipped ODPM chart has an opacity of 1%, so it can't be seen, with QtCharts either.
+**Found, and changed in M9b:** the Model curve of the shipped ODPM chart has an opacity of 1%, so it can't be seen, with QtCharts either. So have 13 others that we ship, in Weight Trend, Energy and Nutrition. They are read as 100% (12).
 
 #### M6 results: finished 24 December 2026
 
@@ -2696,8 +2696,8 @@ These are file formats or public interfaces, whatever they look like in the code
 | qwt values in `LTMSettings` | Curve style is stored as the qwt enum minus one, symbol style as the raw enum [V]. Use our own enums with an explicit mapping |
 | Combo indexes | Power Duration `mode`, Histogram `series`, Scatter x and y are saved as list positions [R]. List order is a file format |
 | Theme colours | `QColor(1,1,n)` means theme slot *n* [V]. Slots are never renumbered |
-| Overview and User Chart JSON | Including the `opengl` key: still accepted, still ignored |
-| Python and R chart API | Function names, argument order, defaults and constants |
+| Overview and User Chart JSON | The `opengl` key is no longer written. A chart that has it is from before v4.0, and a curve of it with an opacity of 1% is read as 100% (Mark, 31 December 2026) |
+| Python and R chart API | Function names, argument order, defaults and constants. The default opacity of a curve in Python was 0, which can't be seen, and is 100 as in R since M9b (Mark, 31 December 2026) |
 | Tags of Aerolab in a ride | `aerolab.Cda`, `aerolab.Crr`, `aerolab.Eta`, `aerolab.Rho`, `aerolab.EOffset`, `aerolab.Comment` and `Total Weight`, written by *Save parameters* [V] |
 | DataFilter `curve()` and `annotate()` | They reach into the chart and must keep working [R] |
 

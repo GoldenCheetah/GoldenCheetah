@@ -140,6 +140,19 @@ void testSettings(Context *context, Results &results)
     foreach (QWidget *w, QApplication::allWidgets()) if (ChartSettings *one = qobject_cast<ChartSettings*>(w)) { dialogs++; capped += one->maximumHeight() < QWIDGETSIZE_MAX || one->maximumWidth() < QWIDGETSIZE_MAX; }
     results.check("the dialog can be made larger", dialogs && !capped, QString("%1 of %2 can't").arg(capped).arg(dialogs));
 
+    // a curve of an old chart that can't be seen is drawn, and one that is made so now stays so
+    for (const bool old : { true, false }) for (const int opacity : { 1, 2, 40, 100 }) {
+        GenericChartInfo info;
+        QList<GenericSeriesInfo> some;
+        QList<GenericAxisInfo> none;
+        UserChart::read(QString("{\"type\":1,\"SERIES\":[{\"name\":\"A\",\"opacity\":%1%2}]}").arg(opacity).arg(old ? ",\"opengl\":true" : ""), info, some, none);
+        const QString saved = UserChart::write(info, some, none);
+        const int was = some[0].opacity;
+        UserChart::read(saved, info, some, none);
+        const int expected = old && opacity == 1 ? 100 : opacity;
+        results.check(QString("an opacity of %1 in %2 chart").arg(opacity).arg(old ? "an old" : "a new"), was == expected && some[0].opacity == expected && !saved.contains("opengl"), QString("%1, then %2").arg(was).arg(some[0].opacity));
+    }
+
     settings->resize(480, 640);
     for (int i=0; i<tabs->count(); i++) {
         tabs->setCurrentIndex(i);
