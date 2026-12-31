@@ -868,7 +868,7 @@ Only the User Chart exists in both [R]. The aim is one page system in which **an
 
 - A `QWidget` that places items with the `ChartSpace` layout algorithm. A tab is an item that fills the page.
 - One GPU surface draws all native charts, tiles, titles and frames.
-- Maps, web, video, calendar and metadata stay **real widgets**, placed by the same layout. `ChartPage` can't hold one yet, which is for M11 [V]. Python web charts are deprecated (M12) and don't get a place on it. A page must hold
+- Maps, web, video, calendar and metadata stay **real widgets**, placed by the same layout. `ChartPage` can't hold one yet, which is for M11 [V]. Web pages, of Python or of the Web page chart, are on a tab only and don't get a place on an Overview (M12, Mark, 31 December 2026). A page must hold
   both, which is why the container is a widget and not a `QGraphicsScene`.
 - Widgets always sit above the surface. While being dragged, a widget is replaced by a snapshot.
 - The page owns drag, resize, title, menu, selection and visibility. Charts lose that code.
@@ -1043,7 +1043,7 @@ Asked for by Mark, 28 December 2026, after the reviews of parts 1 to 17 found ab
 3. **Tell Mark** what was found and what is recommended, before any of it is changed.
 4. **Fix it.** Every item gets a row: what was done, where, and which check covers it, or that none does. What is not fixed gets a milestone or an issue.
 5. **Review the fixes**, by someone other than their author, and only those. Fix what that finds, and go on until one finds nothing that matters. Reviewers read, and do not build. All of this is before build 2.
-6. **Then squash**, once. The inventory is up to date before that and not after it. After the push, look at GitHub Actions and AppVeyor to the end: Windows and Linux are only built there.
+6. **Then squash**, once. The inventory is up to date before that and not after it. Don't wait for GitHub Actions and AppVeyor after a push, as there are local builds (Mark, 31 December 2026). Windows and Linux are only built there, so look at the last result when the next milestone starts.
 
 **What to keep to while building.** Each of these went wrong at least once in parts 1 to 17:
 
@@ -1331,7 +1331,14 @@ charts convert, and dropped options are listed. *User test:* each chart in norma
 - **The script is edited in a plain box in the settings of the tile**, as M13 will replace those. The console stays in the window.
 - **A tile of a type that is not known is lost today:** `Overview.cpp` skips it when it loads, and the next save is without it [V]. A build without Python or R has to keep the tile, say why it is empty, and write it back as it was. The same for any type that is not known.
 
-**Python web charts are deprecated** (Mark, 31 December 2026): those with *Web charting* on, which call `GC.webpage()`. The Web page chart, maps, and the HTML charts of Train are taken as not meant, which Mark has still to confirm.
+**Python web charts are deprecated** (Mark, 31 December 2026): those with *Web charting* on, which call `GC.webpage()`.
+**A web page is on a tab of its own, and never on an Overview** (Mark, 31 December 2026). That is the rule, and it must not be possible to make a chart on an Overview that is not drawn by us.
+
+- So a Python tile has no *Web charting* at all, and `GC.webpage()` on one draws nothing and says why.
+- **The Web page chart stays**, on a tab only. It never becomes a tile, not in M11 either.
+- **The HTML charts of Train are deprecated entirely.** They are not part of M12. When they go is question 24.
+- Maps stay as they are.
+
 
 - **Those that users have are supported, and no new ones can be made** (Mark, 31 December 2026). One that was saved opens, runs and is saved as before, in a window, with a line in its settings that says web charts are deprecated.
 - *Web charting* is on in a new chart today [V, the constructor of `PythonChart`]. It is to be off, and only shown in a chart that was saved with it on. **A saved chart that doesn't say has to stay a web chart**, as that was the default when it was saved. One that is imported from a file counts as saved.
@@ -2800,6 +2807,8 @@ Moving providers off the GUI thread needs care. The DataFilter parser uses globa
 | 21 | When are Python web charts removed, and `GC.webpage()` with them? | **Decided:** not in v4.0 (Mark, 31 December 2026). Users get time to move. Which later release is open |
 | 22 | When are Images and Segments redeveloped, and as what? | **Decided:** they are, before v4.0 (Mark, 31 December 2026). As tiles, once the design of GC4 says what they are to do. They need a milestone then |
 | 23 | Do averages in the legend leave out zeros where our metrics do? | **Decided: no, and no exceptions** (Mark, 31 December 2026). They are of what is plotted (7.6) |
+| 24 | When do the HTML charts of Train go? | **Decided:** they are deprecated entirely (Mark, 31 December 2026). Taken to be *HTML Chart* and *Video + HTML*, and not *Live Map*, which is a map. What takes their place and the release are open. For M11, with the rest of Train |
+| 25 | Can a new Python web chart still be made, on a tab? | Mark first said no new ones, and later that who really wants one has it on a tab (both 31 December 2026). To be asked before that part of M12 |
 
 The order of work is in section 11.
 
