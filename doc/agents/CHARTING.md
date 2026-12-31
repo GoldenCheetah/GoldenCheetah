@@ -526,7 +526,7 @@ milestone records its times next to the baseline.
 - **Animation has a target, not a pass mark:** all charts visible on a page animate together within 16.7 ms per frame (60 frames per
   second). Today's charts do not animate, so there is nothing to be no worse than. It is measured and reported at every milestone.
 - **Every milestone is built, tested and signed off on macOS** (decided by Mark, 22 December 2026). Windows and Linux are not part of any
-  exit test. The code stays portable, through QRhi, and they are checked once the plan is complete.
+  exit test before M15. The code stays portable, through QRhi, and they have milestones of their own at the end, M15 and M16 (Mark, 31 December 2026).
 
 **Design for the typical ride: 2 hours, 7 series, 1 s sampling, 50,400 points.** The 5-hour, 10-series ride (180,000 points) is the
 stress case. It must also pass, but choices are made for the typical ride.
@@ -997,6 +997,8 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M11** | Tabs, tiles, Train | qwt removed | L | Not started | |
 | **M13** | Design system | A modern design for all charts, from one set of type, spacing, strengths and motion, and the settings panel | L | Not started | |
 | **M14** | Translation | Every word of a chart we ship in the language of the user, those in formulas too | M | Not started | |
+| **M15** | Windows port | Built, tested and tuned on Windows, on Direct3D | L | Not started | |
+| **M16** | Linux port | The same on Linux, on Vulkan or OpenGL | L | Not started | |
 
 Status is one of: not started, in progress, ready for user testing, signed off. Sizes are relative. There are no dates.
 
@@ -1095,11 +1097,13 @@ Unify Charts: <description> Part x of y
 | 28, 29 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
 | 30 | Unify Charts: Design system | M13 |
 | 31 | Unify Charts: Translation | M14 |
+| 32 | Unify Charts: Windows port | M15 |
+| 33 | Unify Charts: Linux port | M16 |
 
 **From M7 there is a commit for each chart that is converted** (Mark, 25 December 2026), after those of what they share, and the old versions go in the last. So each can be reviewed, and
 reverted, on its own. Each has to build and pass the tests of its charts. M8 to M10 are done the same way, which adds to the parts above.
 
-M12 was added after Part 5, M6a after Part 6, translation during M7, the design system during M8, a part for each chart, M9a and M10a before M9, and M9b after M9a, so there are now 31 parts. Titles keep "of 18" until they are all renumbered, as below.
+M12 was added after Part 5, M6a after Part 6, translation during M7, the design system during M8, a part for each chart, M9a and M10a before M9, M9b after M9a, and the ports at the end, so there are now 33 parts. Titles keep "of 18" until they are all renumbered, as below.
 
 **Fixes found on the way that are not part of the plan keep commits of their own**, so that the history shows them. They have plain titles
 with no part number, and go before the milestone they were found in. One that needs the code or the checks of that milestone goes after it, as seven do after Part 18. From M0:
@@ -1125,7 +1129,7 @@ If the number of parts changes, every title is renumbered in one go before the P
 - Until a chart's old code is deleted, a hidden setting switches between old and new. **The old code is deleted only after sign-off.**
 - Rebase on `master` at the start of every milestone, before its first build. If `master` changed a chart, take its baseline again.
 - If a milestone fails its exit test, stop and decide. Do not carry the failure into the next one.
-- The PR is finished when the last milestone, M14, is signed off, or at an agreed stopping point (11.5).
+- The PR is finished when the last milestone, M16, is signed off, or at an agreed stopping point (11.5).
 
 **ChartTest** is a throwaway athlete with synthetic rides: the typical 2-hour ride, the 5-hour stress ride, and 77 others over six months.
 `util/make_charttest_athlete.py` creates it, identically every time. `unittests/Charts/baseline/mixed.py` adds a winter to it for the checks of dates: runs, swims, two activities a day, other sample rates, some that are planned, and New Year.
@@ -1440,6 +1444,30 @@ gives the chart to someone else. The formulas in the layouts we ship are XML, an
 **`tr()` itself should come earlier, before a version with converted charts is released**, as the words in every chart saved until then stay as they are. The rest can wait until the end, when no more words are being added.
 
 *Exit:* a test makes every kind of chart and layout we ship in a made-up language, and finds no word that is not translated. A chart saved in one language opens in another. *User test:* the application in French or German.
+
+#### M15 and M16: Windows and Linux
+
+Added by Mark, 31 December 2026: build on those platforms, and adapt the engine to use what each has. Until then all is built, tested and signed off on macOS, and CI only shows that the others build. One milestone for each, as each needs a machine, recordings and a sign-off of its own.
+
+**What is there already.** The engine draws through QRhi, so there is no renderer to write for each platform. By default Qt uses Direct3D 11 on Windows and OpenGL on Linux, where it can also use Vulkan [R]. The shaders are built for all of them, HLSL, GLSL and SPIR-V as well as Metal (`util/build_chart_shaders.py`) [V]. None of it has drawn a chart on a real GPU there.
+
+**Which API is used is not the engine's choice alone.** A window can use only one, and web views choose it for the main window (`RhiCanvas.cpp`). So whether Direct3D 12 or Vulkan is worth it is measured, with a map open, and not assumed. The default stays unless another is better.
+
+**For each:**
+
+1. Build with the Qt that we release with, and with the oldest that we support. `RhiCanvas.cpp` uses a private header of Qt, which a distribution may package apart.
+2. Run the engine's checks and the chart tests, and draw every chart. Fonts differ, so each platform has recordings of its own. The data has to be the same as on macOS.
+3. Look at it on a real screen: text and thin lines at 100, 125, 150 and 200%, two screens with different scales, moving a window between them, a map or web page beside charts, sleep and wake, and a driver that restarts.
+4. Measure it as on macOS: the typical ride and the stress case (6.3), on an integrated GPU as well as a fast one.
+5. Try it with no usable GPU: a virtual machine and remote desktop. It draws with `QPainter`, says so, and does not animate.
+6. What the platform is expected to do: shortcuts, wheel and touchpad, menus and settings windows.
+7. The packages: the Windows installer and the AppImage have what QRhi needs, and start on a clean machine.
+
+**For Linux also:** X11 and Wayland, and Mesa as well as NVIDIA's driver.
+
+*To agree before starting:* which machines, which versions of Windows and Linux, and who tests, as Mark's machine is a Mac.
+
+*Exit:* all checks pass, no chart has other data than on macOS, the targets for time are met or the difference is accepted, and the package starts on a clean machine. *User test:* your own layouts, on that platform.
 
 ### 11.4 Results
 
@@ -2764,7 +2792,7 @@ their scaling because an index is compared with an axis enum [V].
 | One very large PR is hard to review | One or two commits per milestone, in order, with old code removed separately (11.2) |
 | Rebasing after the branch is pushed rewrites its history | Needs a force push of this branch only, never `master`, and Mark's approval each time |
 | QRhi changes in a Qt release | One directory, both ends of the version range in CI, replaceable back-end |
-| Text quality or driver problems on Windows and Linux | **Accepted:** found only after the plan is complete, as it is completed on macOS. Shaders are built for every QRhi back-end from the start, and `QPainter` is the last resort |
+| Text quality or driver problems on Windows and Linux | **Accepted:** found only in M15 and M16, at the end of the plan, as the rest is done on macOS. Shaders are built for every QRhi back-end from the start, and `QPainter` is the last resort |
 | The copy and paste for each series is ported into the new code | The rules and the "add a series" test in 4.4. Refuse it in review |
 | Features lost quietly | Per-chart checklist from the reviews: axis isolation, label placement, dragging from axes, zones that follow CP history, trend forecasts, CSV export |
 | User charts change values when DataFilter is fixed | Tests, release note, own section in the commit message |
