@@ -283,6 +283,7 @@ class UserChartSettings : public QWidget {
         void valuesChanged(); // by something else. The pages wait until they are seen
 
     protected:
+        bool eventFilter(QObject *object, QEvent *event) override;
         void showEvent(QShowEvent *) override;
 
     private:

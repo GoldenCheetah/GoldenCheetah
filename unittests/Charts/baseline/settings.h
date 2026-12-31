@@ -4,6 +4,7 @@
 
 // The checks of the settings of a User Chart, made as the user would. Included by baseline.cpp.
 
+#include "ChartSettings.h"
 #include "DataFilterEdit.h"
 #include "UserChart.h"
 #include "ChartCurves.h"
@@ -114,6 +115,30 @@ void testSettings(Context *context, Results &results)
         titled<QPushButton>(d, "OK")->click();
     });
     results.check("the second has its own axis", count() == 2 && series(1).yname == "bpm" && series(1).color != series(0).color && axis("bpm") >= 0);
+
+    // whatever size it is, nothing on a tab is squashed, and the dialog of a tab may be made larger
+    for (const QSize &size : { QSize(480, 500), QSize(660, 800) }) {
+        settings->resize(size);
+        QStringList low;
+        for (int i=0; i<tabs->count(); i++) {
+            tabs->setCurrentIndex(i);
+            settle(50);
+            foreach (QWidget *w, tabs->currentWidget()->findChildren<QWidget*>())
+                if (w->isVisible() && (qobject_cast<QLineEdit*>(w) || qobject_cast<QCheckBox*>(w) || qobject_cast<QComboBox*>(w) || qobject_cast<QLabel*>(w)) && w->height() < w->minimumSizeHint().height())
+                    low << QString("%1 on %2, %3 of %4").arg(w->metaObject()->className(), tabs->tabText(i)).arg(w->height()).arg(w->minimumSizeHint().height());
+            settings->grab().save(out.filePath(QString("size%1-page%2.png").arg(size.width()).arg(i)));
+        }
+        results.check(QString("nothing is squashed at %1 by %2").arg(size.width()).arg(size.height()), low.isEmpty(), low.join(", "));
+    }
+    if (QSlider *slider = settings->findChild<QSlider*>()) {
+        const int was = slider->value();
+        QWheelEvent e(slider->rect().center(), slider->mapToGlobal(slider->rect().center()), QPoint(), QPoint(0, 120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QCoreApplication::sendEvent(slider, &e);
+        results.check("scrolling a page of settings does not change them", slider->value() == was);
+    }
+    int dialogs = 0, capped = 0;
+    foreach (QWidget *w, QApplication::allWidgets()) if (ChartSettings *one = qobject_cast<ChartSettings*>(w)) { dialogs++; capped += one->maximumHeight() < QWIDGETSIZE_MAX || one->maximumWidth() < QWIDGETSIZE_MAX; }
+    results.check("the dialog can be made larger", dialogs && !capped, QString("%1 of %2 can't").arg(capped).arg(dialogs));
 
     settings->resize(480, 640);
     for (int i=0; i<tabs->count(); i++) {

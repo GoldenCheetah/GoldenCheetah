@@ -1848,6 +1848,26 @@ UserChart::undoKind()
 //
 // core user chart settings
 //
+// the wheel scrolls the page, and does not change what it happens to pass over
+bool
+UserChartSettings::eventFilter(QObject *object, QEvent *event)
+{
+    if (event->type() != QEvent::Wheel) return QWidget::eventFilter(object, event);
+    event->ignore();
+    return true;
+}
+
+// a page of settings that scrolls when there is more on it than there is room for
+static QScrollArea *
+scrolled(QWidget *page)
+{
+    QScrollArea *scroller = new QScrollArea;
+    scroller->setWidgetResizable(true);
+    scroller->setFrameStyle(QFrame::NoFrame);
+    scroller->setWidget(page);
+    return scroller;
+}
+
 UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericChartInfo &chart, QList<GenericSeriesInfo> &series, QList<GenericAxisInfo> &axes) :
   QWidget(NULL), context(context), rangemode(rangemode), chartinfo(chart), seriesinfo(series), axisinfo(axes), updating(false), blocked(false)
 {
@@ -1855,7 +1875,7 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     this->setWhatsThis(helpConfig->getWhatsThisText(HelpWhatsThis::Chart_User));
 
     setMinimumHeight(500*dpiYFactor);
-    setMinimumWidth(550*dpiXFactor); // the data tab needs 500
+    setMinimumWidth(600*dpiXFactor); // or some of the tabs have no room
 
     QVBoxLayout *whole = new QVBoxLayout(this);
     whole->setContentsMargins(0,0,0,0);
@@ -1875,9 +1895,6 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     whole->addWidget(chooser);
 
     // Chart Type tab: the same pictures, with the one it is now marked
-    QScrollArea *kindScroller = new QScrollArea(this);
-    kindScroller->setWidgetResizable(true);
-    kindScroller->setFrameStyle(QFrame::NoFrame);
     QWidget *kindPage = new QWidget(this);
     QVBoxLayout *kindLayout = new QVBoxLayout(kindPage);
     saidRow = new QWidget(kindPage);
@@ -1897,8 +1914,7 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     kinds->setObjectName("kinds");
     kindLayout->addWidget(kinds);
     kindLayout->addStretch();
-    kindScroller->setWidget(kindPage);
-    tabs->addTab(kindScroller, tr("Chart Type"));
+    tabs->addTab(scrolled(kindPage), tr("Chart Type"));
 
     connect(undoButton, &QPushButton::clicked, this, &UserChartSettings::undoWanted);
     connect(this, &UserChartSettings::chartConfigChanged, this, [this]() { setSaid(QString()); }); // or it would undo that too
@@ -1912,9 +1928,6 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     });
 
     // Data tab: what the chart is of. The curves are listed when they have options of their own
-    QScrollArea *dataScroller = new QScrollArea(this);
-    dataScroller->setWidgetResizable(true);
-    dataScroller->setFrameStyle(QFrame::NoFrame);
     QWidget *dataPage = new QWidget(this);
     QVBoxLayout *dataLayout = new QVBoxLayout(dataPage);
     curves = new UserChartSeriesList(false, dataPage);
@@ -1926,10 +1939,7 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     nothing->setWordWrap(true);
     dataLayout->addWidget(nothing);
     dataLayout->addStretch();
-    dataScroller->setWidget(dataPage);
-    dataScroller->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    dataScroller->setMinimumWidth(500 *dpiXFactor); // or the buttons are cut off
-    tabs->addTab(dataScroller, tr("Data"));
+    tabs->addTab(scrolled(dataPage), tr("Data"));
     connect(options, &ChartOptions::changed, this, &UserChartSettings::optionsChanged);
 
     // Axes & Layout tab, which is added after the dates
@@ -1946,6 +1956,7 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     cf->addRow(tr("Sub-title"), title);
     description = new QTextEdit(this);
     description->setAcceptRichText(false);
+    description->setFixedHeight(60 *dpiYFactor);
     cf->addRow(tr("Description"), description);
 
     cf->addRow("  ", (QWidget*)NULL);
@@ -2067,7 +2078,8 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
         });
     }
 
-    tabs->addTab(cs, tr("Axes && Layout"));
+    tabs->addTab(scrolled(cs), tr("Axes && Layout"));
+    for (QWidget *w : QList<QWidget*> { type, orientation, legpos, scale, rows }) w->installEventFilter(this);
 
     // Formula tab, with all that the chart draws
     QWidget *formulaPage = new QWidget(this);
@@ -2107,7 +2119,7 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     axisTable->setShowGrid(false);
     axisTable->setSelectionMode(QAbstractItemView::SingleSelection);
     axisTable->setSelectionBehavior(QAbstractItemView::SelectRows);
-    axisTable->setMinimumHeight(90 *dpiYFactor);
+    axisTable->setMinimumHeight(120 *dpiYFactor);
     axisLayout->addWidget(axisTable);
     QStringList header;
     header << tr("Name") << tr("Type");
