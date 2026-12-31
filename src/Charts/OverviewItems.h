@@ -20,6 +20,7 @@
 #define _GC_OverviewItem_h 1
 
 // basics
+#include <QPlainTextEdit>
 #include <QJsonObject>
 #include "ChartSpace.h"
 #include "MetricSelect.h"
@@ -50,7 +51,7 @@ class ColorButton;
 
 // types we use start from 100 to avoid clashing with main chart types
 enum OverviewItemType { RPE=100, METRIC, META, ZONE, INTERVAL, PMC, ROUTE, KPI,
-                        TOPN, DONUT, ACTIVITIES, ATHLETE, DATATABLE, USERCHART };
+                        TOPN, DONUT, ACTIVITIES, ATHLETE, DATATABLE, USERCHART, PYTHONCHART, RCHART }; // saved in layouts, so only add to the end
 
 //
 // Configuration widget for ALL Overview Items
@@ -104,7 +105,8 @@ class OverviewItemConfig : public QWidget
 
         QLineEdit *name, *string1; // all of them
         QDoubleSpinBox *double1, *double2; // KPI
-        QCheckBox *cb1; // KPI
+        QCheckBox *cb1; // KPI, and Use GC charts for R
+        QPlainTextEdit *script; // Python and R charts
         MetricSelect *metric1, *metric2, *metric3; // Metric/Interval/PMC
         MetricSelect *meta1; // Meta
 

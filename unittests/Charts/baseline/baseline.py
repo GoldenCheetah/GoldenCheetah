@@ -46,8 +46,8 @@ timed = ('activities-0-.*-(Overview|Ride|CP|QA|Power|Scatter|HrPw)$|'
          'trends-0-.*-(Overview|PMC|Power|Workout)$|trends-1-.*-CP$|trends-4-|(activities|trends)-.*-Every_tile$')
 
 def maker(only, athlete=None):
-    """the program that makes the athlete, which is another for ^mixed$, ^planned$ and ^durations$, or when one is asked for"""
-    athlete = athlete or {'^mixed$': 'mixed', '^planned$': 'mixed', '^durations$': 'durations'}.get(only)
+    """the program that makes the athlete, which is another for ^mixed$, ^planned$, ^shipped$ and ^durations$, or when one is asked for"""
+    athlete = athlete or {'^mixed$': 'mixed', '^planned$': 'mixed', '^shipped$': 'mixed', '^durations$': 'durations'}.get(only)
     return here/f'{athlete}.py' if athlete else repo/'util/make_charttest_athlete.py'
 
 def check(athletes, temp, only, athlete):
@@ -179,6 +179,6 @@ args = p.parse_args()
 if args.missing: sys.exit(1 if missing(args.missing, args.write) else 0)
 if args.compare: sys.exit(1 if compare(*args.compare) else 0)
 if not args.results: p.error('say where to put the results')
-if args.test and not args.part and (args.only or '').strip('^$') in ('zones', 'ltm', 'mixed', 'planned', 'durations', 'history', 'linked', 'saved'): p.error(f'{args.only} is only checked with --part, as it changes the athlete, or needs one of its own')
+if args.test and not args.part and (args.only or '').strip('^$') in ('zones', 'ltm', 'mixed', 'planned', 'durations', 'history', 'linked', 'scripts', 'shipped', 'saved'): p.error(f'{args.only} is only checked with --part, as it changes the athlete, or needs one of its own')
 if args.test and args.part and args.only and sum(bool(re.search(args.only, part)) for part in ('zones', 'ltm', 'trend')) > 1: p.error('run zones, ltm and trend apart, as the first two change the athlete that the others compare with LTM')
 record(args.athletes, args.results, args.only, args.times, args.test, args.build, args.part, args.athlete, args.ride)

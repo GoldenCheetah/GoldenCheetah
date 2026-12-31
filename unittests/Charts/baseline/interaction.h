@@ -14,14 +14,6 @@ struct Results {
 } results;
 
 #ifdef GC_WANT_R
-READER(RChartContext, Context *RChart::*, &RChart::context)
-
-// a chart that can be asked the name of its recording
-struct RecordedChart : public RChart {
-    RecordedChart(Context *context) : RChart(context, false) {}
-    QString name() const { return recording(); }
-};
-
 void testRRemoved(Context *context)
 {
     auto kept = [](QString name) {
@@ -32,13 +24,14 @@ void testRRemoved(Context *context)
         rtool->R->program.clear();
         return said;
     };
-    RecordedChart *chart = new RecordedChart(context);
+    RChart *chart = new RChart(context, false);
     chart->resize(600, 400);
     chart->show();
     settle(100);
     chart->setScript("plot(1:10)\n");
     chart->runScript();
-    QString name = chart->name(), before = kept(name);
+    settle(50);
+    QString name = chart->runs->recording(), before = kept(name);
     delete chart;
     QString after = kept(name);
     results.check("removing a chart lets go of what R recorded", before.contains("TRUE") && after.contains("FALSE"), before + " then " + after);
@@ -65,11 +58,11 @@ void testRResize(RChart *chart, QString name)
     int before = runs();
 
     // R has one device for every chart, so draw something else on it first
-    RCanvas other(chart->*get(RChartContext()), NULL);
-    other.resize(300, 300);
-    rtool->canvas = &other;
+    RPage other(NULL);
+    other.setArea(QSizeF(300, 300));
+    rtool->page = &other;
     rtool->R->parseEvalNT("plot(1:3, main='Other')\n");
-    rtool->canvas = NULL;
+    rtool->page = NULL;
     rtool->messages.clear();
 
     bool all = name.endsWith("R_text");
@@ -86,7 +79,7 @@ void testRResize(RChart *chart, QString name)
 
     before = runs();
     bool waited = true;
-    for (int i=0; i<20; i++) { divide(0.2 + i*0.01); settle(30); if (!chart->canvas->pageIsStale()) waited = false; }
+    for (int i=0; i<20; i++) { divide(0.2 + i*0.01); events(30); if (!chart->canvas->pageIsStale()) waited = false; }
     settle(500);
     results.check("it waits while the size is still changing", waited && !chart->canvas->pageIsStale() && runs() == before);
 
@@ -98,6 +91,7 @@ void testRResize(RChart *chart, QString name)
 
     chart->setScript("GC.page(400,300)\n" + script + "\ncat('RAN')\n");
     chart->runScript();
+    settle(50);
     before = runs();
     divide(0.5);
     settle(500);

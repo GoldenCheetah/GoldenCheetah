@@ -289,16 +289,17 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   widget shown in the per-tab Chart Settings dialog.
 - **Rendering stacks** — four are in use:
   - **ChartEngine** (`src/ChartEngine/`, GPU through `QRhiWidget`): User Charts, in a
-    chart window or on an Overview, all charts in Trends that were LTM, Python and R charts that use `GC.setChart`, in a
-    chart window only, the Overview and athlete view, and the plots in the workout and device
+    chart window or on an Overview, all charts in Trends that were LTM, Python and R charts that use `GC.setChart`,
+    also in both, the Overview and athlete view, and the plots in the workout and device
     wizards. New charts go here
   - **qwt**: Activity (`AllPlot`), Power Duration as saved by users (`CPPlot`; ours are User Charts),
     histograms, scatter, Aerolab and several Train plots. qwt is also used
     outside charts: W'bal smoothing (`WPrime`) and
     `RideFile::resample`
-  - **QGraphicsView/QPainter**: TreeMap, R canvas
+  - **QGraphicsView/QPainter**: TreeMap, and R's own graphics (`RPage`, which a window shows in an `RCanvas` and a tile paints)
   - **QtWebEngine**: maps (Leaflet + OSM, QWebChannel bridge),
-    Web/HTML/Video charts, web-mode Python charts
+    Web/HTML/Video charts, and web-mode Python charts, which are deprecated: those that were saved still work,
+    and no new one can be made. A web page is on a tab only, never on an Overview
 
   **Charts that are retired** open as User Charts: a class in `Charts/RetiredCharts` has the
   properties that the old one saved and makes the settings of a User Chart of them. For LTM that is
@@ -397,6 +398,24 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
 - **R** (`GC_WANT_R`): libR loaded at runtime through `QLibrary`; `REmbed`
   follows the RInside pattern. Used for R charts.
 - Both can also be disabled at runtime (`--no-python`, `--no-r`, or settings).
+- **The scripts of charts run one at a time**, in the order they were asked for, as there is one interpreter of each with one
+  set of variables. `Charts/ScriptQueue` starts them, never inside another and never before what asked for it has
+  returned. Python runs on a thread of its own, and R on the GUI thread, where it handles events meanwhile, so anything can be deleted while a script runs.
+  - `Charts/ChartScript` is one script (`PythonScript`, `RScript`). What it draws is collected in a `ScriptOutput`, and given to
+    the window or tile when it has ended, if that is still there and has not asked again
+  - A `Context` is not deleted while a script uses it: closing an athlete stops the script and waits, with `ScriptQueue::release()`
+  - Data processors and `python()` in a formula are not in the queue. They take turns with a script by the GIL, and each run of
+    `PythonEmbed::runline()` keeps its own context, result and output. **Never hold a lock for the whole of a script**: a formula on
+    the GUI thread would wait for it. Formulas have a lock among themselves (`formulas`, recursive), as two would mix their
+    variables. Only `formula()` takes it, and it lets go of the GIL to wait for it. Don't hold the parser's lock
+    (`DataFilterlock`) while anything is told or evaluated
+  - A stop is a request. `MainWindow::wontStop()` asks what to do after 3 seconds, and *Quit Anyway* deletes nothing, so what is
+    saved in a destructor has to be saved in `quitAnyway()` as well
+  - A script is limited by a `FilterSet` (`ChartScript::only`), which a tile has from `ChartSpace::filters()`
+  - `Charts/ScriptConsole` is the console of both languages
+- **On an Overview** a script is a tile, `Charts/ScriptOverviewItem`, with no chart window behind it. One that can't be seen runs nothing.
+- **What a build can't show is kept.** A tile of a type that isn't known, one in Python or R without those, and a chart window
+  of a layout that isn't in the build or isn't known, are saved again as they were. Importing a `.gchart` of an unknown type is still refused.
 
 ---
 
@@ -405,10 +424,10 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
 - Worker threads: `RideCacheLoader` (initial cache load), N ×
   `RideCacheRefreshThread` (metric refresh), the rideDB save thread,
   `Estimator` (CP estimates), `CloudServiceAutoDownload`, `LibrarySearch`,
-  `ANT`, plus QtConcurrent in Python data processors and Python charts.
+  `ANT`, plus QtConcurrent in Python data processors and the scripts of Python charts.
 - Shared-state protection is coarse: `RideCache::updateMutex` for the refresh
-  work queue, `RideMetricFactory` mutex for user-metric clones, a global
-  `pythonMutex`, a global lmfit mutex.
+  work queue, `RideMetricFactory` mutex for user-metric clones, the recursive
+  `PythonEmbed::formulas`, a global lmfit mutex.
 - Signals are emitted from worker threads (e.g. `rideChanged`,
   `refreshUpdate`, `refreshEnd`); receivers rely on Qt's automatic queued
   connections. Any new `connect` to such a signal **must pass a context

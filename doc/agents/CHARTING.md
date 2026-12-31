@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 to M9b signed off. M12 is next, Python and R charts on the Overview, and M10 after that** (Mark, 31 December 2026), as the heavy charts wait for the design of GC4. The plan from M9 on was changed on 29 December 2026 (11.3). See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 to M9b and M12 signed off. M10 is next** (Mark, 31 December 2026), as the heavy charts wait for the design of GC4. The plan from M9 on was changed on 29 December 2026 (11.3). See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -991,7 +991,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M9** | Power Duration charts, and linking | The charts that our layouts need, as User Charts. Linked pointer, selection and x axis in the engine. Looks as it did | L | Signed off | 30 December 2026 |
 | **M9a** | Interaction | Names in place of the legend, pins, the selection bar, lanes and rows (7.5) | XL | Signed off | 30 December 2026 |
 | **M9b** | The legend | Gauges above the plot, in place of names at the curves (7.6) | M | Signed off | 31 December 2026 |
-| **M12** | Python and R charts on the Overview | **Done before M10.** A script as an Overview tile. Python web charts deprecated | L | Not started | |
+| **M12** | Python and R charts on the Overview | **Done before M10.** A script as an Overview tile. Python web charts deprecated | L | Signed off | 31 December 2026 |
 | **M10** | AllPlot, TreeMap, small charts | AllPlot as a chart on the series table. TreeMap converted or dropped | XL | Not started | |
 | **M10a** | Critical Power and Aerolab | In C++ on the engine, with controls on the screen (4.6). The old windows go | L | Not started | |
 | **M11** | Tabs, tiles, Train | qwt removed | L | Not started | |
@@ -1140,11 +1140,11 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 
 > **Handover, 31 December 2026**
 >
-> - **Where we are:** M0 to M9b are signed off and squashed, M7 as a commit for each chart (11.2). **M12 is next**, Python and R charts on the Overview, see 11.3 (Mark, 31 December 2026). M10 waits for the design of GC4.
-> - **To start M12:** read 11.3, M12, and *Few builds* (11.2). Rebase on `master` first, which was last done on 30 December, at `a661b387a`. PRs for 3.9 are being merged, so there will be more. #5046 also sorts metrics by their translated names in the list of the old LTM settings: see whether ours has to. Compare with the recordings `baselines/m9b` in the private folder.
+> - **Where we are:** M0 to M9b and M12 are signed off and squashed, M7 and M12 as several commits (11.2). M12 is Part 23, done before M10. **M10 waits for the design of GC4**, below.
+> - **Before the next build:** rebase on `master`, which was last done on 30 December, at `a661b387a`. PRs for 3.9 are being merged, so there will be more. #5046 also sorts metrics by their translated names in the list of the old LTM settings: see whether ours has to. Compare with the recordings `baselines/m12` in the private folder.
+> - **Faults found in M12 that are old**, and are no part of this plan (Mark, 31 December 2026): #5057, comparing with an athlete that is then closed, and #5058, *Esc* while the R console prints.
 > - **Don't change the source while the tests run.** `baseline.py` builds its program again when the source has changed, so the rest of a run is of something else.
 > - **For M10:** the drag on AllPlot and the map both change (7.5).
-> - **M12:** its hard part is one queue for all scripts, which comes before any tile.
 > - **Before M10:** the design of the whole of GC4, with its use cases, apps and design system. **Get that from Mark and read it before planning M10**, and bring M10, M10a, M11 and M13 here in line with it. `doc/design/Charting UI and Design System.pdf` is from before M9b, and still has names at the curves.
 > - **LTM is gone**, in Part 19. What it gave for ChartTest is kept in `unittests/Charts/baseline/ltm.json`, for the tests to compare with (11.4, M8). `LTMTrend` stays, as `PDModel` and `GenericChart` use it.
 > - **The plan from M9 on was changed on 29 December**, after Mark's design for charts: 7.5, M9 to M10a and M13 in 11.3, and what was left for later in 15. 4.6 has how settings are kept apart from their controls. The design is `doc/design/Charting UI and Design System.pdf`.
@@ -1322,7 +1322,7 @@ charts convert, and dropped options are listed. *User test:* each chart in norma
 **One script at a time.** This is the hard part, and is done before any tile.
 
 - Python and R each have one interpreter with one "current chart" (`python->chart`, `canvas` and `perspective`, and the same in `rtool`), and both handle events while a script runs [V]. A page can have many scripts, and the activity can change, or a tile be removed, while one of them runs.
-- **One queue runs the scripts of all charts, in windows and on tiles.** It starts them after the selection has returned, never one inside another. One that is waiting is dropped when it is asked for again, or its chart is deleted. It shares the lock that formulas with Python take (`pythonMutex`), which charts don't take today [V]. *Esc* still stops a script.
+- **One queue runs the scripts of all charts, in windows and on tiles.** It starts them after the selection has returned, never one inside another. One that is waiting is dropped when it is asked for again, or its chart is deleted. It shares no lock with formulas in Python, as one would then wait for the whole of a script (T1 in `CHARTING-REVIEW-M12.md`). *Esc* still stops a script.
 - What a script draws goes to whoever asked for it, through an interface that a window and a tile both have, and not to a `PythonChart` or an `RChart`. `PythonHost` is a start.
 
 **Tiles.**
@@ -1352,7 +1352,7 @@ charts convert, and dropped options are listed. *User test:* each chart in norma
 
 | Chart | Layout | What it is | Instead |
 |---|---|---|---|
-| Tri Mix | Trends, Triathlon | Pies of activities, time and distance by sport | A User Chart, of the kind `breakdown` |
+| Tri Mix | Trends, Triathlon | Pies of activities, time and distance by sport | A User Chart. The kind `breakdown` shows one metric, and this has three |
 | HRV Trends | Trends, Measures | Averages of 7 days in a band of 60 days | A User Chart |
 | SS-SR | Activities, Swim | Stroke rate against pace, over zones | A User Chart, or a script with `GC.setChart` if the zones need it |
 | Images | Activities, General | Pictures of the activity | A tile of our own that shows them. Not a chart, so its design comes with GC4, see question 22 |
@@ -1422,6 +1422,7 @@ every chart, so the design is applied in one place. The exception is how charts 
 - **From the review:** D9, one way to pick a metric in the settings of tiles, where there are `DataPicker` and `MetricSelect` (Mark, 27 December 2026).
 - The prototype is judged with real rides, on a small tile as well as a large chart, in light and dark, and for those who can't tell all colors apart.
 
+- **Names on a tile that are cut short where there is room** (11.4, *M12 results*). `Legend::lowBox()` takes the width of the widest number from every entry, also from those that have none.
 - **What stands out since the legend is there** (31 December 2026). The rest of a chart looks dated beside it. From the recorded pictures: colors at full strength that fill whole bars; an axis in the color of its curve, which the legend now says; points on a line that are larger than it needs, and the last of them cut off by the edge; axis titles that say nothing, such as *Value* and *Date*. Most of these colors and sizes are saved in the charts, so **decide first if the design replaces what was saved, or is only for new charts**.
 
 *Exit:* every shipped chart and tile takes its look from the theme, text and series can be read in light and dark, saved charts keep the colors that were chosen for them, and frames take no
@@ -2538,6 +2539,50 @@ In any User Chart, a series that has nothing is no longer named in the legend, u
 - `activities(sport, ...)` by itself.
 - A tile that is removed while something is selected in it: the chart is, as a tile would.
 - Data other than power and speed in the charts of durations, and units that are not metric but for a pace.
+
+#### M12 results: signed off by Mark, 31 December 2026
+
+How it works is in `ARCHITECTURE.md` (Python and R), and all that the three reviews found in `CHARTING-REVIEW-M12.md`. Measured on Mark's Mac (arm64, macOS 27.4, Qt 6.11.3).
+
+**There were 2 full builds.** After the second, three layouts, some checks and four files that the last review was about were changed, and only those compiled. That was before Mark tried it, with ChartTest and an Overview of two charts in Python and two in R.
+
+| Exit test | | Evidence |
+|---|---|---|
+| The same chart in a window and on a tile | Pass | Python and R, 7,206 lines of what is drawn |
+| A tile that can't be seen runs nothing | Pass | Below the page, on a hidden page, and scrolled away while it waits |
+| Nothing to the wrong chart, no crash | Pass | 30 activities selected quickly with five script tiles and a formula in Python, and a tile, page, window and athlete closed while a script runs |
+| Through a build without Python and R | Pass | Both switched off while running, and the changed files compiled without them. No such build was linked |
+| No web chart in our layouts but Images and Segments | Pass | `shipped.h` |
+| A saved web chart works, and no new one can be made | Pass | With a blank page, and not with one of Plotly |
+| Time to select a ride | Recorded | Below |
+
+- **Tests:** all 32 parts pass, and so do the 15 of `testScriptQueue`. The parts that compare times fail when they are run at background priority.
+- **All 283 charts were recorded**, and compared with `baselines/m9b`: 8 differ, which are the three charts that were done again, alone and compared, and Images. They are kept as `baselines/m12`.
+- **Selecting a ride of 2 hours** returns after 0.01 ms with one script tile, and 1.3 ms with five and a formula.
+
+| Tiles | Busy at most | All drawn after |
+|---|---|---|
+| One in Python | 10 ms | 19 ms |
+| One in R | 180 ms | 180 ms |
+| Three in Python, two in R, a formula | 190 ms | 418 ms |
+
+  **R blocks the program while it works**, as it runs on the GUI thread, and always has. Of the 180 ms, 60% was R compiling a loop of the test's script, and most of the rest `GC.activity()`.
+- **Only the pictures showed two faults** in the redone charts: dots six times too large, and limits of axes that were not applied.
+
+**Different from the plan or from before:**
+
+- No lock is shared with formulas in Python, which the plan asked for. It would have stopped the program for as long as a script runs.
+- `GC.seasonMeanmax()` and `GC.activities()` have another result when the page is filtered (`CHARTING-REVIEW-M12.md`, 5).
+- *HRV Trends* has *Reading* as its second series, and *SS-SR* has pace from fast to slow, where the script had it from slow to fast.
+- An older release drops the new tiles from an Overview when it saves it.
+
+**Found, old, and not part of M12:** filters go by the name of a file, and an activity can have that of a planned one of another sport. `activities("isRide", ...)` then counts a run whose name a planned ride has (`DataFilter::matches()`, `FilterSet::pass()`). It needs an issue of its own. *Tri Mix* asks for `isPlanned = 0`, which avoids it.
+
+**Not checked:** *Esc* for a script on a tile, closing while a script is stuck (*Wait*, *Don't Close*, *Quit Anyway*), quitting from the Dock with two windows, *Esc* in two windows, a web chart with a page of Plotly, a dark theme, script tiles in Trends with a filter on the page or when comparing, and Windows and Linux.
+
+**Seen in the build that Mark tried, and older than M12:** the name of a curve is cut short on a tile where there is room for it, as "Heart …". The low legend (M9b) keeps room for the widest number and its unit, also when it shows none, as for points. It is for M13.
+
+**Commits:** the text in tiles and the lock of the parser, each alone as they are old faults, then one for each of the three charts, the queue and the windows, what a build can't show, web charts, and the tiles, with the tests and documents.
 
 #### M9b results: signed off by Mark, 31 December 2026
 

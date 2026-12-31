@@ -35,7 +35,7 @@ UserChartOverviewItem::UserChartOverviewItem(ChartSpace *parent, QString name, Q
     chart = new UserChart(NULL, parent->context, parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN), StandardColor(CCARDBACKGROUND).name());
     chart->hide();
     chart->setHost(parent->host());
-    chart->setTile(charts, [this]() { return onscene && this->parent->isVisible() && this->parent->inView(this); });
+    chart->setTile(charts, [this]() { return inSight(); });
 
     // name editor
     QFormLayout *form = new QFormLayout();

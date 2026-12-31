@@ -41,6 +41,7 @@
 #include "SearchFilterBox.h"
 
 #include "UserChartOverviewItem.h"
+#include "ScriptOverviewItem.h"
 
 #include <cmath>
 
@@ -69,6 +70,12 @@ OverviewItemConfig::registerItems()
     registry.addItem(OverviewItemType::PMC,        QObject::tr("PMC"),        QObject::tr("PMC Status Summary"),                 OverviewScope::ANALYSIS,                                           PMCOverviewItem::create);
     registry.addItem(OverviewItemType::ROUTE,      QObject::tr("Route"),      QObject::tr("Route Summary"),                      OverviewScope::ANALYSIS,                                           RouteOverviewItem::create);
     registry.addItem(OverviewItemType::DONUT,      QObject::tr("Donut"),      QObject::tr("Metric breakdown by category"),       OverviewScope::TRENDS|OverviewScope::PLAN,                         [](ChartSpace *parent) -> ChartSpaceItem* { return UserChartOverviewItem::donut(parent, QCoreApplication::translate("DonutOverviewItem", "Sport"), "ride_count", "Sport"); });
+#ifdef GC_WANT_PYTHON
+    registry.addItem(OverviewItemType::PYTHONCHART,     QObject::tr("Python Chart"), QObject::tr("Chart drawn by a Python script"),   OverviewScope::ANALYSIS|OverviewScope::TRENDS|OverviewScope::PLAN, ScriptOverviewItem::createPython);
+#endif
+#ifdef GC_WANT_R
+    registry.addItem(OverviewItemType::RCHART,          QObject::tr("R Chart"),    QObject::tr("Chart drawn by an R script"),         OverviewScope::ANALYSIS|OverviewScope::TRENDS|OverviewScope::PLAN, ScriptOverviewItem::createR);
+#endif
 
     return true;
 }
@@ -3059,7 +3066,8 @@ OverviewItemConfig::OverviewItemConfig(ChartSpaceItem *item) : QWidget(NULL), it
     QFormLayout *layout = new QFormLayout();
     main->addLayout(layout);
 
-    if (item->type != OverviewItemType::KPI && item->type != OverviewItemType::DATATABLE) main->addStretch();
+    const bool scripted = item->type == OverviewItemType::PYTHONCHART || item->type == OverviewItemType::RCHART;
+    if (item->type != OverviewItemType::KPI && item->type != OverviewItemType::DATATABLE && !scripted) main->addStretch();
 
     // everyone except PMC
     if (item->type != OverviewItemType::PMC) {
@@ -3177,6 +3185,24 @@ OverviewItemConfig::OverviewItemConfig(ChartSpaceItem *item) : QWidget(NULL), it
         layout->addRow(tr("Units"), string1);
         connect(string1, SIGNAL(textChanged(QString)), this, SLOT(dataChanged()));
 
+    }
+
+    if (item->type == OverviewItemType::RCHART) {
+        cb1 = new QCheckBox(tr("Use GC charts"), this);
+        layout->addRow("", cb1);
+        connect(cb1, SIGNAL(stateChanged(int)), this, SLOT(dataChanged()));
+    }
+
+    if (scripted) {
+        const ScriptOverviewItem *mi = static_cast<ScriptOverviewItem*>(item);
+        script = new QPlainTextEdit(this);
+        script->setFont(QFont("Courier", QFont().pointSize()));
+        script->setLineWrapMode(QPlainTextEdit::NoWrap);
+        script->setMinimumSize(600 * dpiXFactor, 400 * dpiYFactor);
+        mi->highlight(script->document());
+        layout->addRow(tr("Script"), script);
+        if (!mi->unavailable().isEmpty()) layout->addRow("", new QLabel(mi->unavailable(), this));
+        connect(script, SIGNAL(textChanged()), this, SLOT(dataChanged()));
     }
 
     if (item->type != OverviewItemType::USERCHART) {
@@ -3345,6 +3371,16 @@ OverviewItemConfig::setWidgets()
             cb1->setChecked(mi->istime);
             string1->setText(mi->units);
         }
+        break;
+
+    case OverviewItemType::PYTHONCHART:
+    case OverviewItemType::RCHART:
+        {
+            ScriptOverviewItem *mi = static_cast<ScriptOverviewItem*>(item);
+            name->setText(mi->name);
+            if (item->type == OverviewItemType::RCHART) cb1->setChecked(mi->drawsCharts());
+            script->setPlainText(mi->script());
+        }
     }
     block = false;
 }
@@ -3451,6 +3487,17 @@ OverviewItemConfig::dataChanged()
             mi->program = editor->toPlainText();
             mi->start = double1->value();
             mi->stop = double2->value();
+            mi->bgcolor = bgcolor->getColor().name();
+        }
+        break;
+
+    case OverviewItemType::PYTHONCHART:
+    case OverviewItemType::RCHART:
+        {
+            ScriptOverviewItem *mi = static_cast<ScriptOverviewItem*>(item);
+            mi->name = name->text();
+            if (item->type == OverviewItemType::RCHART) mi->setDrawsCharts(cb1->isChecked());
+            mi->setScript(script->toPlainText());
             mi->bgcolor = bgcolor->getColor().name();
         }
     }

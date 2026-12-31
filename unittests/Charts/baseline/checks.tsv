@@ -66,7 +66,12 @@ parameters	64
 pfpv	29
 planned	35
 scatter	33
+scripts	57
 settings	155
+shipped	1
+shipped HRV Trends	13
+shipped SS-SR	10
+shipped Tri Mix	7
 src/Resources/charts/analysis-durations.gchart	1
 src/Resources/charts/analysis-histogram.gchart	1
 src/Resources/charts/analysis-hrpw.gchart	1

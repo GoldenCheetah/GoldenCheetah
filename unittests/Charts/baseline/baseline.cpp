@@ -27,6 +27,8 @@
 #include "ChartSpace.h"
 #include "OverviewItems.h"
 #include "GcOverlayWidget.h"
+#include "ScriptOverviewItem.h"
+#include "ScriptQueue.h"
 
 #include <QDropEvent>
 #include <QMimeData>
@@ -34,9 +36,12 @@
 #include <QWebEngineView>
 #ifdef GC_WANT_PYTHON
 #include "PythonChart.h"
+#include "PythonEmbed.h"
+#include "PythonScript.h"
 #endif
 #ifdef GC_WANT_R
 #include "RChart.h"
+#include "RScript.h"
 #endif
 #include <QElapsedTimer>
 #include <functional>
@@ -74,17 +79,28 @@ READER(TabContext, Context *AthleteTab::*, &AthleteTab::context)
 READER(ViewLayouts, QString AbstractView::*, &AbstractView::viewCfgPath)
 READER(CacheEstimator, Estimator *RideCache::*, &RideCache::estimator)
 READER(CacheFirst, bool RideCache::*, &RideCache::first)
+READER(TileChart, GenericChart *ScriptOverviewItem::*, &ScriptOverviewItem::chart)
+READER(ChartBackground, QColor GenericChart::*, &GenericChart::bgcolor)
 
 namespace {
 
 QDir out;
 
-// let everything that is waiting to happen, happen
-void settle(int ms)
+void events(int ms)
 {
     QElapsedTimer t;
     t.start();
     while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+}
+
+// let everything that is waiting to happen, happen. Scripts wait for each other
+void settle(int ms)
+{
+    events(ms);
+    QElapsedTimer t;
+    t.start();
+    while (!ScriptQueue::charts().isIdle() && t.elapsed() < 60000) events(5);
+    if (!ScriptQueue::charts().isIdle()) qFatal("a script did not end");
 }
 
 QString num(double x) { return QString::number(x, 'g', 17); }
@@ -158,7 +174,7 @@ QList<Engine> engines(QWidget *chart)
     foreach (ChartWidget *widget, chart->findChildren<ChartWidget*>()) if (widget->isVisible()) { Engine e; e.widget = widget; list << e; }
     foreach (ChartSpace *space, chart->findChildren<ChartSpace*>()) {
         if (!space->isVisible()) continue;
-        foreach (ChartSpaceItem *item, space->allItems()) if (item->type == OverviewItemType::USERCHART && item->charts->count()) { Engine e; e.space = space; e.tile = item; list << e; }
+        foreach (ChartSpaceItem *item, space->allItems()) if (item->charts && item->charts->count()) { Engine e; e.space = space; e.tile = item; list << e; }
     }
     return list;
 }
@@ -458,6 +474,8 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "planned.h"
 #include "durations.h"
 #include "linked.h"
+#include "scripts.h"
+#include "shipped.h"
 
 namespace {
 
@@ -736,6 +754,12 @@ void run(MainWindow *window, Context *context)
     }
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("linked").hasMatch()) {
         testLinked(context, ride);
+    }
+    if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("scripts").hasMatch()) {
+        testScripts(window, context, ride, stress); // opens and closes another athlete
+    }
+    if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("shipped").hasMatch()) {
+        testShipped(context, ride); // of the athlete of mixed.py
     }
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("history").hasMatch()) {
         results.chart = "history";

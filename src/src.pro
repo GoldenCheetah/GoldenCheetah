@@ -528,11 +528,11 @@ SOURCES += Gui/ChartPage.cpp Gui/ChartSpace.cpp Gui/TileGrid.cpp Charts/Overview
 
 # generic chart
 DEFINES += GC_HAVE_GENERIC
-HEADERS += Charts/UserChartWindow.h Charts/RetiredCharts.h Charts/LTMConvert.h Charts/UserChartOverviewItem.h Charts/UserChart.h Charts/ChartOptions.h Charts/ChartCurves.h Charts/ChartTable.h Charts/ChartKinds.h Charts/UserChartData.h \
+HEADERS += Charts/UserChartWindow.h Charts/RetiredCharts.h Charts/LTMConvert.h Charts/UserChartOverviewItem.h Charts/ScriptOverviewItem.h Charts/UserChart.h Charts/ChartOptions.h Charts/ChartCurves.h Charts/ChartTable.h Charts/ChartKinds.h Charts/UserChartData.h \
            Charts/GenericChart.h \
 	   Charts/ChartHost.h Charts/ChartScript.h Charts/ScriptConsole.h Charts/ScriptQueue.h Charts/ChartProperties.h Charts/ChartWidget.h
 
-SOURCES += Charts/UserChartWindow.cpp Charts/UserChartOverviewItem.cpp Charts/UserChart.cpp Charts/ChartOptions.cpp Charts/ChartCurves.cpp Charts/ChartTable.cpp Charts/ChartKinds.cpp Charts/UserChartData.cpp \
+SOURCES += Charts/UserChartWindow.cpp Charts/UserChartOverviewItem.cpp Charts/ScriptOverviewItem.cpp Charts/UserChart.cpp Charts/ChartOptions.cpp Charts/ChartCurves.cpp Charts/ChartTable.cpp Charts/ChartKinds.cpp Charts/UserChartData.cpp \
            Charts/GenericChart.cpp \
 	   Charts/ChartHost.cpp Charts/ChartScript.cpp Charts/ScriptConsole.cpp Charts/ScriptQueue.cpp Charts/ChartProperties.cpp Charts/ChartWidget.cpp Charts/RetiredCharts.cpp Charts/LTMConvert.cpp
 

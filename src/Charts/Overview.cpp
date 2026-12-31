@@ -20,9 +20,12 @@
 #include "ChartSpace.h"
 #include "OverviewItems.h"
 #include "UserChartOverviewItem.h"
+#include "ScriptOverviewItem.h"
 #include "AddTileWizard.h"
 #include "Utils.h"
 #include "HelpWhatsThis.h"
+
+#include <QUrl>
 
 OverviewWindow::OverviewWindow(Context *context, OverviewScope scope, bool blank) : GcChartWindow(context), context(context), configured(false), scope(scope), blank(blank)
 {
@@ -320,6 +323,15 @@ OverviewWindow::getConfiguration() const
                 config += "\"settings\":\"" + QString("%1").arg(Utils::jsonprotect(uc->getConfig())) + "\",";
             }
             break;
+        case OverviewItemType::PYTHONCHART:
+        case OverviewItemType::RCHART:
+            {
+                // jsonprotect2() and exported charts both make a line end of the \n in a string, which would break the script
+                ScriptOverviewItem *script = static_cast<ScriptOverviewItem*>(item);
+                config += "\"script\":\"" + QString::fromLatin1(QUrl::toPercentEncoding(script->script(), " ()[]{}=,:;.+*!?@#")) + "\",";
+                config += "\"charts\":" + QString("%1").arg(script->drawsCharts()) + ",";
+            }
+            break;
         }
 
         config += "\"datafilter\":\"" + Utils::jsonprotect(item->datafilter) + "\",";
@@ -557,6 +569,16 @@ defaultsetup:
             }
             break;
 
+        case OverviewItemType::PYTHONCHART :
+        case OverviewItemType::RCHART :
+            {
+                const QString script = QUrl::fromPercentEncoding(obj["script"].toString().toLatin1());
+                add = new ScriptOverviewItem(space, name, static_cast<OverviewItemType>(type), script, obj["charts"].toInt());
+                add->datafilter = datafilter;
+                space->addItem(order,column,span,deep, add);
+            }
+            break;
+
         // from another version, which may be used again
         default :
             add = new UnknownOverviewItem(space, obj);
@@ -625,7 +647,7 @@ OverviewConfigDialog::OverviewConfigDialog(ChartSpaceItem*item, QPoint pos) : QD
 
     main->addLayout(buttons);
 
-    connect(ok, SIGNAL(clicked()), this, SLOT(close()));
+    connect(ok, SIGNAL(clicked()), this, SLOT(accept()));
     connect(remove, SIGNAL(clicked()), this, SLOT(removeItem()));
 
 }
@@ -655,8 +677,9 @@ OverviewConfigDialog::~OverviewConfigDialog()
     }
 }
 
+// by any of the ways to close it
 void
-OverviewConfigDialog::close()
+OverviewConfigDialog::done(int result)
 {
     // remove from the layout- unless we just deleted it !
     if (item) {
@@ -677,7 +700,7 @@ OverviewConfigDialog::close()
         item=NULL;
     }
 
-    accept();
+    QDialog::done(result);
 }
 
 void
@@ -699,7 +722,7 @@ OverviewConfigDialog::removeItem()
     item=NULL;
 
     // and we're done
-    close();
+    accept();
 }
 
 void

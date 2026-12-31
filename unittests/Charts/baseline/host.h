@@ -90,7 +90,6 @@ void testVisibility(Context *context)
     chart->hide();
     chart->notifyPerspectiveFilterChanged("");
     chart->show();
-    // not a filter, as a Python chart hearing of that handles events while its script runs
     chart->notifyPerspectiveChanged(NULL);
     settle(100);
     results.check("nor twice if something changes as it is shown", heard == QList<int>{ ChartHost::PerspectiveChanged | ChartHost::PerspectiveFilter | ChartHost::Stale }, QString("told %1").arg(QDebug::toString(heard)));
