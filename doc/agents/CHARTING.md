@@ -2836,7 +2836,7 @@ Moving providers off the GUI thread needs care. The DataFilter parser uses globa
 | 22 | When are Images and Segments redeveloped, and as what? | **Decided:** they are, before v4.0 (Mark, 31 December 2026). As tiles, once the design of GC4 says what they are to do. They need a milestone then |
 | 23 | Do averages in the legend leave out zeros where our metrics do? | **Decided: no, and no exceptions** (Mark, 31 December 2026). They are of what is plotted (7.6) |
 | 24 | When do the HTML charts of Train go? | **Decided:** they are deprecated entirely (Mark, 31 December 2026). Taken to be *HTML Chart* and *Video + HTML*, and not *Live Map*, which is a map. What takes their place and the release are open. For M11, with the rest of Train |
-| 25 | Can a new Python web chart still be made, on a tab? | Mark first said no new ones, and later that who really wants one has it on a tab (both 31 December 2026). To be asked before that part of M12 |
+| 25 | Can a new Python web chart still be made, on a tab? | **Decided: no.** Only those that users have are kept (Mark, 31 December 2026) |
 
 The order of work is in section 11.
 
