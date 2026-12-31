@@ -17,6 +17,8 @@
  */
 
 #include "Utils.h"
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <math.h>
 #include <QTextEdit>
 #include <QString>
@@ -270,6 +272,28 @@ QString jsonunprotect(const QString &string)
 
 // json protection with special handling for quote (") and backslash (\)
 // used when embedding in xml
+// JSON with its line ends and backslashes written by their number, as layouts and exported charts
+// make a line end of any \n in what they save
+QString jsonescape(const QString &json)
+{
+    QString s;
+    for (int i=0; i<json.length(); i++) {
+        if (json[i] != '\\' || i+1 == json.length()) { s += json[i]; continue; }
+        const QChar c = json[++i];
+        if (c == '\\') s += "\\u005c";
+        else if (c == 'n') s += "\\u000a";
+        else if (c == 'r') s += "\\u000d";
+        else s += QString('\\') + c;
+    }
+    return s;
+}
+
+QString jsontext(const QString &string)
+{
+    const QString json = jsonescape(QJsonDocument(QJsonArray { string }).toJson(QJsonDocument::Compact));
+    return json.mid(1, json.length() - 2);
+}
+
 QString jsonprotect2(const QString &string)
 {
     QString s = string;

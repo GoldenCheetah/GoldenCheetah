@@ -300,7 +300,7 @@ OverviewWindow::getConfiguration() const
             {
                 KPIOverviewItem *kpi = reinterpret_cast<KPIOverviewItem*>(item);
                 config += "\"program\":\"" + QString("%1").arg(Utils::jsonprotect2(kpi->program)) + "\",";
-                config += "\"units\":\"" + QString("%1").arg(kpi->units) + "\",";
+                config += "\"units\":" + Utils::jsontext(kpi->units) + ",";
                 config += "\"istime\":" + QString("%1").arg(kpi->istime) + ",";
                 config += "\"start\":" + QString("%1").arg(kpi->start) + ",";
                 config += "\"stop\":" + QString("%1").arg(kpi->stop) + ",";
@@ -315,7 +315,7 @@ OverviewWindow::getConfiguration() const
         }
 
         config += "\"datafilter\":\"" + Utils::jsonprotect(item->datafilter) + "\",";
-        config += "\"name\":\"" + item->name + "\"";
+        config += "\"name\":" + Utils::jsontext(item->name);
 
         config += " }";
 

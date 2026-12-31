@@ -48,6 +48,8 @@ namespace Utils
     QString jsonprotect(const QString &buffer);
     QString jsonunprotect(const QString &buffer);
     QString jsonprotect2(const QString &buffer); // internal use- encodes / and " as :sl: :qu:
+    QString jsonescape(const QString &json);
+    QString jsontext(const QString &string); // in quotes, as JSON has it
     QString jsonunprotect2(const QString &buffer); // internal use- encodes / and " as :sl: :qu:
     QString csvprotect(const QString &buffer, QChar sep);
 
