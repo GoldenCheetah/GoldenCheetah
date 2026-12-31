@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 to M9a signed off, M10 is next**. The plan from M9 on was changed on 29 December 2026 (11.3). See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 to M9a signed off. M9b is next, the legend, then M12, and M10 after that** (Mark, 31 December 2026), as the heavy charts wait for the design of GC4. The plan from M9 on was changed on 29 December 2026 (11.3). See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -114,7 +114,7 @@ Replacing the splines can change stored metric values, so it is a separate track
 | QtCharts | User Chart, Python and R charts, the Zone and Donut tiles, `AddDeviceWizard` | Deprecated by Qt since 6.10. Slowest of everything measured [M]. **Gone since M6** |
 | `QGraphicsView` | Overview, athlete view, R canvas | Overview tiles are mostly custom `QPainter` items |
 | `QPainter` on widgets | TreeMap, workout editor, elevation, meters | |
-| QtWebEngine | Maps, LTM data table, web, HTML and Python web charts | **Stays**, except that the LTM table does not need it |
+| QtWebEngine | Maps, LTM data table, web, HTML and Python web charts | **Stays**, except that the LTM table does not need it, and Python web charts are deprecated (M12) |
 
 **No chart is GPU accelerated today.** `setUseOpenGL` is not called anywhere [V]. It was disabled in `dbf8877c5` because it did
 not work and created "ghost" windows [V]. The User Chart's "Fast Graphics" option therefore does nothing [R].
@@ -630,7 +630,7 @@ AllPlot and LTM already isolate an axis on hover, through `CurveColors` [V], so 
 
 ### 7.4 Rules
 
-- **The legend readout is kept on every chart, until M9a** (7.5). Values appear in a fixed place and never cover the data. Space for a value is reserved,
+- **The legend is the readout on every chart** (7.6). Values appear in a fixed place and never cover the data. Space for a value is reserved,
   so the legend does not shift as the pointer moves.
 - In compare, the legend has one entry per subject, with a value for each. With several series as well, it becomes a small table of
   subjects by series.
@@ -643,14 +643,14 @@ AllPlot and LTM already isolate an axis on hover, through `CurveColors` [V], so 
 ### 7.5 What M9a changes
 
 Decided by Mark, 28 and 29 December 2026, from the design for charts, `doc/design/Charting UI and Design System.pdf` (pages 3 to 11). 7.1 is what there is until then.
-**The names beside the curves are not accepted** (Mark, 30 December 2026, after using them). They look strange, waste space and are too radical. Mark takes them back to the design system, and they stay as they are until that is decided. `ChartScene::layoutNames()` and `placeNames()` place them for every chart, so a change is made there and once. Everything else in 7.5 works as wanted.
+**The names beside the curves are not accepted** (Mark, 30 December 2026, after using them). They look strange, waste space and are too radical. **7.6 takes their place, in M9b.** Everything else in 7.5 works as wanted, and stays.
 **Where the design and this plan differ, the plan is right.** The design was written first. It has AllPlot, Critical Power and Aerolab as analytic apps on one frame, and this plan does not (M10, M10a and 15).
 
 *Point to ask, click to keep, drag to pick, Esc to let go.*
 
 | Now (7.1) | From M9a |
 |---|---|
-| A legend, which is also the readout | **No legend.** A name at the end of each curve, with its value, and an eye that hides the curve. A hidden one keeps its name, so it can come back |
+| A legend, which is also the readout | Names at the ends of curves, **until M9b** (7.6) |
 | Pointing at an axis isolates its series, and hides the others | Pointing at a **name** isolates it, and the others turn grey. Pointing at an **axis** shows the time spent at each value |
 | The pointer is read on every y axis | Curves that are drawn together show one y axis, of the curve in front. Each lane has its own |
 | A click clears the selection | A click keeps what is pointed at. If it is a ride or an interval it opens, and if it is a moment it is pinned. Esc lets go |
@@ -666,11 +666,11 @@ Decided by Mark, 28 and 29 December 2026, from the design for charts, `doc/desig
 - **Each curve keeps its own scale when drawn together**, so gridlines are only right for the curve in front, and have to change with it.
 - **Python and R** give a place for the legend, and say whether a curve is in it (`setChart`, `setCurve`). Both stay in the API (12). *Nowhere* and `legend=False` mean no name.
 - **Notes and names of reference lines have no place to be kept.** `REFERENCES` in the ride file takes one value for each, and `CPSolver` counts any with `secs` above 0 as exhaustion [V]. Where they go is open.
-- **Names on a narrow tile:** only those that fit, the curve in front first (Mark, 30 December 2026).
-- **Names in compare with several series:** one for each subject, at the curves. The series are told apart by the style of their lines, as now (Mark, 30 December 2026).
-- **Where there is no end of a curve** (bars, histograms, scatter), names are in a row along the top. Donuts keep the names of their slices (Mark, 30 December 2026).
-- **The text of trend lines, and notes from `annotate()`**, which are in the legend now, are on one line above the plot (Mark, 30 December 2026).
-- **Top, bottom, left and right from Python and R** all mean names in the usual place (Mark, 30 December 2026).
+- **Where there is little room:** see 7.6.
+- **In compare with several series:** a gauge for each subject. The series are told apart by the style of their lines, as now, and a small key for each says which is which (7.6).
+- Donuts keep the names of their slices (Mark, 30 December 2026).
+- **The text of trend lines, and notes from `annotate()`**, which are in the legend now, are on one line above the plot (Mark, 30 December 2026), under the legend.
+- **Top, bottom, left and right from Python and R** all mean the legend in its usual place (Mark, 30 December 2026).
 - **In front at first** is the first series in the settings of the chart, so its y axis is what is seen when it opens (Mark, 30 December 2026).
 - **The one y axis comes before the names,** as the 26 recorded charts with several y axes all have one on the right, where names go. Record again between the two.
 - **The order of M9a:** linking a stretch (N51, N68), pictures of the plot without its legend to compare with, one y axis, names with their values and the eye, click and pin and Esc, time at each value on an axis, the bar and the strip, lanes and rows. The keyboard and accessibility (A15) come with each and not after.
@@ -681,7 +681,30 @@ Decided by Mark, 28 and 29 December 2026, from the design for charts, `doc/desig
   - rows only along time, with no zoom, and not on tiles
   - neither lanes nor rows when comparing
   - rows are whole (`CHARTING-REVIEW-M9A.md`, N4), so with an end fixed on the axis the last goes on past it
-- From here on a converted chart is compared by its data, and by pictures of the plot without its names. There is no hidden setting to bring the legend back, as that would be two layouts to look after.
+- From here on a converted chart is compared by its data, and by pictures of the plot without its names. There is one place for the legend, as others would be more layouts to look after.
+
+### 7.6 The legend, from M9b
+
+Asked for by Mark, 30 and 31 December 2026. All of it, with sizes, checks and what Mark is to test, is in `LEGEND.md` of Mark's pack, which is not in the repository (`legend-pack` in the private folder, with pictures and `legend.html`, which works). **Read it all before writing any code.**
+
+**A row above the plot, with an entry for each series: its name, a number, and a gauge in the color of the curve.** The gauge is the key, and it stands still. The first design had gauges that followed the pointer, which was too noisy (Mark, 31 December 2026).
+
+| Part | What it does |
+|---|---|
+| **Number** | The value where the pointer is, changing at most 12 times a second. At rest, the average along time or distance, and the last value along dates. The average of what is selected. The difference from a pin |
+| **Gauge** | As full as the number at rest is high on its own y axis. Pointing, selecting, pinning and zooming never change it. Full, where there is no number at rest |
+| **Tick on the gauge** | Where the number is now, and a paler one at a pin. The only part that moves. None at rest |
+| **Its look** | Thin for a line, dashed for a dashed one, thick for bars and areas, dots for points |
+| **At the right end** | What the numbers are of: *At* 0:52:30, *Average of* 1:45, *From* 0:43:45. It takes the place of the entry for the x axis |
+| **Pointing, and clicks** | As the names in 7.5, but the others go grey only once the pointer has rested on an entry for 0.25 s. An eye hides |
+| **Lanes and rows** | One legend over all of them, that does not scroll |
+| **Small** | A lower form on tiles and low plots |
+| **Python and R** | The same, with no change to a script |
+
+**Found when the brief was read against the code**, 31 December 2026:
+
+- **An average is of what is plotted, zeros and all, for every series and with no exceptions** (Mark, 31 December 2026), not even for heart rate. `ChartScene::measure()` does that today, for a selection and for rows [V], so nothing changes there. Only values that are missing are left out. It can differ from a metric on the same page: `Average_Heart_Rate` and `Average_Cadence` leave zeros out, and `Average_Speed` is distance over the time moving [V]. That is meant, as the legend is about the chart, and the engine knows nothing of metrics.
+- `measure()` fits a line as well as taking the mean, which a legend has no use for. The average at rest is worked out once, so that is only worth changing if it can be timed.
 
 ---
 
@@ -827,7 +850,7 @@ Only the User Chart exists in both [R]. The aim is one page system in which **an
 
 - A `QWidget` that places items with the `ChartSpace` layout algorithm. A tab is an item that fills the page.
 - One GPU surface draws all native charts, tiles, titles and frames.
-- Maps, web, video, Python web charts, calendar and metadata stay **real widgets**, placed by the same layout. A page must hold
+- Maps, web, video, calendar and metadata stay **real widgets**, placed by the same layout. `ChartPage` can't hold one yet, which is for M11 [V]. Python web charts are deprecated (M12) and don't get a place on it. A page must hold
   both, which is why the container is a widget and not a `QGraphicsScene`.
 - Widgets always sit above the surface. While being dragged, a widget is replaced by a snapshot.
 - The page owns drag, resize, title, menu, selection and visibility. Charts lose that code.
@@ -949,10 +972,11 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M8** | LTM | Trends as User Charts, saved charts converted | XL | Signed off | 29 December 2026 |
 | **M9** | Power Duration charts, and linking | The charts that our layouts need, as User Charts. Linked pointer, selection and x axis in the engine. Looks as it did | L | Signed off | 30 December 2026 |
 | **M9a** | Interaction | Names in place of the legend, pins, the selection bar, lanes and rows (7.5) | XL | Signed off | 30 December 2026 |
+| **M9b** | The legend | Gauges above the plot, in place of names at the curves (7.6) | M | Not started | |
+| **M12** | Python and R charts on the Overview | **Done before M10.** A script as an Overview tile. Python web charts deprecated | L | Not started | |
 | **M10** | AllPlot, TreeMap, small charts | AllPlot as a chart on the series table. TreeMap converted or dropped | XL | Not started | |
 | **M10a** | Critical Power and Aerolab | In C++ on the engine, with controls on the screen (4.6). The old windows go | L | Not started | |
 | **M11** | Tabs, tiles, Train | qwt removed | L | Not started | |
-| **M12** | Python and R charts on the Overview | A script as an Overview tile | M | Not started | |
 | **M13** | Design system | A modern design for all charts, from one set of type, spacing, strengths and motion, and the settings panel | L | Not started | |
 | **M14** | Translation | Every word of a chart we ship in the language of the user, those in formulas too | M | Not started | |
 
@@ -1046,17 +1070,18 @@ Unify Charts: <description> Part x of y
 | 18, 19 | Unify Charts: LTM / Remove old version | M8 |
 | 20 | Unify Charts: Power Duration charts and linking | M9 |
 | 21 | Unify Charts: Interaction | M9a |
-| 22, 23 | Unify Charts: AllPlot and small charts / Remove old versions | M10 |
-| 24, 25 | Unify Charts: Critical Power and Aerolab / Remove old versions | M10a |
-| 26, 27 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
-| 28 | Unify Charts: Python and R charts on Overview | M12 |
-| 29 | Unify Charts: Design system | M13 |
-| 30 | Unify Charts: Translation | M14 |
+| 22 | Unify Charts: The legend | M9b |
+| 23 | Unify Charts: Python and R charts on Overview | M12, which is done before M10 |
+| 24, 25 | Unify Charts: AllPlot and small charts / Remove old versions | M10 |
+| 26, 27 | Unify Charts: Critical Power and Aerolab / Remove old versions | M10a |
+| 28, 29 | Unify Charts: Tabs, tiles and Train / Remove qwt | M11 |
+| 30 | Unify Charts: Design system | M13 |
+| 31 | Unify Charts: Translation | M14 |
 
 **From M7 there is a commit for each chart that is converted** (Mark, 25 December 2026), after those of what they share, and the old versions go in the last. So each can be reviewed, and
 reverted, on its own. Each has to build and pass the tests of its charts. M8 to M10 are done the same way, which adds to the parts above.
 
-M12 was added after Part 5, M6a after Part 6, translation during M7, the design system during M8, a part for each chart, and M9a and M10a before M9, so there are now 30 parts. Titles keep "of 18" until they are all renumbered, as below.
+M12 was added after Part 5, M6a after Part 6, translation during M7, the design system during M8, a part for each chart, M9a and M10a before M9, and M9b after M9a, so there are now 31 parts. Titles keep "of 18" until they are all renumbered, as below.
 
 **Fixes found on the way that are not part of the plan keep commits of their own**, so that the history shows them. They have plain titles
 with no part number, and go before the milestone they were found in. One that needs the code or the checks of that milestone goes after it, as seven do after Part 18. From M0:
@@ -1091,12 +1116,13 @@ If the number of parts changes, every title is renumbered in one go before the P
 **Breaks between sessions.** Work may stop at the end of a milestone, or at any other point, and continue in a new session with no memory
 of this one. Mark is asked at each milestone. Before stopping, everything is committed on the branch and the handover below is updated.
 
-> **Handover, 30 December 2026**
+> **Handover, 31 December 2026**
 >
-> - **Where we are:** M0 to M9a are signed off and squashed, M7 as a commit for each chart (11.2). **M10 is next**: AllPlot with the Merge wizard, and TreeMap, see 11.3.
-> - **M10 has 2 or 3 full builds, and no more** (11.2, *Few builds*). Read that before writing any code.
-> - **To start M10:** rebase on `master`, which was last done on 30 December, at `a661b387a`. PRs for 3.9 are being merged, so there will be more. #5046 also sorts metrics by their translated names in the list of the old LTM settings: see whether ours has to. Compare with the recordings `baselines/m9a-fixed` in the private folder. The drag on AllPlot and the map both change (7.5).
-> - **Names go back to a more traditional legend** (Mark, 30 December 2026). Mark is updating the design system with that, and with wider concerns. **Get the new design from Mark and read it before planning M10**, and bring 7.5, M10 and M13 here in line with it. `doc/design/Charting UI and Design System.pdf` is the one before.
+> - **Where we are:** M0 to M9a are signed off and squashed, M7 as a commit for each chart (11.2). **M9b is next**, the legend (7.6). Then M12, Python and R charts on the Overview, see 11.3 (Mark, 31 December 2026). M10 waits for the design of GC4.
+> - **M9b has 2 or 3 full builds, and no more** (11.2, *Few builds*). Read that before writing any code.
+> - **To start M9b:** read 7.6 and all of `LEGEND.md`, in `~/Projects/GoldenCheetah-charting-notes/legend-pack`, and look at its pictures. Where `LEGEND.md` says when the Python and R charts come, or gives the parts, this plan is newer. Then rebase on `master`, which was last done on 30 December, at `a661b387a`. PRs for 3.9 are being merged, so there will be more. #5046 also sorts metrics by their translated names in the list of the old LTM settings: see whether ours has to. Compare with the recordings `baselines/m9a-fixed` in the private folder. The recorder (`chart-baseline`) has to be built again, which is part of build 1. For M10, the drag on AllPlot and the map both change (7.5).
+> - **M12 starts when M9b is signed off.** Its hard part is one queue for all scripts, which comes before any tile.
+> - **Before M10:** the design of the whole of GC4, with its use cases, apps and design system. **Get that from Mark and read it before planning M10**, and bring M10, M10a, M11 and M13 here in line with it. `doc/design/Charting UI and Design System.pdf` is from before M9b, and still has names at the curves.
 > - **LTM is gone**, in Part 19. What it gave for ChartTest is kept in `unittests/Charts/baseline/ltm.json`, for the tests to compare with (11.4, M8). `LTMTrend` stays, as `PDModel` and `GenericChart` use it.
 > - **The plan from M9 on was changed on 29 December**, after Mark's design for charts: 7.5, M9 to M10a and M13 in 11.3, and what was left for later in 15. 4.6 has how settings are kept apart from their controls. The design is `doc/design/Charting UI and Design System.pdf`.
 > - **M9 is in Part 20**, with a commit for the charts, one for linking and one for the review. What the last review found is fixed in a commit after it, and is in section 7 of `CHARTING-REVIEW-M9.md`. **M9a begins with N51 there**, and then N68. What Mark decided when signing it off, and what that leaves for M9a and M10a, is at the start of 11.4, *M9 results*. All of this is done:
@@ -1257,13 +1283,55 @@ Changed by Mark, 23 December 2026. The first plan ported each chart to the engin
 | M9 | Linking, in the engine | Several plots with one x axis, pointer and selection, which 4.2 has and was not built: `ChartGroup` holds scenes that know nothing of each other [V]. The same between the charts of a ride, for a moment, a stretch and an interval that is pointed at. This gives back `intervalHover`, which Scatter, Pedal force v velocity and Histogram lost in M7, and which these charts would lose |
 | M9 | `PDModel` without qwt | Moved from M11, as both the charts and Critical Power use it. The models and their fits don't change |
 | M9a | Interaction | 7.5, for every chart. A15 is moved here from M11, as names, pins and lanes have to be reached from the keyboard, and read by accessibility tools, from the start |
-| M10 | AllPlot, with the Merge wizard | **A chart, not an app** (Mark, 29 December 2026): it has nothing to work out. Built on the series table (4.4), not line by line, with the layouts of 7.5. Distance along x, smoothing and the data of the user have no place in the design yet |
+| M9b | The legend | 7.6, for every chart. In `src/ChartEngine` for the most part. The pictures without a legend must not change, and all the others are recorded again |
+| M10 | AllPlot, with the Merge wizard | **A chart, not an app** (Mark, 29 December 2026): it has nothing to work out. Built on the series table (4.4), not line by line, with the layouts of 7.5. Distance along x, smoothing and the data of the user have no place in the design yet. It can have ten series or more, so it is laid out with the legend of 7.6 from the start, and tried with everything on |
 | M10 | TreeMap | Decide first. It needs a new chart type, or could be dropped. One is in our layouts [V] |
 | M10a | Critical Power, Aerolab | See below |
 | M10 | SmallPlot, with the Map and Split wizard | Straight to the engine. Has to go before qwt can (M11) |
 
 *Exit for each:* data identical to M0 or the difference explained, images reviewed, compare works as declared in 9.3, no slower than the baseline (for M8, but for curves of a formula of the user, see 11.4), reviewed as in 11.2, saved
 charts convert, and dropped options are listed. *User test:* each chart in normal and compare mode, and making and changing one without writing a formula.
+
+#### M12: Python and R charts on the Overview
+
+**Done after M9b and before M10** (Mark, 31 December 2026). It was last, as it has complications that were not wanted in the middle of the plan. The heavy charts now wait for the design of GC4, and this needs neither that nor qwt gone. It keeps its number.
+
+**One script at a time.** This is the hard part, and is done before any tile.
+
+- Python and R each have one interpreter with one "current chart" (`python->chart`, `canvas` and `perspective`, and the same in `rtool`), and both handle events while a script runs [V]. A page can have many scripts, and the activity can change, or a tile be removed, while one of them runs.
+- **One queue runs the scripts of all charts, in windows and on tiles.** It starts them after the selection has returned, never one inside another. One that is waiting is dropped when it is asked for again, or its chart is deleted. It shares the lock that formulas with Python take (`pythonMutex`), which charts don't take today [V]. *Esc* still stops a script.
+- What a script draws goes to whoever asked for it, through an interface that a window and a tile both have, and not to a `PythonChart` or an `RChart`. `PythonHost` is a start.
+
+**Tiles.**
+
+- A Python and an R tile, added after `USERCHART` in `OverviewItemType`. The number is a file format.
+- Charts made with `GC.setChart`, which `GenericChart::setTile()` can already draw on a tile [V].
+- R's own graphics. `RCanvas` draws each page into a `QGraphicsScene` [V], so the tile can paint that into its picture. Not tried yet. If it does not work they wait for widgets on a page (M11).
+- A tile that can't be seen runs nothing until it can, by what tiles have for that (`ChartSpaceItem::seen()`), and not another way of waiting (D6).
+- **No hidden chart window behind a tile.** The script and its settings are kept apart from the window (4.6, A2).
+- **The script is edited in a plain box in the settings of the tile**, as M13 will replace those. The console stays in the window.
+- **A tile of a type that is not known is lost today:** `Overview.cpp` skips it when it loads, and the next save is without it [V]. A build without Python or R has to keep the tile, say why it is empty, and write it back as it was. The same for any type that is not known.
+
+**Python web charts are deprecated** (Mark, 31 December 2026): those with *Web charting* on, which call `GC.webpage()`. The Web page chart, maps, and the HTML charts of Train are taken as not meant, which Mark has still to confirm.
+
+- **Those that users have are supported, and no new ones can be made** (Mark, 31 December 2026). One that was saved opens, runs and is saved as before, in a window, with a line in its settings that says web charts are deprecated.
+- *Web charting* is on in a new chart today [V, the constructor of `PythonChart`]. It is to be off, and only shown in a chart that was saved with it on. **A saved chart that doesn't say has to stay a web chart**, as that was the default when it was saved. One that is imported from a file counts as saved.
+- In any other chart `GC.webpage()` does nothing but say so in the console, and on the tile. It stays in the API (12).
+- They stay for all of v4.0. When they are removed is question 21.
+- **All five Python charts in our layouts are web charts** [V], so none is left in what we ship. What takes their place is proposed, and Mark has still to agree:
+
+| Chart | Layout | What it is | Instead |
+|---|---|---|---|
+| Tri Mix | Trends, Triathlon | Pies of activities, time and distance by sport | A User Chart, of the kind `breakdown` |
+| HRV Trends | Trends, Measures | Averages of 7 days in a band of 60 days | A User Chart |
+| SS-SR | Activities, Swim | Stroke rate against pace, over zones | A User Chart, or a script with `GC.setChart` if the zones need it |
+| Images | Activities, General | Pictures of the activity | Not a chart. Taken out, see question 22 |
+| Segments | Activities, General | A map and tables of route segments | Not a chart. Taken out, see question 22 |
+
+*Exit:* the same script gives the same chart in a window and on a tile. A tile that can't be seen runs nothing. Nothing goes to the wrong chart, or crashes, when the activity is changed quickly, or a tile, tab or athlete is closed, with several script tiles and a User Chart with a Python formula on one page.
+A layout goes through a build without Python and R and back, and is the same. No layout that we ship has a web chart. The time to select a ride with several script tiles is recorded. A web chart that was saved by an older release works as it did, and a new one can't be made. *User test:* your own scripts on an Overview.
+
+**If the design is not back when this is done:** qwt out of the calculations, and S13 and S33, both from M11. Neither needs the design.
 
 #### M10a: Critical Power and Aerolab
 
@@ -1303,23 +1371,10 @@ the analysis is in section 15. This will mean some rework later, which is accept
 
 *Exit:* nothing links qwt, metric values are unchanged, shipped perspectives load, and those from the review are closed there. *User test:* the whole app, including a Train session.
 
-#### M12: Python and R charts on the Overview
-
-Last on purpose (Mark, 22 December 2026): it has complications that are not wanted in the middle of the plan, and nothing else depends on it. It is a
-new feature, and qwt and QtCharts are gone without it.
-
-- A Python and an R tile, with somewhere to edit and save the script.
-- Charts made with `GC.setChart` first, as the engine already draws them. Then web charts and R's own graphics, as real widgets on `ChartPage`.
-- **When scripts run.** Every tile would run its script each time a ride is selected, and R is already the slow part of an R chart. Tiles that cannot
-  be seen wait until they can.
-
-*Exit:* the same script gives the same chart in a window and on a tile, a tile that cannot be seen runs nothing, and the time to select a ride with
-several of them is recorded. *User test:* your own scripts on an Overview.
-
 #### M13: design system
 
 Before translation, so that the room for longer words is checked once, with the type and spacing that stay (Mark, 26 December 2026). Until then converted charts look as they did, so that a difference from the old chart is a fault and not a choice. By now one engine draws
-every chart, so the design is applied in one place. The exception is how charts behave, and names in place of the legend, which come in M9a (Mark, 29 December 2026). The design is `doc/design/Charting UI and Design System.pdf`: pages 12 to 22 and 26 are for here.
+every chart, so the design is applied in one place. The exception is how charts behave, in M9a (Mark, 29 December 2026), and the legend, in M9b. The design is `doc/design/Charting UI and Design System.pdf`: pages 12 to 22 and 26 are for here.
 
 - **What it sets:** type, line widths, spacing, strengths of a color, axes and grid, and how things move. **No colors** (Mark, 28 December 2026): those of series and zones, and the fonts, come from the theme and settings of the user. Themes are separate work.
 - **What else it brings:** the settings panel (4.6), marks on a chart (the usual range, dated bests, weeks that are not finished), a finding in words above it, tiles and their controls, and what a chart says when there is little to show.
@@ -2619,6 +2674,8 @@ M2 delivers no GPU drawing, so it is not a finishing point. M6 is the earliest o
 | M2 | Consistent compare messaging and host clean-up only |
 | M6 | QtCharts gone, compare in User Chart and Overview, GPU charts in both hosts |
 | M7, M8 or M9 | Those charts are User Charts. The others stay on qwt, without the new compare |
+| M9b | As M9, with pins, lanes and rows, and a legend that is accepted |
+| M12, which comes before M10 | The same, with scripts on the Overview |
 | M10 | One engine for all but Critical Power, Aerolab and Train |
 | M10a | Compare as declared in 9.3, one engine for all but Train |
 
@@ -2694,13 +2751,16 @@ Moving providers off the GUI thread needs care. The DataFilter parser uses globa
 | 12 | Does wheel zoom need a modifier key? | **Decided: yes** |
 
 | 13 | Port the built-in charts, or ship them as User Charts? | **Decided: User Charts where they can be** (4.5). AllPlot stays a chart of its own, Critical Power and Aerolab are tools in C++ (M10a), and TreeMap is decided in M10 |
-| 14 | Do names replace the legend before M13? | **Decided: yes, in M9a** (Mark, 29 December 2026). **Open again:** not beside the curves (Mark, 30 December 2026). Where they go is for the design system |
+| 14 | Do names replace the legend before M13? | **Decided: yes, in M9a** (Mark, 29 December 2026). **Changed:** not beside the curves (Mark, 30 December 2026). A legend with gauges above the plot, in M9b (31 December 2026) |
 | 15 | Are apps that a user can change part of this plan? | **Decided: no** (Mark, 29 December 2026). See 15 |
 | 16 | How are settings and controls kept apart from charts? | **Decided: as in 4.6** (Mark, 29 December 2026) |
 | 17 | What do Critical Power and Aerolab do in compare? | Critical Power as today. Aerolab ignores it today, so *not applicable*, which would change 9.3. For M10a |
 | 18 | Which CP is right when the zones, the estimates and Critical Power differ? | For M10a |
 | 19 | Where are notes, and names of reference lines, kept? | For M10, with the drag on AllPlot |
 | 20 | Does a chart saved with *Animate* off stay still when *Motion* is on by default? | For M13 |
+| 21 | When are Python web charts removed, and `GC.webpage()` with them? | **Decided:** not in v4.0 (Mark, 31 December 2026). Users get time to move. Which later release is open |
+| 22 | Do Images and Segments get something in their place? | Not in this plan, as neither is a chart. For the use cases of GC4. Layouts that users have keep them |
+| 23 | Do averages in the legend leave out zeros where our metrics do? | **Decided: no, and no exceptions** (Mark, 31 December 2026). They are of what is plotted (7.6) |
 
 The order of work is in section 11.
 
