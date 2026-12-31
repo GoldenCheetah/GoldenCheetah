@@ -3985,24 +3985,29 @@ QStringList DataFilter::parseFilter(Context *context, QString query, QStringList
         if (!treeRoot) DataFiltererrors << tr("malformed expression.");
 
         // Bzzzt, malformed
-        emit parseBad(DataFiltererrors);
+        const QStringList wrong = DataFiltererrors;
+        locker.unlock();
+        emit parseBad(wrong);
         clearFilter();
+        errors = wrong; // which that has cleared
 
     } else { // yep! .. we have a winner!
 
         rt.isdynamic = treeRoot->isDynamic(treeRoot);
 
+        // The parser is done with. What follows takes long, and may wait for a script that wants to parse
+        errors.clear(); // of the one before
+        locker.unlock();
+
         // successfully parsed, lets check semantics
         //treeRoot->print(0,NULL);
         emit parseGood();
 
-        errors.clear(); // of the one before
         filenames = matches();
         emit results(filenames);
         if (list) *list = filenames;
     }
 
-    errors = DataFiltererrors;
     return errors;
 }
 
