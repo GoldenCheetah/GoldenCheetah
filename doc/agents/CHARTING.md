@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 to M9a signed off. M9b is next, the legend, then M12, and M10 after that** (Mark, 31 December 2026), as the heavy charts wait for the design of GC4. The plan from M9 on was changed on 29 December 2026 (11.3). See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 to M9b signed off. M12 is next, Python and R charts on the Overview, and M10 after that** (Mark, 31 December 2026), as the heavy charts wait for the design of GC4. The plan from M9 on was changed on 29 December 2026 (11.3). See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -650,7 +650,7 @@ Decided by Mark, 28 and 29 December 2026, from the design for charts, `doc/desig
 
 | Now (7.1) | From M9a |
 |---|---|
-| A legend, which is also the readout | Names at the ends of curves, **until M9b** (7.6) |
+| A legend, which is also the readout | Names at the ends of curves. **Since M9b a legend above the plot** (7.6) |
 | Pointing at an axis isolates its series, and hides the others | Pointing at a **name** isolates it, and the others turn grey. Pointing at an **axis** shows the time spent at each value |
 | The pointer is read on every y axis | Curves that are drawn together show one y axis, of the curve in front. Each lane has its own |
 | A click clears the selection | A click keeps what is pointed at. If it is a ride or an interval it opens, and if it is a moment it is pinned. Esc lets go |
@@ -704,7 +704,25 @@ Asked for by Mark, 30 and 31 December 2026. All of it, with sizes, checks and wh
 **Found when the brief was read against the code**, 31 December 2026:
 
 - **An average is of what is plotted, zeros and all, for every series and with no exceptions** (Mark, 31 December 2026), not even for heart rate. `ChartScene::measure()` does that today, for a selection and for rows [V], so nothing changes there. Only values that are missing are left out. It can differ from a metric on the same page: `Average_Heart_Rate` and `Average_Cadence` leave zeros out, and `Average_Speed` is distance over the time moving [V]. That is meant, as the legend is about the chart, and the engine knows nothing of metrics.
-- `measure()` fits a line as well as taking the mean, which a legend has no use for. The average at rest is worked out once, so that is only worth changing if it can be timed.
+- `measure()` fits a line as well as taking the mean, which a legend has no use for. **Changed**: it fits one only when that is asked for.
+
+**Chosen while building it**, where the brief left it open:
+
+| | What it does | Why |
+|---|---|---|
+| Less room | The right end goes once the entries are as narrow as they may be, and before the low form. In the low form each entry is as wide as it needs. Where not all fit, a click on *N more* shows the next | The numbers matter more than what they are of |
+| No legend | When the plot would lose more than two thirds of its height | The plot comes first |
+| Average | Only along time or distance, or where the program gives `moments`. None along durations, plain numbers, or anything in Trends | "Average of 1199" was of a curve of bests |
+| Last value | A period after the last activity that has 0 is passed over, also when it is over. The right end says which it is of | The week that is still to come would always be 0 |
+| Another day | A series whose last value is from an earlier day says so after its name. Where there is no room for that, as in the low form, it has no number | It would seem to be of the day at the right |
+| Nothing there | A series with nothing in what is selected, or at the pin, has no number | As above |
+| *On* or *At* | *On* a day, and *At* a month, a year, a count or a time. Weeks that a program made can't be told from days | |
+| Compared seasons | Each has its last value, and its own day | They end at different places |
+| Lanes that are compared | The numbers are of the key that is kept, whoever else is | |
+| Escape | Lets go of what is kept in all lanes | |
+| Units | As the app names them on an axis. A name that is no unit is not put after a number | |
+| Small averages | Up to 3 decimals below 1, as markers have. It was 2 | |
+| Waiting | The words change at most 12 times a second. In an export they are those of that moment | |
 
 ---
 
@@ -972,7 +990,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M8** | LTM | Trends as User Charts, saved charts converted | XL | Signed off | 29 December 2026 |
 | **M9** | Power Duration charts, and linking | The charts that our layouts need, as User Charts. Linked pointer, selection and x axis in the engine. Looks as it did | L | Signed off | 30 December 2026 |
 | **M9a** | Interaction | Names in place of the legend, pins, the selection bar, lanes and rows (7.5) | XL | Signed off | 30 December 2026 |
-| **M9b** | The legend | Gauges above the plot, in place of names at the curves (7.6) | M | Not started | |
+| **M9b** | The legend | Gauges above the plot, in place of names at the curves (7.6) | M | Signed off | 31 December 2026 |
 | **M12** | Python and R charts on the Overview | **Done before M10.** A script as an Overview tile. Python web charts deprecated | L | Not started | |
 | **M10** | AllPlot, TreeMap, small charts | AllPlot as a chart on the series table. TreeMap converted or dropped | XL | Not started | |
 | **M10a** | Critical Power and Aerolab | In C++ on the engine, with controls on the screen (4.6). The old windows go | L | Not started | |
@@ -1118,10 +1136,11 @@ of this one. Mark is asked at each milestone. Before stopping, everything is com
 
 > **Handover, 31 December 2026**
 >
-> - **Where we are:** M0 to M9a are signed off and squashed, M7 as a commit for each chart (11.2). **M9b is next**, the legend (7.6). Then M12, Python and R charts on the Overview, see 11.3 (Mark, 31 December 2026). M10 waits for the design of GC4.
-> - **M9b has 2 or 3 full builds, and no more** (11.2, *Few builds*). Read that before writing any code.
-> - **To start M9b:** read 7.6 and all of `LEGEND.md`, in `~/Projects/GoldenCheetah-charting-notes/legend-pack`, and look at its pictures. Where `LEGEND.md` says when the Python and R charts come, or gives the parts, this plan is newer. Then rebase on `master`, which was last done on 30 December, at `a661b387a`. PRs for 3.9 are being merged, so there will be more. #5046 also sorts metrics by their translated names in the list of the old LTM settings: see whether ours has to. Compare with the recordings `baselines/m9a-fixed` in the private folder. The recorder (`chart-baseline`) has to be built again, which is part of build 1. For M10, the drag on AllPlot and the map both change (7.5).
-> - **M12 starts when M9b is signed off.** Its hard part is one queue for all scripts, which comes before any tile.
+> - **Where we are:** M0 to M9b are signed off and squashed, M7 as a commit for each chart (11.2). **M12 is next**, Python and R charts on the Overview, see 11.3 (Mark, 31 December 2026). M10 waits for the design of GC4.
+> - **To start M12:** read 11.3, M12, and *Few builds* (11.2). Rebase on `master` first, which was last done on 30 December, at `a661b387a`. PRs for 3.9 are being merged, so there will be more. #5046 also sorts metrics by their translated names in the list of the old LTM settings: see whether ours has to. Compare with the recordings `baselines/m9b` in the private folder.
+> - **Don't change the source while the tests run.** `baseline.py` builds its program again when the source has changed, so the rest of a run is of something else.
+> - **For M10:** the drag on AllPlot and the map both change (7.5).
+> - **M12:** its hard part is one queue for all scripts, which comes before any tile.
 > - **Before M10:** the design of the whole of GC4, with its use cases, apps and design system. **Get that from Mark and read it before planning M10**, and bring M10, M10a, M11 and M13 here in line with it. `doc/design/Charting UI and Design System.pdf` is from before M9b, and still has names at the curves.
 > - **LTM is gone**, in Part 19. What it gave for ChartTest is kept in `unittests/Charts/baseline/ltm.json`, for the tests to compare with (11.4, M8). `LTMTrend` stays, as `PDModel` and `GenericChart` use it.
 > - **The plan from M9 on was changed on 29 December**, after Mark's design for charts: 7.5, M9 to M10a and M13 in 11.3, and what was left for later in 15. 4.6 has how settings are kept apart from their controls. The design is `doc/design/Charting UI and Design System.pdf`.
@@ -1391,6 +1410,8 @@ every chart, so the design is applied in one place. The exception is how charts 
   saved with the chart (`UserChart::write()` and `read()`), and nothing that draws knows of the dialog, so that it can be replaced without a change to what is saved.
 - **From the review:** D9, one way to pick a metric in the settings of tiles, where there are `DataPicker` and `MetricSelect` (Mark, 27 December 2026).
 - The prototype is judged with real rides, on a small tile as well as a large chart, in light and dark, and for those who can't tell all colors apart.
+
+- **What stands out since the legend is there** (31 December 2026). The rest of a chart looks dated beside it. From the recorded pictures: colors at full strength that fill whole bars; an axis in the color of its curve, which the legend now says; points on a line that are larger than it needs, and the last of them cut off by the edge; axis titles that say nothing, such as *Value* and *Date*. Most of these colors and sizes are saved in the charts, so **decide first if the design replaces what was saved, or is only for new charts**.
 
 *Exit:* every shipped chart and tile takes its look from the theme, text and series can be read in light and dark, saved charts keep the colors that were chosen for them, and frames take no
 longer than before. The recorded images are taken again, as all of them change. *User test:* your own layouts.
@@ -2482,6 +2503,22 @@ In any User Chart, a series that has nothing is no longer named in the legend, u
 - `activities(sport, ...)` by itself.
 - A tile that is removed while something is selected in it: the chart is, as a tile would.
 - Data other than power and speed in the charts of durations, and units that are not metric but for a pace.
+
+#### M9b results: signed off by Mark, 31 December 2026
+
+The legend is as in 7.6, which has what was chosen while building it. `ChartEngine/Legend` lays it out and draws it, and the rules are in `ChartScene`, for one plot and for lanes. It was read three times (`CHARTING-REVIEW-M9B.md`).
+
+**There were 4 full builds**, one more than the budget: before the review, after it, with what the pictures showed and the settings, and with the opacity below, which Mark asked for.
+
+- **Tests:** 3,797 checks pass and none fails, in 30 parts. The engine has its own.
+- **All 283 charts were recorded**, and compared with `baselines/m9a-fixed`. 205 have another image. The only plots that differ are ODPM's, alone and compared, where the model can now be seen. No data differs.
+- **Only the pictures showed two faults**: names that had no room with 24 curves, and a month that was cut short. So look at pictures of many curves and of long words, and not only at checks.
+- With 24 curves there is still only room for the start of each name, and 9 of them are under *N more*.
+
+**Changed on the way**, in commits of their own:
+
+- **Chart settings** could not be made larger than 650 by 600, and *Axes & Layout* was squashed. The dialog has no limit now, every crowded tab scrolls, and the wheel doesn't change what it passes over. What is on each tab is for M13.
+- **Curves that could not be seen:** an opacity of 1% in a chart from before v4.0 is read as 100% (12), and the default of a curve in Python is 100. Weight Trend, Energy and Nutrition have nothing to draw for ChartTest, so of the 14 curves only the model of ODPM was seen.
 
 #### M9a results: signed off by Mark, 30 December 2026
 

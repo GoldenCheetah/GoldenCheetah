@@ -4,6 +4,7 @@
 
 #include "ChartScene.h"
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QTimer>
 
@@ -24,13 +25,17 @@ public:
     ChartScene *scene(int i = 0) const { return scenes_[size_t(i)].get(); }
     int count() const { return int(scenes_.size()); }
 
-    // gives each an equal part of this, one above the other or side by side
-    void share(const QRectF &area, bool sideways);
+    // Gives each an equal part of this, one above the other or side by side. Lanes and rows that scroll may have less to be
+    // seen in, which is from 0 down. They are then as high as this at least, and their legend is over that and does not scroll
+    void share(const QRectF &area, bool sideways, double seen = 0);
+    double legendHeight() const;        // of the one that lanes and rows have in common, or 0
+    const Legend &legend() const { return legend_; }
     // Lanes have one x axis and are one above the other in line. With rows, there are as many charts in each, and each row goes on
     // where the last ended, as lines of text do. So does what is selected, and what is hidden, in front or pinned is so in all
     void setShape(int rows, bool lanes);
     int rows() const { return rows_; }
     bool lanes() const { return lanes_; }
+    bool joined() const { return lanes_ || rows_ > 1; } // which have one legend
     void spread(const QRectF &area);    // or in rows, so that each is as nearly square as it can be
 
     void setAnimated(bool on);
@@ -39,6 +44,11 @@ public:
     void setActions(const QVector<ChartScene::Action> &actions);
     void arrange();
     void deselect();
+
+    // It has a clock, so that what is in a legend waits for the pointer to rest, and its words can be read. Whoever has none can
+    // say how long it was
+    void setPaced(bool on);
+    void pass(double ms);
 
     void setGrain(double grain); // how many of our pixels there are to one that the mouse moves by
 
@@ -49,6 +59,7 @@ public:
     // those that are at least partly in here
     void draw(DrawList &list, const QRectF &seen) const;
     void drawOverlay(DrawList &list, const QRectF &seen) const;
+    void drawWords(DrawList &list, const QRectF &seen) const; // see ChartScene
 
     // The mouse. Those that return a bool say whether it was wanted
     bool move(QPointF at);
@@ -96,7 +107,22 @@ private:
     QVector<double> needs_;             // as they were when each was given its place
     void drop(bool undo);               // what the mouse is doing with the button down
     QVector<ChartScene::Action> actions_;
-    void tell(int what) { if (what != ChartScene::Nothing) emit changed(what); }
+    void tell(int what);
+    void wind();
+    int each() const { return std::max(1, count() / rows_); } // in a row
+    QRectF window() const;
+    bool layoutLegend();                // true when it is not as high as it was
+    void rankLegend();
+    void startClock();
+    std::vector<const ChartScene *> row(int r = 0) const; // those in it
+    int pointed();
+    Legend::Values values() const;
+    QRectF legendRect() const;
+    void keepKeys();
+    bool overLegend(QPointF at) const;
+    bool pressLegend(QPointF at);
+    void drawLegend(DrawList &list, void (Legend::*draw)(DrawList &, const Legend::Values &) const) const;
+    void drawScenes(DrawList &list, const QRectF &seen, void (ChartScene::*draw)(DrawList &) const) const;
 
     std::vector<std::unique_ptr<ChartScene>> scenes_;
     ChartScene *over_ = nullptr, *pressed_ = nullptr, *keyed_ = nullptr;
@@ -104,7 +130,12 @@ private:
     double grain_ = 1;
     ChartScene::Linked linked_, outside_; // what is linked in here, as it was last said, and by others
     const ChartScene *from_ = nullptr, *chosen_ = nullptr; // the last that the mouse did something to, and in which something else was selected
-    QTimer hold_;
+    QTimer hold_, pace_;
+    QElapsedTimer clock_;               // since the legends were last told how long it was
+    bool paced_ = false;
+    Legend legend_;                     // of lanes and rows
+    std::pair<double, double> sides_;   // of their plots
+    double seen_ = 0;
 };
 
 }

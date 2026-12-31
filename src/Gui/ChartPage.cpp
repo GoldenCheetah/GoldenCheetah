@@ -163,6 +163,7 @@ ChartPage::adopt(PageItem *item)
     if (!item->charts) return;
     item->charts->setGrain(1 / zoom_);
     item->charts->setAnimated(animates());
+    item->charts->setPaced(true);
     connect(item->charts, &ChartGroup::changed, this, [this](int what) { redraw(what); });
     connect(item->charts, &ChartGroup::holding, this, [this](bool on) { if (on) setCursor(Qt::ClosedHandCursor); else unsetCursor(); });
 }
@@ -317,10 +318,10 @@ ChartPage::refresh(PageItem *item)
 }
 
 void
-ChartPage::drawCharts(DrawList &list, const PageItem *item, bool over) const
+ChartPage::drawCharts(DrawList &list, const PageItem *item, Layer layer) const
 {
     const size_t first = list.size();
-    if (!over) {
+    if (layer == Base) {
         foreach (const PageItem *part, item->parts) {
             if (!part->visible || !part->draws()) continue;
             list.push_back(Clip { QRectF(QPointF(0, 0), item->geom.size()) });
@@ -331,16 +332,17 @@ ChartPage::drawCharts(DrawList &list, const PageItem *item, bool over) const
             ChartEngine::place(list, first, place(item).topLeft(), zoom_);
         }
     }
-    if (item->charts && item->chartsShown) drawScenes(list, item, over);
+    if (item->charts && item->chartsShown) drawScenes(list, item, layer);
 }
 
 void
-ChartPage::drawScenes(DrawList &list, const PageItem *item, bool over) const
+ChartPage::drawScenes(DrawList &list, const PageItem *item, Layer layer) const
 {
     const size_t first = list.size();
     const QRectF all(QPointF(0, 0), item->chartsAt.size());
     list.push_back(Clip { all });
-    if (!over) item->charts->draw(list, all);
+    if (layer == Base) item->charts->draw(list, all);
+    else if (layer == Words) item->charts->drawWords(list, all);
     else {
         item->charts->drawOverlay(list, all);
         if (ringed && item == keyed) ChartEngine::drawFocus(list, all);
@@ -392,7 +394,7 @@ ChartPage::frame()
             const QRectF to(at.topLeft(), QSizeF(item->picture->size()) / devicePixelRatioF());
             if (item->before) base.push_back(Picture { item->before, to }); // under it, so that what is the same in both stays as it is
             base.push_back(Picture { item->picture, to, item->before ? item->faded.now() : 1 });
-            drawCharts(base, item, false);
+            drawCharts(base, item, Base);
             item->drawAbove(base, at);
         }
         if (!between) drawBetween(base);
@@ -400,7 +402,7 @@ ChartPage::frame()
     }
     if (what) {
         overlay.clear();
-        foreach (PageItem *item, tiles) if (item->visible && place(item).intersects(all)) drawCharts(overlay, item, true);
+        foreach (PageItem *item, tiles) if (item->visible && place(item).intersects(all)) drawCharts(overlay, item, Overlay);
     }
     frames_++;
     return { base, revision, overlay, background };
@@ -432,7 +434,8 @@ ChartPage::paintTo(QPainter &p)
         item->paintAll(&p);
         p.restore();
         DrawList list;
-        drawCharts(list, item, false);
+        drawCharts(list, item, Base);
+        drawCharts(list, item, Words);
         ChartEngine::paint(p, list, 1, true);
     }
     p.restore();

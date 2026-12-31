@@ -4,6 +4,8 @@
 
 // The checks that a bar chart has room for every series on an axis. Included by baseline.cpp.
 
+#include "ChartOptions.h"
+#include "Trend.h"
 #include "UserChart.h"
 
 namespace {
@@ -92,6 +94,65 @@ void testBars(RideItem *ride, Context *context, Results &results)
         const QJsonArray all = QJsonDocument::fromJson(chart.settings().toUtf8()).object()["SERIES"].toArray();
         return QString("%1 %2").arg(all[0].toObject()["draw"].toInt()).arg(all[1].toObject().contains("draw") ? "saved" : "not saved");
     }), "1 not saved");
+
+    // what the legend says of a series, from what a chart says of its axes
+    {
+        QStringList wrong;
+        for (const char *name : { "watts", "Watts", "bpm", "BPM", "kJ", "km", "min/km", "%", "seconds" }) if (!ChartNames::isUnits(name)) wrong << QString("%1 is not").arg(name);
+        for (const char *name : { "", "Interval", "lat", "lon", "ratio", "R", "Stroke", "Power", "Y" }) if (ChartNames::isUnits(name)) wrong << QString("%1 is").arg(name);
+        results.check("what is a unit, in English and however it is written", wrong.isEmpty(), wrong.join(", "));
+    }
+    const auto words = [](ChartEngine::ChartScene *scene) {
+        ChartEngine::DrawList list;
+        scene->drawWords(list);
+        QStringList all;
+        for (const auto &one : list) if (const auto *text = std::get_if<ChartEngine::Text>(&one); text && !text->text.isEmpty()) all << text->text;
+        return all.join("|");
+    };
+    const auto along = [&](const char *name, int type, const char *more = "", const char *second = "") {
+        UserChart chart(NULL, context, false);
+        chart.resize(700, 500);
+        chart.show();
+        chart.applySettings(QString("{\"title\":\"T\",\"type\":%1,\"legendpos\":2,\"scale\":1,\"bgcolor\":\"#ffffff\",\"SERIES\":[{\"name\":\"A\",\"xname\":\"%2\",\"yname\":\"watts\",\"line\":1,\"size\":1,\"color\":\"#ff0000\",\"opacity\":100,\"legend\":true,\"program\":\"{ x { c(1,2,3); } y { c(100,200,600); } %4 }\"}%5],"
+                                    "\"AXES\":[{\"name\":\"%2\",\"type\":%3,\"orientation\":1},{\"name\":\"watts\",\"type\":0,\"orientation\":2}]}").arg(GC_CHART_LINE).arg(name).arg(type).arg(more).arg(second));
+        chart.setRide(ride);
+        settle(50);
+        ChartEngine::ChartView *view = chart.findChild<ChartEngine::ChartView*>();
+        return view ? words(view->scene(0)) : QString("no chart");
+    };
+    results.check("along time there is an average", along("X", GenericAxisInfo::TIME).startsWith("300|watts|Average of"), along("X", GenericAxisInfo::TIME));
+    results.check("and along a distance", along("km", GenericAxisInfo::CONTINUOUS).startsWith("300|watts|Average of"), along("km", GenericAxisInfo::CONTINUOUS));
+    results.check("but not along plain numbers", !along("X", GenericAxisInfo::CONTINUOUS).contains("300") && !along("X", GenericAxisInfo::CONTINUOUS).contains("Average"), along("X", GenericAxisInfo::CONTINUOUS));
+    const char *none = ",{\"name\":\"B\",\"xname\":\"X\",\"yname\":\"watts\",\"line\":1,\"size\":1,\"color\":\"#00ff00\",\"opacity\":100,\"legend\":true,\"program\":\"{ x { c(); } y { c(); } moments { c(); } }\"}";
+    results.check("one with nothing in it does not take that from the others", along("X", GenericAxisInfo::TIME, "", none).contains("Average of"), along("X", GenericAxisInfo::TIME, "", none));
+    results.check("nor along durations, which have no moments", !along("X", GenericAxisInfo::TIME, "moments { }").contains("Average"), along("X", GenericAxisInfo::TIME, "moments { }"));
+
+    // in a range that goes on after the last activity
+    const QVector<RideItem*> &rides = context->athlete->rideCache->rides();
+    const auto done = std::find_if(rides.crbegin(), rides.crend(), [](const RideItem *item) { return !item->planned; });
+    const QDate last = (*done)->dateTime.date();
+    const DateRange season(last.addDays(-100), last.addDays(100), "Season");
+    struct Grouped { const char *name; Periods::Kind period; int groupby; const char *by; }; // by the axis, or by the program
+    for (const Grouped &one : { Grouped { "week", Periods::Week, GenericAxisInfo::NONE, "week" }, Grouped { "month", Periods::Month, GenericAxisInfo::MONTH, "day" }, Grouped { "month of the program", Periods::Month, GenericAxisInfo::NONE, "month" } })
+    for (int draw : { int(GC_CHART_BAR), int(GC_CHART_LINE) }) {
+        UserChart chart(NULL, context, true);
+        chart.resize(700, 500);
+        chart.show();
+        const QString program = QString("{ x { trend(date, %1); } y { trend(Distance, %1); } }").arg(one.by);
+        chart.applySettings(QString("{\"title\":\"T\",\"type\":%1,\"legendpos\":2,\"scale\":1,\"bgcolor\":\"#ffffff\",\"SERIES\":[{\"name\":\"A\",\"xname\":\"X\",\"yname\":\"km\",\"line\":1,\"size\":1,\"color\":\"#ff0000\",\"opacity\":100,\"legend\":true,\"aggregate\":0,\"program\":\"%2\"}],"
+                                    "\"AXES\":[{\"name\":\"X\",\"type\":%3,\"orientation\":1,\"groupby\":%4},{\"name\":\"km\",\"type\":0,\"orientation\":2}]}").arg(draw).arg(program).arg(int(GenericAxisInfo::DATERANGE)).arg(one.groupby));
+        chart.setDateRange(season);
+        settle(50);
+        ChartEngine::ChartView *view = chart.findChild<ChartEngine::ChartView*>();
+        const QDate start = Periods::groupStart(one.period, Periods::group(one.period, last));
+        double sum = 0;
+        for (RideItem *item : rides) if (!item->planned && item->dateTime.date() >= start && item->dateTime.date() <= last) sum += item->getForSymbol("total_distance", GlobalContext::context()->useMetricUnits);
+        const QStringList said = view ? words(view->scene(0)).split('|') : QStringList();
+        const bool days = one.period == Periods::Week || draw == GC_CHART_LINE; // which are written as they are
+        results.check(QString("the last %1 is that with the last activity in it, %2").arg(one.name, draw == GC_CHART_BAR ? "bars" : "a line"),
+                      said.count() >= 4 && qAbs(said[0].toDouble() - sum) < 0.01 && said.contains(days ? "On" : "At") && (!days || said.last() == start.toString("dd MMM yy")),
+                      QString("%1, not %2 from %3").arg(said.join("|")).arg(sum).arg(start.toString("dd MMM yy")));
+    }
 }
 
 }

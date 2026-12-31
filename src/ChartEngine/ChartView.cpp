@@ -19,6 +19,7 @@ ChartView::ChartView(QWidget *parent, Renderer renderer) : QWidget(parent), canv
     connect(&charts_, &ChartGroup::changed, this, &ChartView::redraw);
     connect(&charts_, &ChartGroup::clicked, this, &ChartView::clicked);
     connect(&charts_, &ChartGroup::holding, this, [this](bool on) { if (on) setCursor(Qt::ClosedHandCursor); else unsetCursor(); });
+    charts_.setPaced(true);
     canvas_.use(renderer == Gpu);
     canvasChanged();
 }
@@ -85,6 +86,7 @@ void ChartView::paintTo(QPainter &p)
 {
     DrawList list;
     charts_.draw(list, QRectF(rect()));
+    charts_.drawWords(list, QRectF(rect()));
     p.save();
     p.setClipRect(rect());
     p.fillRect(rect(), background_);

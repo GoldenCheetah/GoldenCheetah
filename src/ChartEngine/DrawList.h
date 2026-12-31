@@ -108,6 +108,12 @@ using DrawList = std::vector<std::variant<Curve, Points, Shape, Text, Picture, C
 // the top left of the surface first. For a chart that was laid out by itself and is part of a page
 void place(DrawList &list, size_t first, QPointF to, double scale);
 
+// Keeps everything from the given one on inside an area. It has to begin with a clip
+void within(DrawList &list, size_t first, const QRectF &area);
+
+Dash dash(Qt::PenStyle style, double width); // of a line this wide
+QColor faded(QColor color, double by);
+
 // the samples a line should be drawn from, which depends on how close together they are
 struct CurveSamples
 {

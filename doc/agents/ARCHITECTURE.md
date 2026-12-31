@@ -311,7 +311,8 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
   `doc/agents/CHARTING.md` is the strategy for unifying these, which is under way.
   User, Python and R charts are described by a `ChartSpec` (`ChartEngine/ChartSpec.h`),
   which `GenericChart` makes. The engine draws it, on the GPU, through
-  `Charts/ChartWidget`. Every `GcChartWindow` has a
+  `Charts/ChartWidget`. The legend above a plot, or above lanes and rows, is `ChartEngine/Legend`: it lays out and
+  draws, and `ChartScene` has the rules for what is in it. Every `GcChartWindow` has a
   `ChartHost` (`Charts/ChartHost`): one notification of what changed, held back while
   the chart is hidden, plus the theme, what is being compared, and what is pointed
   at and selected in the other charts of the activity (`CHARTING.md` §10.6).

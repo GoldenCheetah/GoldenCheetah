@@ -22,8 +22,9 @@ ChartWidget::ChartWidget(QWidget *parent) : QAbstractScrollArea(parent)
     view_ = new ChartView(viewport());
     view_->setPlaced(true);
     connect(&view_->charts(), &ChartGroup::reached, this, [this](QRectF where) {
-        if (where.top() < 0) verticalScrollBar()->setValue(verticalScrollBar()->value() + qFloor(where.top()));
-        else if (where.bottom() > viewport()->height()) verticalScrollBar()->setValue(verticalScrollBar()->value() + qCeil(qMin(where.top(), where.bottom() - viewport()->height())));
+        const double top = view_->charts().legendHeight(); // which what scrolls is under
+        if (where.top() < top) verticalScrollBar()->setValue(verticalScrollBar()->value() + qFloor(where.top() - top));
+        else if (where.bottom() > viewport()->height()) verticalScrollBar()->setValue(verticalScrollBar()->value() + qCeil(qMin(where.top() - top, where.bottom() - viewport()->height())));
     });
     connect(view_, &ChartView::clicked, this, [this](ChartScene *scene, QString series, int sample) {
         for (int i=0; i<view_->count(); i++) {
@@ -48,7 +49,7 @@ ChartWidget::setSpecs(const QList<ChartSpec> &specs, bool sideways, int rows, bo
         view_->scene(i)->setSpec(spec, spec.animate && isVisible() && appsettings->value(NULL, GC_ANIMATE, true).toBool());
     }
     view_->charts().arrange();
-    view_->redraw(ChartScene::Everything);
+    place(); // as the legend may be higher now
 }
 
 void
@@ -57,20 +58,31 @@ ChartWidget::setTheme(const Theme &theme)
     view_->setBackground(theme.background);
     for (int i=0; i<view_->count(); i++) view_->scene(i)->setTheme(theme);
     view_->charts().arrange();
-    view_->redraw(ChartScene::Everything);
+    place();
 }
 
 void
 ChartWidget::place()
 {
+    // what is written along the edges may change how high the legend is
+    const double was = view_->charts().legendHeight();
+    placeCharts();
+    if (view_->charts().legendHeight() != was) placeCharts();
+}
+
+void
+ChartWidget::placeCharts()
+{
     // rows are what there is one above the other, and lanes need less
-    const ChartGroup &charts = view_->charts();
+    ChartGroup &charts = view_->charts();
     const bool row = charts.rows() > 1;
     const int count = row ? charts.rows() : view_->count(), lanes = charts.lanes() ? view_->count() / charts.rows() : 0;
     const int least = (row ? qMax(leastRow, leastLane * lanes) : lanes ? leastLane : leastHeight) * dpiYFactor;
     const QSize room = viewport()->size();
     const int each = sideways_ || !count ? qMax(least, room.height()) : qMax(least, room.height() / count);
-    const int tall = sideways_ ? each : qMax(room.height(), each * count);
+    // lanes and rows have one legend, which stays where it is while they scroll under it
+    const bool joined = charts.joined();
+    const int tall = joined ? qMax(room.height(), least * count + qCeil(charts.legendHeight())) : sideways_ ? each : qMax(room.height(), each * count);
 
     verticalScrollBar()->setPageStep(room.height());
     verticalScrollBar()->setSingleStep(20 * dpiYFactor);
@@ -79,7 +91,7 @@ ChartWidget::place()
     // this may have shown or hidden the scroll bar, and so have been here already
     const QRect all(QPoint(0, 0), viewport()->size());
     if (view_->geometry() != all) view_->setGeometry(all);
-    view_->charts().share(QRectF(0, -verticalScrollBar()->value(), all.width(), tall), sideways_);
+    charts.share(QRectF(0, -verticalScrollBar()->value(), all.width(), joined ? least * count : tall), sideways_, joined ? all.height() : 0);
     view_->redraw(ChartScene::Everything);
 }
 

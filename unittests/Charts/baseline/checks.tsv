@@ -17,39 +17,39 @@ activities compared intervals	3
 activities compared tiles	12
 activities host	7
 activities-0-00-Overview	39
-activities-0-06-QA engine	17
-activities-0-07-Power engine	13
-activities-0-08-Heartrate engine	13
-activities-0-11-Scatter engine	17
-activities-0-12-HrPw engine	16
+activities-0-06-QA engine	18
+activities-0-07-Power engine	14
+activities-0-08-Heartrate engine	14
+activities-0-11-Scatter engine	18
+activities-0-12-HrPw engine	17
 activities-1-00-Overview	36
 activities-2-00-Overview	36
-activities-4-00-Seven_series engine	15
-activities-4-01-Line_styles engine	15
-activities-4-02-Scatter engine	17
-activities-4-03-Bars engine	5
-activities-4-04-Stacked_panels engine	17
-activities-4-05-Stacked_bars engine	5
-activities-4-07-Pie engine	4
-activities-4-09-User_Charts_on_Overview page	17
+activities-4-00-Seven_series engine	16
+activities-4-01-Line_styles engine	16
+activities-4-02-Scatter engine	18
+activities-4-03-Bars engine	6
+activities-4-04-Stacked_panels engine	18
+activities-4-05-Stacked_bars engine	6
+activities-4-07-Pie engine	5
+activities-4-09-User_Charts_on_Overview page	18
 activities-4-09-User_Charts_on_Overview tile Plan	4
 activities-4-09-User_Charts_on_Overview tile Power	20
 activities-4-09-User_Charts_on_Overview tile Zones	3
-activities-4-11-Python_lines engine	15
-activities-4-13-R_lines engine	15
+activities-4-11-Python_lines engine	16
+activities-4-13-R_lines engine	16
 activities-4-14-R_base	2
 activities-4-15-R_text	6
 activities-4-16-R_raster	2
 activities-4-17-R_grid	2
-activities-5-00-Annotated engine	17
-activities-5-01-Marked_times engine	15
-activities-5-04-Python_dates engine	20
-activities-5-06-More_tiles page	16
+activities-5-00-Annotated engine	18
+activities-5-01-Marked_times engine	16
+activities-5-04-Python_dates engine	21
+activities-5-06-More_tiles page	17
 activities-5-06-More_tiles tile Filled	14
 activities-5-06-More_tiles tile Power	20
 activities-8-00-Every_tile	40
 athlete view	5
-bars	19
+bars	31
 dates	19
 device wizard	2
 distribution	41
@@ -66,7 +66,7 @@ parameters	64
 pfpv	29
 planned	35
 scatter	33
-settings	143
+settings	155
 src/Resources/charts/analysis-durations.gchart	1
 src/Resources/charts/analysis-histogram.gchart	1
 src/Resources/charts/analysis-hrpw.gchart	1
@@ -134,25 +134,25 @@ test/charts/W'bal Sum.gchart	1
 test/charts/WattOverDuration-PythonCompare.gchart	1
 test/charts/eCP (LM).gchart	1
 trend	53
-trends compared Days	10
-trends compared Days percent	8
-trends compared Monthly stack	8
-trends compared Months	10
-trends compared Power zones	9
-trends compared Rides	10
-trends compared Was Distribution	9
-trends compared Was Distribution of a metric	9
-trends compared Weekly	10
-trends compared Weekly bars	9
+trends compared Days	11
+trends compared Days percent	9
+trends compared Monthly stack	9
+trends compared Months	11
+trends compared Power zones	10
+trends compared Rides	11
+trends compared Was Distribution	10
+trends compared Was Distribution of a metric	10
+trends compared Weekly	11
+trends compared Weekly bars	10
 trends compared Zones	8
 trends compared tiles	15
 trends host	7
 trends-0-00-Overview	37
-trends-0-04-Power engine	13
-trends-0-05-Speed engine	13
+trends-0-04-Power engine	14
+trends-0-05-Speed engine	14
 trends-2-00-Overview	32
-trends-4-00-Weekly engine	14
-trends-4-01-User_Charts_on_Overview page	11
+trends-4-00-Weekly engine	15
+trends-4-01-User_Charts_on_Overview page	12
 trends-4-01-User_Charts_on_Overview tile Distance	13
 trends-4-01-User_Charts_on_Overview tile Rides	1
 trends-4-01-User_Charts_on_Overview tile Zones	3

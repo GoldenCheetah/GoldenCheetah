@@ -171,6 +171,35 @@ void testCompared(const QRegularExpression &only, Perspective *page, Context *co
         const bool overlaid = !views().scene()->spec().series[0].subject.isEmpty();
         results.check(overlaid ? "with a color for each" : "with a chart for each", overlaid ? colours.count() == subjects.count() : !views().scene()->spec().panel.isEmpty() && views().count() >= subjects.count());
 
+        // until when there can be something in it, in the units of the x axis that dates are counted along
+        if (dates && !pie) {
+            const QVector<RideItem*> &rides = context->athlete->rideCache->rides();
+            int looked = 0, dated = 0;
+            QStringList off;
+            for (int p=0; p<views().count(); p++) for (const SeriesSpec &s : views().scene(p)->spec().series) {
+                const AxisSpec *x = views().scene(p)->spec().axis(s.xaxis);
+                const bool bar = s.type == SeriesSpec::Bar;
+                const double from = bar ? x->categories.value(0).toDouble() : 0; // the first place there is, as days are counted from 1 in bars
+                if (x->dated == AxisSpec::Undated) continue;
+                dated++;
+                if (!std::isfinite(s.until)) { off << s.id + " has none"; continue; }
+                if (bar && x->categories.isEmpty()) { // what is stacked does not say where it starts
+                    looked++;
+                    if (s.until < -1 || s.until > s.data->column(s.y)->count()) off << QString("%1 is at %2").arg(s.id).arg(s.until);
+                    continue;
+                }
+                for (const Compared &one : subjects) {
+                    if (!(s.subject.isEmpty() ? views().scene(p)->spec().panel : s.who).startsWith(one.name)) continue;
+                    QDate last;
+                    for (const RideItem *item : rides) if (!item->planned && item->dateTime.date() <= one.select.value<DateRange>().to) last = item->dateTime.date();
+                    const double want = one.start.daysTo(last) / (x->name == "Weeks" ? 7 : x->name == "Months" ? 30.4 : 1);
+                    looked++;
+                    if (qAbs(s.until + from - want) > 1.1) off << QString("%1 is %2, not %3").arg(s.id).arg(s.until + from).arg(want);
+                }
+            }
+            results.check("what is after the last activity of each is still to come", off.isEmpty() && looked == dated, QString("%1 of %2: %3").arg(looked - off.count()).arg(dated).arg(off.join(", ")));
+        }
+
         // told apart by more than color when they share a chart
         bool apart = true;
         for (int p=0; overlaid && p<views().count(); p++) {

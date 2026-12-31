@@ -42,6 +42,7 @@ class ChartWidget : public QAbstractScrollArea
     private:
 
         void place();
+        void placeCharts();
 
         ChartEngine::ChartView *view_;
         bool sideways_ = false;

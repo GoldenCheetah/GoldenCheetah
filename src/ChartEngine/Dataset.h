@@ -33,6 +33,7 @@ public:
     double highest() const { return highest_; }
     double origin() const { return origin_; }   // what 32-bit values are relative to
     bool ascending() const { return ascending_; }
+    bool whole() const { return whole_; }       // none has a fraction
 
     // The samples to draw when there are too many: the lowest and highest of each
     // bucket, in order, and one missing sample wherever there is a gap. Made once
@@ -46,7 +47,7 @@ private:
 
     const std::vector<double> values_;
     double lowest_ = 0, highest_ = 0, origin_ = 0;
-    bool ascending_ = true;
+    bool ascending_ = true, whole_ = true;
 
     mutable std::mutex mutex_;
     mutable std::map<int, std::vector<uint32_t>> thinned_;

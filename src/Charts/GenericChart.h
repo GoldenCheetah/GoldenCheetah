@@ -139,6 +139,8 @@ class GenericSeriesInfo {
 
         QStringList texts; // what is said with the value of each sample when it is pointed at, or empty
         QVector<double> moments; // when each sample was, in seconds from the start of its activity, or empty. See ChartHost::link()
+        bool durations = false; // x is how long, and not when
+        double until = std::numeric_limits<double>::infinity(); // see ChartEngine::SeriesSpec
         QVector<double> pointcolors; // of each sample, as 0xRRGGBB, or empty when they are all the same
 
         // GC_CHART_LINE, GC_CHART_STEPS, GC_CHART_SCATTER or GC_CHART_BAR, when it is not drawn as the type of the chart says. A line on
@@ -309,6 +311,7 @@ class GenericAxisInfo {
         QString title; // when it is not the name
         bool zero = false; // always has zero on it, when it is not fixed
         bool plain = false; // in the color of the theme, whatever that of its series
+        ChartEngine::AxisSpec::Dated dated = ChartEngine::AxisSpec::Undated; // its categories are dates
 
         // aggregation and smoothing
         double smooth;
@@ -364,6 +367,7 @@ class GenericChart : public QWidget {
 
         // and whether it always has zero on it
         void setAxisZero(bool zero) { if (!newAxes.isEmpty()) newAxes.last().zero = zero; }
+        void setAxisDated(ChartEngine::AxisSpec::Dated dated) { if (!newAxes.isEmpty()) newAxes.last().dated = dated; }
 
         void addLine(const GenericLine &line) { newLines << line; }
         void addBand(const GenericBand &band) { newBands << band; }

@@ -34,6 +34,22 @@ CurveSamples curveSamples(const Curve &c, double pixelRatio, bool everything)
     return out;
 }
 
+void within(DrawList &list, size_t first, const QRectF &area)
+{
+    size_t to = first;
+    bool seen = true;
+    for (size_t i = first; i < list.size(); i++) {
+        if (Clip *c = std::get_if<Clip>(&list[i])) {
+            c->rect = c->rect.isEmpty() ? area : c->rect.intersected(area);
+            seen = !c->rect.isEmpty(); // an empty one would be no clip
+        }
+        if (!seen) continue;
+        if (to != i) list[to] = std::move(list[i]);
+        to++;
+    }
+    list.resize(to);
+}
+
 void place(DrawList &list, size_t first, QPointF to, double k)
 {
     auto point = [&](QPointF p) { return p * k + to; };
@@ -76,6 +92,19 @@ void place(DrawList &list, size_t first, QPointF to, double k)
         }
     }
 }
+
+Dash dash(Qt::PenStyle style, double width)
+{
+    switch (style) {
+    case Qt::DashLine: return { 4 * width, 2 * width };
+    case Qt::DotLine: return { 1.5 * width, 1.5 * width }; // any less is hard to see when it is thin
+    case Qt::DashDotLine: return { 4 * width, 5 * width, width };
+    case Qt::DashDotDotLine: return { 4 * width, 8 * width, width };
+    default: return {};
+    }
+}
+
+QColor faded(QColor c, double by) { c.setAlphaF(c.alphaF() * by); return c; }
 
 QPointF textOffset(const Text &t)
 {

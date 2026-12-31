@@ -238,8 +238,9 @@ class ChartPage : public QWidget, public ChartEngine::Surface
         void adopt(PageItem *);                 // the charts of a tile
         QRectF place(const PageItem *) const;   // in the view, on whole pixels of the screen
         void refresh(PageItem *);               // its picture
-        void drawCharts(ChartEngine::DrawList &list, const PageItem *item, bool overlay) const;
-        void drawScenes(ChartEngine::DrawList &list, const PageItem *item, bool overlay) const;
+        enum Layer { Base, Overlay, Words };    // the last is of the legends, for what is not on the screen
+        void drawCharts(ChartEngine::DrawList &list, const PageItem *item, Layer layer) const;
+        void drawScenes(ChartEngine::DrawList &list, const PageItem *item, Layer layer) const;
         QPointF onCharts(const PageItem *item, QPointF page) const { return page - item->geom.topLeft() - item->chartsAt.topLeft(); }
         void setScrollbar();
 

@@ -3,11 +3,14 @@
 #define GC_ChartEngine_ChartScene_h
 
 #include "ChartSpec.h"
+#include "Legend.h"
 
 #include <QCoreApplication>
 #include <QHash>
 #include <QSet>
+#include <array>
 #include <optional>
+#include <span>
 #include <utility>
 
 // One chart on a surface: where everything goes, what the mouse does, and what is
@@ -91,8 +94,8 @@ public:
     Redraw setEdges(bool first, bool last, bool lane);
     std::pair<double, double> sides() const { return sides_; } // the room that it needs to the left and right of the plot
     Redraw setSides(double left, double right); // and has at least, so that plots are one above the other
-    bool blank() const;                 // everything in it is hidden, so all that it needs room for is the names
-    double needs() const;               // of its height, besides an equal share: for that, or for the x axis, the bar and the strip of a lane
+    bool blank() const;                 // everything in it is hidden, so it needs no room
+    double needs() const;               // of its height, besides an equal share: for the x axis, the bar and the strip of a lane. Less than 0 when it is blank
     void setZooms(bool on) { zooms_ = on; }
 
     // For one that is a part of something longer, as a row is of a ride. In the units of the x axis
@@ -118,6 +121,31 @@ public:
     Redraw setFront(const QString &series); // or that which is first, when it is empty
     Redraw setHidden(const QString &series, bool hidden);
     Redraw setHidden(const QStringList &series, bool hidden);
+    Redraw setKind(const QString &name);    // the series of each subject that has this name, or none
+
+    // The legend is above the plot, unless whoever has this one has a legend for it and others. That needs what is asked for here
+    Redraw setNamed(bool on);               // it has its own
+    const Legend::End &widestEnd() const { return widestEnd_; }
+    Redraw setPointed(const QStringList &all); // in the legend, so the others are grey
+
+    // The rules of a legend, for one chart or for several that have one for them all. In rows, those of the first say what is
+    // hidden and kept, and the values are of the row that the pointer is in
+    using Lanes = std::span<const ChartScene *const>;
+    static QVector<Legend::Entry> entries(Lanes lanes);
+    static bool off(Lanes lanes, const Legend::Entry &entry);
+    static QVector<int> ranks(Lanes lanes, const Legend &legend);
+    static QStringList pointed(Lanes lanes, const Legend &legend); // the series that are
+    static Legend::Values values(Lanes lanes, Lanes row, const Legend &legend);
+    static Redraw act(std::span<ChartScene *const> all, Lanes lanes, const Legend &legend, Legend::Hit hit); // what a click on one does to them
+    bool keepsAny() const { return !front_.isEmpty() || !kind_.isEmpty(); }
+    bool letsKept() const;                  // that is what letGo() is for next
+    Redraw letKept();
+    bool pointing() const { return pointedAt().has_value(); }
+
+    // Without a clock nothing in the legend waits, see Legend
+    void setPaced(bool on) { legend_.setPaced(on); }
+    Redraw pass(double ms);
+    bool busy() const { return named_ && legend_.busy(); }
 
     // moves everything on by this long. True if there is more to come
     bool advance(double ms);
@@ -146,11 +174,14 @@ public:
 
     void draw(DrawList &list) const;
     void drawOverlay(DrawList &list) const;
+    void drawWords(DrawList &list) const; // those of the legend that are in the overlay, for what is not on the screen
 
     // view state, to be looked at
     bool hidden(const QString &series) const { return hidden_.contains(series); }
     QString along() const { return along_; } // the axis that the pointer is on
     int spreadsMade() const { return spreadsMade_; }
+    int restsMade() const { return restsMade_; } // what the legend has at rest, so many times
+    const Legend &legend() const { return legend_; }
     QString beyond() const;             // how much of the series in front is above the pointer then
     const SeriesSpec *inFront() const;   // the one whose y axis is seen, and that is drawn over the others when it is pointed at
     std::optional<double> pinned() const { return pin_; } // where on the x axis
@@ -168,7 +199,7 @@ public:
     QString readout(const QString &series) const; // its value at the pointer, or empty. "" is the x axis
     Pick picked() const { return pick_; }   // under the pointer
     Pick clicked() const { return click_; } // by the last press and release
-    QRectF nameRect(const QString &series) const;   // empty when there is no room for it. "" is the x axis
+    QRectF nameRect(const QString &series) const;   // its entry in the legend, empty when there is no room for it. "" is the right end
     QRectF eyeRect(const QString &series) const;    // in it, that hides the curve
     QRectF axisRect(const QString &axis) const;
     QPointF position(const QString &series, int sample) const; // of a slice, its middle
@@ -176,16 +207,12 @@ public:
 private:
     struct AxisState { Moving from, to; Range full; QRectF rect; };
     struct Leaving { SeriesSpec series; Moving opacity; }; // on its way out
-    // Of a series, or of a subject with all of its series, or of the x axis, which has none. Or some text, when it has a note
-    struct Name
-    {
-        QStringList all;
-        QString name, note;
-        QColor color;
-        QRectF rect, eye;
-        QPointF text, value;
-        double end = 0;                 // how far down the curve ends
-    };
+    struct Note { QString text; QColor color; QRectF rect; };
+    enum Resting { Neither, Average, Last };
+    struct Found { Range over; double value = std::nan(""); int sample = -1; double from = 0, to = 0; }; // from where to where on the x axis
+    struct Measured { Range x, y; Stats stats; };
+    struct Widest { QString number, more; }; // what a series has in the legend, at its longest
+    struct Best { size_t lane = 0; const SeriesSpec *series = nullptr; };
     // How much there is of a series at each value of an axis, for as long as the pointer is on it
     struct Spread
     {
@@ -234,18 +261,39 @@ private:
     int nearTo(const SeriesSpec &series, double x) const;
     QString difference(const AxisSpec &axis, double by) const;
     std::optional<Redraw> nextFront(int by);
-    void layoutNames(QRectF &space);
-    void placeNames();
-    void drawNames(DrawList &list) const;
+    QVector<Legend::Entry> entries() const;
+    void layoutLegend(const QRectF &at, double high);
+    void rankLegend();
+    void layoutNotes(QRectF &space);
+    void drawLegend(DrawList &list) const;
+    Redraw followLegend();
+    std::array<const ChartScene *, 1> alone() const { return { this }; }
+    static const Legend::Entry *pointedIn(Lanes lanes, const Legend &legend); // unless it is hidden
+    static bool keeps(Lanes lanes, const Legend::Entry &entry);
+    static QString kind(Lanes lanes, const Legend &legend);
+    static Best best(Lanes lanes, const QStringList &ids, const QString &kind);
+    QString kind() const;                   // the name of the series in front, when each subject has one
+    QString keptKind() const;
+    bool pressLegend(QPointF at);
+    Legend::Value now(const SeriesSpec &series, const ChartScene &whole) const;
+    Legend::End legendEnd(const ChartScene &whole) const;
+    Found last(bool all, bool any = false) const; // of the dates that numbers at rest are from, or also of those that are hidden
+    bool dated() const;                     // there are dates along it
+    std::optional<Range> selected() const;  // along the x axis, as it is drawn
+    QString across(double from, double to) const; // how long that is
+    QString placed(double x) const;         // where that is, among categories too
+    QString where() const;                  // what the pointer is at
+    double level(const SeriesSpec &series, double y, int sample) const;
+    Resting resting(const SeriesSpec &series) const;
+    Found rest(const SeriesSpec &series, bool all) const;
     bool forward(const SeriesSpec &series) const; // drawn over the others
     SeriesSpec greyed(const SeriesSpec &series) const;
-    QString widestValue(const SeriesSpec &series) const;
-    bool off(const Name &name) const;
-    QString said(const Name &name) const;
+    QString widestNumber(const SeriesSpec &series) const;
     bool said(const SeriesSpec &series) const;
-    static QStringList widestMore(const QStringList &keys);
-    QStringList more(const Name &name) const;
-    Stats measure(const SeriesSpec &series, Range x, Range y) const;
+    QStringList noted(const SeriesSpec &series, int sample) const;
+    QString widestNoted(const SeriesSpec &series) const;
+    Legend::End findWidestEnd() const;
+    Stats measure(const SeriesSpec &series, Range x, Range y, bool fit = true) const;
     void useLogs();
     void useSteps();
     const Column::Handle &column(const Dataset::Handle &data, int i, const QString &axis) const; // as it is drawn on that axis
@@ -261,6 +309,7 @@ private:
     QVector<double> ticks(const AxisSpec &axis, Range range) const;
     QString format(const AxisSpec &axis, double value) const;
     QString value(const AxisSpec &axis, double value) const;
+    QString figure(const AxisSpec &axis, double value) const; // with no unit after it
     void hover();
     std::optional<QPointF> pointedAt() const; // by the mouse, or by a chart that is linked to this one
     int sampleAt(const SeriesSpec &series, double moment) const;
@@ -273,7 +322,7 @@ private:
     void drawLinked(DrawList &list) const;
     void fade();
     bool seen(const AxisSpec &axis) const; // as only one y axis is, on the left
-    const SeriesSpec *named() const;     // that whose name the pointer is on
+    const SeriesSpec *named() const;     // that whose entry the pointer has rested on
     const SeriesSpec *series(const QString &id) const;
     const AxisSpec *xAxis() const;
     bool scatter() const;
@@ -293,13 +342,18 @@ private:
     QHash<const Column*, Logged> logs_; // what is drawn on a log axis, made once
     QHash<QPair<const Column*, const Column*>, Stepped> steps_; // and with steps, by its x and y
     QHash<QString, Stats> trends_;      // by marker
-    QVector<Name> names_;
-    int lines_ = 2;                     // of each: the name, the value, and what else is said
-    bool under_ = false;                // there is room for the last
-    double beside_ = 0;                 // the width of those at the ends of curves
-    QString front_;                     // the series that a click on its name keeps there
+    Legend legend_;
+    bool named_ = true;
+    QVector<Note> notes_;
+    QString front_;                     // the series that a click on its entry keeps there
+    QString kind_;                      // or that of each subject with this name
+    QStringList pointed_;               // the series of the entry that the pointer has rested on
     QSet<QString> hidden_;
-    QHash<QString, QStringList> widestMore_; // of each series that says more than its values
+    QHash<QString, Widest> widest_;     // of each series
+    Legend::End widestEnd_;             // how wide the right end of the legend may get, for what the numbers are of
+    mutable QHash<QString, Found> rests_[2]; // of all there is, and of what is seen
+    mutable int restsMade_ = 0;
+    mutable QHash<QString, Measured> measured_; // of what is selected
     QString along_;
     mutable Spread spread_;
     mutable int spreadsMade_ = 0;
@@ -322,7 +376,7 @@ private:
     struct Selection { Range x, y; bool operator==(const Selection &) const = default; }; // as parts of each axis's full range, 0 to 1, so that it moves with the data
     std::optional<Selection> selection_, selectionWas_, cleared_; // as the mouse was pressed, and cleared by the last click, which may be the first of a double click
     std::optional<Selection> asSelection(QRectF pixels) const;
-    std::optional<double> pin_, unpinned_; // what the names have the difference from, and what it was before the last click
+    std::optional<double> pin_, unpinned_; // what the legend has the difference from, and what it was before the last click
     std::optional<double> from_;        // where a stretch that is picked with the keyboard starts
     bool byKey_ = false;                // the keyboard moved the pointer
 
@@ -339,8 +393,6 @@ private:
     QHash<QString, int> hovered_;       // the sample of each series
     QString nearest_;                   // the one whose sample is nearest to the pointer
     Pick pick_, click_;
-    int over_ = -1;                     // the name that the pointer is on
-    bool overEye_ = false;
 };
 
 }

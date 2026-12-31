@@ -82,6 +82,8 @@ struct ChartNames
     static bool isMinutes(FormulaParameter::Kind kind, const QString &value); // or a pace
     static bool isMinutes(const QString &units);
     static bool isUnit(const QString &units, const char *what); // in English or as it is translated, also where LTM did
+    static bool isUnits(const QString &name); // those of any metric or data series, in English or as they are translated
+    static bool isDistance(const QString &axis); // from what it is called
     static bool isPercent(const QString &axis); // from what it is called
 
     // how it is drawn unless the user says, in a colour that no other has

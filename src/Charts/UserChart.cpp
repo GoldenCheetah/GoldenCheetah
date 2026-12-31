@@ -622,6 +622,19 @@ periodOf(int groupby)
     }
 }
 
+// The day of the last activity up to the end of a range, or 1900 when there is none. A period after it that has 0 is one that
+// nothing is in yet, or no longer
+static QDate
+lastDay(const Context *of, const DateRange &range)
+{
+    const QVector<RideItem*> &rides = of->athlete->rideCache->rides();
+    for (int i=rides.count()-1; i>=0; i--) {
+        const QDate date = rides[i]->dateTime.date();
+        if (!rides[i]->planned && (!range.to.isValid() || date <= range.to)) return date;
+    }
+    return QDate(1900,1,1);
+}
+
 // Has it a time axis, and a value for each sample of the ride? A program that means something else by the same numbers,
 // as one of durations does, says so by having a moments { } with nothing in it
 bool
@@ -666,6 +679,7 @@ UserChart::compute(GenericSeriesInfo &series, const Subject &subject, const Spec
     series.yseries = ucd->y.asNumeric();
     series.fseries = ucd->f.asString();
     series.moments = ucd->moments.asNumeric();
+    series.durations = rangemode || (ucd->fmoments && series.moments.isEmpty() && !series.xseries.isEmpty()); // nothing goes by along those of many activities
     if (!rangemode && !ucd->fmoments && isTime(series, subject.ride)) series.moments = series.xseries;
     series.texts.clear();
     if (const int n = qMin(series.xseries.count(), series.yseries.count()); n && ucd->ftexts && !ucd->texts.isNumber && ucd->texts.asString().count() % n == 0) {
@@ -792,6 +806,18 @@ UserChart::place(GenericSeriesInfo &series, const QVector<int> &at, int count, b
     series.fseries = from;
 }
 
+// how the dates of a series are grouped: as its axis says, or by the program itself
+int
+UserChart::grouped(const GenericSeriesInfo &series, int groupby)
+{
+    if (groupby != GenericAxisInfo::NONE) return groupby;
+    const QVector<double> dates = static_cast<UserChartData*>(series.user1)->x.asNumeric();
+    if (dates.count() < 2) return groupby;
+    const auto all = [&](auto is) { return std::all_of(dates.constBegin(), dates.constEnd(), [&](double x) { return is(QDate(1900,1,1).addDays(x)); }); };
+    if (all([](const QDate &day) { return day.dayOfYear() == 1; })) return GenericAxisInfo::YEAR;
+    return all([](const QDate &day) { return day.day() == 1; }) ? int(GenericAxisInfo::MONTH) : groupby;
+}
+
 // names for the x values of a series, along the axis of a bar chart
 QStringList
 UserChart::categories(const GenericSeriesInfo &series, const GenericAxisInfo &axis) const
@@ -811,37 +837,25 @@ UserChart::categories(const GenericSeriesInfo &series, const GenericAxisInfo &ax
                 // date labels, date, week #, month name, year
                 QString dateformat= "dd MMM yy";
                 int ax=GenericAxisInfo::findAxis(axisinfo, series.xname); // lookup axisinfo
-                if (ax != -1 && axisinfo[ax].groupby != 0 && axisinfo[ax].type == GenericAxisInfo::DATERANGE)  {
 
-                    // date format depends on how data was grouped
-                    switch(axisinfo[ax].groupby) {
-                    default:
-                    case GenericAxisInfo::DAY:
-                        dateformat= "dd MMM yy";
-                        break;
+                // date format depends on how data was grouped
+                switch(grouped(series, ax != -1 && axisinfo[ax].type == GenericAxisInfo::DATERANGE ? axisinfo[ax].groupby : GenericAxisInfo::NONE)) {
+                default:
+                case GenericAxisInfo::DAY:
+                    dateformat= "dd MMM yy";
+                    break;
 
-                    case GenericAxisInfo::WEEK:
-                        dateformat = "d/M"; // week commencing
+                case GenericAxisInfo::WEEK:
+                    dateformat = "d/M"; // week commencing
 
-                        break;
-                    case GenericAxisInfo::MONTH:
-                        dateformat = "MMM yy";
-                        break;
+                    break;
+                case GenericAxisInfo::MONTH:
+                    dateformat = "MMM yy";
+                    break;
 
-                    case GenericAxisInfo::YEAR:
-                        dateformat = "yyyy";
-                        break;
-                    }
-                }
-                else if (ucd->x.asNumeric().count() > 1) {
-                    // the program may have grouped them itself
-                    bool months = true, years = true;
-                    foreach (double x, ucd->x.asNumeric()) {
-                        const QDate day = earliest.addDays(x);
-                        months &= day.day() == 1;
-                        years &= day.dayOfYear() == 1;
-                    }
-                    if (years || months) dateformat = years ? "yyyy" : "MMM yy";
+                case GenericAxisInfo::YEAR:
+                    dateformat = "yyyy";
+                    break;
                 }
                 // create the labels
                 for (double x : ucd->x.asNumeric()) names << earliest.addDays(x).toString(dateformat);
@@ -1102,6 +1116,14 @@ UserChart::draw(const Subject &subject)
         addLines(subject.range, GenericChart::barred(kind()));
         addZones(subject.range, GenericChart::barred(kind()));
     }
+    if (rangemode) {
+        const QDate day = lastDay(subject.context, subject.range);
+        for (GenericSeriesInfo &series : all) {
+            const int ax = GenericAxisInfo::findAxis(axisinfo, series.xname);
+            if (ax == -1 || axisinfo[ax].type != GenericAxisInfo::DATERANGE) continue;
+            series.until = GenericChart::barred(kind()) ? before(lined.contains(series.xname) ? lined.value(series.xname) : series.xseries, day) : QDate(1900,1,1).daysTo(day);
+        }
+    }
     foreach (const GenericSeriesInfo &series, all) chart->addCurve(series);
 
     foreach (GenericAxisInfo axis, axisinfo) {
@@ -1126,6 +1148,13 @@ UserChart::draw(const Subject &subject)
         // it works for now.
         if (axis.orientation == Qt::Horizontal || axis.plain) axis.labelcolor = axis.axiscolor = GColor(CPLOTMARKER);
 
+        ChartEngine::AxisSpec::Dated dated = ChartEngine::AxisSpec::Undated; // before it is names
+        if (axis.type == GenericAxisInfo::DATERANGE) {
+            const auto first = std::find_if(seriesinfo.constBegin(), seriesinfo.constEnd(), [&](const GenericSeriesInfo &s) { return s.xname == axis.name && s.user1; });
+            const int groupby = first == seriesinfo.constEnd() ? axis.groupby : grouped(*first, axis.groupby);
+            dated = groupby == GenericAxisInfo::NONE || groupby == GenericAxisInfo::DAY ? ChartEngine::AxisSpec::Days : ChartEngine::AxisSpec::Periods;
+        }
+
         // on a user chart the series sets the categories for a bar chart
         // find the first series for this axis and set the categories
         // to the x series values.
@@ -1145,6 +1174,7 @@ UserChart::draw(const Subject &subject)
         chart->configureAxis(axis.name, axis.visible, -1, min, max, axis.type,
                              axis.labelcolor.name(), axis.axiscolor.name(), axis.log, axis.categories);
         chart->setAxisZero(axis.zero);
+        chart->setAxisDated(dated);
     }
 }
 
@@ -1211,12 +1241,15 @@ UserChart::draw(const QVector<Subject> &subjects)
         QDate start = subject.range.from;
         if (any && (!start.isValid() || epoch.daysTo(start) < earliest - 366)) start = epoch.addDays(earliest);
 
+        const QDate day = lastDay(subject.context, subject.range);
         for (int i=first; i<all.count(); i++) {
             GenericSeriesInfo &series = all[i];
             if (!dated(series.xname)) continue;
+            if (bars) series.until = before(series.xseries, day); // the place that has comes later
             const int groupby = grouping(series.xname);
             if (bars && groupby == GenericAxisInfo::NONE) continue;
             auto counted = [&](double x) { return double(groupForDate(groupby, epoch.addDays(x)) - groupForDate(groupby, start)); };
+            if (!bars) series.until = counted(epoch.daysTo(day));
             series.dates = series.xseries;
             for (double &x : series.xseries) x = counted(x);
             for (GenericAnnotationInfo &note : series.annotations) {
@@ -1281,6 +1314,7 @@ UserChart::draw(const QVector<Subject> &subjects)
                 if (series.xname != axis) continue;
                 QVector<int> &here = at[n++];
                 for (int &x : here) x -= least;
+                if (dates && series.until >= 0) series.until = here.value(int(series.until), count);
                 const bool bar = pie || GenericChart::barred(series.draw);
                 QStringList labels, colors;
                 for (int i=0; i<count; i++) labels << (dates ? QString(" ") : names[i]); // one that is empty is said to be blank
@@ -1346,6 +1380,7 @@ UserChart::draw(const QVector<Subject> &subjects)
         } else if (dates) type = GenericAxisInfo::CONTINUOUS;
         chart->configureAxis(axis.name, axis.visible, -1, min, max, type, color, color, axis.log, names);
         chart->setAxisZero(axis.zero);
+        chart->setAxisDated(dates ? ChartEngine::AxisSpec::Periods : ChartEngine::AxisSpec::Undated); // how many since the start
 
         if (dates && !pie && !(bars && axis.groupby == GenericAxisInfo::NONE)) {
             switch (axis.groupby) {
@@ -1984,12 +2019,12 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
 
     zz = new QHBoxLayout();
     legpos = new QComboBox(this);
-    legpos->addItem(tr("None"), 4);
-    legpos->addItem(tr("At the curves"), ChartEngine::ChartSpec::Top); // as is any other place that was saved
+    legpos->addItem(tr("Off"), int(ChartEngine::ChartSpec::Nowhere));
+    legpos->addItem(tr("On"), int(ChartEngine::ChartSpec::Top)); // as is any other place that was saved
     legpos->setCurrentIndex(1);
     zz->addWidget(legpos);
     zz->addStretch();
-    cf->addRow(tr("Names"), zz);
+    cf->addRow(tr("Legend"), zz);
 
     scale = new QSlider(Qt::Horizontal, this);
     scale->setTickInterval(1);

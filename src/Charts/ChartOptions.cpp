@@ -81,6 +81,39 @@ ChartNames::isUnit(const QString &units, const char *what)
 }
 
 bool
+ChartNames::isUnits(const QString &name)
+{
+    static QSet<QString> known; // until something is set to be otherwise, which may be a metric of the user's
+    static const auto watch = QObject::connect(GlobalContext::context(), &GlobalContext::configChanged, GlobalContext::context(), []() { known.clear(); });
+    Q_UNUSED(watch)
+
+    // m and M are not the same, and a longer one is however it is written
+    if (known.isEmpty()) {
+        const auto add = [](const QString &unit) { known << unit; if (unit.size() > 2) known << unit.toLower(); };
+        for (int i=0; i<RideFile::none; i++) add(RideFile::unitName(static_cast<RideFile::SeriesType>(i), NULL));
+        const RideMetricFactory &factory = RideMetricFactory::instance();
+        for (int i=0; i<factory.metricCount(); i++) {
+            const RideMetric *metric = factory.rideMetric(factory.metricName(i));
+            if (metric) for (bool metres : { true, false }) add(metric->units(metres));
+        }
+        for (const char *unit : { "%", "bpm", "bpm/s", "beats", "cm", "feet", "ft", "g/dL", "hours", "joules", "kcal", "kg", "kJ", "km", "kph", "lbs", "meters", "metres", "miles", "min/100m", "min/100yd", "min/500m", "min/km",
+                                  "min/mile", "minutes", "ml/min/kg", "mm", "mph", "ms", "msec", "rpm", "rpm/s", "seconds", "secs", "spm", "strokes", "strokes/min", "W", "w/kg", "watts", "watts/kg", "watts/s" }) add(unit);
+        // some have a name there that says what it is and not what it is in
+        QStringList none = { QString(), RideFile::unitName(RideFile::none, NULL), RideFile::unitName(RideFile::interval, NULL), RideFile::unitName(RideFile::lat, NULL), RideFile::unitName(RideFile::lon, NULL) };
+        for (const char *word : { "ratio", "R", "Stroke" }) none << word << QCoreApplication::translate("RideMetric", word);
+        for (const QString &word : std::as_const(none)) { known.remove(word); known.remove(word.toLower()); }
+    }
+    return known.contains(name) || (name.size() > 2 && known.contains(name.toLower()));
+}
+
+bool
+ChartNames::isDistance(const QString &axis)
+{
+    for (const QString &name : { QString("km"), QString("miles"), QString("distance"), RideFile::unitName(RideFile::km, NULL), RideFile::seriesName(RideFile::km) }) if (!axis.trimmed().compare(name, Qt::CaseInsensitive)) return true;
+    return false;
+}
+
+bool
 ChartNames::isPercent(const QString &axis)
 {
     return axis == "%" || axis == QCoreApplication::translate("ChartKind", "Percent");

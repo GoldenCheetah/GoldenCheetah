@@ -23,6 +23,7 @@
 #include "AbstractView.h"
 #include "RideFileCommand.h"
 #include "Utils.h"
+#include "PaceZones.h"
 #include "RideCache.h"
 #include "ChartHost.h"
 #include "ChartOptions.h"
@@ -532,6 +533,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
     spec.theme = GCColor::chartTheme(bgcolor, scale);
     spec.scale = scale;
     spec.animate = animate;
+    spec.tile = tile;
     spec.chart = number;
     spec.legend = legendpos < 0 || legendpos > 4 ? ChartSpec::Nowhere : static_cast<ChartSpec::Legend>(legendpos);
     spec.bars = type == GC_CHART_STACK ? ChartSpec::Stacked : type == GC_CHART_PERCENT ? ChartSpec::Percent : ChartSpec::Grouped;
@@ -668,7 +670,11 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
             const int count = series.data->column(1)->count();
             if (!compared && info.dates.isEmpty() && count && info.pointcolors.count() == count) series.tint = 2; // or it has that of its subject
             if (info.subject.isEmpty() && count && info.moments.count() == count) series.moment = series.data->columns() - 1;
+            // one that says that it is along durations says it for all that are along them with it
+            if (std::any_of(all.begin(), all.end(), [&](const GenericSeriesInfo &o) { return o.durations && o.xname == info.xname; })) series.passes = false;
+            else if (ChartNames::isDistance(info.xname) || (count && info.moments.count() == count)) series.passes = true;
         }
+        series.until = info.until;
 
         // Two bars may have the same name. Otherwise the last to be added wins
         if (spec.find(series.id)) {
@@ -720,6 +726,7 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
 
         // -1 if not passed, for all of these
         axis.zero = info.zero;
+        axis.dated = info.dated;
         if (info.zero) axis.margin = 0.1; // for what is written over the highest
         if (info.minx != -1 && std::isfinite(info.minx)) axis.from = info.minx;
         if (info.maxx != -1 && std::isfinite(info.maxx)) axis.to = info.maxx;
@@ -754,6 +761,9 @@ GenericChart::describe(const QList<GenericSeriesInfo> &all, QVector<Column::Hand
             if (!axis.to) axis.to = 100;
         }
     }
+
+    // an axis is often called what it is in
+    for (AxisSpec &axis : spec.axes) if (axis.vertical && ((axis.kind == AxisSpec::Linear && ChartNames::isUnits(axis.id.trimmed())) || PaceZones::isPaceUnit(axis.id.trimmed()))) axis.named = axis.id.trimmed();
 
     // bars without a scale beside them only need their names
     if (bars && std::none_of(spec.axes.constBegin(), spec.axes.constEnd(), [](const AxisSpec &a) { return a.vertical && a.shown; })) {

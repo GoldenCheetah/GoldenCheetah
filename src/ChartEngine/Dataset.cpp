@@ -19,6 +19,7 @@ Column::Column(std::vector<double> &&values) : values_(std::move(values))
         else if (v < last) ascending_ = false;
         any = true;
         last = v;
+        whole_ = whole_ && v == std::trunc(v);
         lowest_ = std::min(lowest_, v);
         highest_ = std::max(highest_, v);
     }

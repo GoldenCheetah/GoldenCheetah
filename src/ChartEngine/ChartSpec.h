@@ -22,6 +22,8 @@ struct Theme
     double lineWidth = 1;
 };
 
+constexpr double gl_margin = 6;             // around all there is on a chart
+
 struct AxisSpec
 {
     // Time is elapsed, in seconds, and has marks where they are looked for when it is log: 5s, 1m, 20m. Date is days
@@ -41,6 +43,11 @@ struct AxisSpec
     QString unit;                           // written after a value read from it
     double margin = 0.05;                   // left beyond the data by what fits it, as a part of the range
     int weekstart = 0;                      // of dates: days after Monday that a week starts
+    QString named;                          // what a value read from it is in, when that is only said in the legend as it is the name of the axis
+    enum Dated { Undated, Periods, Days };
+    Dated dated = Undated;                  // its categories are dates, one after the other: weeks, months or years, or how long after a start they are, or days
+
+    QString in() const { return unit.isEmpty() ? named : unit.trimmed(); } // what the legend says after a value
 };
 
 struct SeriesSpec
@@ -66,15 +73,17 @@ struct SeriesSpec
     double base = 0;                        // where bars that are not stacked start, and the area under a line
     bool shaded = false;                    // bars that are not stacked are darker the higher up the plot they go
     QVector<QColor> colors;                 // of each slice
-    bool legend = true;                     // has a name, as those in a legend had
+    bool legend = true;                     // has an entry in it
     bool hidden = false;                    // until its name is clicked
     bool values = false;                    // written beside each sample, or above each bar
     // When several things are compared, whose this is: an id, and its name. The name of the series is then
-    // what they have in common, and all those of a subject have one name on the chart, which is who it is
+    // what they have in common, and all those of a subject have one entry in the legend, which is who it is
     QString subject, who;
     int tint = -1;                          // the column with that of each point, as in Points. Of an area, it is what is under the line from there on
     int moment = -1;                        // or the column with when each sample was, in seconds, to link it to other charts by
     int dates = -1;                         // the column with the day each sample is from, when x counts from a start
+    double until = std::numeric_limits<double>::infinity(); // among dates, a zero that is further along x than this is not its last, as there is nothing there yet, or no more
+    std::optional<bool> passes;             // x is time or distance that goes by, so that there is an average over it. Unless this says, it is when the axis is of time or there are moments
     Dataset::Handle drawn;                  // what the line and the area under it go through, x and then y, when that is not the samples
 };
 
@@ -96,7 +105,7 @@ struct MarkerSpec
                 Trend,                      // the straight line that fits a series, and its equation
                 Segments,                   // lines between points on a series' axes
                 Points,                     // some of the samples of a series
-                Note,                       // text beside the legend
+                Note,                       // text under the legend
                 Corner };                   // text in a corner of the plot, below any other there
     QString id, axis;
     double at = 0;
@@ -118,7 +127,7 @@ struct MarkerSpec
 struct ChartSpec
 {
     enum Bars { Grouped, Stacked, Percent };
-    enum Legend { Bottom, Left, Top, Right, Nowhere }; // which is saved, and that scripts ask for. Names are in the same place for all, but Nowhere
+    enum Legend { Bottom, Left, Top, Right, Nowhere }; // which is saved, and that scripts ask for. It is above the plot for all, but Nowhere
     QString title;
     QString panel;                          // what this one is, when it is one of several that a window shows
     Theme theme;
@@ -131,9 +140,10 @@ struct ChartSpec
     double scale = 1;                       // the user's, of text and symbols. Everything above already has it
     int chart = 0;                          // another number is another chart, which has nothing hidden of the one before
     int row = -1;                           // which it is, when it is one of several that each have a part of the time. What fits a series is of all
-                                            // of rowsFrom to rowsTo, and names have the average of their part while nothing is pointed at or selected
+                                            // of rowsFrom to rowsTo, and so is the average in the legend
     double rowsFrom = -std::numeric_limits<double>::infinity(), rowsTo = std::numeric_limits<double>::infinity();
     bool animate = false;                   // the user asked for this chart to be animated as it appears
+    bool tile = false;                      // on a page of them, where a legend has one low row
 
     const AxisSpec *axis(const QString &id) const
     {

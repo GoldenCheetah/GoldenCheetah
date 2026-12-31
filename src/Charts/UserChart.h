@@ -197,6 +197,7 @@ class UserChart : public QWidget {
         QHash<QPair<Context*, QString>, QStringList> matched; // by the filters of the series, only while it is drawn
         QString sliceColor(const GenericSeriesInfo &series, int i, int count) const;
         static void place(GenericSeriesInfo &series, const QVector<int> &at, int count, bool part);
+        static int grouped(const GenericSeriesInfo &series, int groupby);
         QStringList categories(const GenericSeriesInfo &series, const GenericAxisInfo &axis) const;
         int drawnAs(const GenericSeriesInfo &series) const;
         int kind() const;

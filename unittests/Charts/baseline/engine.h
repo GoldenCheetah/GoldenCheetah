@@ -80,6 +80,16 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
     auto values = [&]() { int n = 0; for (const SeriesSpec &c : s.spec().series) n += !s.readout(c.id).isEmpty(); return n; };
     const int all = int(s.spec().series.size());
     const SeriesSpec first = s.spec().series[0];
+    // several charts may have one legend for them all, and it has no eyes where there is little room
+    ChartGroup &group = *engine.charts();
+    const auto eye = [&]() {
+        const Legend &legend = group.joined() ? group.legend() : s.legend();
+        if (const QRectF r = legend.eye(first.id); !r.isEmpty()) { mouse.click(r.center()); return; }
+        if (legend.height() > 0 && !legend.low()) results.check("every name in the legend has an eye", false, first.id);
+        s.setHidden(first.id, !s.hidden(first.id));
+        group.arrange();
+        emit group.changed(ChartScene::Everything);
+    };
 
     if (first.type == SeriesSpec::Bar || first.type == SeriesSpec::Pie) {
         const bool pie = first.type == SeriesSpec::Pie;
@@ -89,10 +99,10 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
         mouse.leave();
         results.check("the legend clears when the pointer moves off", values() == 0);
         if (!pie) {
-            mouse.click(s.eyeRect(first.id).center());
+            eye();
             still(s);
             const bool hid = s.hidden(first.id) && s.opacity(first.id) == 0;
-            mouse.click(s.eyeRect(first.id).center());
+            eye();
             still(s);
             results.check("click an eye to hide a series, and again to show it", hid && s.opacity(first.id) == 1);
         }
@@ -198,10 +208,10 @@ void testScene(QString name, const Engine &engine, ChartEngine::ChartScene &s, C
     }
 
     if (first.legend) { // it may have none
-        mouse.click(s.eyeRect(first.id).center());
+        eye();
         still(s);
         const bool hid = s.hidden(first.id) && s.opacity(first.id) == 0;
-        mouse.click(s.eyeRect(first.id).center());
+        eye();
         still(s);
         results.check("click an eye to hide a series, and again to show it", hid && s.opacity(first.id) == 1, first.id);
     }
@@ -366,6 +376,15 @@ void testSvg(GcChartWindow *chart)
     for (qsizetype i = svg.indexOf("<image"); i >= 0; i = svg.indexOf("<image", i + 1)) longest = qMax(longest, int(svg.indexOf('>', i) - i));
     results.check("it is exported as lines and text", svg.count("<text") > 2 && svg.count("<path") + svg.count("<polyline") > 2 && longest < 20000,
                   QString("%1 KB, %2 texts, largest picture %3 bytes").arg(svg.size() / 1024).arg(svg.count("<text")).arg(longest));
+
+    // with what the legends say. Of a page, only those on the tiles that can be seen
+    int all = 0, there = 0;
+    for (const Engine &e : engines(chart)) {
+        ChartEngine::DrawList words;
+        e.charts()->drawWords(words, QRectF(0, 0, 1e5, 1e5));
+        for (const auto &one : words) if (const auto *text = std::get_if<ChartEngine::Text>(&one); text && !text->text.isEmpty() && e.target()->rect().contains(e.map(text->at).toPoint())) { all++; there += svg.contains((">" + text->text.toHtmlEscaped() + "</text>").toUtf8()); }
+    }
+    results.check("and the numbers of its legend are in it", there == all, QString("%1 of %2").arg(there).arg(all));
     settle(100);
 }
 
@@ -378,20 +397,21 @@ void testScroll(ChartWidget *widget)
     const bool lanes = view->charts().lanes(); // which may be lower, so that a few of them fit
     window->setFixedSize(size.width(), 500);
     settle(200);
-    const double top = view->scene(0)->rect().top(), tall = view->scene(0)->rect().height();
+    const auto under = [&]() { return view->charts().joined() ? view->charts().legendHeight() : 0; }; // it stays where it is
+    const double top = view->scene(0)->rect().top() - under(), tall = view->scene(0)->rect().height();
     const QPointF at = view->rect().center();
     // as it comes from the system, since Qt passes only those on to a parent
     QWindowSystemInterface::handleWheelEvent(window->windowHandle(), view->mapTo(window, at), view->mapToGlobal(at), QPoint(), QPoint(0, -120));
     settle(100);
-    const double after = view->scene(0)->rect().top();
-    if (lanes && 90 * dpiYFactor * view->count() <= view->height()) results.check("lanes that fit are all there, and nothing scrolls", top == 0 && after == 0 && qAbs(view->scene(view->count() - 1)->rect().bottom() - view->height()) <= 1, QString("%1 high of %2, moved %3").arg(tall).arg(view->height()).arg(after));
+    const double after = view->scene(0)->rect().top() - under();
+    if (lanes && 90 * dpiYFactor * view->count() + view->charts().legendHeight() <= view->height()) results.check("lanes that fit are all there, and nothing scrolls", top == 0 && after == 0 && qAbs(view->scene(view->count() - 1)->rect().bottom() - view->height()) <= 1, QString("%1 high of %2, from %3, moved %4, to %5").arg(tall).arg(view->height()).arg(top).arg(after).arg(view->scene(view->count() - 1)->rect().bottom()));
     else {
     results.check("charts that do not fit are no smaller than they may be, and the wheel scrolls them", top == 0 && tall >= (lanes ? 85 : 225) && after < 0, QString("%1 high, moved %2").arg(tall).arg(after));
     results.check("and they are drawn on no more than can be seen", view->height() < tall * view->count(), QString("%1 of %2").arg(view->height()).arg(tall * view->count()));
     }
     window->setFixedSize(size);
     settle(200);
-    results.check("until there is room again", view->scene(0)->rect().top() == 0);
+    results.check("until there is room again", view->scene(0)->rect().top() == under());
 }
 
 // CHARTING.md 10.5: what charts on an Overview must leave to it, and to each other

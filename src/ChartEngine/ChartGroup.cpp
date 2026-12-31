@@ -12,6 +12,48 @@ ChartGroup::ChartGroup(QObject *parent) : QObject(parent)
         tell(pressed_->hold());
         if (pressed_->panning()) emit holding(true); // and not on a legend
     });
+    pace_.setSingleShot(true);
+    pace_.setInterval(16);
+    connect(&pace_, &QTimer::timeout, this, [this]() { pass(double(clock_.nsecsElapsed()) / 1e6); });
+}
+
+void ChartGroup::setPaced(bool on)
+{
+    paced_ = on;
+    legend_.setPaced(on);
+    for (auto &s : scenes_) s->setPaced(on);
+}
+
+void ChartGroup::pass(double ms)
+{
+    clock_.start();
+    int what = joined() && legend_.pass(ms) ? ChartScene::Overlay : ChartScene::Nothing;
+    what |= pointed();
+    for (auto &s : scenes_) what |= s->pass(ms);
+    tell(what);
+    wind();
+}
+
+// for as long as something in a legend waits
+void ChartGroup::wind()
+{
+    if (!paced_ || pace_.isActive()) return;
+    if (!(joined() && legend_.busy()) && std::none_of(scenes_.begin(), scenes_.end(), [](const auto &s) { return s->busy(); })) return;
+    startClock();
+}
+
+void ChartGroup::startClock()
+{
+    clock_.start();
+    pace_.start();
+}
+
+void ChartGroup::tell(int what)
+{
+    if (what == ChartScene::Nothing) return;
+    emit changed(what);
+    // whether anything waits is only known once it has been drawn
+    if (paced_ && !pace_.isActive()) startClock();
 }
 
 ChartScene *ChartGroup::add()
@@ -21,6 +63,8 @@ ChartScene *ChartGroup::add()
     s->setAnimated(animated_);
     s->setGrain(grain_);
     s->setActions(actions_);
+    s->setPaced(paced_);
+    s->setNamed(!joined());
     return s;
 }
 
@@ -36,38 +80,43 @@ void ChartGroup::setCount(int count)
     tell(ChartScene::Everything);
 }
 
-void ChartGroup::share(const QRectF &area, bool sideways)
+void ChartGroup::share(const QRectF &area, bool sideways, double seen)
 {
-    const bool sized = area.size() != area_.size();
+    const bool sized = area.size() != area_.size() || seen != seen_;
     sideways_ = sideways;
     area_ = area;
+    seen_ = seen;
     place();
-    if (sized && (lanes_ || rows_ > 1)) arrange(); // what is written on an axis may take more room now
+    if (sized && joined()) arrange(); // what is written on an axis may take more room now
     tell(ChartScene::Everything);
 }
 
 void ChartGroup::place()
 {
-    const int n = count(), each = n / rows_;
+    const int n = count(), each = this->each();
     if (!n) return;
-    if (!lanes_ && rows_ == 1) {
+    for (auto &s : scenes_) tell(s->setNamed(!joined()));
+    if (!joined()) {
         for (int i = 0; i < n; i++)
             scene(i)->setRect(sideways_ ? QRectF(area_.left() + area_.width() * i / n, area_.top(), area_.width() / n, area_.height())
                                         : QRectF(area_.left(), area_.top() + area_.height() * i / n, area_.width(), area_.height() / n));
         return;
     }
-    // a lane with nothing in it only needs room for its name, and others may have more in them than their plot
-    const double high = area_.height() / rows_;
+    // a lane with nothing in it is not there, and others may have more in them than their plot
+    const double under = legendHeight(), high = (seen_ > 0 ? std::max(seen_ - under, area_.height()) : std::max(1.0, area_.height() - under)) / rows_;
     for (int r = 0; r < rows_; r++) {
         const auto lane = [&](int k) { return scene(r * each + k); };
-        const auto blank = [&](int k) { return each > 1 && lane(k)->blank(); };
+        int all = 0;
+        for (int k = 0; k < each; k++) all += lane(k)->blank();
+        const auto blank = [&](int k) { return all < each && lane(k)->blank(); }; // unless they all are
+        const auto needs = [&](int k) { return each > 1 ? std::max(0.0, lane(k)->needs()) : 0; };
         double taken = 0;
         int full = 0;
-        for (int k = 0; k < each; k++) { if (each > 1) taken += lane(k)->needs(); full += !blank(k); }
-        const double share = full ? std::max(1.0, (high - taken) / full) : 0;
-        double top = area_.top() + high * r;
+        for (int k = 0; k < each; k++) if (!blank(k)) { taken += needs(k); full++; }
+        const double share = std::max(1.0, (high - taken) / full);
+        double top = area_.top() + under + high * r;
         for (int k = 0; k < each; k++) {
-            const double h = (blank(k) ? 0 : share) + (each > 1 ? lane(k)->needs() : 0);
+            const double h = blank(k) ? 0 : share + needs(k);
             lane(k)->setRect(QRectF(area_.left(), top, area_.width(), h));
             top += h;
         }
@@ -80,15 +129,97 @@ void ChartGroup::setShape(int rows, bool lanes)
     lanes_ = lanes;
     run_.reset();
     picking_ = false;
+    for (auto &s : scenes_) s->setNamed(!joined());
 }
 
 // their plots begin and end at the same place across
 void ChartGroup::line()
 {
     double left = 0, right = 0;
-    const bool lined = lanes_ || rows_ > 1;
-    if (lined) for (auto &s : scenes_) { left = std::max(left, s->sides().first); right = std::max(right, s->sides().second); }
+    if (joined()) for (auto &s : scenes_) { left = std::max(left, s->sides().first); right = std::max(right, s->sides().second); }
     for (auto &s : scenes_) tell(s->setSides(left, right));
+    sides_ = { left, right };
+}
+
+// ---- one legend for all of them ----------------------------------------------
+
+double ChartGroup::legendHeight() const { return joined() && legend_.height() > 0 ? legend_.height() + gl_margin : 0; }
+
+// where what is under it can be seen
+QRectF ChartGroup::window() const
+{
+    const double top = seen_ > 0 ? 0 : area_.top(), under = legendHeight();
+    return QRectF(area_.left(), top + under, area_.width(), (seen_ > 0 ? seen_ : area_.height()) - under);
+}
+
+QRectF ChartGroup::legendRect() const { return QRectF(area_.left(), window().top() - legendHeight(), area_.width(), legendHeight()); }
+
+std::vector<const ChartScene *> ChartGroup::row(int r) const
+{
+    std::vector<const ChartScene *> all;
+    for (int k = 0; k < each() && r * each() + k < count(); k++) all.push_back(scene(r * each() + k));
+    return all;
+}
+
+bool ChartGroup::layoutLegend()
+{
+    const double was = legendHeight();
+    if (!joined() || !count()) { legend_.clear(); return was != 0; }
+    const ChartSpec &spec = scene()->spec();
+    const double top = seen_ > 0 ? 0 : area_.top(), high = seen_ > 0 ? seen_ : area_.height();
+    const QRectF at(QPointF(area_.left() + sides_.first, top + gl_margin), QPointF(std::max(area_.right() - sides_.second, area_.left() + sides_.first + 1), top + high));
+    legend_.layout(ChartScene::entries(row()), spec.theme, spec.scale, { at, at.height(), spec.tile, scene()->widestEnd() });
+    rankLegend();
+    return legendHeight() != was;
+}
+
+void ChartGroup::rankLegend() { legend_.rank(ChartScene::ranks(row(), legend_)); }
+
+// what is pointed at in it is in front in all of them, and the others are grey
+int ChartGroup::pointed()
+{
+    if (!joined()) return ChartScene::Nothing;
+    const QStringList all = ChartScene::pointed(row(), legend_);
+    int what = ChartScene::Nothing;
+    for (auto &s : scenes_) what |= s->setPointed(all);
+    return what;
+}
+
+// The values are of the row that the pointer is in, and the averages are of them all
+Legend::Values ChartGroup::values() const
+{
+    const auto in = std::find_if(scenes_.begin(), scenes_.end(), [](const auto &s) { return s->pointing(); });
+    return ChartScene::values(row(), row(in == scenes_.end() ? 0 : int(in - scenes_.begin()) / each()), legend_);
+}
+
+bool ChartGroup::overLegend(QPointF at) const
+{
+    const QRectF r = legendRect();
+    return r.height() > 0 && at.y() >= r.top() && at.y() < r.bottom();
+}
+
+bool ChartGroup::pressLegend(QPointF at)
+{
+    const Legend::Hit hit = legend_.press(at);
+    if (hit == Legend::Nothing) return false;
+    std::vector<ChartScene *> all;
+    for (auto &s : scenes_) all.push_back(s.get());
+    const bool one = hit == Legend::Name && legend_.over() && !legend_.over()->key;
+    tell(ChartScene::act(all, row(), legend_, hit));
+    // the keyboard goes on from there
+    if (one && !(keyed_ && keyed_->keepsAny())) for (int k = 0; k < each(); k++) if (scene(k)->keepsAny()) {
+        if (keyed_) tell(keyed_->leave());
+        keyed_ = scene(k);
+        break;
+    }
+    if (hit != Legend::More) {
+        rankLegend();
+        arrange();
+        link(keyed_ ? keyed_ : scene());
+    }
+    pointed();
+    tell(ChartScene::Everything);
+    return true;
 }
 
 void ChartGroup::spread(const QRectF &area)
@@ -110,7 +241,7 @@ void ChartGroup::spread(const QRectF &area)
 
 void ChartGroup::arrange()
 {
-    const int each = std::max(1, count() / rows_);
+    const int each = this->each();
     // whether it is the first and the last of those with the same x axis that have something in them, or of them all when none has
     const auto ends = [&](int i) {
         QVector<int> with;
@@ -135,9 +266,25 @@ void ChartGroup::arrange()
         scene(i)->setZooms(true);
         tell(scene(i)->setEdges(first, last, lanes_));
     }
-    if (lanes_ || rows_ > 1) place();
+    if (joined()) place();
     line();
+    // which is as wide as the plots, and as high as it needs, and they are as high as it leaves them
+    for (int i = 0; layoutLegend() && joined() && i < 3; i++) { place(); line(); }
     needs_ = needs();
+    keepKeys();
+}
+
+// the keyboard is in one that can be seen: the nearest, when that it was in has been hidden
+void ChartGroup::keepKeys()
+{
+    if (!keyed_ || !keyed_->rect().isEmpty()) return;
+    const int was = int(std::find_if(scenes_.begin(), scenes_.end(), [this](const auto &s) { return s.get() == keyed_; }) - scenes_.begin());
+    for (int by = 1; by < count(); by++) for (int to : { was + by, was - by }) {
+        if (to < 0 || to >= count() || scene(to)->rect().isEmpty()) continue;
+        tell(keyed_->leave());
+        keyed_ = scene(to);
+        return;
+    }
 }
 
 QVector<double> ChartGroup::needs() const
@@ -167,7 +314,8 @@ void ChartGroup::stopRun()
 // the keyboard goes on to another, if there is one so many further on
 bool ChartGroup::keyOn(int by)
 {
-    const int to = int(std::find_if(scenes_.begin(), scenes_.end(), [this](const auto &s) { return s.get() == keyed_; }) - scenes_.begin()) + by;
+    int to = int(std::find_if(scenes_.begin(), scenes_.end(), [this](const auto &s) { return s.get() == keyed_; }) - scenes_.begin()) + by;
+    while (to >= 0 && to < count() && scene(to)->rect().isEmpty()) to += by; // it is hidden
     if (to < 0 || to >= count()) return false;
     tell(keyed_->leave());
     keyed_ = scene(to);
@@ -178,7 +326,7 @@ bool ChartGroup::keyOn(int by)
 // Left and right go on from one row to the next. Nothing if the key is not for that
 std::optional<bool> ChartGroup::keyRow(int key, bool shift)
 {
-    const int each = count() / rows_;
+    const int each = this->each();
     if (key == Qt::Key_Escape) {
         if (keyed_->pinned() || !run_) return std::nullopt;
         stopRun();
@@ -250,18 +398,48 @@ bool ChartGroup::advance(double ms)
     return more;
 }
 
+// those that scroll do so under the legend
+void ChartGroup::drawScenes(DrawList &list, const QRectF &seen, void (ChartScene::*draw)(DrawList &) const) const
+{
+    const QRectF in = legendHeight() > 0 ? seen.intersected(window()) : seen;
+    const size_t first = list.size();
+    for (auto &s : scenes_) if (s->rect().intersects(in)) (s.get()->*draw)(list);
+    if (legendHeight() > 0) within(list, first, window());
+}
+
 void ChartGroup::draw(DrawList &list, const QRectF &seen) const
 {
-    for (auto &s : scenes_) if (s->rect().intersects(seen)) s->draw(list);
+    drawScenes(list, seen, &ChartScene::draw);
+    if (const QRectF at = legendRect(); legendHeight() > 0) {
+        list.push_back(Clip { at });
+        list.push_back(Shape { Shape::Rect, at.topLeft(), at.bottomRight(), scene()->spec().theme.background, QColor(), 1, {} });
+    }
+    drawLegend(list, &Legend::draw);
+}
+
+void ChartGroup::drawLegend(DrawList &list, void (Legend::*draw)(DrawList &, const Legend::Values &) const) const
+{
+    if (legendHeight() <= 0) return;
+    list.push_back(Clip { legendRect() });
+    (legend_.*draw)(list, values());
+    list.push_back(Clip {});
 }
 
 void ChartGroup::drawOverlay(DrawList &list, const QRectF &seen) const
 {
-    for (auto &s : scenes_) if (s->rect().intersects(seen)) s->drawOverlay(list);
+    drawScenes(list, seen, &ChartScene::drawOverlay);
+    drawLegend(list, &Legend::drawOverlay);
+}
+
+void ChartGroup::drawWords(DrawList &list, const QRectF &seen) const
+{
+    drawScenes(list, seen, &ChartScene::drawWords);
+    drawLegend(list, &Legend::drawWords);
 }
 
 ChartScene *ChartGroup::under(QPointF at) const
 {
+    if (overLegend(at)) return nullptr;
     for (auto s = scenes_.rbegin(); s != scenes_.rend(); ++s) if ((*s)->rect().contains(at)) return s->get();
     return nullptr;
 }
@@ -270,7 +448,7 @@ void ChartGroup::enter(ChartScene *s)
 {
     if (over_ && over_ != s) { tell(over_->leave()); link(over_); }
     over_ = s;
-    if (!s || s == keyed_ || (rows_ == 1 && !lanes_)) return;
+    if (!s || s == keyed_ || !joined()) return;
     // they are one chart, so the keyboard goes on from the mouse
     if (keyed_) tell(keyed_->leave());
     keyed_ = s;
@@ -281,6 +459,12 @@ bool ChartGroup::move(QPointF at)
     // whatever took the press has the mouse until the button is let go
     ChartScene *s = pressed_ ? pressed_ : under(at);
     enter(s);
+    if (joined()) {
+        const bool on = !pressed_ && overLegend(at), was = legend_.within();
+        if (on) legend_.move(at); else if (was) legend_.leave();
+        tell(pointed() | (on || was ? ChartScene::Overlay : ChartScene::Nothing));
+        if (on) return true;
+    }
     if (s) {
         picking_ = false;
         tell(s->move(at));
@@ -288,7 +472,7 @@ bool ChartGroup::move(QPointF at)
             // it goes on into whichever row the mouse is in, or is nearest to
             ChartScene *row = s;
             double least = 1e99;
-            for (auto &o : scenes_) if (const double away = std::max({ 0.0, o->rect().top() - at.y(), at.y() - o->rect().bottom() }); away < least) { least = away; row = o.get(); }
+            for (auto &o : scenes_) if (const double away = std::max({ 0.0, o->rect().top() - at.y(), at.y() - o->rect().bottom() }); away < least && !o->rect().isEmpty()) { least = away; row = o.get(); }
             const double x = row->xAt(at);
             if (s->shifting() && runWas_) run(runWas_->from + x - runStart_, runWas_->to + x - runStart_);
             else run(runStart_, x);
@@ -302,6 +486,7 @@ bool ChartGroup::press(QPointF at)
 {
     ChartScene *s = under(at);
     enter(s); // it may have come here without moving
+    if (overLegend(at)) return pressLegend(at);
     if (!s || !s->press(at)) return false;
     pressed_ = keyed_ = s;
     picking_ = false;
@@ -337,6 +522,7 @@ void ChartGroup::doubleClick(QPointF at)
 {
     hold_.stop();
     pressed_ = nullptr;
+    if (overLegend(at)) { pressLegend(at); return; } // it was two clicks
     if (ChartScene *s = under(at)) { tell(s->doubleClick(at)); link(s); }
 }
 
@@ -350,7 +536,11 @@ bool ChartGroup::wheel(QPointF at, double steps, bool zoom)
 
 void ChartGroup::leave()
 {
-    if (!pressed_) enter(nullptr);
+    if (pressed_) return;
+    enter(nullptr);
+    if (!joined() || !legend_.within()) return;
+    legend_.leave();
+    tell(pointed() | ChartScene::Overlay);
 }
 
 bool ChartGroup::key(int key, bool shift)
@@ -358,10 +548,19 @@ bool ChartGroup::key(int key, bool shift)
     if (pressed_ && key == Qt::Key_Escape) { drop(true); return true; }
     if (!count() || pressed_) return false;
     if (!keyed_) keyed_ = scene();
+    keepKeys();
     if (rows_ > 1) if (const auto done = keyRow(key, shift)) return *done;
     // what is selected may be in other rows than the pointer, or in a lane that has something in it when this has not
     if (!keyed_->linked().stretch) for (const ChartScene::Action &a : actions_) if (a.key == key) for (auto &s : scenes_) if (s->linked().stretch && (rows_ > 1 || s->follows(*keyed_))) { s->key(key, false); act(s.get()); return true; }
+    // what is kept in front is so in all of them
+    if (joined() && key == Qt::Key_Escape && keyed_->letsKept() && std::any_of(scenes_.begin(), scenes_.end(), [](const auto &s) { return s->keepsAny(); })) {
+        for (auto &s : scenes_) tell(s->letKept());
+        link(keyed_);
+        return true;
+    }
     auto wanted = keyed_->key(key, shift);
+    // what is hidden may be in other lanes
+    if (joined() && shift && key == Qt::Key_H) for (auto &s : scenes_) if (const auto one = s->key(key, shift)) wanted = one;
     // up and down go on to the next chart
     if (!wanted && (key == Qt::Key_Up || key == Qt::Key_Down)) {
         if (!keyOn(key == Qt::Key_Down ? 1 : -1)) return false;
@@ -388,8 +587,9 @@ void ChartGroup::link(const ChartScene *from)
     if (from->reselected() && (from == chosen_ || from->linked().stretch)) chosen_ = from; // a box on a scatter is no stretch
     for (auto &s : scenes_) s->settle();
     from_ = from;
-    if (lanes_ || rows_ > 1) {
+    if (joined()) {
         if (rows_ > 1) for (auto &s : scenes_) if (s.get() != from) tell(s->mirror(*from));
+        rankLegend();
         if (!pressed_ && needs() != needs_) { arrange(); tell(ChartScene::Everything); }
     }
     const ChartScene::Linked was = linked_;
