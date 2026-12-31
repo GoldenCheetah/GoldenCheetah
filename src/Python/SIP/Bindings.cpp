@@ -4,7 +4,8 @@
 #include "IntervalItem.h"
 #include "Athlete.h"
 #include "GcUpgrade.h"
-#include "PythonChart.h"
+#include "ChartScript.h"
+#include "GenericChart.h"
 #include "Colors.h"
 #include "RideCache.h"
 #include "DataFilter.h"
@@ -16,7 +17,6 @@
 #include "HrZones.h"
 #include "PaceZones.h"
 #include "DataProcessor.h"
-#include "Perspective.h"
 #include "SpecialFields.h"
 
 #include "Bindings.h"
@@ -40,6 +40,21 @@ long Bindings::threadid() const
     return t;
 }
 
+// where the script of a chart draws, or NULL if it is any other
+static ScriptOutput *output(const Bindings *bindings)
+{
+    const auto context = python->contexts.constFind(bindings->threadid());
+    return context == python->contexts.constEnd() ? python->chart() : context->output; // a thread of the script's own has none
+}
+
+// what the script is limited to: the filters of the athlete, of the page and of the tile
+static FilterSet filtersOf(const ScriptContext &script)
+{
+    FilterSet fs = DataFilter::filtersOf(script.context);
+    fs.addFilters(script.only);
+    return fs;
+}
+
 long Bindings::build() const
 {
     return VERSION_LATEST;
@@ -53,23 +68,28 @@ QString Bindings::version() const
 bool
 Bindings::webpage(QString url) const
 {
-    if (!python->chart) return false; // Do nothing when no chart is avaliable
+    ScriptOutput *to = output(this);
+    if (!to) return false; // Do nothing when no chart is avaliable
+    if (!to->pages) {
+        PySys_WriteStdout("%s\n", QObject::tr("GC.webpage() is deprecated, and shows nothing on this chart. Draw it with GC.setChart() and GC.addCurve().").toUtf8().constData());
+        return false;
+    }
 
 #ifdef Q_OS_WIN
     url = url.replace("://C:", ":///C:"); // plotly fails to use enough slashes
     url = url.replace("\\", "/");
 #endif
 
-    QUrl p(url);
-    python->chart->emitUrl(p);
+    to->page = QUrl(url);
     return true;
 }
 
 bool 
 Bindings::configChart(QString title, int type, bool animate, int pos, bool stack, int orientation) const
 {
-    if (!python->chart) return false; // Do nothing when no chart is avaliable
-    python->chart->emitChart(title, type, animate, pos, stack, orientation);
+    ScriptOutput *to = output(this);
+    if (!to) return false; // Do nothing when no chart is avaliable
+    to->drawn.push_back([=](GenericChart &chart) { chart.initialiseChart(title, type, animate, pos, stack, orientation); });
     return true;
 }
 
@@ -78,9 +98,11 @@ Bindings::setCurve(QString name, PyObject *xseries, PyObject *yseries, QStringLi
                       QStringList labels,  QStringList colors,
                       int line, int symbol, int size, QString color, int opacity, bool opengl, bool legend, bool datalabels, bool fill) const
 {
-    if (!python->chart) return false; // Do nothing when no chart is avaliable
+    ScriptOutput *to = output(this);
+    if (!to) return false; // Do nothing when no chart is avaliable
 
-    QVector<double>xs, ys;
+    GenericSeriesInfo info(name, {}, {}, fseries, xname, yname, labels, colors, line, symbol, size, color, opacity, opengl, legend, datalabels, fill,
+                           RideMetric::Average, {});
 
     // xseries type conversion
     if (!PyList_Check(xseries)) {
@@ -88,10 +110,11 @@ Bindings::setCurve(QString name, PyObject *xseries, PyObject *yseries, QStringLi
          return false;
     } else {
         // convert to QVector TODO convert in SIP
+        info.xseries.reserve(PyList_Size(xseries));
         for (Py_ssize_t i=0; i <PyList_Size(xseries); i++) {
             PyObject *it = PyList_GET_ITEM(xseries,i);
             if (it==NULL) break;
-            xs << PyFloat_AsDouble(it);
+            info.xseries << PyFloat_AsDouble(it);
         }
     }
 
@@ -101,15 +124,16 @@ Bindings::setCurve(QString name, PyObject *xseries, PyObject *yseries, QStringLi
          return false;
     } else {
         // convert to QVector TODO convert in SIP
+        info.yseries.reserve(PyList_Size(yseries));
         for (Py_ssize_t i=0; i <PyList_Size(yseries); i++) {
             PyObject *it = PyList_GET_ITEM(yseries,i);
             if (it==NULL) break;
-            ys << PyFloat_AsDouble(it);
+            info.yseries << PyFloat_AsDouble(it);
         }
     }
 
     // now just add via the chart
-    python->chart->emitCurve(name, xs, ys, fseries, xname, yname, labels, colors, line, symbol, size, color, opacity, opengl, legend, datalabels, fill);
+    to->drawn.push_back([info](GenericChart &chart) { chart.addCurve(info); });
     return true;
 }
 
@@ -117,31 +141,27 @@ bool
 Bindings::configAxis(QString name, bool visible, int align, double min, double max,
                       int type, QString labelcolor, QString color, bool log, QStringList categories)
 {
-    if (!python->chart) return false; // Do nothing when no chart is avaliable
-    python->chart->emitAxis(name, visible, align, min, max, type, labelcolor, color, log, categories);
+    ScriptOutput *to = output(this);
+    if (!to) return false; // Do nothing when no chart is avaliable
+    to->drawn.push_back([=](GenericChart &chart) { chart.configureAxis(name, visible, align, min, max, type, labelcolor, color, log, categories); });
     return false;
 }
 
 bool
 Bindings::addAnnotation(QString, QString s1, QString s2, double)
 {
-    if (!python->chart) return false; // Do nothing when no chart is avaliable
+    Q_UNUSED(s1)
+    Q_UNUSED(s2)
 
-    // we will reuse later but for now just assume its a label
-    // will likely need to refactor all of this and create an
-    // annotation class to throw around, but lets wait till we
-    // get there !
-    QStringList labels;
-    labels << s2;
-    python->chart->emitAnnotation(s1, labels);
-
-    return true;
+    // nothing draws them yet
+    return output(this) != NULL;
 }
 
 void
 Bindings::result(double value)
 {
-    python->result = value;
+    double *result = python->contexts.value(threadid()).result;
+    if (result) *result = value;
 }
 
 // a date, or None if there isn't one. PyDate_FromDate returns NULL for an invalid
@@ -501,15 +521,12 @@ Bindings::activities(QString filter) const
         // filters
         // apply any global filters
         Specification specification;
-        FilterSet fs;
-        fs.addFilter(context->isfiltered, context->filters);
-        fs.addFilter(context->ishomefiltered, context->homeFilters);
-        if (python->perspective) fs.addFilter(python->perspective->isFiltered(), python->perspective->filterlist(DateRange(QDate(1,1,1970),QDate(31,12,3000))));
+        FilterSet fs = filtersOf(python->contexts.value(threadid()));
 
         // did call contain any filters?
         if (filter != "") {
 
-            DataFilter dataFilter(python->chart, context);
+            DataFilter dataFilter(NULL, context);
             QStringList files;
             dataFilter.parseFilter(context, filter, &files);
             fs.addFilter(true, files);
@@ -1146,15 +1163,12 @@ Bindings::seasonMetrics(bool all, DateRange range, QString filter) const
 
     // apply any global filters
     Specification specification;
-    FilterSet fs;
-    fs.addFilter(context->isfiltered, context->filters);
-    fs.addFilter(context->ishomefiltered, context->homeFilters);
-    if (python->perspective) fs.addFilter(python->perspective->isFiltered(), python->perspective->filterlist(DateRange(QDate(1,1,1970),QDate(31,12,3000))));
+    FilterSet fs = filtersOf(python->contexts.value(threadid()));
 
     // did call contain a filter?
     if (filter != "") {
 
-        DataFilter dataFilter(python->chart, context);
+        DataFilter dataFilter(NULL, context);
         QStringList files;
         dataFilter.parseFilter(context, filter, &files);
         fs.addFilter(true, files);
@@ -1345,10 +1359,7 @@ Bindings::seasonIntervals(bool all, DateRange range, QString type) const
 
     // apply any global filters
     Specification specification;
-    FilterSet fs;
-    fs.addFilter(context->isfiltered, context->filters);
-    fs.addFilter(context->ishomefiltered, context->homeFilters);
-    if (python->perspective) fs.addFilter(python->perspective->isFiltered(), python->perspective->filterlist(DateRange(QDate(1,1,1970),QDate(31,12,3000))));
+    FilterSet fs = filtersOf(python->contexts.value(threadid()));
     specification.setFilterSet(fs);
 
     // Take ONE consistent snapshot of matching (ride, interval) pairs.
@@ -1890,15 +1901,12 @@ Bindings::metrics(QString metric, bool all, QString filter) const
 
     // apply any global filters
     Specification specification;
-    FilterSet fs;
-    fs.addFilter(context->isfiltered, context->filters);
-    fs.addFilter(context->ishomefiltered, context->homeFilters);
-    if (python->perspective) fs.addFilter(python->perspective->isFiltered(), python->perspective->filterlist(DateRange(QDate(1,1,1970),QDate(31,12,3000))));
+    FilterSet fs = filtersOf(python->contexts.value(threadid()));
 
     // did call contain a filter?
     if (filter != "") {
 
-        DataFilter dataFilter(python->chart, context);
+        DataFilter dataFilter(NULL, context);
         QStringList files;
         dataFilter.parseFilter(context, filter, &files);
         fs.addFilter(true, files);
@@ -2080,24 +2088,17 @@ Bindings::seasonMeanmax(bool all, DateRange range, QString filter) const
     if (all) range = DateRange(QDate(1900,01,01), QDate(2100,01,01));
 
     // did call contain any filters?
-    QStringList filelist;
-    bool filt=false;
-
-    if (python->perspective) {
-        filelist = python->perspective->filterlist(DateRange(QDate(1,1,1970),QDate(31,12,3000)));
-        filt = python->perspective->isFiltered();
-    }
-
-    // if not empty write a filter
+    FilterSet fs = python->contexts.value(threadid()).only;
     if (filter != "") {
 
-        DataFilter dataFilter(python->chart, context);
-        dataFilter.parseFilter(context, filter, &filelist);
-        filt=true;
+        DataFilter dataFilter(NULL, context);
+        QStringList files;
+        dataFilter.parseFilter(context, filter, &files);
+        fs.addFilter(true, files);
     }
 
     // RideFileCache for a date range with our filters (if any)
-    RideFileCache cache(context, range.from, range.to, filt, filelist, true, NULL);
+    RideFileCache cache(context, range.from, range.to, fs.count(), fs.names(), true, NULL);
 
     return rideFileCacheMeanmax(&cache);
 }
@@ -2537,16 +2538,13 @@ Bindings::seasonPeaks(bool all, DateRange range, QString filter, QList<RideFile:
 
     // how many rides ?
     Specification specification;
-    FilterSet fs;
-    fs.addFilter(context->isfiltered, context->filters);
-    fs.addFilter(context->ishomefiltered, context->homeFilters);
-    if (python->perspective) fs.addFilter(python->perspective->isFiltered(), python->perspective->filterlist(DateRange(QDate(1,1,1970),QDate(31,12,3000))));
+    FilterSet fs = filtersOf(python->contexts.value(threadid()));
     specification.setFilterSet(fs);
 
     // did call contain any filters?
     if (filter != "") {
 
-        DataFilter dataFilter(python->chart, context);
+        DataFilter dataFilter(NULL, context);
         QStringList files;
         dataFilter.parseFilter(context, filter, &files);
         fs.addFilter(true, files);

@@ -49,6 +49,14 @@ FilterSet::add
 
 
 QStringList
+FilterSet::names() const
+{
+    QStringList returning;
+    for (int i=0; i<filters_.count(); i++) returning = i ? both(returning, filters_[i].values()) : filters_[i].values();
+    return returning;
+}
+
+QStringList
 FilterSet::both
 (const QStringList &one, const QStringList &other)
 {

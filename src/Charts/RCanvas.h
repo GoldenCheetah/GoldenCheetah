@@ -30,23 +30,25 @@
 
 class Context;
 
-// the chart
-class RCanvas : public QGraphicsView {
+// A page that R draws on. A window shows it with an RCanvas, and a tile paints it
+class RPage : public QGraphicsScene {
 
     Q_OBJECT
 
     public:
-        RCanvas(Context *, QWidget *parent);
+        RPage(QObject *parent) : QGraphicsScene(parent) {}
 
-        // the page was drawn to fill a canvas of a different size
-        bool pageIsStale() const;
-        bool hasPage() const { return !scene->sceneRect().isEmpty(); }
+        // the room there is for it, which it fills unless the script chose its size
+        QSizeF area() const { return area_; }
+        void setArea(QSizeF area) { area_ = area; }
 
-    signals:
-        void resized(); // or shown, it may have been resized while hidden
+        // it was drawn to fill another
+        bool isStale() const;
+        bool isDrawn() const { return drawn; }
 
-    public slots:
-        void configChanged(qint32);
+        // A script runs. What the one before drew stays until this one draws, and goes at the end if it did not
+        void begin() { fresh = false; }
+        void end(bool worked);
 
         // graphic events
         void newPage(double width, double height, QBrush background);
@@ -60,6 +62,31 @@ class RCanvas : public QGraphicsView {
         void raster(unsigned int *pixels, int w, int h, double x, double y, double width, double height, double rot, bool smooth);
         void text(double x, double y, QString s, double rot, double hadj, QPen p, QFont f);
 
+    private:
+        // items are added inside the current clip rectangle, so it applies to them
+        void add(QGraphicsItem *);
+        QGraphicsRectItem *clipItem = NULL;
+        QSizeF area_ { 500, 500 };
+        bool drawn = false, fresh = false;
+};
+
+// the chart
+class RCanvas : public QGraphicsView {
+
+    Q_OBJECT
+
+    public:
+        RCanvas(Context *, RPage *page, QWidget *parent);
+
+        // the page was drawn to fill a canvas of a different size
+        bool pageIsStale() const { return page->isStale(); }
+
+    signals:
+        void resized(); // or shown, it may have been resized while hidden
+
+    public slots:
+        void configChanged(qint32);
+
         // show the whole page, at its real size if it was drawn to fit
         void fitPage();
 
@@ -67,16 +94,12 @@ class RCanvas : public QGraphicsView {
         virtual void dragMoveEvent(QDragMoveEvent *) {} // do nothing, to override QGraphicsView version
         virtual void dragEnterEvent(QDragEnterEvent *) {}
         virtual void dropEvent(QDropEvent *) {}
-        QGraphicsScene *scene;
+        RPage *page;
         void wheelEvent(QWheelEvent *event);
         void resizeEvent(QResizeEvent *event);
         void showEvent(QShowEvent *event);
 
     private:
-        // items are added inside the current clip rectangle, so it applies to them
-        void add(QGraphicsItem *);
-        QGraphicsRectItem *clipItem;
-
         QWidget *parent;
         Context *context;
 };

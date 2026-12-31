@@ -73,6 +73,9 @@ class FilterSet
 
         int count() const { return filters_.count(); }
 
+        // the names that are in all of them, for what takes one list
+        QStringList names() const;
+
         // Only the names of the activities are left of a filter. One that is planned can have the same name as one that
         // was done, so a filter that says which are planned lists each with its folder too, which is how it is known to be one.
         // All that make such a list use add(), and both() for what is in two of them

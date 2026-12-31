@@ -21,15 +21,17 @@
 
 #include <QWidget>
 #include <QString>
+#include <QHash>
 #include <QMap>
 #include <QStringList>
 #include <QPointer>
+#include <QRecursiveMutex>
 
 #include "RideItem.h"
 #include "Specification.h"
 
 class Context;
-class PythonChart;
+struct ScriptOutput;
 
 class PythonEmbed;
 extern PythonEmbed *python;
@@ -68,6 +70,16 @@ class ScriptContext {
         QStringList *saveActivities = NULL;
         // the activities it asked to delete, not by name since a save can rename the file
         QList<QPointer<RideItem>> *deleteActivities = NULL;
+
+        // where the script of a chart draws, NULL for any other
+        ScriptOutput *output = NULL;
+        // the activities that are left by the filters of the page, and of the tile
+        FilterSet only;
+
+        // where GC.result() goes, NULL when nothing asks for it
+        double *result = NULL;
+        // the script of a chart that this runs inside, as a formula does when a script asks for a filter with python() in it
+        const ScriptOutput *within = NULL;
 };
 
 // a plain C++ class, no QObject stuff
@@ -83,42 +95,44 @@ class PythonEmbed {
     static bool pythonInstalled(QString &pybin, QString &pypath, QString PYTHONHOME=QString(""));
     QString pybin, pypath;
 
-    // scripts can set a result value
-    double result;
-
     // catch and clear output - we use void* because we cannot
     // include the python headers here as they redefine the slots
     // mechanism that QT needs in header files. As a result they
     // are cast to PyObject* the CPP source code (which are in turn
     // typedefs so we can't even declare the class type here).
     void *catcher;
-    void *clear;
 
-    // run a single line from console
-    void runline(ScriptContext, QString);
+    // Run a script, or a line from a console, and return what it said. Those on other threads take turns with
+    // it, by the GIL, so what is kept for a run is kept by its thread. A script may run another on its own thread
+    QString runline(ScriptContext, QString);
 
-    // stop current execution
-    void cancel();
+    // run python() in a formula, and return its result. Only one at a time, as they share their variables
+    double formula(ScriptContext, QString);
+
+    // where the chart script that is running draws, for a thread that it has started. Only with the GIL
+    ScriptOutput *chart() const { return running.isEmpty() ? NULL : running.constBegin().key(); }
+
+    // stop the script that draws there, whether it runs or has yet to
+    void cancel(ScriptOutput *output);
 
     // context for caller - can be called in a thread
     QMap<long, ScriptContext> contexts;
-    Perspective *perspective;
-    PythonChart *chart;
-    QWidget *canvas;
 
     // the program being constructed/parsed
     QStringList program;
-    QStringList messages;
 
     QString name;
     QString version;
 
     bool verbose;
     bool interactive;
-    bool cancelled;
 
     bool loaded;
-    long threadid;
+
+    private:
+
+    QHash<ScriptOutput*, long> running; // and the thread that it is on. Only with the GIL
+    QRecursiveMutex formulas;           // see formula()
 };
 
 // embed debugging via 'printd' and enable via PYTHON_DEBUG

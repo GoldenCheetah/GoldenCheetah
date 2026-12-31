@@ -217,8 +217,8 @@ contains(DEFINES, "GC_WANT_PYTHON") {
     SOURCES += $$files(Python/SIP/sip*.cpp) Python/SIP/Bindings.cpp
 
     ## Python Embedding & Charts
-    HEADERS += Python/PythonEmbed.h Python/PythonSyntax.h Charts/PythonChart.h
-    SOURCES += Python/PythonEmbed.cpp Python/PythonSyntax.cpp Charts/PythonChart.cpp
+    HEADERS += Python/PythonEmbed.h Python/PythonSyntax.h Charts/PythonChart.h Charts/PythonScript.h
+    SOURCES += Python/PythonEmbed.cpp Python/PythonSyntax.cpp Charts/PythonChart.cpp Charts/PythonScript.cpp
 
     ## Python data processors
     HEADERS += FileIO/FixPyScriptsDialog.h FileIO/FixPySettings.h FileIO/FixPyRunner.h \
@@ -254,8 +254,8 @@ contains(DEFINES, "GC_WANT_R") {
     SOURCES += R/REmbed.cpp R/RTool.cpp R/RGraphicsDevice.cpp R/RSyntax.cpp R/RLibrary.cpp
 
     ## R based charts
-    HEADERS += Charts/RChart.h Charts/RCanvas.h
-    SOURCES += Charts/RChart.cpp Charts/RCanvas.cpp
+    HEADERS += Charts/RChart.h Charts/RCanvas.h Charts/RScript.h
+    SOURCES += Charts/RChart.cpp Charts/RCanvas.cpp Charts/RScript.cpp
 
     ## For hardware accelerated scene rendering
     QT += opengl
@@ -530,11 +530,11 @@ SOURCES += Gui/ChartPage.cpp Gui/ChartSpace.cpp Gui/TileGrid.cpp Charts/Overview
 DEFINES += GC_HAVE_GENERIC
 HEADERS += Charts/UserChartWindow.h Charts/RetiredCharts.h Charts/LTMConvert.h Charts/UserChartOverviewItem.h Charts/UserChart.h Charts/ChartOptions.h Charts/ChartCurves.h Charts/ChartTable.h Charts/ChartKinds.h Charts/UserChartData.h \
            Charts/GenericChart.h \
-	   Charts/ChartHost.h Charts/ChartProperties.h Charts/ChartWidget.h
+	   Charts/ChartHost.h Charts/ChartScript.h Charts/ScriptConsole.h Charts/ScriptQueue.h Charts/ChartProperties.h Charts/ChartWidget.h
 
 SOURCES += Charts/UserChartWindow.cpp Charts/UserChartOverviewItem.cpp Charts/UserChart.cpp Charts/ChartOptions.cpp Charts/ChartCurves.cpp Charts/ChartTable.cpp Charts/ChartKinds.cpp Charts/UserChartData.cpp \
            Charts/GenericChart.cpp \
-	   Charts/ChartHost.cpp Charts/ChartProperties.cpp Charts/ChartWidget.cpp Charts/RetiredCharts.cpp Charts/LTMConvert.cpp
+	   Charts/ChartHost.cpp Charts/ChartScript.cpp Charts/ScriptConsole.cpp Charts/ScriptQueue.cpp Charts/ChartProperties.cpp Charts/ChartWidget.cpp Charts/RetiredCharts.cpp Charts/LTMConvert.cpp
 
 # chart engine. The private headers are for drawing on the GPU, and are used only in ChartEngine/rhi
 QT += gui-private widgets-private

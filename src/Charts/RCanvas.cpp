@@ -44,7 +44,7 @@
 //
 //
 
-RCanvas::RCanvas(Context *context, QWidget *parent) : QGraphicsView(parent), clipItem(NULL), context(context)
+RCanvas::RCanvas(Context *context, RPage *page, QWidget *parent) : QGraphicsView(parent), page(page), context(context)
 {
     // no frame, its ugly
     setFrameStyle(QFrame::NoFrame);
@@ -52,9 +52,8 @@ RCanvas::RCanvas(Context *context, QWidget *parent) : QGraphicsView(parent), cli
     // allow to click and drag
     setDragMode(QGraphicsView::ScrollHandDrag);
 
-    // add a scene
-    scene = new QGraphicsScene(this);
-    this->setScene(scene);
+    // what it shows
+    setScene(page);
 
     // turn on antialiasing too
     setRenderHint(QPainter::Antialiasing, true);
@@ -97,12 +96,13 @@ RCanvas::wheelEvent(QWheelEvent *event){
 }
 
 void
-RCanvas::newPage(double width, double height, QBrush background)
+RPage::newPage(double width, double height, QBrush background)
 {
     // the page is fixed, or it would grow and shrink to fit what is drawn on it
     clipItem = NULL;
-    scene->clear();
-    scene->setSceneRect(0, -height, width, height);
+    clear();
+    setSceneRect(0, -height, width, height);
+    drawn = fresh = true;
     clip(0, width, 0, height);
 
     // the script may have asked for a background, e.g. par(bg="white")
@@ -110,16 +110,26 @@ RCanvas::newPage(double width, double height, QBrush background)
 }
 
 void
+RPage::end(bool worked)
+{
+    if (worked && fresh) return;
+    clipItem = NULL;
+    clear();
+    drawn = false;
+}
+
+void
 RCanvas::fitPage()
 {
     resetTransform();
-    if (pageIsStale()) fitInView(scene->sceneRect(), Qt::KeepAspectRatio);
+    if (pageIsStale()) fitInView(page->sceneRect(), Qt::KeepAspectRatio);
 }
 
 void
 RCanvas::resizeEvent(QResizeEvent *event)
 {
     QGraphicsView::resizeEvent(event);
+    page->setArea(viewport()->size());
     fitPage(); // also when only the console was shown or hidden
     emit resized();
 }
@@ -128,18 +138,19 @@ void
 RCanvas::showEvent(QShowEvent *event)
 {
     QGraphicsView::showEvent(event);
+    page->setArea(viewport()->size());
     emit resized();
 }
 
 bool
-RCanvas::pageIsStale() const
+RPage::isStale() const
 {
-    QRectF page = scene->sceneRect();
-    return !page.isEmpty() && (qAbs(page.width() - viewport()->width()) > 1 || qAbs(page.height() - viewport()->height()) > 1);
+    const QRectF page = sceneRect();
+    return drawn && (qAbs(page.width() - area_.width()) > 1 || qAbs(page.height() - area_.height()) > 1);
 }
 
 void
-RCanvas::clip(double x0, double x1, double y0, double y1)
+RPage::clip(double x0, double x1, double y0, double y1)
 {
     // R changes this often, and usually to what it was before
     QRectF area = QRectF(QPointF(x0, -y0), QPointF(x1, -y1)).normalized();
@@ -148,18 +159,18 @@ RCanvas::clip(double x0, double x1, double y0, double y1)
     clipItem = new QGraphicsRectItem(area);
     clipItem->setPen(QPen(Qt::NoPen));
     clipItem->setFlag(QGraphicsItem::ItemClipsChildrenToShape);
-    scene->addItem(clipItem);
+    addItem(clipItem);
 }
 
 void
-RCanvas::add(QGraphicsItem *item)
+RPage::add(QGraphicsItem *item)
 {
     if (clipItem) item->setParentItem(clipItem);
-    else scene->addItem(item);
+    else addItem(item);
 }
 
 void
-RCanvas::circle(double x, double y, double r, QPen p, QBrush b)
+RPage::circle(double x, double y, double r, QPen p, QBrush b)
 {
     y =-y;
 
@@ -170,7 +181,7 @@ RCanvas::circle(double x, double y, double r, QPen p, QBrush b)
 }
 
 void
-RCanvas::line(double x1, double y1, double x2, double y2, QPen p)
+RPage::line(double x1, double y1, double x2, double y2, QPen p)
 {
     y1 =-y1;
     y2 =-y2;
@@ -182,7 +193,7 @@ RCanvas::line(double x1, double y1, double x2, double y2, QPen p)
 }
 
 void
-RCanvas::polyline(int n, double *x, double *y, QPen p)
+RPage::polyline(int n, double *x, double *y, QPen p)
 {
     // one item, not one for each segment: a dash pattern has to carry on
     // around corners, and a transparent line must not overlap itself
@@ -195,7 +206,7 @@ RCanvas::polyline(int n, double *x, double *y, QPen p)
 }
 
 void
-RCanvas::polygon(int n, double *x, double *y, QPen p, QBrush b)
+RPage::polygon(int n, double *x, double *y, QPen p, QBrush b)
 {
     QVector<QPointF> points(n);
 
@@ -209,7 +220,7 @@ RCanvas::polygon(int n, double *x, double *y, QPen p, QBrush b)
 }
 
 void
-RCanvas::path(int npoly, int *nper, double *x, double *y, bool winding, QPen p, QBrush b)
+RPage::path(int npoly, int *nper, double *x, double *y, bool winding, QPen p, QBrush b)
 {
     // several polygons filled as one shape, so one can be a hole in another
     QPainterPath shape;
@@ -229,7 +240,7 @@ RCanvas::path(int npoly, int *nper, double *x, double *y, bool winding, QPen p, 
 }
 
 void
-RCanvas::raster(unsigned int *pixels, int w, int h, double x, double y, double width, double height, double rot, bool smooth)
+RPage::raster(unsigned int *pixels, int w, int h, double x, double y, double width, double height, double rot, bool smooth)
 {
     if (w < 1 || h < 1) return;
 
@@ -244,7 +255,7 @@ RCanvas::raster(unsigned int *pixels, int w, int h, double x, double y, double w
 }
 
 void
-RCanvas::rectangle(double x0, double y0, double x1, double y1,QPen p, QBrush b)
+RPage::rectangle(double x0, double y0, double x1, double y1,QPen p, QBrush b)
 {
     // the corners can come in any order
     QGraphicsRectItem *r=new QGraphicsRectItem(QRectF(QPointF(x0,-y0), QPointF(x1,-y1)).normalized());
@@ -254,7 +265,7 @@ RCanvas::rectangle(double x0, double y0, double x1, double y1,QPen p, QBrush b)
 }
 
 void
-RCanvas::text(double x, double y, QString s, double rot, double hadj, QPen p, QFont f)
+RPage::text(double x, double y, QString s, double rot, double hadj, QPen p, QFont f)
 {
     QFontMetricsF fm(f);
 

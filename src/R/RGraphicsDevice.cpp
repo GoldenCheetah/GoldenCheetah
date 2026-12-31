@@ -95,11 +95,11 @@ static struct par parContext(pGEcontext c)
     return returning;
 }
 
-// the page is what the script asked for with GC.page(), or fills the canvas
+// the page is what the script asked for with GC.page(), or fills the room there is
 static QSizeF pageSize()
 {
     QSizeF size(500, 500);
-    if (rtool->canvas) size = rtool->canvas->viewport()->size();
+    if (rtool->page) size = rtool->page->area();
     if (rtool->width) size.setWidth(rtool->width);
     if (rtool->height) size.setHeight(rtool->height);
     return size;
@@ -117,7 +117,7 @@ RGraphicsDevice::RGraphicsDevice ()
 void RGraphicsDevice::NewPage(const pGEcontext gc, pDevDesc pDev)
 {
     // fire event (pass previousPageSnapshot)
-    if (!rtool || !rtool->canvas) return;
+    if (!rtool || !rtool->page) return;
 
     // set the page size to user preference
     QSizeF page = pageSize();
@@ -127,7 +127,7 @@ void RGraphicsDevice::NewPage(const pGEcontext gc, pDevDesc pDev)
     pDev->top = page.height();
 
     // clear the scene
-    rtool->canvas->newPage(page.width(), page.height(), parContext(gc).b);
+    rtool->page->newPage(page.width(), page.height(), parContext(gc).b);
 
 }
 
@@ -158,50 +158,50 @@ void RGraphicsDevice::Size(double *left, double *right, double *bottom, double *
 
 void RGraphicsDevice::Clip(double x0, double x1, double y0, double y1, pDevDesc)
 {
-    if (rtool && rtool->canvas) rtool->canvas->clip(x0,x1,y0,y1);
+    if (rtool && rtool->page) rtool->page->clip(x0,x1,y0,y1);
 }
 
 
 void RGraphicsDevice::Rect(double x0, double y0, double x1, double y1, const pGEcontext gc, pDevDesc)
 {
     struct par p = parContext(gc);
-    if (rtool && rtool->canvas) rtool->canvas->rectangle(x0,y0,x1,y1,p.p,p.b);
+    if (rtool && rtool->page) rtool->page->rectangle(x0,y0,x1,y1,p.p,p.b);
 }
 
 void RGraphicsDevice::Path(double *x, double *y, int npoly, int *nper, Rboolean winding, const pGEcontext gc, pDevDesc)
 {
     struct par p = parContext(gc);
-    if (rtool && rtool->canvas) rtool->canvas->path(npoly,nper,x,y,winding,p.p,p.b);
+    if (rtool && rtool->page) rtool->page->path(npoly,nper,x,y,winding,p.p,p.b);
 }
 
 void RGraphicsDevice::Raster(unsigned int *raster, int w, int h, double x, double y, double width,
                              double height, double rot, Rboolean interpolate, const pGEcontext, pDevDesc)
 {
-    if (rtool && rtool->canvas) rtool->canvas->raster(raster,w,h,x,y,width,height,rot,interpolate);
+    if (rtool && rtool->page) rtool->page->raster(raster,w,h,x,y,width,height,rot,interpolate);
 }
 
 void RGraphicsDevice::Circle(double x, double y, double r, const pGEcontext gc, pDevDesc)
 {
     struct par p = parContext(gc);
-    if (rtool && rtool->canvas) rtool->canvas->circle(x,y,r,p.p,p.b);
+    if (rtool && rtool->page) rtool->page->circle(x,y,r,p.p,p.b);
 }
 
 void RGraphicsDevice::Line(double x1, double y1, double x2, double y2, const pGEcontext gc, pDevDesc)
 {
     struct par p = parContext(gc);
-    if (rtool && rtool->canvas) rtool->canvas->line(x1,y1,x2,y2,p.p);
+    if (rtool && rtool->page) rtool->page->line(x1,y1,x2,y2,p.p);
 }
 
 void RGraphicsDevice::Polyline(int n, double *x, double *y, const pGEcontext gc, pDevDesc)
 {
     struct par p = parContext(gc);
-    if (rtool && rtool->canvas && n > 1) rtool->canvas->polyline(n,x,y,p.p);
+    if (rtool && rtool->page && n > 1) rtool->page->polyline(n,x,y,p.p);
 }
 
 void RGraphicsDevice::Polygon(int n, double *x, double *y, const pGEcontext gc, pDevDesc)
 {
     struct par p = parContext(gc);
-    if (rtool && rtool->canvas) rtool->canvas->polygon(n,x,y,p.p,p.b);
+    if (rtool && rtool->page) rtool->page->polygon(n,x,y,p.p,p.b);
 }
 
 void RGraphicsDevice::MetricInfo(int c, const pGEcontext gc, double* ascent, double* descent, double* width, pDevDesc)
@@ -253,14 +253,14 @@ void RGraphicsDevice::Text(double x, double y, const char *str, double rot, doub
 {
     // fonts too
     struct par p = parContext(gc);
-    if (rtool && rtool->canvas) rtool->canvas->text(x,y,QString(str), rot, hadj, p.p, p.f);
+    if (rtool && rtool->page) rtool->page->text(x,y,QString(str), rot, hadj, p.p, p.f);
 }
 
 void RGraphicsDevice::TextUTF8(double x, double y, const char *str, double rot, double hadj, const pGEcontext gc, pDevDesc)
 {
     // fonts too
     struct par p = parContext(gc);
-    if (rtool && rtool->canvas) rtool->canvas->text(x,y,QString(str), rot, hadj, p.p, p.f);
+    if (rtool && rtool->page) rtool->page->text(x,y,QString(str), rot, hadj, p.p, p.f);
 }
 
 void RGraphicsDevice::Activate(pDevDesc)
@@ -474,6 +474,7 @@ SEXP RGraphicsDevice::createGD()
 
 
     // set colors
+    rtool->appearance.clear();
     rtool->configChanged();
 
     // done

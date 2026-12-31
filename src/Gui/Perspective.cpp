@@ -59,9 +59,8 @@
 #define SSS printd("\n")
 
 // When ESC pressed during R processing we cancel it
-#ifdef GC_WANT_R
-#include "RTool.h"
-#endif
+#include "ScriptConsole.h"
+#include "ScriptQueue.h"
 
 #include <QStyle>
 #include <QStyleFactory>
@@ -962,12 +961,11 @@ Perspective::eventFilter(QObject *object, QEvent *e)
 {
     if (active || resizing || !isVisible()) return false; // ignore when we aren't visible or busy doing shit
 
-#ifdef GC_WANT_R
     if (e->type() == QEvent::KeyPress && static_cast<QKeyEvent*>(e)->key()==Qt::Key_Escape) {
-        // if we're running a script stop it
-        if (rtool && rtool->canvas) rtool->cancel();
+        // if we're running a script for this athlete stop it, but a console says itself what it wants stopped
+        // and there may be another window, that also gets this
+        if (window()->isActiveWindow() && !qobject_cast<ScriptConsole*>(QApplication::focusWidget())) ScriptQueue::charts().stop(context);
     }
-#endif
 
 #if 0   // Reveal controls disabled in v3.6 TODO: remove reveal code
     // mouse moved and tabbed -- should we show/hide chart popup controls?

@@ -38,7 +38,6 @@
 #include "HrZones.h"
 #include "PaceZones.h"
 #include "GenericChart.h"
-#include "Perspective.h"
 #include "SpecialFields.h"
 
 #ifdef __GNUC__
@@ -69,14 +68,22 @@ typedef struct {
 
 } R_CMethodDef33;
 
+// what the script is limited to: the filters of the athlete, of the page and of the tile
+static FilterSet
+filtersOf()
+{
+    FilterSet fs = DataFilter::filtersOf(rtool->context);
+    fs.addFilters(rtool->only);
+    return fs;
+}
+
 RTool::RTool()
 {
     // setup the R runtime elements
     failed = false;
     starting = true;
-    canvas = NULL;
-    perspective = NULL;
-    chart = NULL;
+    page = NULL;
+    output = NULL;
     context = NULL;
 
     // if we bail we need to explain why, its in here
@@ -411,15 +418,24 @@ RTool::cancel()
 
 
 void
+RTool::resume()
+{
+    // it may have ended before it noticed, and then the next one would be stopped
+    rtool->cancelled = false;
+#ifdef WIN32
+    UserBreak = false;
+#else
+    R_interrupts_pending = 0;
+#endif
+}
+
+void
 RTool::configChanged()
 {
     // wait until loaded
     if (starting || failed) return;
 
-    // the device's own defaults, it is created before the theme is loaded
-    if (dev && dev->gcGEDevDesc) dev->setColors(dev->gcGEDevDesc->dev);
-
-    // update global R appearances
+    // update global R appearances, but only if they are others
     QString parCommand=QString("par(par.default)\n"
                                "par(bg=\"%1\", "
                                "    col=\"%2\", "
@@ -432,6 +448,12 @@ RTool::configChanged()
                             ).arg(GColor(CPLOTBACKGROUND).name())
                              .arg(GCColor::invertColor(GColor(CPLOTBACKGROUND)).name())
                              .arg(GColor(CPLOTMARKER).name());
+
+    if (parCommand == appearance) return;
+    appearance = parCommand;
+
+    // the device's own defaults, it is created before the theme is loaded
+    if (dev && dev->gcGEDevDesc) dev->setColors(dev->gcGEDevDesc->dev);
 
     // fire and forget, don't care if it fails or not !!
     rtool->R->parseEvalNT(parCommand);
@@ -877,8 +899,8 @@ RTool::windowSize()
     // return a vector of width, height
     SEXP ans;
     PROTECT(ans = Rf_allocVector(INTSXP, 2));
-    INTEGER(ans)[0] = rtool->canvas ? rtool->canvas->viewport()->width() : 500;
-    INTEGER(ans)[1] = rtool->canvas ? rtool->canvas->viewport()->height() : 500;
+    INTEGER(ans)[0] = rtool->page ? rtool->page->area().width() : 500;
+    INTEGER(ans)[1] = rtool->page ? rtool->page->area().height() : 500;
     UNPROTECT(1);
 
     return ans;
@@ -896,9 +918,7 @@ RTool::activities(SEXP filter)
         // filters
         // apply any global filters
         Specification specification;
-        FilterSet fs;
-        fs.addFilter(rtool->context->isfiltered, rtool->context->filters);
-        fs.addFilter(rtool->context->ishomefiltered, rtool->context->homeFilters);
+        FilterSet fs = filtersOf();
 
         // did call contain any filters?
         PROTECT(filter=Rf_coerceVector(filter, STRSXP));
@@ -908,7 +928,7 @@ RTool::activities(SEXP filter)
             QString f(CHAR(STRING_ELT(filter,i)));
             if (f != "") {
 
-                DataFilter dataFilter(rtool->canvas, rtool->context);
+                DataFilter dataFilter(NULL, rtool->context);
                 QStringList files;
                 dataFilter.parseFilter(rtool->context, f, &files);
                 fs.addFilter(true, files);
@@ -1152,10 +1172,7 @@ RTool::dfForDateRange(bool all, DateRange range, SEXP filter)
 
     // apply any global filters
     Specification specification;
-    FilterSet fs;
-    fs.addFilter(rtool->context->isfiltered, rtool->context->filters);
-    fs.addFilter(rtool->context->ishomefiltered, rtool->context->homeFilters);
-    if (rtool->perspective) fs.addFilter(rtool->perspective->isFiltered(), rtool->perspective->filterlist(range));
+    FilterSet fs = filtersOf();
     specification.setFilterSet(fs);
 
     // did call contain any filters?
@@ -1166,7 +1183,7 @@ RTool::dfForDateRange(bool all, DateRange range, SEXP filter)
         QString f(CHAR(STRING_ELT(filter,i)));
         if (f != "") {
 
-            DataFilter dataFilter(rtool->canvas, rtool->context);
+            DataFilter dataFilter(NULL, rtool->context);
             QStringList files;
             dataFilter.parseFilter(rtool->context, f, &files);
             fs.addFilter(true, files);
@@ -1379,10 +1396,7 @@ RTool::dfForDateRangeIntervals(bool all, DateRange range, QStringList types)
 
     // apply any global filters
     Specification specification;
-    FilterSet fs;
-    fs.addFilter(rtool->context->isfiltered, rtool->context->filters);
-    fs.addFilter(rtool->context->ishomefiltered, rtool->context->homeFilters);
-    if (rtool->perspective) fs.addFilter(rtool->perspective->isFiltered(), rtool->perspective->filterlist(range));
+    FilterSet fs = filtersOf();
     specification.setFilterSet(fs);
 
     // we need to count intervals that are in range...
@@ -2554,8 +2568,7 @@ RTool::dfForDateRangeMeanmax(bool all, DateRange range, SEXP filter)
     if (all) range = DateRange(QDate(1900,01,01), QDate(2100,01,01));
 
     // did call contain any filters?
-    QStringList filelist;
-    bool filt=false;
+    FilterSet fs = rtool->only;
     PROTECT(filter=Rf_coerceVector(filter, STRSXP));
     for(int i=0; i<Rf_length(filter); i++) {
 
@@ -2563,23 +2576,16 @@ RTool::dfForDateRangeMeanmax(bool all, DateRange range, SEXP filter)
         QString f(CHAR(STRING_ELT(filter,i)));
         if (f != "") {
 
-            DataFilter dataFilter(rtool->canvas, rtool->context);
+            DataFilter dataFilter(NULL, rtool->context);
             QStringList files;
             dataFilter.parseFilter(rtool->context, f, &files);
-            filelist << files;
-            filt=true;
+            fs.addFilter(true, files);
         }
     }
     UNPROTECT(1);
 
-    // apply perspective filter if trends view and filtered
-    if (rtool->perspective && rtool->perspective->type() == VIEW_TRENDS && rtool->perspective->isFiltered()) {
-        filt = true;
-        filelist << rtool->perspective->filterlist(DateRange(range));
-    }
-
     // RideFileCache for a date range with our filters (if any)
-    RideFileCache cache(rtool->context, range.from, range.to, filt, filelist, true, NULL);
+    RideFileCache cache(rtool->context, range.from, range.to, fs.count(), fs.names(), true, NULL);
 
     return dfForRideFileCache(&cache);
 
@@ -2867,10 +2873,7 @@ RTool::dfForDateRangePeaks(bool all, DateRange range, SEXP filter, QList<RideFil
 
     // how many rides ?
     Specification specification;
-    FilterSet fs;
-    fs.addFilter(rtool->context->isfiltered, rtool->context->filters);
-    fs.addFilter(rtool->context->ishomefiltered, rtool->context->homeFilters);
-    if (rtool->perspective) fs.addFilter(rtool->perspective->isFiltered(), rtool->perspective->filterlist(range));
+    FilterSet fs = filtersOf();
     specification.setFilterSet(fs);
 
     // did call contain any filters?
@@ -2881,7 +2884,7 @@ RTool::dfForDateRangePeaks(bool all, DateRange range, SEXP filter, QList<RideFil
         QString f(CHAR(STRING_ELT(filter,i)));
         if (f != "") {
 
-            DataFilter dataFilter(rtool->canvas, rtool->context);
+            DataFilter dataFilter(NULL, rtool->context);
             QStringList files;
             dataFilter.parseFilter(rtool->context, f, &files);
             fs.addFilter(true, files);
@@ -4012,7 +4015,7 @@ SEXP
 RTool::setChart(SEXP title, SEXP type, SEXP animate, SEXP legpos, SEXP stack, SEXP orientation)
 {
 
-    if (rtool == NULL || rtool->context == NULL || rtool->chart == NULL)   return Rf_allocVector(INTSXP, 0);
+    if (rtool == NULL || rtool->context == NULL || rtool->output == NULL)   return Rf_allocVector(INTSXP, 0);
 
     GenericChartInfo info;
 
@@ -4045,7 +4048,9 @@ RTool::setChart(SEXP title, SEXP type, SEXP animate, SEXP legpos, SEXP stack, SE
     UNPROTECT(1);
 
     // call generic chart
-    rtool->chart->chart->initialiseChart(info.title, info.type, info.animate, info.legendpos, info.stack, info.orientation);
+    rtool->output->drawn.push_back([info](GenericChart &chart) {
+        chart.initialiseChart(info.title, info.type, info.animate, info.legendpos, info.stack, info.orientation);
+    });
 
     // return 0
     return Rf_allocVector(INTSXP,0);
@@ -4058,7 +4063,7 @@ RTool::addCurve(SEXP name, SEXP xseries, SEXP yseries, SEXP fseries, SEXP xname,
     Q_UNUSED(labels) //XXX todo
     Q_UNUSED(colors) //XXX todo
 
-    if (rtool == NULL || rtool->context == NULL || rtool->chart == NULL)   return Rf_allocVector(INTSXP, 0);
+    if (rtool == NULL || rtool->context == NULL || rtool->output == NULL)   return Rf_allocVector(INTSXP, 0);
 
     GenericSeriesInfo info;
 
@@ -4116,7 +4121,7 @@ RTool::addCurve(SEXP name, SEXP xseries, SEXP yseries, SEXP fseries, SEXP xname,
 
     // size
     PROTECT(size=Rf_coerceVector(size,REALSXP));
-    info.size=REAL(size)[0];
+    info.size=int(REAL(size)[0]); // as it always was
     UNPROTECT(1);
 
     // color
@@ -4146,8 +4151,7 @@ RTool::addCurve(SEXP name, SEXP xseries, SEXP yseries, SEXP fseries, SEXP xname,
     info.fill = LOGICAL(fill)[0];
 
     // add to chart
-    rtool->chart->chart->addCurve(info.name, info.xseries, info.yseries, info.fseries, info.xname, info.yname, info.labels, info.colors, info.line,
-                                  info.symbol, info.size, info.color, info.opacity, info.opengl, info.legend, info.datalabels, info.fill, info.aggregateby, info.annotations);
+    rtool->output->drawn.push_back([info](GenericChart &chart) { chart.addCurve(info); });
 
     // return 0
     return Rf_allocVector(INTSXP,0);
@@ -4160,7 +4164,7 @@ RTool::configureAxis(SEXP name, SEXP visible, SEXP align, SEXP min, SEXP max,
     Q_UNUSED(align) // we always pass -1 for now
     Q_UNUSED(categories) // XXX TODO
 
-    if (rtool == NULL || rtool->context == NULL || rtool->chart == NULL)   return Rf_allocVector(INTSXP, 0);
+    if (rtool == NULL || rtool->context == NULL || rtool->output == NULL)   return Rf_allocVector(INTSXP, 0);
 
     GenericAxisInfo info;
 
@@ -4208,7 +4212,9 @@ RTool::configureAxis(SEXP name, SEXP visible, SEXP align, SEXP min, SEXP max,
     //XXX todo
 
     // add to chart -- XXX need to think on how to set axis colors -- or if we even should allow it
-    rtool->chart->chart->configureAxis(info.name, info.visible, -1 /*info.align*/, info.minx, info.maxx, info.type, "" /*info.labelcolor.name()*/, ""/*info.axiscolor.name()*/, info.log, info.categories);
+    rtool->output->drawn.push_back([info](GenericChart &chart) {
+        chart.configureAxis(info.name, info.visible, -1 /*info.align*/, info.minx, info.maxx, info.type, "" /*info.labelcolor.name()*/, ""/*info.axiscolor.name()*/, info.log, info.categories);
+    });
 
     // return 0
     return Rf_allocVector(INTSXP,0);
@@ -4217,7 +4223,7 @@ RTool::configureAxis(SEXP name, SEXP visible, SEXP align, SEXP min, SEXP max,
 SEXP
 RTool::annotate(SEXP type, SEXP p1, SEXP p2, SEXP p3)
 {
-    if (rtool == NULL || rtool->context == NULL || rtool->chart == NULL)   return Rf_allocVector(INTSXP, 0);
+    if (rtool == NULL || rtool->context == NULL || rtool->output == NULL)   return Rf_allocVector(INTSXP, 0);
 
     // type
     PROTECT(type=Rf_coerceVector(type, STRSXP));
@@ -4243,7 +4249,7 @@ RTool::annotate(SEXP type, SEXP p1, SEXP p2, SEXP p3)
         }
         UNPROTECT(1);
 
-        // XXX todo fix up or deprecate ???? if (list.count() > 0) rtool->chart->chart->annotateLabel(series, list);
+        // XXX todo fix up or deprecate ???? they are not drawn
     }
 
     // return 0

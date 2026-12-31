@@ -106,9 +106,10 @@ GenericChart::setBackgroundColor(QColor bgcolor)
 }
 
 void
-GenericChart::setTile(ChartGroup *group, std::function<bool()> seen)
+GenericChart::setTile(ChartGroup *group, std::function<bool()> seen, double scale)
 {
     tile = group;
+    usual = scale;
     this->seen = seen;
     connect(tile, &ChartGroup::linked, this, &GenericChart::linked);
     connect(tile, &ChartGroup::acted, this, &GenericChart::acted);
@@ -158,7 +159,7 @@ GenericChart::initialiseChart(QString title, int type, bool animate, int legendp
     this->legendpos = legendpos;
     this->stack = stack;
     this->orientation = orientation;
-    this->scale = scale;
+    this->scale = scale > 0 ? scale : usual;
 
     // store info as its passed to us
     newSeries.clear();
@@ -166,30 +167,6 @@ GenericChart::initialiseChart(QString title, int type, bool animate, int legendp
     newLines.clear();
     newBands.clear();
 
-    return true;
-}
-
-// add a curve, associating an axis
-bool
-GenericChart::addCurve(QString name, QVector<double> xseries, QVector<double> yseries, QVector<QString> fseries, QString xname, QString yname,
-                      QStringList labels, QStringList colors, int line, int symbol, int size, QString color, int opacity, bool opengl,
-                      bool legend, bool datalabels, bool fill, RideMetric::MetricType mtype, QList<GenericAnnotationInfo> annotations)
-{
-
-    newSeries << GenericSeriesInfo(name, xseries, yseries, fseries, xname, yname, labels, colors, line, symbol, size, color, opacity, opengl, legend, datalabels, fill, mtype, annotations);
-    return true;
-}
-
-// helper for python - no aggregateby, no annotations
-bool
-GenericChart::addCurve(QString name, QVector<double> xseries, QVector<double> yseries, QStringList fseries, QString xname, QString yname,
-                      QStringList labels, QStringList colors, int line, int symbol, int size, QString color, int opacity, bool opengl,
-                      bool legend, bool datalabels, bool fill)
-{
-    QVector<QString> flist;
-    for(int i=0; i<fseries.count(); i++) flist << fseries.at(i);
-    newSeries << GenericSeriesInfo(name, xseries, yseries, flist, xname, yname, labels, colors, line, symbol, size, color, opacity,
-                                   opengl, legend, datalabels, fill, RideMetric::Average, QList<GenericAnnotationInfo>());
     return true;
 }
 

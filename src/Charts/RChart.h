@@ -29,53 +29,34 @@
 #include <QSplitter>
 #include <QByteArray>
 #include <QStackedWidget>
-#include <QTimer>
 #include <string.h>
 
 #include "GoldenCheetah.h"
 #include "Context.h"
 #include "Athlete.h"
 #include "RCanvas.h"
+#include "ScriptConsole.h"
 
 class RChart;
+class RScript;
+struct ScriptOutput;
 class GenericChart;
 
 // a console widget to type commands and display response
-class RConsole : public QTextEdit {
+class RConsole : public ScriptConsole {
 
     Q_OBJECT
-
-signals:
-    void getData(const QByteArray &data);
-
-public slots:
-    void configChanged(qint32);
-    void rMessage(QString);
 
 public:
     explicit RConsole(Context *context, RChart *parent = 0);
 
-    void putData(QString data);
-    void putData(QColor color, QString data);
-    void setLocalEchoEnabled(bool set);
-
-    // return the current "line" of text
-    QString currentLine();
-    void setCurrentLine(QString);
-
-    QStringList history;
-    int hpos;
-    QString chartid;
-
 protected:
-    virtual void keyPressEvent(QKeyEvent *e);
-    virtual void mousePressEvent(QMouseEvent *e);
-    virtual void mouseDoubleClickEvent(QMouseEvent *e);
-    virtual void contextMenuEvent(QContextMenuEvent *e);
+    void evaluate(const QString &line) override;
+    std::function<void()> stopping() override;
+    bool continues() const override;
+    void forget() override;
 
 private:
-    Context *context;
-    bool localEchoEnabled;
     RChart *parent;
 };
 
@@ -91,7 +72,6 @@ class RChart : public GcChartWindow {
 
     public:
         RChart(Context *context, bool ridesummary);
-        ~RChart();
 
         QCheckBox *showCon;
         QLabel *noR;
@@ -101,8 +81,9 @@ class RChart : public GcChartWindow {
         RConsole *console;
         RCanvas *canvas;
         GenericChart *chart;
+        RScript *runs = NULL; // the script, as the queue has it
 
-        bool showConsole() const { return (showCon ? showCon->isChecked() : true); }
+        bool showConsole() const { return (showCon ? showCon->isChecked() : consoleSaved); }
         void setConsole(bool);
 
         QString getScript() const;
@@ -119,17 +100,9 @@ class RChart : public GcChartWindow {
         void showConChanged(int state);
         void plotOnChartChanged();
         void runScript();
-        void canvasResized();
-        void redrawPage();
+        void scriptEnded(const ScriptOutput &);
 
     protected:
-        // R's name for the recording of what this chart last drew
-        QString recording() const { return ".GC.page." + console->chartid; }
-        void setTool(bool); // tell R which chart it is drawing on, or none
-
-        // enable stopping long running scripts
-        bool eventFilter(QObject *, QEvent *e);
-
         QStackedWidget *stack;
         QSplitter *splitter;
         QSplitter *leftsplitter;
@@ -138,10 +111,8 @@ class RChart : public GcChartWindow {
     private:
         Context *context;
         QString text; // if Rtool not alive
+        bool consoleSaved = true; // nor is there a checkbox
         bool ridesummary;
-        QTimer resizeTimer; // draws the page again once resizing stops
-        bool fixedPage = false; // the script chose its own page size
-        bool recorded = false;  // R kept a recording of the page
         QSyntaxHighlighter *syntax = nullptr;
 };
 

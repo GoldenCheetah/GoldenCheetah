@@ -25,7 +25,6 @@
 #include "Context.h"
 #include "Athlete.h"
 #include "Colors.h"
-#include "RCanvas.h"
 #include "RideMetric.h"
 
 #include "ChartGroup.h"
@@ -339,21 +338,10 @@ class GenericChart : public QWidget {
     public slots:
 
         // set chart settings
-        bool initialiseChart(QString title, int type, bool animate, int legendpos, bool stack, int orientation, double scale=1.0f);
+        bool initialiseChart(QString title, int type, bool animate, int legendpos, bool stack, int orientation, double scale=0); // 0 for what is usual there
 
         // add a curve, associating an axis
-        bool addCurve(QString name, QVector<double> xseries, QVector<double> yseries, QVector<QString> fseries, QString xname, QString yname,
-                      QStringList labels, QStringList colors,
-                      int line, int symbol, int size, QString color, int opacity, bool opengl, bool legend, bool datalabels,
-                      bool fill, RideMetric::MetricType mtype, QList<GenericAnnotationInfo>annotations);
-
-        // the same, for one of several things being compared
         void addCurve(const GenericSeriesInfo &series) { newSeries << series; }
-
-        // helper for Python and R charts fseries is a stringlist
-        bool addCurve(QString name, QVector<double> xseries, QVector<double> yseries, QStringList fseries, QString xname, QString yname,
-                      QStringList labels, QStringList colors,
-                      int line, int symbol, int size, QString color, int opacity, bool opengl, bool legend, bool datalabels, bool fill);
 
         // configure axis, after curves added
         bool configureAxis(QString name, bool visible, int align, double min, double max,
@@ -379,7 +367,7 @@ class GenericChart : public QWidget {
         void setBackgroundColor(QColor);
 
         // to draw on a tile, in this much room, rather than in here
-        void setTile(ChartEngine::ChartGroup *group, std::function<bool()> seen);
+        void setTile(ChartEngine::ChartGroup *group, std::function<bool()> seen, double scale = 1);
         void setTileSize(QSizeF size);
 
         // what is pointed at and selected in other charts, and the curves of a stretch or interval that is
@@ -419,7 +407,7 @@ class GenericChart : public QWidget {
         bool stack; // stack series instead of on same chart
         int orientation; // layout horizontal or vertical
         int rowminutes = 0;
-        double scale;
+        double scale, usual = 1;
         int number = 0; // of this chart, among those that it has been
         QColor bgcolor;
 

@@ -40,53 +40,33 @@
 #include "Athlete.h"
 #include "Colors.h"
 #include "GenericChart.h"
+#include "ScriptConsole.h"
 
-class PythonChart;
+class PythonScript;
+struct ScriptOutput;
 
+// what a console is part of. If that has a chart, what is typed can draw on it
 class PythonHost {
 public:
-    virtual PythonChart *chart() = 0;
+    virtual QString id() const = 0; // its variables are those of the chart, or of the script being edited
+    virtual void give(ScriptContext &, ScriptOutput &) {}
+    virtual void draw(const ScriptOutput &) {}
     virtual bool readOnly() = 0;
 };
 
 // a console widget to type commands and display response
-class PythonConsole : public QTextEdit {
+class PythonConsole : public ScriptConsole {
 
     Q_OBJECT
-
-signals:
-    void getData(const QByteArray &data);
-
-public slots:
-    void configChanged(qint32);
-    void rMessage(QString);
 
 public:
     explicit PythonConsole(Context *context, PythonHost *pythonHost, QWidget *parent = 0);
 
-    void putData(QString data);
-    void putData(QColor color, QString data);
-    void setLocalEchoEnabled(bool set);
-
-    // return the current "line" of text
-    QString currentLine();
-    void setCurrentLine(QString);
-
-    QStringList history;
-    int hpos;
-    QString chartid;
-
 protected:
-    virtual void keyPressEvent(QKeyEvent *e);
-    virtual void mousePressEvent(QMouseEvent *e);
-    virtual void mouseDoubleClickEvent(QMouseEvent *e);
-    virtual void contextMenuEvent(QContextMenuEvent *e);
+    void evaluate(const QString &line) override;
 
 private:
-    Context *context;
-    bool localEchoEnabled;
     PythonHost *pythonHost;
-    int promptStartIndex = 4;
 };
 
 // the chart
@@ -116,12 +96,10 @@ class PythonChart : public GcChartWindow, public PythonHost {
         QWebEngineView *canvas;
         GenericChart *plot;
 
-        void emitUrl(QUrl x) { emit setUrl(x); }
-
         bool asWeb() const { return web->isChecked(); }
         void setWeb(bool);
 
-        bool showConsole() const { return (showCon ? showCon->isChecked() : true); }
+        bool showConsole() const { return (showCon ? showCon->isChecked() : consoleSaved); }
         void setConsole(bool);
 
         QString getScript() const;
@@ -130,39 +108,30 @@ class PythonChart : public GcChartWindow, public PythonHost {
         QString getState() const;
         void setState(QString);
 
-        PythonChart *chart() { return this; }
+        QString id() const;
+        void give(ScriptContext &, ScriptOutput &);
+        void draw(const ScriptOutput &);
         bool readOnly() { return true; }
-
-    signals:
-        void setUrl(QUrl);
-        void emitChart(QString title, int type, bool animate, int legpos, bool stack, int orientation);
-        void emitCurve(QString name, QVector<double> xseries, QVector<double> yseries, QStringList fseries, QString xname, QString yname,
-                      QStringList labels, QStringList colors,
-                      int line, int symbol, int size, QString color, int opacity, bool opengl, bool legend, bool datalabels, bool fill);
-        void emitAxis(QString name, bool visible, int align, double min, double max,
-                      int type, QString labelcolor, QString color, bool log, QStringList categories);
-        void emitAnnotation(QString, QStringList);
 
     public slots:
         void configChanged(qint32);
         void showConChanged(int state);
         void showWebChanged(int state);
         void runScript();
+        void scriptEnded(const ScriptOutput &);
         void webpage(QUrl);
-        static void execScript(PythonChart *);
 
     protected:
-        // enable stopping long running scripts
-        bool eventFilter(QObject *, QEvent *e);
-
         QSplitter *splitter;
         QSplitter *leftsplitter;
 
     private:
         Context *context;
         QString text; // if Rtool not alive
+        bool consoleSaved = true; // nor is there a checkbox
         bool ridesummary;
         QSyntaxHighlighter *syntax;
+        PythonScript *runs = NULL; // the script, as the queue has it
 
         // the file being shown, if the page is one
         QString pagefile;

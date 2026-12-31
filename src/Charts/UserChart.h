@@ -25,7 +25,6 @@
 #include "Context.h"
 #include "Athlete.h"
 #include "Colors.h"
-#include "RCanvas.h"
 
 #include "ChartCurves.h"
 #include "ChartTable.h"

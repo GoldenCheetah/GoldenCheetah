@@ -36,6 +36,7 @@
 #include "LibraryParser.h"
 #include "TrainDB.h"
 #include "GcUpgrade.h"
+#include "ScriptQueue.h"
 #include "HelpWhatsThis.h"
 #include "CsvRideFile.h"
 
@@ -739,7 +740,7 @@ MainWindow::MainWindow(const QDir &home)
     //grab focus
     currentAthleteTab->setFocus();
 
-    installEventFilter(this);
+    qApp->installEventFilter(this); // of all, see eventFilter()
 
     // catch global config changes
     connect(GlobalContext::context(), SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
@@ -1042,6 +1043,14 @@ MainWindow::toggleFullScreen()
 bool
 MainWindow::eventFilter(QObject *o, QEvent *e)
 {
+    // as from the Dock. Each window is closed by this, and may ask something meanwhile
+    if (o == qApp && e->type() == QEvent::Quit && !quitting) {
+        quitting = true;
+        o->event(e);
+        quitting = false;
+        return true; // this may be gone by now
+    }
+
     if (o == this) {
         if (e->type() == QEvent::WindowStateChange) {
 
@@ -1082,9 +1091,94 @@ MainWindow::moveEvent(QMoveEvent*)
     appsettings->setValue(GC_SETTINGS_MAIN_GEOM, saveGeometry());
 }
 
+// Whether none of its scripts is running, so that it can be closed. Otherwise it is stopped, and then is called
+// once it has ended. If that takes long, ask
+bool
+MainWindow::release(Context *context, const QObject *key, std::function<void()> then)
+{
+    QPointer<MainWindow> self(this);
+    if (ScriptQueue::charts().release(context, key, [self, then]() {
+        if (self) delete self->stuck;
+        then();
+    })) return true;
+
+    QTimer::singleShot(3000, this, [this, context, key]() { wontStop(context, key); });
+    return false;
+}
+
+void
+MainWindow::wontStop(Context *context, const QObject *key)
+{
+    if (stuck || !ScriptQueue::charts().isUsing(context) || !ScriptQueue::charts().isReleasing(key)) return;
+
+    // not exec(), as it goes when the script ends
+    const QString name = ScriptQueue::charts().running();
+    stuck = new QMessageBox(QMessageBox::Warning, tr("Closing"),
+                            tr("A script doesn't stop: %1").arg(name.isEmpty() ? tr("unnamed") : name), QMessageBox::NoButton, this);
+    stuck->setAttribute(Qt::WA_DeleteOnClose);
+    stuck->setInformativeText(tr("It is asked to, but only does so between two steps. This closes when it has."));
+    stuck->addButton(tr("Wait"), QMessageBox::AcceptRole);
+    QPushButton *stay = stuck->addButton(tr("Don't Close"), QMessageBox::RejectRole);
+    connect(stay, &QPushButton::clicked, this, [key]() { ScriptQueue::charts().forget(key); });
+
+    // Nothing that the script may use can be deleted, so this is only for the end of the program
+    if (key == this && mainwindows.count() == 1) {
+        QPushButton *leave = stuck->addButton(tr("Quit Anyway"), QMessageBox::DestructiveRole);
+        connect(leave, &QPushButton::clicked, this, [this, key]() {
+            ScriptQueue::charts().forget(key);
+            quitAnyway();
+        }, Qt::QueuedConnection);
+    }
+    stuck->open();
+}
+
+// As closeEvent(), but nothing is deleted, as a script that doesn't stop still uses it
+void
+MainWindow::quitAnyway()
+{
+    foreach(AthleteTab *tab, tabList) if (tab->context->athlete->autoImport && tab->context->athlete->autoImport->importInProcess()) {
+        QMessageBox::information(this, tr("Activity Import"),
+                tr("INFO for athlete %1\n\nClosing of athlete window not possible while background activity import is in progress...")
+                    .arg(tab->context->athlete->cyclist));
+        return;
+    }
+    foreach(AthleteTab *tab, tabList) if (!saveRideExitDialog(tab->context)) return;
+    foreach(AthleteTab *tab, tabList) {
+        tab->close();
+        tab->context->athlete->close();
+
+        // what is otherwise saved when these are deleted, but for the metrics. A refresh may be changing those,
+        // or wait for the script, and they are worked out again
+        for (int i=0; i<4; i++) tab->view(i)->saveState();
+        LTMSettings().writeChartXML(tab->context->athlete->home->config(), tab->context->athlete->presets);
+    }
+    appsettings->setValue(GC_TABBAR, showhideTabbar->isChecked());
+    appsettings->setValue(GC_SETTINGS_MAIN_GEOM, saveGeometry());
+    appsettings->setValue(GC_SETTINGS_MAIN_STATE, saveState());
+    appsettings->syncQSettings();
+    std::_Exit(0);
+}
+
 void
 MainWindow::closeEvent(QCloseEvent* event)
 {
+    // a script is still running for one of them, so stop that and then try again
+    foreach(AthleteTab *tab, tabList) {
+        QPointer<MainWindow> self(this);
+        // all windows, or only this one. It is still all when this one is closed again meanwhile
+        if (!ScriptQueue::charts().isReleasing(this)) closingAll = false;
+        closingAll |= quitting;
+        const bool all = closingAll;
+        if (!release(tab->context, this, [self, all]() {
+            if (all) QCoreApplication::quit();
+            else if (self) self->close();
+        })) {
+            event->ignore();
+            return;
+        }
+    }
+    ScriptQueue::Hold hold(ScriptQueue::charts());
+
     QGuiApplication::setOverrideCursor(Qt::WaitCursor);
     QList<AthleteTab*> closing = tabList;
     bool needtosave = false;
@@ -2093,6 +2187,21 @@ bool
 MainWindow::closeTabClicked(int index)
 {
     AthleteTab *tab = tabList[index];
+
+    // there is no window without an athlete. Others may have been closed while this one waited for its script
+    if (tabList.count() == 1) {
+        closeWindow();
+        return false;
+    }
+
+    // one of its scripts is still running, so stop that and then try again
+    QPointer<AthleteTab> closing(tab);
+    QPointer<MainWindow> self(this);
+    if (!release(tab->context, tab, [self, closing]() {
+        const int again = self && closing ? self->tabList.indexOf(closing.data()) : -1;
+        if (again >= 0) self->closeTabClicked(again);
+    })) return false;
+    ScriptQueue::Hold hold(ScriptQueue::charts());
 
     // check for autoimport and let it finalize
     if (tab->context->athlete->autoImport) {

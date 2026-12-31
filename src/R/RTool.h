@@ -16,7 +16,10 @@
  * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
-#include "RChart.h"
+#include "ChartScript.h"
+#include "RCanvas.h"
+#include "REmbed.h"
+#include "GoldenCheetah.h"
 #include "Context.h"
 
 #ifndef _GC_RTool_h
@@ -31,15 +34,16 @@ class RTool {
     public:
         RTool();
         void  configChanged();
+        QString appearance; // that R has been given, blank for none
 
         REmbed *R;
         RGraphicsDevice *dev;
 
-        // the canvas to plot on, it may be null
-        // if no canvas is active
-        RCanvas *canvas;
-        Perspective *perspective;
-        RChart *chart;
+        // what the script that is running draws on, and all NULL when none is. The page goes when
+        // the chart does, and the context stays until the script has ended
+        RPage *page;
+        FilterSet only; // the activities that are left by the filters of the page, and of the tile
+        ScriptOutput *output;
 
         Context *context;
         QString version;
@@ -104,6 +108,7 @@ class RTool {
         static void R_Busy(int) { }
         static int  R_YesNoCancel(const char *) { return 0; }
         static void cancel();
+        static void resume(); // before the next one
 
         QStringList messages;
 
