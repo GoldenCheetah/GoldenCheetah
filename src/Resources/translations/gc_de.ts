@@ -8733,7 +8733,7 @@ Dies kann zu Inkonsistenzen zwischen ihren lokalen GoldenCheetah-Aktivitäten un
     <message>
         <location filename="../../Cloud/CloudService.cpp" line="1691"/>
         <source>Rejected by a data processor</source>
-        <translation type="unfinished"></translation>
+        <translation>Von einem Datenprozessor abgelehnt</translation>
     </message>
 </context>
 <context>
@@ -27808,7 +27808,7 @@ Möchten Sie fortfahren?</translation>
     <message>
         <location filename="../../Metrics/PeakHr.cpp" line="188"/>
         <source>3 min Peak Hr</source>
-        <translation>03  min Spitzenherzfrequenz</translation>
+        <translation>03 min Spitzenherzfrequenz</translation>
     </message>
     <message>
         <location filename="../../Metrics/PeakHr.cpp" line="189"/>
@@ -34120,7 +34120,7 @@ Der automatische Import aus den festgelegten Verzeichnissen ist abgeschlossen.</
     <message>
         <location filename="../../Gui/RideImportWizard.cpp" line="1117"/>
         <source>Rejected by a data processor</source>
-        <translation type="unfinished"></translation>
+        <translation>Von einem Datenprozessor abgelehnt</translation>
     </message>
     <message>
         <location filename="../../Gui/RideImportWizard.cpp" line="1137"/>
