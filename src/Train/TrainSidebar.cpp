@@ -2927,7 +2927,14 @@ void TrainSidebar::adjustIntensity(int value)
                     // zeros.
                     ErgFilePoint add = last;
                     add.x = context->getNow();
-                    add.val = last.val / from * to;
+
+                    // a load ramps to the next point, so continue from the load at
+                    // this moment, as in wattsAt(); a gradient holds until the next point
+                    if (ergFile->format() != ErgFileFormat::crs) {
+                        const ErgFilePoint &next = ergFile->Points.at(i);
+                        add.val += (next.val - last.val) * (add.x - last.x) / (next.x - last.x);
+                    }
+                    add.val = add.val / from * to;
 
                     // recalibrate altitude if gradient changing
                     if (ergFile->format() == ErgFileFormat::crs) add.y = last.y + ((add.x-last.x) * (add.val/100));
