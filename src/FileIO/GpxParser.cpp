@@ -62,7 +62,7 @@ bool GpxParser::startElement( const QString&, const QString&,
     if(metadata)
         return true;
 
-    if(qName == "metadata")
+    if(qName == "metadata" || qName == "wpt")
     {
         metadata = true;
 
@@ -115,7 +115,7 @@ bool
             if (metadata == false) firstTime = false;
         }
     }
-    else if(qName == "metadata")
+    else if(qName == "metadata" || qName == "wpt")
     {
         metadata = false;
     }
