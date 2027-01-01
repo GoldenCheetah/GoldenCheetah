@@ -594,7 +594,7 @@ public:
 
 
 // bubble chart, very very basic just a visualisation
-class BubbleViz : public QObject, public QGraphicsItem
+class BubbleViz : public QGraphicsObject
 {
     // need to be a qobject for metaproperties
     Q_OBJECT
@@ -798,7 +798,7 @@ class VScrollBar : public QGraphicsItem
 };
 
 // visualisation of a GPS route as a shape
-class Routeline : public QObject, public QGraphicsItem
+class Routeline : public QGraphicsObject
 {
     Q_OBJECT
     Q_PROPERTY(int transition READ getTransition WRITE setTransition)
@@ -839,7 +839,7 @@ class Routeline : public QObject, public QGraphicsItem
 };
 
 // progress bar to show percentage progress from start to goal
-class ProgressBar : public QObject, public QGraphicsItem
+class ProgressBar : public QGraphicsObject
 {
     Q_OBJECT
     Q_PROPERTY(double value READ getCurrentValue WRITE setCurrentValue)
@@ -876,7 +876,7 @@ class ProgressBar : public QObject, public QGraphicsItem
 };
 
 // simple button to use on graphics views
-class Button : public QObject, public QGraphicsItem
+class Button : public QGraphicsObject
 {
     Q_OBJECT
 

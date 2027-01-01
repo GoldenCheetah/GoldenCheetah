@@ -27,7 +27,7 @@
 #include <limits>
 #include <cmath> // for isinf() isnan()
 
-GenericSelectTool::GenericSelectTool(GenericPlot *host) : QObject(host), QGraphicsItem(NULL), host(host)
+GenericSelectTool::GenericSelectTool(GenericPlot *host) : QGraphicsObject(NULL), host(host)
 {
     // start inactive and rectangle
     state = INACTIVE;

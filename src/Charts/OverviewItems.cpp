@@ -4503,7 +4503,7 @@ double BPointF::score(BPointF &other)
     return score;
 }
 
-BubbleViz::BubbleViz(IntervalOverviewItem *parent, QString name) : QGraphicsItem(NULL), parent(parent), name(name), hover(false), click(false)
+BubbleViz::BubbleViz(IntervalOverviewItem *parent, QString name) : QGraphicsObject(NULL), parent(parent), name(name), hover(false), click(false)
 {
     setGeometry(20,20,100,100);
     setZValue(11);
@@ -5108,7 +5108,7 @@ Sparkline::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
     }
 }
 
-Routeline::Routeline(QGraphicsWidget *parent, QString name) : QGraphicsItem(NULL), parent(parent), name(name)
+Routeline::Routeline(QGraphicsWidget *parent, QString name) : QGraphicsObject(NULL), parent(parent), name(name)
 {
     setGeometry(20,20,100,100);
     setZValue(11);
@@ -5306,7 +5306,7 @@ Routeline::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
 }
 
 ProgressBar::ProgressBar(QGraphicsWidget *parent, double start, double stop, double value)
-    : QGraphicsItem(NULL), parent(parent), start(start), stop(stop), value(value)
+    : QGraphicsObject(NULL), parent(parent), start(start), stop(stop), value(value)
 {
     setGeometry(20,20,100,100);
     setZValue(11);
@@ -5370,7 +5370,7 @@ ProgressBar::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
 
 }
 
-Button::Button(QGraphicsItem*parent, QString text) : QGraphicsItem(parent), text(text), state(None), bkgdColor(GColor(CCARDBACKGROUND))
+Button::Button(QGraphicsItem*parent, QString text) : QGraphicsObject(parent), text(text), state(None), bkgdColor(GColor(CCARDBACKGROUND))
 {
     // not much really
     setZValue(11);
