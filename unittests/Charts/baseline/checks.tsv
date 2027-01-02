@@ -48,6 +48,7 @@ activities-5-06-More_tiles page	17
 activities-5-06-More_tiles tile Filled	14
 activities-5-06-More_tiles tile Power	20
 activities-8-00-Every_tile	40
+activity	85
 athlete view	5
 bars	31
 dates	19
@@ -60,11 +61,11 @@ history	20
 host	12
 hrpw	21
 linked	98
-ltm	155
+ltm	154
 mixed	49
 parameters	64
 pfpv	29
-planned	35
+planned	33
 scatter	33
 scripts	57
 settings	155
@@ -151,7 +152,7 @@ trends compared Weekly	11
 trends compared Weekly bars	10
 trends compared Zones	8
 trends compared tiles	15
-trends host	7
+trends host	8
 trends-0-00-Overview	37
 trends-0-04-Power engine	14
 trends-0-05-Speed engine	14

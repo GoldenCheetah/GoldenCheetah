@@ -222,6 +222,7 @@ ActivityChartWindow::controls()
     layout->addWidget(tabs);
 
     QWidget *basic = new QWidget;
+    basic->setWhatsThis(help->getWhatsThisText(HelpWhatsThis::ChartRides_Performance_Config_Basic));
     QFormLayout *form = new QFormLayout(basic);
     form->addRow(tr("Shading"), choice("showPower", { tr("Power + shade"), tr("Power - shade"), tr("No Power") }));
     form->addRow(tr("X Axis"), choice("byDistance", { tr("Time"), tr("Distance"), tr("Time of day") }));
@@ -245,6 +246,7 @@ ActivityChartWindow::controls()
 
     // one for each setting there is in the table, in two columns
     QWidget *series = new QWidget;
+    series->setWhatsThis(help->getWhatsThisText(HelpWhatsThis::ChartRides_Performance_Config_Series));
     QGridLayout *columns = new QGridLayout(series);
     QList<QWidget*> boxes;
     QSet<QString> had = { "showPower" };

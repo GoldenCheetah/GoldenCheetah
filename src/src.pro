@@ -51,11 +51,10 @@ QMAKE_CFLAGS_ISYSTEM =
 ### DISTRIBUTED SOURCE [Snaffled in sources to avoid further dependencies]
 ###=======================================================================
 
-# qwt, qxt, libz, json, lmfit and qwtcurve
+# qwt, qxt, libz, json and lmfit
 INCLUDEPATH +=  ../qwt/src \
                 ../contrib/qxt/src \
                 ../contrib/qtsolutions/json \
-                ../contrib/qtsolutions/qwtcurve \
                 ../contrib/qtsolutions/flowlayout \
                 ../contrib/lmfit \
                 ../contrib/boost \
@@ -572,11 +571,10 @@ compiler_lex_make_all.depends += compiler_yacc_decl_make_all
 HEADERS  += ANT/ANTChannel.h ANT/ANT.h ANT/ANTlocalController.h ANT/ANTLogger.h ANT/ANTMessage.h ANT/ANTMessages.h
 
 # Charts and associated widgets
-HEADERS += Charts/Aerolab.h Charts/AerolabWindow.h Charts/AllPlot.h Charts/AllPlotInterval.h Charts/AllPlotSlopeCurve.h \
-           Charts/AllPlotWindow.h Charts/BlankState.h Charts/ChartBar.h Charts/ChartSettings.h \
+HEADERS += Charts/Aerolab.h Charts/AerolabWindow.h Charts/BlankState.h Charts/ChartBar.h Charts/ChartSettings.h \
            Charts/CpPlotCurve.h Charts/CPPlot.h Charts/CriticalPowerWindow.h Charts/DaysScaleDraw.h Charts/GcOverlayWidget.h \
            Charts/GcPane.h Charts/GoldenCheetah.h \
-           Charts/IndendPlotMarker.h Charts/IntervalSummaryWindow.h Charts/LogTimeScaleDraw.h \
+           Charts/IntervalSummaryWindow.h Charts/LogTimeScaleDraw.h \
            Charts/LTMCanvasPicker.h Charts/LTMChartParser.h Charts/LTMOutliers.h Charts/LTMPopup.h \
            Charts/LTMSettings.h Charts/LTMTrend.h Charts/LTMToolTip.h Charts/DataFilterEdit.h \
            Charts/MetadataWindow.h Charts/MUPlot.h Charts/MUPool.h Charts/MUWidget.h \
@@ -644,7 +642,7 @@ HEADERS += Planning/PlanningWindow.h Planning/PlanBundle.h
 # contrib
 HEADERS += ../contrib/qtsolutions/codeeditor/codeeditor.h ../contrib/qtsolutions/json/mvjson.h \
            ../contrib/qtsolutions/flowlayout/flowlayout.h \
-           ../contrib/qtsolutions/qwtcurve/qwt_plot_gapped_curve.h  ../contrib/qxt/src/qxtspanslider.h \
+           ../contrib/qxt/src/qxtspanslider.h \
            ../contrib/qxt/src/qxtspanslider_p.h ../contrib/qxt/src/qxtstringspinbox.h ../contrib/qzip/zipreader.h \
            ../contrib/qzip/zipwriter.h ../contrib/lmfit/lmcurve.h  ../contrib/lmfit/lmcurve_tyd.h \
            ../contrib/lmfit/lmmin.h  ../contrib/lmfit/lmstruct.h \
@@ -685,11 +683,10 @@ HEADERS += Train/TrainBottom.h Train/TrainDB.h Train/TrainSidebar.h \
 SOURCES += ANT/ANTChannel.cpp ANT/ANT.cpp ANT/ANTlocalController.cpp ANT/ANTLogger.cpp ANT/ANTMessage.cpp
 
 ## Charts and related
-SOURCES += Charts/Aerolab.cpp Charts/AerolabWindow.cpp Charts/AllPlot.cpp Charts/AllPlotInterval.cpp Charts/AllPlotSlopeCurve.cpp \
-           Charts/AllPlotWindow.cpp Charts/BlankState.cpp Charts/ChartBar.cpp Charts/ChartSettings.cpp \
+SOURCES += Charts/Aerolab.cpp Charts/AerolabWindow.cpp Charts/BlankState.cpp Charts/ChartBar.cpp Charts/ChartSettings.cpp \
            Charts/CPPlot.cpp Charts/CpPlotCurve.cpp Charts/CriticalPowerWindow.cpp Charts/GcOverlayWidget.cpp Charts/GcPane.cpp \
            Charts/GoldenCheetah.cpp \
-           Charts/IndendPlotMarker.cpp Charts/IntervalSummaryWindow.cpp Charts/LogTimeScaleDraw.cpp \
+           Charts/IntervalSummaryWindow.cpp Charts/LogTimeScaleDraw.cpp \
            Charts/LTMCanvasPicker.cpp Charts/LTMChartParser.cpp Charts/LTMOutliers.cpp Charts/LTMPopup.cpp \
            Charts/LTMSettings.cpp Charts/LTMTrend.cpp Charts/DataFilterEdit.cpp \
            Charts/MetadataWindow.cpp Charts/MUPlot.cpp Charts/MUWidget.cpp \
@@ -765,7 +762,6 @@ SOURCES += Planning/PlanningWindow.cpp Planning/PlanBundle.cpp
 ## Contributed solutions
 SOURCES += ../contrib/qtsolutions/codeeditor/codeeditor.cpp ../contrib/qtsolutions/json/mvjson.cpp \
            ../contrib/qtsolutions/flowlayout/flowlayout.cpp \
-           ../contrib/qtsolutions/qwtcurve/qwt_plot_gapped_curve.cpp \
            ../contrib/qxt/src/qxtspanslider.cpp ../contrib/qxt/src/qxtstringspinbox.cpp ../contrib/qzip/zip.cpp \
            ../contrib/lmfit/lmcurve.c ../contrib/lmfit/lmmin.c \
            ../contrib/kmeans/kmeans_dataset.cpp ../contrib/kmeans/kmeans_general_functions.cpp ../contrib/kmeans/hamerly_kmeans.cpp \

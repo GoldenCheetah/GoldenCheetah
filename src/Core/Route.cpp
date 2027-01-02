@@ -30,6 +30,7 @@
 #include <QFile>
 #include <QXmlInputSource>
 #include <QXmlSimpleReader>
+#include <QCoreApplication>
 #include <QDebug>
 
 Q_DECLARE_LOGGING_CATEGORY(gcRoutes)
@@ -447,7 +448,9 @@ Routes::createRouteFromInterval(IntervalItem *activeInterval)
     if (name.contains(watts))
         name = name.left(name.indexOf(watts)).trimmed();
 
-    if (name.length()<4 || name.startsWith("Selection #") )
+    // one that was never given a name, as it is called what ChartHost::keep() does, or what the charts before that did
+    const QRegularExpression unnamed("^" + QRegularExpression::escape(QCoreApplication::translate("ChartHost", "Interval")) + "( [0-9]+)?$");
+    if (name.length()<4 || name.startsWith("Selection #") || name.contains(unnamed))
         name = QString(tr("Route #%1")).arg(context->athlete->routes->routes.length());
 
     route->setName(name);

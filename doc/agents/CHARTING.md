@@ -1,6 +1,6 @@
 # Charting strategy: one chart layer for GoldenCheetah
 
-Status: **M0 to M9b and M12 signed off. M10 is next** and waits for nothing. The plan from M9 on was changed on 29 December 2026, and what is left was made smaller on 1 January 2027 (11.3). See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
+Status: **M0 to M10 and M12 signed off. Test builds on Windows and Linux are next, and then M10a.** The plan from M9 on was changed on 29 December 2026, and what is left was made smaller on 1 January 2027 (11.3). See section 11.1 for milestones and 11.4 for results. Tracked by issue #4984. Written against `master` at `a3f35397d` (December 2026).
 Paths are relative to the repository root. References name a file and a symbol, as in `ARCHITECTURE.md`.
 
 How far to trust each statement:
@@ -255,7 +255,7 @@ first drawing, both counts must not change.
 | Chart | Lines | Naming a series | |
 |---|---|---|---|
 | **AllPlot** | 8,534 | 2,790 (32%) | Severe |
-| **AllPlotWindow** | 4,368 | 520 (11%) | Severe. 41 `setShow…` functions and 48 saved properties |
+| **AllPlotWindow**, gone in M10 | 4,368 | 520 (11%) | Severe. 41 `setShow…` functions and 48 saved properties |
 | **PowerHist** | 3,261 | 410 (12%) | Bad. Separate arrays per series, and again for selections and zones |
 | RealtimePlot | 862 | 120 (14%) | Same pattern, small |
 | ErgFilePlot, HrPwPlot | 1,461, 855 | 5 to 6% | Mild |
@@ -992,7 +992,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M9a** | Interaction | Names in place of the legend, pins, the selection bar, lanes and rows (7.5) | XL | Signed off | 30 December 2026 |
 | **M9b** | The legend | Gauges above the plot, in place of names at the curves (7.6) | M | Signed off | 31 December 2026 |
 | **M12** | Python and R charts on the Overview | **Done before M10.** A script as an Overview tile. Python web charts deprecated | L | Signed off | 31 December 2026 |
-| **M10** | AllPlot, small charts | AllPlot as a chart on the series table. TreeMap dropped | XL | To be tested by Mark. The old files are still there | |
+| **M10** | AllPlot, small charts | AllPlot as a chart on the series table. TreeMap dropped | XL | Accepted on the second build | 2 January 2027 |
 | **M10a** | Critical Power and Aerolab | Their plots on the engine. The windows, controls and results stay as they are | M | Not started | |
 | **M11** | Tabs, tiles, Train | The plots of Train on the engine, and qwt removed | L | Not started | |
 | **M13** | The look of charts | A modern look for all charts and tiles, from one set of type, spacing, strengths and motion | L | Not started | |
@@ -1138,14 +1138,15 @@ If the number of parts changes, every title is renumbered in one go before the P
 **Breaks between sessions.** Work may stop at the end of a milestone, or at any other point, and continue in a new session with no memory
 of this one. Mark is asked at each milestone. Before stopping, everything is committed on the branch and the handover below is updated.
 
-> **Handover, 1 January 2027**
+> **Handover, 2 January 2027**
 >
-> - **Where we are:** M0 to M9b and M12 are signed off and squashed, M7 and M12 as several commits (11.2). M12 is Part 23, done before M10. **M10 is next, and waits for nothing.**
-> - **Before the next build:** rebase on `master`, which was last done on 30 December, at `a661b387a`. PRs for 3.9 are being merged, so there will be more. #5046 also sorts metrics by their translated names in the list of the old LTM settings: see whether ours has to. Compare with the recordings `baselines/m12` in the private folder.
+> - **Where we are:** M0 to M10 and M12 are signed off and squashed, M7 and M12 as several commits (11.2). M10 is Parts 24 and 25, and a commit for the smoothing of AllPlot.
+> - **Next, in a session of its own** (Mark, 2 January 2027): **test builds on Windows and Linux**, on machines that Mark can sit at. It is not a gate for M10a. What CI can't show is drawing on the GPU, fonts, and the mouse and trackpad. Put what is found in M15 and M16, and fix it there or then, as Mark says.
+> - **Then M10a.** Where the results of Critical Power go is with the designer: ask Mark for it before the first build. Aerolab, and the rest of Critical Power, don't wait for it.
+> - **Before the next build:** rebase on `master`, which was last done on 30 December, at `a661b387a`. PRs for 3.9 are being merged, so there will be more. #5046 also sorts metrics by their translated names in the list of the old LTM settings: see whether ours has to. Compare with the recordings `baselines/m10` in the private folder.
 > - **Faults found in M12 that are old**, and are no part of this plan (Mark, 31 December 2026): #5057, comparing with an athlete that is then closed, #5058, *Esc* while the R console prints, and #5059, filters that take a planned activity for one that was done.
 > - **Don't change the source while the tests run.** `baseline.py` builds its program again when the source has changed, so the rest of a run is of something else.
-> - **For M10:** the drag on AllPlot and the map both change (7.5).
-> - **The rest of the plan was made smaller on 1 January 2027** (Mark), so that this PR does not become GC4. Critical Power, Aerolab and Train are ports of their plots, TreeMap is dropped, and the settings panel is for a later plan: start of 11.3, M10 to M13, and 15.5. The design of GC4 is being made apart from this, and **M10 does not wait for it**. Only Images and Segments do (question 22). `doc/design/Charting UI and Design System.pdf` is from before M9b, and still has names at the curves, so ask Mark for the newer one before M13.
+> - **The rest of the plan was made smaller on 1 January 2027** (Mark), so that this PR does not become GC4. Critical Power, Aerolab and Train are ports of their plots, TreeMap is dropped, and the settings panel is for a later plan: start of 11.3, M10 to M13, and 15.5. The design of GC4 is being made apart from this, and M10 did not wait for it. Only Images and Segments do (question 22). `doc/design/Charting UI and Design System.pdf` is from before M9b, and still has names at the curves, so ask Mark for the newer one before M13.
 > - **LTM is gone**, in Part 19. What it gave for ChartTest is kept in `unittests/Charts/baseline/ltm.json`, for the tests to compare with (11.4, M8). `LTMTrend` stays, as `PDModel` and `GenericChart` use it.
 > - **The plan from M9 on was changed on 29 December**, after Mark's design for charts: 7.5, M9 to M10a and M13 in 11.3, and what was left for later in 15. 4.6 has how settings are to be kept apart from their controls, later. The design is `doc/design/Charting UI and Design System.pdf`.
 > - **M9 is in Part 20**, with a commit for the charts, one for linking and one for the review. What the last review found is fixed in a commit after it, and is in section 7 of `CHARTING-REVIEW-M9.md`. **M9a begins with N51 there**, and then N68. What Mark decided when signing it off, and what that leaves for M9a and M10a, is at the start of 11.4, *M9 results*. All of this is done:
@@ -2584,23 +2585,35 @@ How it works is in `ARCHITECTURE.md` (Python and R), and all that the three revi
 
 **Commits:** the text in tiles and the lock of the parser, each alone as they are old faults, then one for each of the three charts, the queue and the windows, what a build can't show, web charts, and the tiles, with the tests and documents.
 
-#### M10 results: to be tested by Mark
+#### M10 results: accepted by Mark on the second build, 2 January 2027
 
-Two builds of three are used. The second is the one to test. `GC_ALLPLOT_BEFORE=1` in the environment opens the old AllPlot in place of the new one, until its files are deleted. What was found, and what became of it, is in `CHARTING-REVIEW-M10.md`.
+Mark tested the second build. The third has what Mark found, the smoothing, and the old files deleted. What was found, and what became of it, is in `CHARTING-REVIEW-M10.md`.
 
-**Checks.** 23 parts on the second build: all pass but 3 checks of `activity` that were wrong themselves. Two corrections to them are not run yet. Parts that compare times were run again at normal priority, as 4 checks failed at a low one. The whole suite passed ten times. The engine passes 787 of 787, with the fixes made after the second build (V32 to V34).
+**Builds:** three.
 
-**Recordings.** 277 compared with `baselines/m12`. Those of AllPlot differ, alone and compared, and those of Images only by the path of the folder that they show. TreeMap is gone from *Workout* and from a test layout.
+**Checks.** On the third build all 23 parts pass, and the whole suite, in ten runs. The engine passes 791 of 791. There are 2,627 different checks. Three of those before are gone, as they were of TreeMap. On the second build three checks of `activity` failed that were wrong themselves.
+
+**Recordings.** 277 compared with `baselines/m12`, and kept as `baselines/m10`:
+
+- AllPlot differs, alone and compared, as meant
+- Eight User Charts that compare, in low plots, have more numbers on their y axes, where 0 was often the only one. Their data is the same
+- Images differs only by the path of the folder that it shows
+- TreeMap is gone from *Workout* and from a test layout
 
 **Numbers that change:**
 
 - The left power phase without smoothing. The old chart drew it to the end of that of the right leg
 - W'bal by distance, after the units are changed while the activity is open. Its distances stayed in the unit from before
 - Units are named as they are converted: temperature, torque and headwind, which said °C, N and kph in any unit
+- What is smoothed: over N seconds it was the mean of N + 1 samples, and is now of N. Done after the second build, in a commit of its own
 
-All 42 other curves are what they were, by time and distance, smoothed over 1, 10 and 30 seconds.
+On the second build, which had the smoothing as it was, all 42 other curves were the same as those of the old chart, by time and distance, smoothed over 1, 10 and 30 seconds.
 
-**Still to do:** what Mark finds, then the old files (D6 and A10 of the review), in the third build. The smoothing that is off by one is fixed after that, in a commit of its own.
+**Not tried by anyone yet:** the third build in use. Mark tested the second. Since then there are the smoothing, the numbers on low axes, what is hidden in a legend, and the label of *Alt/Slope*. Each has checks but the last.
+
+**What Mark saw with altitude** in the second build was not confirmed to be V34. G5 is another way to see it.
+
+**Left for later:** a series that is hidden in the legend is shown again after an activity without it (G5 of the review), for M13.
 
 #### M9b results: signed off by Mark, 31 December 2026
 

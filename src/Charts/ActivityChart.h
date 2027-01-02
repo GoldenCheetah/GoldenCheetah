@@ -19,7 +19,7 @@ class ActivityChart
     Q_DECLARE_TR_FUNCTIONS(ActivityChart)
 
 public:
-    enum Along { Time, Distance, TimeOfDay };                       // as AllPlotWindow saves it
+    enum Along { Time, Distance, TimeOfDay };                       // as ActivityChartWindow saves it
     enum Layout { Together, Lanes };
     enum Slopes { NoSlopes, ShortSlopes, MediumSlopes, LongSlopes }; // and this
 

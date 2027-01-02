@@ -666,7 +666,7 @@ void testLinked(Context *context, RideItem *ride)
         check("keep as interval adds one of that stretch", made && stretch && qAbs(made->start - stretch->from) < 1.5 && qAbs(made->stop - stretch->to) < 1.5 && ride->isDirty(),
               made ? QString("%1, %2 to %3 s, %4 to %5 km").arg(made->name).arg(made->start).arg(made->stop).arg(made->startKM).arg(made->stopKM) : QString("none, button %1 wide").arg(button.width()));
         check("which is selected in its place", made && made->selected && !s.selecting() && made->stopKM > made->startKM);
-        check("and is not one that AllPlot or the map would change when dragging next", made && !made->name.startsWith("Selection"));
+        check("and has a name of its own", made && made->name.startsWith(ChartHost::tr("Interval")) && std::none_of(had.begin(), had.end(), [&](IntervalItem *i) { return i->name == made->name; }));
         if (made) { ride->removeInterval(made); context->notifyIntervalsUpdate(ride); context->notifyIntervalsChanged(); }
         ride->setDirty(dirtyWas);
         check("one is taken out again", ride->intervals().count() == had.count());

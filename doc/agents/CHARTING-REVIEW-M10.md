@@ -88,7 +88,7 @@ An item that was not is looked up before it is fixed. Do not delete anything. M1
 | D3 | The check of a layout with a TreeMap would pass without the code | Medium | New | In part | Fixed: a layout that is loaded has one before others. **Check:** `trends host` |
 | D4 | Six checks in `saved` expect the three settings that M10 drops | Low | New | Yes | Fixed: in the list. **Check:** `saved` |
 | D5 | Dead: `LTMPopup::setData()` of TreeMap, `Options::scale`, unused includes. Out of date: `ARCHITECTURE.md` and three places in `CHARTING.md` with TreeMap, a comment in `ChartHost` | Low | New | Yes | Fixed: removed or corrected. **Check:** none |
-| D6 | To go with `AllPlot`: its include in `DataProcessor.cpp`, the gapped curve in `contrib`, `GC_SHADEZONES`, two help texts, and "Selection #" in `Route.cpp`, which needs what `keep()` calls them | Medium | Old | In part | Open: with the old files |
+| D6 | To go with `AllPlot`: its include in `DataProcessor.cpp`, the gapped curve in `contrib`, `GC_SHADEZONES`, two help texts, and "Selection #" in `Route.cpp`, which needs what `keep()` calls them | Medium | Old | In part | Fixed: gone with the old files. The two help texts are on the two tabs they were written for. `Route.cpp` goes by both names |
 
 ## 6. Review of the fixes
 
@@ -111,4 +111,19 @@ Two reviewers that did not write them, one only for shared components. They read
 | A7 | The colors under slopes and zones are worked out at each description | Low | No change: it is one pass over the samples. What took the time was P3 |
 | A8 | The map had the id of *Keep as interval* by hand | Low | Fixed. **Check:** none |
 | A9 | `valueAt()` was repeated three times | Low | Fixed. **Check:** the engine |
-| A10 | `RideFile::removeExhaustion()` is no longer used | Low | Open: with the old files (D6) |
+| A10 | `RideFile::removeExhaustion()` is no longer used | Low | Fixed: gone |
+
+## 7. Review after Mark's testing
+
+One reviewer that did not write it, of V32 to V34, what was deleted and the smoothing. Before the third build.
+
+| | Finding | How bad | Status |
+|---|---|---|---|
+| G1 | With smoothing corrected, a gap between samples of a second more than it is smoothed over was drawn as 0, where it was not before | Medium | Fixed: it has the value before. **Check:** `activity` |
+| G2 | Four strings, the line with Tau, CP and W', were only found by `lupdate` in the old files, and would have lost their translation | Medium | Fixed. **Check:** none |
+| G3 | V34 was not fixed when comparing with a plot for each: what is hidden went by the place of the plot, and went from one interval to another when the first was taken out | Medium | Fixed: by plot. **Check:** the engine, `lanes` |
+| G4 | What is kept in front in a legend went by lane too | Low | Fixed. **Check:** the engine, `lanes` |
+| G5 | What is hidden in the legend is shown again after an activity that does not have it | Low | Known, and always so: a chart does not know whether a series is missing or was turned off. For M13 |
+| G6 | `mphToPace()` is no longer used. Nor is `LTMCanvasPicker::pointClicked` | Low | The first is gone. The second goes with M10a, as Critical Power has the rest of it |
+| G7 | One new check could not fail | Low | Fixed |
+| G8 | The checks against the old chart are gone with it. Five series are worked out a second time in `activity`, and the others only have to be there. Their values were last compared on the second build, and the recordings have only those that ChartTest has | Medium | Mark: proposed to keep the values of all of them in a file, as `was.json` is for M7, with the first build of M10a |

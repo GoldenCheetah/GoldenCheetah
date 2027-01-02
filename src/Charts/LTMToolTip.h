@@ -26,8 +26,6 @@
 #include <qwt_picker_machine.h>
 #include <qwt_text.h>
 
-class AllPlot;
-
 // track the cursor and display the value for the chosen axis
 class LTMToolTip : public QwtPlotPicker
 {
@@ -61,9 +59,6 @@ class LTMToolTip : public QwtPlotPicker
     }
     void setFormat(QString fmt) { format = fmt; }
     void setText(QString txt) { tip = txt; }
-
-    protected:
-    friend class ::AllPlot;
 
     private:
     QString format;

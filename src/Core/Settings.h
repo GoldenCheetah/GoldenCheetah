@@ -153,7 +153,6 @@
 #define GC_RIDESCROLL                   "<global-general>rideScroll"
 #define GC_RIDEHEAD                     "<global-general>rideHead"
 #define GC_SUMMARYROWS                  "<global-general>summaryRows"
-#define GC_SHADEZONES                   "<global-general>shadezones"
 #define GC_LANG                         "<global-general>lang"
 #define GC_PACE                         "<global-general>pace"
 #define GC_SWIMPACE                     "<global-general>swimpace"

@@ -7,8 +7,6 @@
 
 #include "ActivityChart.h"
 #include "ActivityChartWindow.h"
-#include "AllPlot.h"
-#include "AllPlotWindow.h"
 #include "RangeSlider.h"
 #include "ReferenceLineDialog.h"
 #include "RideMapWindow.h"
@@ -17,8 +15,6 @@
 
 #include <QScrollBar>
 
-READER(OldAllPlot, AllPlot *AllPlotWindow::*, &AllPlotWindow::allPlot)
-READER(OldCurves, AllPlotObject *AllPlot::*, &AllPlot::standard)
 READER(MapBridge, MapWebBridge *RideMapWindow::*, &RideMapWindow::webBridge)
 READER(MapPlot, SmallPlot *RideMapWindow::*, &RideMapWindow::smallPlot)
 READER(MapBar, QWidget *RideMapWindow::*, &RideMapWindow::bar)
@@ -27,35 +23,6 @@ READER(MapReady, bool RideMapWindow::*, &RideMapWindow::ready)
 READER(MapLit, std::optional<ChartEngine::Range> RideMapWindow::*, &RideMapWindow::lit)
 
 namespace {
-
-// by when or where each was, to 1/100 of a second or a metre
-QMap<qint64, double> sampled(const QwtPlotCurve *curve, double by)
-{
-    QMap<qint64, double> all;
-    if (curve && curve->isVisible()) for (size_t i = 0; i < curve->dataSize(); i++) if (const QPointF p = curve->sample(int(i)); std::isfinite(p.y())) all.insert(qRound64(p.x() * by), p.y());
-    return all;
-}
-
-// one that is between two has how far apart they are added, as it is not known which was the lower
-QMap<qint64, double> sampled(const QwtPlotIntervalCurve *curve, double by)
-{
-    QMap<qint64, double> all;
-    if (curve && curve->isVisible()) for (size_t i = 0; i < curve->dataSize(); i++) {
-        const QwtIntervalSample s = curve->sample(int(i));
-        all.insert(qRound64(s.value * by), 1000 * std::abs(s.interval.maxValue() - s.interval.minValue()) + s.interval.minValue() + s.interval.maxValue());
-    }
-    return all;
-}
-
-QMap<qint64, double> sampled(const ChartEngine::SeriesSpec &s, double by)
-{
-    QMap<qint64, double> all;
-    for (int i = 0; i < s.data->column(s.y)->count(); i++) if (double y = (*s.data->column(s.y))[i]; std::isfinite(y)) {
-        if (s.low >= 0) { const double low = (*s.data->column(s.low))[i]; y = 1000 * std::abs(y - low) + y + low; }
-        all.insert(qRound64((*s.data->column(s.x))[i] * by), y);
-    }
-    return all;
-}
 
 // What is described, of activities that are made here
 void testDescribed(Context *context, RideItem *ride)
@@ -268,10 +235,8 @@ void testActivity(Context *context, RideItem *ride)
     context->ride = ride;
     testDescribed(context, ride);
 
-    const auto open = [&](const Saved &saved, bool old = false) {
-        if (old) qputenv("GC_ALLPLOT_BEFORE", "1");
+    const auto open = [&](const Saved &saved) {
         std::unique_ptr<GcChartWindow> window = openSaved(context, 2, saved);
-        qunsetenv("GC_ALLPLOT_BEFORE");
         window->resize(900, 600);
         window->show();
         window->setProperty("ride", QVariant::fromValue<RideItem*>(ride));
@@ -313,7 +278,7 @@ void testActivity(Context *context, RideItem *ride)
         check("its samples are not copied", plain.specs[0].series[0].data->column(0) == plain.specs[0].series[1].data->column(0));
     }
 
-    // What the old one has. The sensors that the activity has not got are filled in, as it is not saved
+    // All of them. The sensors that the activity has not got are filled in, as it is not saved
     int filled = 0;
     for (const ActivitySeries &entry : ActivitySeries::table()) {
         if (entry.type == RideFile::none || ride->ride()->isDataPresent(entry.type)) continue;
@@ -328,55 +293,44 @@ void testActivity(Context *context, RideItem *ride)
     Saved every = { { "showPower", "int", "0" } };
     QSet<QString> named;
     for (const ActivitySeries &entry : ActivitySeries::table()) if (!entry.setting.isEmpty() && entry.setting != "showPower" && entry.setting != "showAltSlope" && !named.contains(entry.setting)) { named << entry.setting; every << Saved { { entry.setting, "int", "2" } }; }
-    const std::pair<const char*, QwtPlotCurve *AllPlotObject::*> curves[] = {
-        { "watts", &AllPlotObject::wattsCurve }, { "wbal", &AllPlotObject::wCurve }, { "matches", &AllPlotObject::mCurve }, { "wattsd", &AllPlotObject::wattsDCurve },
-        { "hr", &AllPlotObject::hrCurve }, { "tcore", &AllPlotObject::tcoreCurve }, { "hrd", &AllPlotObject::hrDCurve }, { "smo2", &AllPlotObject::smo2Curve }, { "thb", &AllPlotObject::thbCurve },
-        { "o2hb", &AllPlotObject::o2hbCurve }, { "hhb", &AllPlotObject::hhbCurve }, { "kph", &AllPlotObject::speedCurve }, { "kphd", &AllPlotObject::accelCurve }, { "cad", &AllPlotObject::cadCurve },
-        { "cadd", &AllPlotObject::cadDCurve }, { "nm", &AllPlotObject::torqueCurve }, { "nmd", &AllPlotObject::nmDCurve }, { "alt", &AllPlotObject::altCurve }, { "slope", &AllPlotObject::slopeCurve },
-        { "temp", &AllPlotObject::tempCurve }, { "np", &AllPlotObject::npCurve }, { "rvert", &AllPlotObject::rvCurve }, { "rcad", &AllPlotObject::rcadCurve }, { "rcontact", &AllPlotObject::rgctCurve },
-        { "gear", &AllPlotObject::gearCurve }, { "atiss", &AllPlotObject::atissCurve }, { "antiss", &AllPlotObject::antissCurve }, { "xp", &AllPlotObject::xpCurve }, { "apower", &AllPlotObject::apCurve },
-        { "balanceleft", &AllPlotObject::balanceLCurve }, { "balanceright", &AllPlotObject::balanceRCurve }, { "lte", &AllPlotObject::lteCurve }, { "rte", &AllPlotObject::rteCurve },
-        { "lps", &AllPlotObject::lpsCurve }, { "rps", &AllPlotObject::rpsCurve }, { "lpco", &AllPlotObject::lpcoCurve }, { "rpco", &AllPlotObject::rpcoCurve } };
-    const std::pair<const char*, QwtPlotIntervalCurve *AllPlotObject::*> between[] = { { "headwind", &AllPlotObject::windCurve }, { "lppb", &AllPlotObject::lppCurve }, { "rppb", &AllPlotObject::rppCurve },
-        { "lpppb", &AllPlotObject::lpppCurve }, { "rpppb", &AllPlotObject::rpppCurve } };
+    const auto seconds = ride->ride()->dataPoints();
     for (const char *distance : { "0", "1" }) for (const char *smoothing : { "1", "10", "30" }) {
-        const Saved saved = every + Saved { { "byDistance", "int", distance }, { "smoothing", "int", smoothing } };
-        const auto was = open(saved, true), is = open(saved);
-        const AllPlotObject *old = qobject_cast<AllPlotWindow*>(was.get())->*get(OldAllPlot())->*get(OldCurves());
-        const bool distant = *distance == '1';
+        const auto is = open(every + Saved { { "byDistance", "int", distance }, { "smoothing", "int", smoothing } });
+        const int over = atoi(smoothing);
+        QStringList missing, wrong;
         int compared = 0;
-        QStringList wrong;
-        const auto same = [&](const QString &id, const QMap<qint64, double> &a) {
-            QMap<qint64, double> b;
-            for (int i = 0; i < group(is.get()).count(); i++) for (const SeriesSpec &s : group(is.get()).scene(i)->spec().series) if (s.id == id) b = sampled(s, distant ? 1000 : 100);
-            if (a.count() < 2 && b.count() < 2) return;
+        for (const ActivitySeries &entry : ActivitySeries::table()) {
+            if (entry.style == ActivitySeries::End || entry.id == "altslope" || !entry.in(ride->ride())) continue;
+            const SeriesSpec *s = nullptr;
+            for (int i = 0; i < group(is.get()).count(); i++) for (const SeriesSpec &one : group(is.get()).scene(i)->spec().series) if (one.id == entry.id) s = &one;
+            if (!s || s->data->column(s->y)->count() < 2) { missing << entry.id; continue; }
+            if (!QStringList({ "watts", "hr", "cad", "kph", "nm" }).contains(entry.id)) continue;
+            // worked out here in the plainest way
             compared++;
-            const double unit = id == "wbal" || id == "matches" ? 0.001 : 1; // which were in J
-            int differ = 0, missing = 0;
-            double most = 0;
-            for (auto i = a.constBegin(); i != a.constEnd(); ++i) {
-                if (!b.contains(i.key())) { if (i.value()) missing++; continue; } // a pause was at 0, and has no line now
-                const double by = std::abs(b.value(i.key()) - i.value() * unit);
-                if (by > 1e-6 * qMax(1.0, std::abs(i.value() * unit))) { differ++; most = qMax(most, by); }
+            const Column &y = *s->data->column(s->y);
+            for (int at = 0; at < y.count(); at += 97) {
+                double total = 0;
+                int count = 0;
+                if (over == 1) { total = seconds[at]->value(entry.type); count = 1; }
+                else for (const RideFilePoint *p : seconds) if (p->secs <= at && p->secs >= at - over) { total += p->value(entry.type); count++; }
+                if (count && !(std::abs(y[at] - total / count) < 1e-6 * qMax(1.0, std::abs(total / count)))) { wrong << QString("%1 at %2 is %3 not %4").arg(entry.id).arg(at).arg(y[at]).arg(total / count); break; }
             }
-            if (differ || missing || b.count() > a.count() + 1 || b.count() < a.count() / 2) wrong << QString("%1: %2 differ by up to %3, %4 are missing, of %5 and %6").arg(id).arg(differ).arg(most).arg(missing).arg(a.count()).arg(b.count());
-        };
-        for (const auto &curve : curves) same(curve.first, sampled(old->*curve.second, distant ? 1000 : 6000));
-        for (const auto &curve : between) if (*smoothing != '1' || smoothing[1] || qstrcmp(curve.first, "lppb")) same( // the left went to the end of the right one when it was not smoothed
-            curve.first, sampled(old->*curve.second, distant ? 1000 : 6000));
-        check(QString("the curves are what they were, by %1 and smoothed over %2 s").arg(distant ? "distance" : "time", smoothing), compared >= 36 && wrong.isEmpty(), QString("%1 compared. ").arg(compared) + wrong.join("; "));
+        }
+        check(QString("every series is there, and is the mean of its samples, by %1 and smoothed over %2 s").arg(*distance == '1' ? "distance" : "time", smoothing), missing.isEmpty() && wrong.isEmpty() && compared == 5, QString("%1 compared. Missing: %2. ").arg(compared).arg(missing.join(", ")) + wrong.join("; "));
     }
 
     // what is saved
     {
-        const auto was = open({}, true), is = open({});
+        const auto is = open({});
         QStringList differ;
-        const QStringList gone = { "showIntervalNavigator", "hovering", "showHelp", "widthFactor" }; // and a width that is that of the page
-        for (int i = 0; i < was->metaObject()->propertyCount(); i++) {
-            const QMetaProperty p = was->metaObject()->property(i);
-            if (!p.isUser() || gone.contains(p.name())) continue;
-            if (is->metaObject()->indexOfProperty(p.name()) < 0 || is->property(p.name()) != p.read(was.get())) differ << QString("%1 %2 not %3").arg(p.name(), is->property(p.name()).toString(), p.read(was.get()).toString());
+        QMap<QString, int> others = { { "showGrid", 2 }, { "showFull", 2 }, { "showIntervalMarkers", 2 }, { "stackWidth", 20 }, { "smoothing", 1 } }; // and the rest are 0
+        for (const char *on : { "Hr", "SmO2", "tHb", "O2Hb", "HHb", "Speed", "Accel", "Cad", "Torque", "Alt", "Slope", "Temp", "RV", "RCad", "RGCT", "Gear", "Balance" }) others.insert(QString("show") + on, 2);
+        const QMetaObject &all = ActivityChartWindow::staticMetaObject;
+        for (int i = all.propertyOffset(); i < all.propertyCount(); i++) {
+            const QMetaProperty p = all.property(i);
+            if (p.isUser() && p.typeId() != QMetaType::QString && p.read(is.get()).toInt() != others.take(p.name())) differ << QString("%1 %2").arg(p.name(), p.read(is.get()).toString());
         }
+        differ << others.keys();
         check("a new one has the settings that it always had", differ.isEmpty(), differ.join(", "));
         const QString user = "<userdata name=\"Twice\" units=\"W\" color=\"#ff0000\" zstring=\"\">2*POWER</userdata>";
         const auto with = open({ { "userData", "QString", user }, { "stackWidth", "int", "30" }, { "showHr", "int", "0" } });

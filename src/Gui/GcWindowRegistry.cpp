@@ -23,7 +23,6 @@
 // all the windows we have defined
 #include "AerolabWindow.h"
 #include "ActivityChartWindow.h"
-#include "AllPlotWindow.h"
 #include "CriticalPowerWindow.h"
 #include "LTMSettings.h"
 #include "VideoWindow.h"
@@ -190,7 +189,7 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context, bool keeps)
 
     switch(id) {
     case GcWindowTypes::Aerolab: returning = new AerolabWindow(context); break;
-    case GcWindowTypes::AllPlot: if (qEnvironmentVariableIsSet("GC_ALLPLOT_BEFORE")) returning = new AllPlotWindow(context); else returning = new ActivityChartWindow(context); break;
+    case GcWindowTypes::AllPlot: returning = new ActivityChartWindow(context); break;
     case GcWindowTypes::CriticalPower: returning = new CriticalPowerWindow(context, false); break;
     case GcWindowTypes::CriticalPowerSummary: returning = new CriticalPowerWindow(context, true); break;
     case GcWindowTypes::Histogram: returning = new RetiredHistogram(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset

@@ -28,7 +28,7 @@ struct ActivitySeries
     enum Lines { NoLines, Drawn, Dragged };                                     // those of what the user wants to refer to
 
     QString id;                     // never translated, and never changed
-    QString setting;                // the property of AllPlotWindow that shows it, or several. Empty when that is not saved
+    QString setting;                // the property of ActivityChartWindow that shows it, or several. Empty when that is not saved
     RideFile::SeriesType type = RideFile::none;
     bool RideFileDataPresent::*present = nullptr;   // what the activity needs to have, when that isn't its type
     Axis axis = Power;

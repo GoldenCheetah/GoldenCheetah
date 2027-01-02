@@ -357,7 +357,7 @@ WPrime::setRide(RideFile *input)
         }
     }
 
-    // SET MATCH SERIES FOR ALLPLOT CHART
+    // SET MATCH SERIES FOR THE ACTIVITY CHART
     foreach (struct Match match, matches) {
 
         // we only count 1kj asa match
