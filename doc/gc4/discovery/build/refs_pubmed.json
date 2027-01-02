@@ -1,0 +1,2389 @@
+[
+{
+"identifiers": {
+"pmid": "34792817",
+"pmc": "PMC9299127",
+"doi": "10.1111/sms.14101"
+},
+"title": "Effects of 16 weeks of pyramidal and polarized training intensity distributions in well-trained endurance runners.",
+"doi": "10.1111/sms.14101",
+"journal": {
+"title": "Scandinavian journal of medicine & science in sports",
+"iso_abbreviation": "Scand J Med Sci Sports"
+},
+"publication_date": {
+"year": "2022",
+"month": "Mar"
+},
+"citation": {
+"volume": "32",
+"issue": "3",
+"pages": "498-511"
+},
+"authors": [
+{
+"last_name": "Filipas",
+"initials": "L"
+},
+{
+"last_name": "Bonato",
+"initials": "M"
+},
+{
+"last_name": "Gallo",
+"initials": "G"
+},
+{
+"last_name": "Codella",
+"initials": "R"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "20861519",
+"doi": "10.1123/ijspp.5.3.276"
+},
+"title": "What is best practice for training intensity and duration distribution in endurance athletes?",
+"doi": "10.1123/ijspp.5.3.276",
+"journal": {
+"title": "International journal of sports physiology and performance",
+"iso_abbreviation": "Int J Sports Physiol Perform"
+},
+"publication_date": {
+"year": "2010",
+"month": "Sep"
+},
+"citation": {
+"volume": "5",
+"issue": "3",
+"pages": "276-91"
+},
+"authors": [
+{
+"last_name": "Seiler",
+"initials": "S"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "37606604",
+"doi": "10.1113/JP284205"
+},
+"title": "The fourth dimension: physiological resilience as an independent determinant of endurance exercise performance.",
+"doi": "10.1113/JP284205",
+"journal": {
+"title": "The Journal of physiology",
+"iso_abbreviation": "J Physiol"
+},
+"publication_date": {
+"year": "2024",
+"month": "Sep"
+},
+"citation": {
+"volume": "602",
+"issue": "17",
+"pages": "4113-4128"
+},
+"authors": [
+{
+"last_name": "Jones",
+"initials": "AM"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "31295069",
+"doi": "10.1152/japplphysiol.00207.2019"
+},
+"title": "Dynamics of the power-duration relationship during prolonged endurance exercise and influence of carbohydrate ingestion.",
+"doi": "10.1152/japplphysiol.00207.2019",
+"journal": {
+"title": "Journal of applied physiology (Bethesda, Md. : 1985)",
+"iso_abbreviation": "J Appl Physiol (1985)"
+},
+"publication_date": {
+"year": "2019",
+"month": "Sep",
+"day": "01"
+},
+"citation": {
+"volume": "127",
+"issue": "3",
+"pages": "726-736"
+},
+"authors": [
+{
+"last_name": "Clark",
+"initials": "IE"
+},
+{
+"last_name": "Vanhatalo",
+"initials": "A"
+},
+{
+"last_name": "Thompson",
+"initials": "C"
+},
+{
+"last_name": "Joseph",
+"initials": "C"
+},
+{
+"last_name": "Black",
+"initials": "MI"
+},
+{
+"last_name": "Blackwell",
+"initials": "JR"
+},
+{
+"last_name": "Wylie",
+"initials": "LJ"
+},
+{
+"last_name": "Tan",
+"initials": "R"
+},
+{
+"last_name": "Bailey",
+"initials": "SJ"
+},
+{
+"last_name": "Wilkins",
+"initials": "BW"
+},
+{
+"last_name": "Kirby",
+"initials": "BS"
+},
+{
+"last_name": "Jones",
+"initials": "AM"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "21900846",
+"doi": "10.1249/MSS.0b013e31823378b1"
+},
+"title": "Influence of competition on performance and pacing during cycling exercise.",
+"doi": "10.1249/MSS.0b013e31823378b1",
+"journal": {
+"title": "Medicine and science in sports and exercise",
+"iso_abbreviation": "Med Sci Sports Exerc"
+},
+"publication_date": {
+"year": "2012",
+"month": "Mar"
+},
+"citation": {
+"volume": "44",
+"issue": "3",
+"pages": "509-15"
+},
+"authors": [
+{
+"last_name": "Corbett",
+"initials": "J"
+},
+{
+"last_name": "Barwood",
+"initials": "MJ"
+},
+{
+"last_name": "Ouzounoglou",
+"initials": "A"
+},
+{
+"last_name": "Thelwell",
+"initials": "R"
+},
+{
+"last_name": "Dicks",
+"initials": "M"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "36619355",
+"pmc": "PMC9811819",
+"doi": "10.3389/fspor.2022.1073223"
+},
+"title": "\"You can't shoot another bullet until you've reloaded the gun\": Coaches' perceptions, practices and experiences of deloading in strength and physique sports.",
+"doi": "10.3389/fspor.2022.1073223",
+"journal": {
+"title": "Frontiers in sports and active living",
+"iso_abbreviation": "Front Sports Act Living"
+},
+"publication_date": {
+"year": "2022"
+},
+"citation": {
+"volume": "4",
+"pages": "1073223"
+},
+"authors": [
+{
+"last_name": "Bell",
+"initials": "L"
+},
+{
+"last_name": "Nolan",
+"initials": "D"
+},
+{
+"last_name": "Immonen",
+"initials": "V"
+},
+{
+"last_name": "Helms",
+"initials": "E"
+},
+{
+"last_name": "Dallamore",
+"initials": "J"
+},
+{
+"last_name": "Wolf",
+"initials": "M"
+},
+{
+"last_name": "Androulakis Korakakis",
+"initials": "P"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "33629972",
+"doi": "10.1519/JSC.0000000000003964",
+"pii": "00124278-202105000-00035"
+},
+"title": "Maintaining Physical Performance: The Minimal Dose of Exercise Needed to Preserve Endurance and Strength Over Time.",
+"doi": "10.1519/JSC.0000000000003964",
+"journal": {
+"title": "Journal of strength and conditioning research",
+"iso_abbreviation": "J Strength Cond Res"
+},
+"publication_date": {
+"year": "2021",
+"month": "May",
+"day": "01"
+},
+"citation": {
+"volume": "35",
+"issue": "5",
+"pages": "1449-1458"
+},
+"authors": [
+{
+"last_name": "Spiering",
+"initials": "BA"
+},
+{
+"last_name": "Mujika",
+"initials": "I"
+},
+{
+"last_name": "Sharp",
+"initials": "MA"
+},
+{
+"last_name": "Foulis",
+"initials": "SA"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "17762369",
+"doi": "10.1249/mss.0b013e31806010e0",
+"pii": "00005768-200708000-00019"
+},
+"title": "Effects of tapering on performance: a meta-analysis.",
+"doi": "10.1249/mss.0b013e31806010e0",
+"journal": {
+"title": "Medicine and science in sports and exercise",
+"iso_abbreviation": "Med Sci Sports Exerc"
+},
+"publication_date": {
+"year": "2007",
+"month": "Aug"
+},
+"citation": {
+"volume": "39",
+"issue": "8",
+"pages": "1358-65"
+},
+"authors": [
+{
+"last_name": "Bosquet",
+"initials": "L"
+},
+{
+"last_name": "Montpetit",
+"initials": "J"
+},
+{
+"last_name": "Arvisais",
+"initials": "D"
+},
+{
+"last_name": "Mujika",
+"initials": "I"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "37163550",
+"pmc": "PMC10171681",
+"doi": "10.1371/journal.pone.0282838",
+"pii": "PONE-D-22-26597"
+},
+"title": "Effects of tapering on performance in endurance athletes: A systematic review and meta-analysis.",
+"doi": "10.1371/journal.pone.0282838",
+"journal": {
+"title": "PloS one",
+"iso_abbreviation": "PLoS One"
+},
+"publication_date": {
+"year": "2023"
+},
+"citation": {
+"volume": "18",
+"issue": "5",
+"pages": "e0282838"
+},
+"authors": [
+{
+"last_name": "Wang",
+"initials": "Z"
+},
+{
+"last_name": "Wang",
+"initials": "YT"
+},
+{
+"last_name": "Gao",
+"initials": "W"
+},
+{
+"last_name": "Zhong",
+"initials": "Y"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "38986547",
+"pmc": "PMC11234249",
+"doi": "10.1136/bmj-2023-078713"
+},
+"title": "Effectiveness of behavioural interventions with motivational interviewing on physical activity outcomes in adults: systematic review and meta-analysis.",
+"doi": "10.1136/bmj-2023-078713",
+"journal": {
+"title": "BMJ (Clinical research ed.)",
+"iso_abbreviation": "BMJ"
+},
+"publication_date": {
+"year": "2024",
+"month": "Jul",
+"day": "10"
+},
+"citation": {
+"volume": "386",
+"pages": "e078713"
+},
+"authors": [
+{
+"last_name": "Zhu",
+"initials": "S"
+},
+{
+"last_name": "Sinha",
+"initials": "D"
+},
+{
+"last_name": "Kirk",
+"initials": "M"
+},
+{
+"last_name": "Michalopoulou",
+"initials": "M"
+},
+{
+"last_name": "Hajizadeh",
+"initials": "A"
+},
+{
+"last_name": "Wren",
+"initials": "G"
+},
+{
+"last_name": "Doody",
+"initials": "P"
+},
+{
+"last_name": "Mackillop",
+"initials": "L"
+},
+{
+"last_name": "Smith",
+"initials": "R"
+},
+{
+"last_name": "Jebb",
+"initials": "SA"
+},
+{
+"last_name": "Astbury",
+"initials": "NM"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "25134000",
+"doi": "10.1249/MSS.0000000000000301",
+"pii": "00005768-201409000-00012"
+},
+"title": "Functional overreaching: the key to peak performance during the taper?",
+"doi": "10.1249/MSS.0000000000000301",
+"journal": {
+"title": "Medicine and science in sports and exercise",
+"iso_abbreviation": "Med Sci Sports Exerc"
+},
+"publication_date": {
+"year": "2014",
+"month": "Sep"
+},
+"citation": {
+"volume": "46",
+"issue": "9",
+"pages": "1769-77"
+},
+"authors": [
+{
+"last_name": "Aubry",
+"initials": "A"
+},
+{
+"last_name": "Hausswirth",
+"initials": "C"
+},
+{
+"last_name": "Louis",
+"initials": "J"
+},
+{
+"last_name": "Coutts",
+"initials": "AJ"
+},
+{
+"last_name": "LE Meur",
+"initials": "Y"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "33826121",
+"doi": "10.1007/s40279-021-01457-2",
+"pii": "10.1007/s40279-021-01457-2"
+},
+"title": "Programming Interval Training to Optimize Time-Trial Performance: A Systematic Review and Meta-Analysis.",
+"doi": "10.1007/s40279-021-01457-2",
+"journal": {
+"title": "Sports medicine (Auckland, N.Z.)",
+"iso_abbreviation": "Sports Med"
+},
+"publication_date": {
+"year": "2021",
+"month": "Aug"
+},
+"citation": {
+"volume": "51",
+"issue": "8",
+"pages": "1687-1714"
+},
+"authors": [
+{
+"last_name": "Rosenblat",
+"initials": "MA"
+},
+{
+"last_name": "Lin",
+"initials": "E"
+},
+{
+"last_name": "da Costa",
+"initials": "BR"
+},
+{
+"last_name": "Thomas",
+"initials": "SG"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "23752040",
+"doi": "10.1123/ijspp.2012-0350",
+"pii": "2012-0350"
+},
+"title": "Does polarized training improve performance in recreational runners?",
+"doi": "10.1123/ijspp.2012-0350",
+"journal": {
+"title": "International journal of sports physiology and performance",
+"iso_abbreviation": "Int J Sports Physiol Perform"
+},
+"publication_date": {
+"year": "2014",
+"month": "Mar"
+},
+"citation": {
+"volume": "9",
+"issue": "2",
+"pages": "265-72"
+},
+"authors": [
+{
+"last_name": "Muñoz",
+"initials": "I"
+},
+{
+"last_name": "Seiler",
+"initials": "S"
+},
+{
+"last_name": "Bautista",
+"initials": "J"
+},
+{
+"last_name": "España",
+"initials": "J"
+},
+{
+"last_name": "Larumbe",
+"initials": "E"
+},
+{
+"last_name": "Esteve-Lanao",
+"initials": "J"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "23912805",
+"doi": "10.1007/s40279-013-0083-4"
+},
+"title": "Cardiac parasympathetic reactivation following exercise: implications for training prescription.",
+"doi": "10.1007/s40279-013-0083-4",
+"journal": {
+"title": "Sports medicine (Auckland, N.Z.)",
+"iso_abbreviation": "Sports Med"
+},
+"publication_date": {
+"year": "2013",
+"month": "Dec"
+},
+"citation": {
+"volume": "43",
+"issue": "12",
+"pages": "1259-77"
+},
+"authors": [
+{
+"last_name": "Stanley",
+"initials": "J"
+},
+{
+"last_name": "Peake",
+"initials": "JM"
+},
+{
+"last_name": "Buchheit",
+"initials": "M"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "38499934",
+"pmc": "PMC10948666",
+"doi": "10.1186/s40798-024-00691-y",
+"pii": "10.1186/s40798-024-00691-y"
+},
+"title": "Deloading Practices in Strength and Physique Sports: A Cross-sectional Survey.",
+"doi": "10.1186/s40798-024-00691-y",
+"journal": {
+"title": "Sports medicine - open",
+"iso_abbreviation": "Sports Med Open"
+},
+"publication_date": {
+"year": "2024",
+"month": "Mar",
+"day": "18"
+},
+"citation": {
+"volume": "10",
+"issue": "1",
+"pages": "26"
+},
+"authors": [
+{
+"last_name": "Rogerson",
+"initials": "D"
+},
+{
+"last_name": "Nolan",
+"initials": "D"
+},
+{
+"last_name": "Androulakis Korakakis",
+"initials": "P"
+},
+{
+"last_name": "Immonen",
+"initials": "V"
+},
+{
+"last_name": "Wolf",
+"initials": "M"
+},
+{
+"last_name": "Bell",
+"initials": "L"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "36622556",
+"pmc": "PMC9935749",
+"doi": "10.1007/s40279-022-01805-w",
+"pii": "10.1007/s40279-022-01805-w"
+},
+"title": "Interaction of Factors Determining Critical Power.",
+"doi": "10.1007/s40279-022-01805-w",
+"journal": {
+"title": "Sports medicine (Auckland, N.Z.)",
+"iso_abbreviation": "Sports Med"
+},
+"publication_date": {
+"year": "2023",
+"month": "Mar"
+},
+"citation": {
+"volume": "53",
+"issue": "3",
+"pages": "595-613"
+},
+"authors": [
+{
+"last_name": "Goulding",
+"initials": "RP"
+},
+{
+"last_name": "Marwood",
+"initials": "S"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "38717713",
+"pmc": "PMC11329428",
+"doi": "10.1007/s40279-024-02034-z",
+"pii": "10.1007/s40279-024-02034-z"
+},
+"title": "Comparison of Polarized Versus Other Types of Endurance Training Intensity Distribution on Athletes' Endurance Performance: A Systematic Review with Meta-analysis.",
+"doi": "10.1007/s40279-024-02034-z",
+"journal": {
+"title": "Sports medicine (Auckland, N.Z.)",
+"iso_abbreviation": "Sports Med"
+},
+"publication_date": {
+"year": "2024",
+"month": "Aug"
+},
+"citation": {
+"volume": "54",
+"issue": "8",
+"pages": "2071-2095"
+},
+"authors": [
+{
+"last_name": "Silva Oliveira",
+"initials": "P"
+},
+{
+"last_name": "Boppre",
+"initials": "G"
+},
+{
+"last_name": "Fonseca",
+"initials": "H"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "19037212",
+"pmc": "PMC2760930",
+"doi": "10.1038/oby.2008.516",
+"pii": "oby2008516"
+},
+"title": "Gene-physical activity interactions: overview of human studies.",
+"doi": "10.1038/oby.2008.516",
+"journal": {
+"title": "Obesity (Silver Spring, Md.)",
+"iso_abbreviation": "Obesity (Silver Spring)"
+},
+"publication_date": {
+"year": "2008",
+"month": "Dec"
+},
+"citation": {
+"volume": "16 Suppl 3",
+"issue": "Suppl 3",
+"pages": "S47-50"
+},
+"authors": [
+{
+"last_name": "Rankinen",
+"initials": "T"
+},
+{
+"last_name": "Bouchard",
+"initials": "C"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "27234805",
+"pmc": "PMC5407970",
+"doi": "10.1113/JP272559"
+},
+"title": "Genomic and transcriptomic predictors of response levels to endurance exercise training.",
+"doi": "10.1113/JP272559",
+"journal": {
+"title": "The Journal of physiology",
+"iso_abbreviation": "J Physiol"
+},
+"publication_date": {
+"year": "2017",
+"month": "May",
+"day": "01"
+},
+"citation": {
+"volume": "595",
+"issue": "9",
+"pages": "2931-2939"
+},
+"authors": [
+{
+"last_name": "Sarzynski",
+"initials": "MA"
+},
+{
+"last_name": "Ghosh",
+"initials": "S"
+},
+{
+"last_name": "Bouchard",
+"initials": "C"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "28133739",
+"pmc": "PMC5451738",
+"doi": "10.1113/JP273480"
+},
+"title": "Refuting the myth of non-response to exercise training: 'non-responders' do respond to higher dose of training.",
+"doi": "10.1113/JP273480",
+"journal": {
+"title": "The Journal of physiology",
+"iso_abbreviation": "J Physiol"
+},
+"publication_date": {
+"year": "2017",
+"month": "Jun",
+"day": "01"
+},
+"citation": {
+"volume": "595",
+"issue": "11",
+"pages": "3377-3387"
+},
+"authors": [
+{
+"last_name": "Montero",
+"initials": "D"
+},
+{
+"last_name": "Lundby",
+"initials": "C"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "33619128",
+"pmc": "PMC8380259",
+"doi": "10.1136/bjsports-2020-103323",
+"pii": "bjsports-2020-103323"
+},
+"title": "Regular exercise and patterns of response across multiple cardiometabolic traits: the HERITAGE family study.",
+"doi": "10.1136/bjsports-2020-103323",
+"journal": {
+"title": "British journal of sports medicine",
+"iso_abbreviation": "Br J Sports Med"
+},
+"publication_date": {
+"year": "2022",
+"month": "Jan"
+},
+"citation": {
+"volume": "56",
+"issue": "2",
+"pages": "95-100"
+},
+"authors": [
+{
+"last_name": "Barber",
+"initials": "JL"
+},
+{
+"last_name": "Ruiz-Ramie",
+"initials": "JJ"
+},
+{
+"last_name": "Robbins",
+"initials": "JM"
+},
+{
+"last_name": "Gerszten",
+"initials": "RE"
+},
+{
+"last_name": "Leon",
+"initials": "AS"
+},
+{
+"last_name": "Rao",
+"initials": "DC"
+},
+{
+"last_name": "Skinner",
+"initials": "JS"
+},
+{
+"last_name": "Bouchard",
+"initials": "C"
+},
+{
+"last_name": "Sarzynski",
+"initials": "MA"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "35975912",
+"pmc": "PMC9473708",
+"doi": "10.1249/MSS.0000000000002968",
+"pii": "00005768-202210000-00008"
+},
+"title": "Individualized Endurance Training Based on Recovery and Training Status in Recreational Runners.",
+"doi": "10.1249/MSS.0000000000002968",
+"journal": {
+"title": "Medicine and science in sports and exercise",
+"iso_abbreviation": "Med Sci Sports Exerc"
+},
+"publication_date": {
+"year": "2022",
+"month": "Oct",
+"day": "01"
+},
+"citation": {
+"volume": "54",
+"issue": "10",
+"pages": "1690-1701"
+},
+"authors": [
+{
+"last_name": "Nuuttila",
+"initials": "OP"
+},
+{
+"last_name": "Nummela",
+"initials": "A"
+},
+{
+"last_name": "Korhonen",
+"initials": "E"
+},
+{
+"last_name": "Häkkinen",
+"initials": "K"
+},
+{
+"last_name": "Kyröläinen",
+"initials": "H"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "31325240",
+"pmc": "PMC6642277",
+"doi": "10.14814/phy2.14163"
+},
+"title": "An appraisal of the SD_IR_ as an estimate of true individual differences in training responsiveness in parallel-arm exercise randomized controlled trials.",
+"doi": "10.14814/phy2.14163",
+"journal": {
+"title": "Physiological reports",
+"iso_abbreviation": "Physiol Rep"
+},
+"publication_date": {
+"year": "2019",
+"month": "Jul"
+},
+"citation": {
+"volume": "7",
+"issue": "14",
+"pages": "e14163"
+},
+"authors": [
+{
+"last_name": "Bonafiglia",
+"initials": "JT"
+},
+{
+"last_name": "Brennan",
+"initials": "AM"
+},
+{
+"last_name": "Ross",
+"initials": "R"
+},
+{
+"last_name": "Gurd",
+"initials": "BJ"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "38274324",
+"pmc": "PMC10809978",
+"doi": "10.7717/peerj.16777",
+"pii": "16777"
+},
+"title": "Gaining more from doing less? The effects of a one-week deload period during supervised resistance training on muscular adaptations.",
+"doi": "10.7717/peerj.16777",
+"journal": {
+"title": "PeerJ",
+"iso_abbreviation": "PeerJ"
+},
+"publication_date": {
+"year": "2024"
+},
+"citation": {
+"volume": "12",
+"pages": "e16777"
+},
+"authors": [
+{
+"last_name": "Coleman",
+"initials": "M"
+},
+{
+"last_name": "Burke",
+"initials": "R"
+},
+{
+"last_name": "Augustin",
+"initials": "F"
+},
+{
+"last_name": "Piñero",
+"initials": "A"
+},
+{
+"last_name": "Maldonado",
+"initials": "J"
+},
+{
+"last_name": "Fisher",
+"initials": "JP"
+},
+{
+"last_name": "Israetel",
+"initials": "M"
+},
+{
+"last_name": "Androulakis Korakakis",
+"initials": "P"
+},
+{
+"last_name": "Swinton",
+"initials": "P"
+},
+{
+"last_name": "Oberlin",
+"initials": "D"
+},
+{
+"last_name": "Schoenfeld",
+"initials": "BJ"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "35727801",
+"pmc": "PMC9212136",
+"doi": "10.1371/journal.pone.0270255",
+"pii": "PONE-D-21-31265"
+},
+"title": "Comparing artificial intelligence and human coaching goal attainment efficacy.",
+"doi": "10.1371/journal.pone.0270255",
+"journal": {
+"title": "PloS one",
+"iso_abbreviation": "PLoS One"
+},
+"publication_date": {
+"year": "2022"
+},
+"citation": {
+"volume": "17",
+"issue": "6",
+"pages": "e0270255"
+},
+"authors": [
+{
+"last_name": "Terblanche",
+"initials": "N"
+},
+{
+"last_name": "Molyn",
+"initials": "J"
+},
+{
+"last_name": "de Haan",
+"initials": "E"
+},
+{
+"last_name": "Nilsson",
+"initials": "VO"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "24578692",
+"pmc": "PMC3936188",
+"doi": "10.3389/fphys.2014.00073"
+},
+"title": "Monitoring training status with HR measures: do all roads lead to Rome?",
+"doi": "10.3389/fphys.2014.00073",
+"journal": {
+"title": "Frontiers in physiology",
+"iso_abbreviation": "Front Physiol"
+},
+"publication_date": {
+"year": "2014"
+},
+"citation": {
+"volume": "5",
+"pages": "73"
+},
+"authors": [
+{
+"last_name": "Buchheit",
+"initials": "M"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "30296274",
+"pmc": "PMC6175275",
+"doi": "10.1371/journal.pone.0205115",
+"pii": "PONE-D-18-18684"
+},
+"title": "Stabilization period before capturing an ultra-short vagal index can be shortened to 60 s in endurance athletes and to 90 s in university students.",
+"doi": "10.1371/journal.pone.0205115",
+"journal": {
+"title": "PloS one",
+"iso_abbreviation": "PLoS One"
+},
+"publication_date": {
+"year": "2018"
+},
+"citation": {
+"volume": "13",
+"issue": "10",
+"pages": "e0205115"
+},
+"authors": [
+{
+"last_name": "Krejčí",
+"initials": "J"
+},
+{
+"last_name": "Botek",
+"initials": "M"
+},
+{
+"last_name": "McKune",
+"initials": "AJ"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "36704260",
+"pmc": "PMC9871827",
+"doi": "10.3389/fspor.2022.1096124"
+},
+"title": "Estimating the cost of training disruptions on marathon performance.",
+"doi": "10.3389/fspor.2022.1096124",
+"journal": {
+"title": "Frontiers in sports and active living",
+"iso_abbreviation": "Front Sports Act Living"
+},
+"publication_date": {
+"year": "2022"
+},
+"citation": {
+"volume": "4",
+"pages": "1096124"
+},
+"authors": [
+{
+"last_name": "Feely",
+"initials": "C"
+},
+{
+"last_name": "Smyth",
+"initials": "B"
+},
+{
+"last_name": "Caulfield",
+"initials": "B"
+},
+{
+"last_name": "Lawlor",
+"initials": "A"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "26423706",
+"pmc": "PMC4789708",
+"doi": "10.1136/bjsports-2015-094758",
+"pii": "bjsports-2015-094758"
+},
+"title": "Monitoring the athlete training response: subjective self-reported measures trump commonly used objective measures: a systematic review.",
+"doi": "10.1136/bjsports-2015-094758",
+"journal": {
+"title": "British journal of sports medicine",
+"iso_abbreviation": "Br J Sports Med"
+},
+"publication_date": {
+"year": "2016",
+"month": "Mar"
+},
+"citation": {
+"volume": "50",
+"issue": "5",
+"pages": "281-91"
+},
+"authors": [
+{
+"last_name": "Saw",
+"initials": "AE"
+},
+{
+"last_name": "Main",
+"initials": "LC"
+},
+{
+"last_name": "Gastin",
+"initials": "PB"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "8854981",
+"doi": "10.1080/00140139608964484"
+},
+"title": "A 3-parameter critical power model.",
+"doi": "10.1080/00140139608964484",
+"journal": {
+"title": "Ergonomics",
+"iso_abbreviation": "Ergonomics"
+},
+"publication_date": {
+"year": "1996",
+"month": "Apr"
+},
+"citation": {
+"volume": "39",
+"issue": "4",
+"pages": "611-9"
+},
+"authors": [
+{
+"last_name": "Morton",
+"initials": "RH"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "2246166",
+"doi": "10.1152/jappl.1990.69.3.1171"
+},
+"title": "Modeling human performance in running.",
+"doi": "10.1152/jappl.1990.69.3.1171",
+"journal": {
+"title": "Journal of applied physiology (Bethesda, Md. : 1985)",
+"iso_abbreviation": "J Appl Physiol (1985)"
+},
+"publication_date": {
+"year": "1990",
+"month": "Sep"
+},
+"citation": {
+"volume": "69",
+"issue": "3",
+"pages": "1171-7"
+},
+"authors": [
+{
+"last_name": "Morton",
+"initials": "RH"
+},
+{
+"last_name": "Fitz-Clarke",
+"initials": "JR"
+},
+{
+"last_name": "Banister",
+"initials": "EW"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "23728131",
+"doi": "10.1152/advan.00078.2011",
+"pii": "37/2/134"
+},
+"title": "Rationale and resources for teaching the mathematical modeling of athletic training and performance.",
+"doi": "10.1152/advan.00078.2011",
+"journal": {
+"title": "Advances in physiology education",
+"iso_abbreviation": "Adv Physiol Educ"
+},
+"publication_date": {
+"year": "2013",
+"month": "Jun"
+},
+"citation": {
+"volume": "37",
+"issue": "2",
+"pages": "134-52"
+},
+"authors": [
+{
+"last_name": "Clarke",
+"initials": "DC"
+},
+{
+"last_name": "Skiba",
+"initials": "PF"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "22382171",
+"doi": "10.1249/MSS.0b013e3182517a80"
+},
+"title": "Modeling the expenditure and reconstitution of work capacity above critical power.",
+"doi": "10.1249/MSS.0b013e3182517a80",
+"journal": {
+"title": "Medicine and science in sports and exercise",
+"iso_abbreviation": "Med Sci Sports Exerc"
+},
+"publication_date": {
+"year": "2012",
+"month": "Aug"
+},
+"citation": {
+"volume": "44",
+"issue": "8",
+"pages": "1526-32"
+},
+"authors": [
+{
+"last_name": "Skiba",
+"initials": "PF"
+},
+{
+"last_name": "Chidnok",
+"initials": "W"
+},
+{
+"last_name": "Vanhatalo",
+"initials": "A"
+},
+{
+"last_name": "Jones",
+"initials": "AM"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "28283993",
+"pmc": "PMC5633636",
+"doi": "10.1007/s40279-017-0711-5",
+"pii": "10.1007/s40279-017-0711-5"
+},
+"title": "Development and Validity of the Rating-of-Fatigue Scale.",
+"doi": "10.1007/s40279-017-0711-5",
+"journal": {
+"title": "Sports medicine (Auckland, N.Z.)",
+"iso_abbreviation": "Sports Med"
+},
+"publication_date": {
+"year": "2017",
+"month": "Nov"
+},
+"citation": {
+"volume": "47",
+"issue": "11",
+"pages": "2375-2393"
+},
+"authors": [
+{
+"last_name": "Micklewright",
+"initials": "D"
+},
+{
+"last_name": "St Clair Gibson",
+"initials": "A"
+},
+{
+"last_name": "Gladwell",
+"initials": "V"
+},
+{
+"last_name": "Al Salman",
+"initials": "A"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "7154893"
+},
+"title": "Psychophysical bases of perceived exertion.",
+"journal": {
+"title": "Medicine and science in sports and exercise",
+"iso_abbreviation": "Med Sci Sports Exerc"
+},
+"publication_date": {
+"year": "1982"
+},
+"citation": {
+"volume": "14",
+"issue": "5",
+"pages": "377-81"
+},
+"authors": [
+{
+"last_name": "Borg",
+"initials": "GA"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "11708692"
+},
+"title": "A new approach to monitoring exercise training.",
+"journal": {
+"title": "Journal of strength and conditioning research",
+"iso_abbreviation": "J Strength Cond Res"
+},
+"publication_date": {
+"year": "2001",
+"month": "Feb"
+},
+"citation": {
+"volume": "15",
+"issue": "1",
+"pages": "109-15"
+},
+"authors": [
+{
+"last_name": "Foster",
+"initials": "C"
+},
+{
+"last_name": "Florhaug",
+"initials": "JA"
+},
+{
+"last_name": "Franklin",
+"initials": "J"
+},
+{
+"last_name": "Gottschall",
+"initials": "L"
+},
+{
+"last_name": "Hrovatin",
+"initials": "LA"
+},
+{
+"last_name": "Parker",
+"initials": "S"
+},
+{
+"last_name": "Doleshal",
+"initials": "P"
+},
+{
+"last_name": "Dodge",
+"initials": "C"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "11427769",
+"doi": "10.1097/00005768-200106001-00013"
+},
+"title": "Individual differences in response to regular physical activity.",
+"doi": "10.1097/00005768-200106001-00013",
+"journal": {
+"title": "Medicine and science in sports and exercise",
+"iso_abbreviation": "Med Sci Sports Exerc"
+},
+"publication_date": {
+"year": "2001",
+"month": "Jun"
+},
+"citation": {
+"volume": "33",
+"issue": "6 Suppl",
+"pages": "S446-51; discussion S452-3"
+},
+"authors": [
+{
+"last_name": "Bouchard",
+"initials": "C"
+},
+{
+"last_name": "Rankinen",
+"initials": "T"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "10484570",
+"doi": "10.1152/jappl.1999.87.3.1003"
+},
+"title": "Familial aggregation of VO(2max) response to exercise training: results from the HERITAGE Family Study.",
+"doi": "10.1152/jappl.1999.87.3.1003",
+"journal": {
+"title": "Journal of applied physiology (Bethesda, Md. : 1985)",
+"iso_abbreviation": "J Appl Physiol (1985)"
+},
+"publication_date": {
+"year": "1999",
+"month": "Sep"
+},
+"citation": {
+"volume": "87",
+"issue": "3",
+"pages": "1003-8"
+},
+"authors": [
+{
+"last_name": "Bouchard",
+"initials": "C"
+},
+{
+"last_name": "An",
+"initials": "P"
+},
+{
+"last_name": "Rice",
+"initials": "T"
+},
+{
+"last_name": "Skinner",
+"initials": "JS"
+},
+{
+"last_name": "Wilmore",
+"initials": "JH"
+},
+{
+"last_name": "Gagnon",
+"initials": "J"
+},
+{
+"last_name": "Pérusse",
+"initials": "L"
+},
+{
+"last_name": "Leon",
+"initials": "AS"
+},
+{
+"last_name": "Rao",
+"initials": "DC"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "26888648",
+"doi": "10.1007/s40279-016-0484-2",
+"pii": "10.1007/s40279-016-0484-2"
+},
+"title": "Monitoring Athletic Training Status Through Autonomic Heart Rate Regulation: A Systematic Review and Meta-Analysis.",
+"doi": "10.1007/s40279-016-0484-2",
+"journal": {
+"title": "Sports medicine (Auckland, N.Z.)",
+"iso_abbreviation": "Sports Med"
+},
+"publication_date": {
+"year": "2016",
+"month": "Oct"
+},
+"citation": {
+"volume": "46",
+"issue": "10",
+"pages": "1461-86"
+},
+"authors": [
+{
+"last_name": "Bellenger",
+"initials": "CR"
+},
+{
+"last_name": "Fuller",
+"initials": "JT"
+},
+{
+"last_name": "Thomson",
+"initials": "RL"
+},
+{
+"last_name": "Davison",
+"initials": "K"
+},
+{
+"last_name": "Robertson",
+"initials": "EY"
+},
+{
+"last_name": "Buckley",
+"initials": "JD"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "15826439",
+"pmc": "PMC1463134"
+},
+"title": "Motivational interviewing: a systematic review and meta-analysis.",
+"journal": {
+"title": "The British journal of general practice : the journal of the Royal College of General Practitioners",
+"iso_abbreviation": "Br J Gen Pract"
+},
+"publication_date": {
+"year": "2005",
+"month": "Apr"
+},
+"citation": {
+"volume": "55",
+"issue": "513",
+"pages": "305-12"
+},
+"authors": [
+{
+"last_name": "Rubak",
+"initials": "S"
+},
+{
+"last_name": "Sandbaek",
+"initials": "A"
+},
+{
+"last_name": "Lauritzen",
+"initials": "T"
+},
+{
+"last_name": "Christensen",
+"initials": "B"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "36704260",
+"pmc": "PMC9871827",
+"doi": "10.3389/fspor.2022.1096124"
+},
+"title": "Estimating the cost of training disruptions on marathon performance.",
+"doi": "10.3389/fspor.2022.1096124",
+"journal": {
+"title": "Frontiers in sports and active living",
+"iso_abbreviation": "Front Sports Act Living"
+},
+"publication_date": {
+"year": "2022"
+},
+"citation": {
+"volume": "4",
+"pages": "1096124"
+},
+"authors": [
+{
+"last_name": "Feely",
+"initials": "C"
+},
+{
+"last_name": "Smyth",
+"initials": "B"
+},
+{
+"last_name": "Caulfield",
+"initials": "B"
+},
+{
+"last_name": "Lawlor",
+"initials": "A"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "12183501",
+"doi": "10.1152/japplphysiol.01177.2001"
+},
+"title": "Energy cost of walking and running at extreme uphill and downhill slopes.",
+"doi": "10.1152/japplphysiol.01177.2001",
+"journal": {
+"title": "Journal of applied physiology (Bethesda, Md. : 1985)",
+"iso_abbreviation": "J Appl Physiol (1985)"
+},
+"publication_date": {
+"year": "2002",
+"month": "Sep"
+},
+"citation": {
+"volume": "93",
+"issue": "3",
+"pages": "1039-46"
+},
+"authors": [
+{
+"last_name": "Minetti",
+"initials": "AE"
+},
+{
+"last_name": "Moia",
+"initials": "C"
+},
+{
+"last_name": "Roi",
+"initials": "GS"
+},
+{
+"last_name": "Susta",
+"initials": "D"
+},
+{
+"last_name": "Ferretti",
+"initials": "G"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "35445953",
+"pmc": "PMC9023617",
+"doi": "10.1186/s40798-022-00445-8",
+"pii": "10.1186/s40798-022-00445-8"
+},
+"title": "Reverse Periodization for Improving Sports Performance: A Systematic Review.",
+"doi": "10.1186/s40798-022-00445-8",
+"journal": {
+"title": "Sports medicine - open",
+"iso_abbreviation": "Sports Med Open"
+},
+"publication_date": {
+"year": "2022",
+"month": "Apr",
+"day": "21"
+},
+"citation": {
+"volume": "8",
+"issue": "1",
+"pages": "56"
+},
+"authors": [
+{
+"last_name": "González-Ravé",
+"initials": "JM"
+},
+{
+"last_name": "González-Mohino",
+"initials": "F"
+},
+{
+"last_name": "Rodrigo-Carranza",
+"initials": "V"
+},
+{
+"last_name": "Pyne",
+"initials": "DB"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "38695978",
+"pmc": "PMC11065819",
+"doi": "10.1186/s40798-024-00717-5",
+"pii": "10.1186/s40798-024-00717-5"
+},
+"title": "Quantitative Analysis of 92 12-Week Sub-elite Marathon Training Plans.",
+"doi": "10.1186/s40798-024-00717-5",
+"journal": {
+"title": "Sports medicine - open",
+"iso_abbreviation": "Sports Med Open"
+},
+"publication_date": {
+"year": "2024",
+"month": "May",
+"day": "02"
+},
+"citation": {
+"volume": "10",
+"issue": "1",
+"pages": "50"
+},
+"authors": [
+{
+"last_name": "Knopp",
+"initials": "M"
+},
+{
+"last_name": "Appelhans",
+"initials": "D"
+},
+{
+"last_name": "Schönfelder",
+"initials": "M"
+},
+{
+"last_name": "Seiler",
+"initials": "S"
+},
+{
+"last_name": "Wackerhage",
+"initials": "H"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "40623829",
+"pmc": "PMC12421110",
+"doi": "10.1136/bjsports-2024-109380",
+"pii": "bjsports-2024-109380"
+},
+"title": "How much running is too much? Identifying high-risk running sessions in a 5200-person cohort study.",
+"doi": "10.1136/bjsports-2024-109380",
+"journal": {
+"title": "British journal of sports medicine",
+"iso_abbreviation": "Br J Sports Med"
+},
+"publication_date": {
+"year": "2025",
+"month": "Aug",
+"day": "26"
+},
+"citation": {
+"volume": "59",
+"issue": "17",
+"pages": "1203-1210"
+},
+"authors": [
+{
+"last_name": "Schuster Brandt Frandsen",
+"initials": "J"
+},
+{
+"last_name": "Hulme",
+"initials": "A"
+},
+{
+"last_name": "Parner",
+"initials": "ET"
+},
+{
+"last_name": "Møller",
+"initials": "M"
+},
+{
+"last_name": "Lindman",
+"initials": "I"
+},
+{
+"last_name": "Abrahamson",
+"initials": "J"
+},
+{
+"last_name": "Sjørup Simonsen",
+"initials": "N"
+},
+{
+"last_name": "Sandell Jacobsen",
+"initials": "J"
+},
+{
+"last_name": "Ramskov",
+"initials": "D"
+},
+{
+"last_name": "Skejø",
+"initials": "S"
+},
+{
+"last_name": "Malisoux",
+"initials": "L"
+},
+{
+"last_name": "Bertelsen",
+"initials": "ML"
+},
+{
+"last_name": "Nielsen",
+"initials": "RO"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "29129022",
+"pmc": "PMC5775394",
+"doi": "10.1007/s40279-017-0808-x",
+"pii": "10.1007/s40279-017-0808-x"
+},
+"title": "Heat Acclimation Decay and Re-Induction: A Systematic Review and Meta-Analysis.",
+"doi": "10.1007/s40279-017-0808-x",
+"journal": {
+"title": "Sports medicine (Auckland, N.Z.)",
+"iso_abbreviation": "Sports Med"
+},
+"publication_date": {
+"year": "2018",
+"month": "Feb"
+},
+"citation": {
+"volume": "48",
+"issue": "2",
+"pages": "409-430"
+},
+"authors": [
+{
+"last_name": "Daanen",
+"initials": "HAM"
+},
+{
+"last_name": "Racinais",
+"initials": "S"
+},
+{
+"last_name": "Périard",
+"initials": "JD"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "28121252",
+"doi": "10.1123/jab.14.3.276"
+},
+"title": "Validation of a Mathematical Model for Road Cycling Power.",
+"doi": "10.1123/jab.14.3.276",
+"journal": {
+"title": "Journal of applied biomechanics",
+"iso_abbreviation": "J Appl Biomech"
+},
+"publication_date": {
+"year": "1998",
+"month": "Aug"
+},
+"citation": {
+"volume": "14",
+"issue": "3",
+"pages": "276-291"
+},
+"authors": [
+{
+"last_name": "Martin",
+"initials": "JC"
+},
+{
+"last_name": "Milliken",
+"initials": "DL"
+},
+{
+"last_name": "Cobb",
+"initials": "JE"
+},
+{
+"last_name": "McFadden",
+"initials": "KL"
+},
+{
+"last_name": "Coggan",
+"initials": "AR"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "20199119",
+"doi": "10.2165/11319770-000000000-00000",
+"pii": "2"
+},
+"title": "New horizons for the methodology and physiology of training periodization.",
+"doi": "10.2165/11319770-000000000-00000",
+"journal": {
+"title": "Sports medicine (Auckland, N.Z.)",
+"iso_abbreviation": "Sports Med"
+},
+"publication_date": {
+"year": "2010",
+"month": "Mar",
+"day": "01"
+},
+"citation": {
+"volume": "40",
+"issue": "3",
+"pages": "189-206"
+},
+"authors": [
+{
+"last_name": "Issurin",
+"initials": "VB"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "39888556",
+"doi": "10.1007/s40279-024-02149-3",
+"pii": "10.1007/s40279-024-02149-3"
+},
+"title": "Which Training Intensity Distribution Intervention will Produce the Greatest Improvements in Maximal Oxygen Uptake and Time-Trial Performance in Endurance Athletes? A Systematic Review and Network Meta-analysis of Individual Participant Data.",
+"doi": "10.1007/s40279-024-02149-3",
+"journal": {
+"title": "Sports medicine (Auckland, N.Z.)",
+"iso_abbreviation": "Sports Med"
+},
+"publication_date": {
+"year": "2025",
+"month": "Mar"
+},
+"citation": {
+"volume": "55",
+"issue": "3",
+"pages": "655-673"
+},
+"authors": [
+{
+"last_name": "Rosenblat",
+"initials": "MA"
+},
+{
+"last_name": "Watt",
+"initials": "JA"
+},
+{
+"last_name": "Arnold",
+"initials": "JI"
+},
+{
+"last_name": "Treff",
+"initials": "G"
+},
+{
+"last_name": "Sandbakk",
+"initials": "ØB"
+},
+{
+"last_name": "Esteve-Lanao",
+"initials": "J"
+},
+{
+"last_name": "Festa",
+"initials": "L"
+},
+{
+"last_name": "Filipas",
+"initials": "L"
+},
+{
+"last_name": "Galloway",
+"initials": "SD"
+},
+{
+"last_name": "Muñoz",
+"initials": "I"
+},
+{
+"last_name": "Ramos-Campo",
+"initials": "DJ"
+},
+{
+"last_name": "Schneeweiss",
+"initials": "P"
+},
+{
+"last_name": "Sellés-Pérez",
+"initials": "S"
+},
+{
+"last_name": "Stöggl",
+"initials": "T"
+},
+{
+"last_name": "Talsnes",
+"initials": "RK"
+},
+{
+"last_name": "Zinner",
+"initials": "C"
+},
+{
+"last_name": "Seiler",
+"initials": "S"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "25425258",
+"doi": "10.1007/s00421-014-3050-3"
+},
+"title": "Intramuscular determinants of the ability to recover work capacity above critical power.",
+"doi": "10.1007/s00421-014-3050-3",
+"journal": {
+"title": "European journal of applied physiology",
+"iso_abbreviation": "Eur J Appl Physiol"
+},
+"publication_date": {
+"year": "2015",
+"month": "Apr"
+},
+"citation": {
+"volume": "115",
+"issue": "4",
+"pages": "703-13"
+},
+"authors": [
+{
+"last_name": "Skiba",
+"initials": "PF"
+},
+{
+"last_name": "Fulford",
+"initials": "J"
+},
+{
+"last_name": "Clarke",
+"initials": "DC"
+},
+{
+"last_name": "Vanhatalo",
+"initials": "A"
+},
+{
+"last_name": "Jones",
+"initials": "AM"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "25085709",
+"doi": "10.1016/j.jsams.2014.07.003",
+"pii": "S1440-2440(14)00129-7"
+},
+"title": "Competitor presence reduces internal attentional focus and improves 16.1km cycling time trial performance.",
+"doi": "10.1016/j.jsams.2014.07.003",
+"journal": {
+"title": "Journal of science and medicine in sport",
+"iso_abbreviation": "J Sci Med Sport"
+},
+"publication_date": {
+"year": "2015",
+"month": "Jul"
+},
+"citation": {
+"volume": "18",
+"issue": "4",
+"pages": "486-91"
+},
+"authors": [
+{
+"last_name": "Williams",
+"initials": "EL"
+},
+{
+"last_name": "Jones",
+"initials": "HS"
+},
+{
+"last_name": "Andy Sparks",
+"initials": "S"
+},
+{
+"last_name": "Marchant",
+"initials": "DC"
+},
+{
+"last_name": "Midgley",
+"initials": "AW"
+},
+{
+"last_name": "Mc Naughton",
+"initials": "LR"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "27300278",
+"doi": "10.1249/MSS.0000000000001007"
+},
+"title": "The Effect of Different High-Intensity Periodization Models on Endurance Adaptations.",
+"doi": "10.1249/MSS.0000000000001007",
+"journal": {
+"title": "Medicine and science in sports and exercise",
+"iso_abbreviation": "Med Sci Sports Exerc"
+},
+"publication_date": {
+"year": "2016",
+"month": "Nov"
+},
+"citation": {
+"volume": "48",
+"issue": "11",
+"pages": "2165-2174"
+},
+"authors": [
+{
+"last_name": "Sylta",
+"initials": "Ø"
+},
+{
+"last_name": "Tønnessen",
+"initials": "E"
+},
+{
+"last_name": "Hammarström",
+"initials": "D"
+},
+{
+"last_name": "Danielsen",
+"initials": "J"
+},
+{
+"last_name": "Skovereng",
+"initials": "K"
+},
+{
+"last_name": "Ravn",
+"initials": "T"
+},
+{
+"last_name": "Rønnestad",
+"initials": "BR"
+},
+{
+"last_name": "Sandbakk",
+"initials": "Ø"
+},
+{
+"last_name": "Seiler",
+"initials": "S"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "42322010",
+"pmc": "PMC13282445",
+"doi": "10.1111/sms.70326"
+},
+"title": "Graded Carbohydrate Ingestion up to 120 g·h^-1^ Attenuates the Reduction in Critical Power Following 3 h of Moderate-Intensity Exercise in a Dose-Dependent Manner.",
+"doi": "10.1111/sms.70326",
+"journal": {
+"title": "Scandinavian journal of medicine & science in sports",
+"iso_abbreviation": "Scand J Med Sci Sports"
+},
+"publication_date": {
+"year": "2026",
+"month": "Jun"
+},
+"citation": {
+"volume": "36",
+"issue": "6",
+"pages": "e70326"
+},
+"authors": [
+{
+"last_name": "Norte",
+"initials": "BR"
+},
+{
+"last_name": "Slinn",
+"initials": "MM"
+},
+{
+"last_name": "Johnson",
+"initials": "KO"
+},
+{
+"last_name": "Mahon",
+"initials": "E"
+},
+{
+"last_name": "Shepherd",
+"initials": "SO"
+},
+{
+"last_name": "Strauss",
+"initials": "JA"
+},
+{
+"last_name": "Louis",
+"initials": "JB"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "40613880",
+"pmc": "PMC12881052",
+"doi": "10.1007/s00421-025-05885-0",
+"pii": "10.1007/s00421-025-05885-0"
+},
+"title": "Is intensity the most important factor in determining the amount of prior work accumulated that affects cyclists' acute durability? A systematic review.",
+"doi": "10.1007/s00421-025-05885-0",
+"journal": {
+"title": "European journal of applied physiology",
+"iso_abbreviation": "Eur J Appl Physiol"
+},
+"publication_date": {
+"year": "2026",
+"month": "Jan"
+},
+"citation": {
+"volume": "126",
+"issue": "1",
+"pages": "163-179"
+},
+"authors": [
+{
+"last_name": "Sánchez-Jiménez",
+"initials": "JL"
+},
+{
+"last_name": "Salas-Montoro",
+"initials": "JA"
+},
+{
+"last_name": "Mateo-March",
+"initials": "M"
+},
+{
+"last_name": "Priego-Quesada",
+"initials": "JI"
+},
+{
+"last_name": "Zabala",
+"initials": "M"
+},
+{
+"last_name": "Pérez-Díaz",
+"initials": "JJ"
+}
+]
+},
+{
+"identifiers": {
+"pmid": "27570626",
+"pmc": "PMC5000509",
+"doi": "10.1186/s13102-016-0052-y",
+"pii": "52"
+},
+"title": "An empirical study of race times in recreational endurance runners.",
+"doi": "10.1186/s13102-016-0052-y",
+"journal": {
+"title": "BMC sports science, medicine & rehabilitation",
+"iso_abbreviation": "BMC Sports Sci Med Rehabil"
+},
+"publication_date": {
+"year": "2016"
+},
+"citation": {
+"volume": "8",
+"issue": "1",
+"pages": "26"
+},
+"authors": [
+{
+"last_name": "Vickers",
+"initials": "AJ"
+},
+{
+"last_name": "Vertosick",
+"initials": "EA"
+}
+]
+}
+]

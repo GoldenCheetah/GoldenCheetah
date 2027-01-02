@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>GC4 prototype (draft)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../shared/inter.css">
+<style>
+*{box-sizing:border-box;min-width:0}html,body{height:100%}body{margin:0;background:#0b0b0b;color:#ececec;color-scheme:dark;font:15px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:8px 16px}h1{font-size:15px;font-weight:600;margin:0}p{margin:0;color:#bdbdbd;flex:1 1 260px}
+button{height:36px;padding:0 14px;border:1px solid #868686;border-radius:8px;background:none;color:inherit;font:500 14px Inter,system-ui,sans-serif;cursor:pointer}button:hover{background:#2e2e2e}button[aria-expanded=true]{background:#ececec;color:#131313}button:focus-visible{outline:2px solid #ececec;outline-offset:2px}
+#d{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;padding:9px 16px;background:#ececec;color:#131313;font-size:14px}#d b{font-weight:600;font-size:16px;letter-spacing:.1em}
+#f{flex:1;position:relative;overflow:hidden}iframe{position:absolute;width:1440px;height:944px;border:0;transform-origin:0 0;background:#131313}
+#t{position:absolute;right:16px;top:8px;z-index:2;width:min(400px,calc(100% - 32px));max-height:calc(100% - 16px);overflow:auto;background:#383838;border:1px solid #505050;border-radius:12px;padding:16px 20px}#t[hidden]{display:none}#t h2{font-size:17px;font-weight:600;margin:0 0 8px}#t li{margin:0 0 8px}#t ol{margin:0;padding-left:20px}
+</style></head><body>
+<div id="d" role="note"><b>DRAFT</b><span>This is a proposal, and not a plan. Nothing here is final, and none of it is the real app.</span></div>
+<header><h1>GC4, a prototype</h1><p>A design to click through. The athlete is made up, nothing is saved, and not every menu does something.</p><button id="b" aria-expanded="false" aria-controls="t">Things to try</button><button id="l">See the light look</button></header>
+<div id="f"><aside id="t" hidden><h2>Things to try</h2><ol>
+<li>On Home, say how you are, along the foot. Say you’re very tired.</li>
+<li>In Plan, open <b>The plan</b> and press <b>Push back</b>.</li>
+<li>On the same page press <b>Change it</b>, then find your way back. The arrows are above your initials.</li>
+<li>In Plan, open <b>Load</b> and drag the target. Then press <b>Talk</b>, and let the coach do it.</li>
+<li>In Plan, open <b>Event</b>, then <b>The day</b>.</li>
+<li>In Activities, pick an interval and change tabs. It follows you.</li>
+<li>In the Library, press <b>Everyone’s</b> and keep something. The six kinds are at the top of the list.</li>
+<li>In Aero, press <b>Talk</b>, then leave out lap 6.</li>
+<li>In Train, press <b>What shall I ride?</b>, then <b>Ride it</b>.</li>
+<li>Press the initials for what it knows about you.</li>
+<li>Press <b>Don’t talk to me</b>, if you’d rather.</li></ol></aside><iframe id="i" src="app.html" title="The prototype"></iframe></div>
+<script>{const f=document.getElementById('f'),i=document.getElementById('i'),t=document.getElementById('t'),b=document.getElementById('b'),l=document.getElementById('l');
+const fit=()=>{const w=f.clientWidth,h=f.clientHeight,s=Math.min(w/1440,h/944);i.style.transform=`translate(${(w-1440*s)/2}px,${Math.max(0,(h-944*s)/2)}px) scale(${s})`};const ro=new ResizeObserver(fit);ro.observe(f);fit();
+const show=v=>{t.hidden=!v;b.setAttribute('aria-expanded',v)};b.onclick=()=>show(t.hidden);addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});
+let light=0;l.onclick=()=>{light=!light;i.src=light?'app-light.html':'app.html';l.textContent=light?'See the dark look':'See the light look'}}</script>
+</body></html>

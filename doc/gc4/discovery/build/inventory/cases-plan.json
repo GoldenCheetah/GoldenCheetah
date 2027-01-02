@@ -1,0 +1,2310 @@
+{
+ "grid": [
+  {
+   "object": "athlete",
+   "verb": "find",
+   "design": "in",
+   "chapter": "part-screenathletes",
+   "say": "Athletes, behind the initials: a card each. Few people have more than one, so nothing more is needed."
+  },
+  {
+   "object": "athlete",
+   "verb": "add",
+   "design": "partly",
+   "chapter": "today",
+   "say": "New athlete, and Home on the first day. The first launch is described and not drawn. Nothing says what happens until zones are set."
+  },
+  {
+   "object": "athlete",
+   "verb": "see",
+   "design": "in",
+   "chapter": "settings",
+   "say": "Your pages behind the initials: about you, zones, weight and heart, aero, accounts."
+  },
+  {
+   "object": "athlete",
+   "verb": "change",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "About you is there. Which days you can train, and for how long, is not. Load has one limit in hours for the week."
+  },
+  {
+   "object": "athlete",
+   "verb": "remove",
+   "design": "in",
+   "chapter": "part-stopwindow",
+   "say": "One of the five questions that still stop you, with a backup offered first."
+  },
+  {
+   "object": "athlete",
+   "verb": "relate",
+   "design": "n/a",
+   "chapter": "frame",
+   "say": "Not needed as an act. Everything belongs to one athlete already. Changing athlete is behind the initials."
+  },
+  {
+   "object": "athlete",
+   "verb": "analyse",
+   "design": "n/a",
+   "chapter": "home",
+   "say": "Not needed. Home, Trends and Critical Power already do this through what the athlete owns."
+  },
+  {
+   "object": "athlete",
+   "verb": "share",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "Backup is there. Nothing says how to put a backup back, or open it on another computer. GC has no way either."
+  },
+  {
+   "object": "athlete",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "part-screenathletes",
+   "say": "Not needed. This is for one self-coached person."
+  },
+  {
+   "object": "athlete",
+   "verb": "automate",
+   "design": "in",
+   "chapter": "settings",
+   "say": "Backup can run by itself after closing, as today. Watched folders and accounts bring files in."
+  },
+  {
+   "object": "measure",
+   "verb": "find",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "Weight and heart is a page of your details, listed but not drawn. No way is shown to find a day or a gap."
+  },
+  {
+   "object": "measure",
+   "verb": "add",
+   "design": "partly",
+   "chapter": "calendar",
+   "say": "From + and from a day in the calendar. Nowhere is drawn to say how you feel, though the file for it is planned."
+  },
+  {
+   "object": "measure",
+   "verb": "see",
+   "design": "partly",
+   "chapter": "trends",
+   "say": "Trends has a Measures perspective, by name only. Its tabs are not described."
+  },
+  {
+   "object": "measure",
+   "verb": "change",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "A reading can be edited in the calendar, as today. The page where you would mend old ones is not drawn."
+  },
+  {
+   "object": "measure",
+   "verb": "remove",
+   "design": "missing",
+   "chapter": "settings",
+   "say": "No chapter says how a wrong weight is taken out, or what then happens to old rides."
+  },
+  {
+   "object": "measure",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "Weight is used for W/kg on each ride. The design does not say which weight an activity used."
+  },
+  {
+   "object": "measure",
+   "verb": "analyse",
+   "design": "partly",
+   "chapter": "trends",
+   "say": "Measures can be added to any chart. Home shows resting heart rate against your usual."
+  },
+  {
+   "object": "measure",
+   "verb": "share",
+   "design": "missing",
+   "chapter": "settings",
+   "say": "GC reads a CSV but cannot write one. The design has neither. Accounts bring readings in."
+  },
+  {
+   "object": "measure",
+   "verb": "batch",
+   "design": "missing",
+   "chapter": "today",
+   "say": "GC brings in years of weights from a CSV. The design only says that a download ends with a line."
+  },
+  {
+   "object": "measure",
+   "verb": "automate",
+   "design": "in",
+   "chapter": "settings",
+   "say": "Accounts fetch weight and HRV, and a line says how many came in."
+  },
+  {
+   "object": "threshold",
+   "verb": "find",
+   "design": "in",
+   "chapter": "settings",
+   "say": "Zones: a step for each time your numbers changed, by sport, for power, pace or heart rate."
+  },
+  {
+   "object": "threshold",
+   "verb": "add",
+   "design": "in",
+   "chapter": "settings",
+   "say": "New numbers from today, Use it on the offer, or Use these from today in a calculator."
+  },
+  {
+   "object": "threshold",
+   "verb": "see",
+   "design": "in",
+   "chapter": "settings",
+   "say": "What you use now, with the zones made from it and the history above. No page shows all your sports together."
+  },
+  {
+   "object": "threshold",
+   "verb": "change",
+   "design": "in",
+   "chapter": "settings",
+   "say": "Number boxes, and plus and minus for the start day. Undo is there."
+  },
+  {
+   "object": "threshold",
+   "verb": "remove",
+   "design": "in",
+   "chapter": "settings",
+   "say": "Remove, beside the date. It should say how many activities are worked out again."
+  },
+  {
+   "object": "threshold",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "critical-power",
+   "say": "The offer names its best efforts. After you accept, nothing keeps which test or model the numbers came from."
+  },
+  {
+   "object": "threshold",
+   "verb": "analyse",
+   "design": "in",
+   "chapter": "critical-power",
+   "say": "Critical Power compares your zones, this fit and the percentile."
+  },
+  {
+   "object": "threshold",
+   "verb": "share",
+   "design": "missing",
+   "chapter": "settings",
+   "say": "Nothing sends zones to a watch, a head unit or a training service. Most people type them in twice."
+  },
+  {
+   "object": "threshold",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "settings",
+   "say": "Not needed. There are a few of these a year. Working old activities out again is done for you."
+  },
+  {
+   "object": "threshold",
+   "verb": "automate",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "Offers a CP when rides suggest one, and never sets it. Nothing is said for pace, swim or heart rate."
+  },
+  {
+   "object": "period",
+   "verb": "find",
+   "design": "partly",
+   "chapter": "sidebar",
+   "say": "Seasons, phases and weeks are in the list. Kept moving ranges, such as the last 6 weeks, are named once and never drawn."
+  },
+  {
+   "object": "period",
+   "verb": "add",
+   "design": "in",
+   "chapter": "sidebar",
+   "say": "+ then Phase or Season. Dates can also be dragged."
+  },
+  {
+   "object": "period",
+   "verb": "see",
+   "design": "in",
+   "chapter": "trends",
+   "say": "Pick it in Trends and every tab follows. Compare up to five."
+  },
+  {
+   "object": "period",
+   "verb": "change",
+   "design": "in",
+   "chapter": "part-phaseandevent",
+   "say": "The side panel, or drag its ends wherever it is drawn. What happens to a neighbour it runs into is not said."
+  },
+  {
+   "object": "period",
+   "verb": "remove",
+   "design": "partly",
+   "chapter": "part-sidepanel",
+   "say": "Delete is in the panel, with Undo. What happens to the phases and events inside a season is not said."
+  },
+  {
+   "object": "period",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "sidebar",
+   "say": "A phase sits in a season, and dates decide what is in it. Overlaps and training outside any season are not covered."
+  },
+  {
+   "object": "period",
+   "verb": "analyse",
+   "design": "in",
+   "chapter": "trends",
+   "say": "What Trends is for: charts, dashboards and Critical Power. Compared with what came before, by itself."
+  },
+  {
+   "object": "period",
+   "verb": "share",
+   "design": "partly",
+   "chapter": "calendar",
+   "say": "Goes to your online calendar and out as a plan. There is no page or picture of a whole season to share."
+  },
+  {
+   "object": "period",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "sidebar",
+   "say": "Not needed. Nobody has enough seasons to change in bulk."
+  },
+  {
+   "object": "period",
+   "verb": "automate",
+   "design": "partly",
+   "chapter": "calendar",
+   "say": "Weeks make themselves. Phases counted back from an event are a later idea."
+  },
+  {
+   "object": "event",
+   "verb": "find",
+   "design": "partly",
+   "chapter": "sidebar",
+   "say": "Events ahead head the season. Past ones are only on their day, so a list of races you have done is missing."
+  },
+  {
+   "object": "event",
+   "verb": "add",
+   "design": "in",
+   "chapter": "calendar",
+   "say": "+ in the sidebar, + Event in Load, and Home's question when you have none."
+  },
+  {
+   "object": "event",
+   "verb": "see",
+   "design": "in",
+   "chapter": "event",
+   "say": "The Event tab in Plan, and Am I ready? on Home."
+  },
+  {
+   "object": "event",
+   "verb": "change",
+   "design": "in",
+   "chapter": "event",
+   "say": "The panel, or drag its flag. The panel shows When, but not what the plan does if the day moves."
+  },
+  {
+   "object": "event",
+   "verb": "remove",
+   "design": "in",
+   "chapter": "event",
+   "say": "Remove event, in the panel. What becomes of its phases and targets is not said."
+  },
+  {
+   "object": "event",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "event",
+   "say": "Course and activity on the day can be set. There is no link to a race plan, a setup or an earlier year."
+  },
+  {
+   "object": "event",
+   "verb": "analyse",
+   "design": "partly",
+   "chapter": "ready",
+   "say": "Well covered before the day. After the day nothing compares it with what you wanted."
+  },
+  {
+   "object": "event",
+   "verb": "share",
+   "design": "partly",
+   "chapter": "calendar",
+   "say": "Goes to your online calendar. The plan for the day cannot be printed or sent to a phone or bike computer."
+  },
+  {
+   "object": "event",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "event",
+   "say": "Not needed. There are a few events a year."
+  },
+  {
+   "object": "event",
+   "verb": "automate",
+   "design": "partly",
+   "chapter": "event",
+   "say": "What the day asks for is made from the course. Load can offer to adapt. The taper is a No or Yes line, not worked out."
+  },
+  {
+   "object": "session",
+   "verb": "find",
+   "design": "in",
+   "chapter": "sidebar",
+   "say": "The list and its filters: planned, done, missed, sport, easy, hard, how long."
+  },
+  {
+   "object": "session",
+   "verb": "add",
+   "design": "in",
+   "chapter": "calendar",
+   "say": "+ in the sidebar, the row of usual things under a day, or from the Library onto a day."
+  },
+  {
+   "object": "session",
+   "verb": "see",
+   "design": "in",
+   "chapter": "calendar",
+   "say": "The day view has its steps, load and shape. How it went puts it beside what you did."
+  },
+  {
+   "object": "session",
+   "verb": "change",
+   "design": "partly",
+   "chapter": "calendar",
+   "say": "Drag, Sooner, Later or Edit. If you change its steps, one chapter says only that day changes, and another says it isn't decided."
+  },
+  {
+   "object": "session",
+   "verb": "remove",
+   "design": "in",
+   "chapter": "calendar",
+   "say": "Remove from the menu, or Clear the next three days when you are unwell."
+  },
+  {
+   "object": "session",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "how",
+   "say": "By hand, and by itself after Train. GC also pairs what you import, by day and sport. The design doesn't say that this stays."
+  },
+  {
+   "object": "session",
+   "verb": "analyse",
+   "design": "partly",
+   "chapter": "how",
+   "say": "How it went shows if and when it was done. Only Train shows what was asked against what you held."
+  },
+  {
+   "object": "session",
+   "verb": "share",
+   "design": "partly",
+   "chapter": "calendar",
+   "say": "Goes to your online calendar, and out as a plan. Sending the steps to a watch or head unit is not in the design."
+  },
+  {
+   "object": "session",
+   "verb": "batch",
+   "design": "in",
+   "chapter": "calendar",
+   "say": "Move by a few days, repeat part, adapt. Each is previewed first and undone in one step."
+  },
+  {
+   "object": "session",
+   "verb": "automate",
+   "design": "in",
+   "chapter": "load",
+   "say": "Adapt works it out and waits for Use this plan. Nothing changes without you."
+  },
+  {
+   "object": "plantemplate",
+   "verb": "find",
+   "design": "missing",
+   "chapter": "library",
+   "say": "The Library has workouts, routes and charts, and no plans. You must remember where the file is."
+  },
+  {
+   "object": "plantemplate",
+   "verb": "add",
+   "design": "in",
+   "chapter": "calendar",
+   "say": "Import a plan or Export a plan, from the calendar's menu."
+  },
+  {
+   "object": "plantemplate",
+   "verb": "see",
+   "design": "partly",
+   "chapter": "calendar",
+   "say": "An import is previewed in your calendar. Its author and description, which GC shows, are not mentioned."
+  },
+  {
+   "object": "plantemplate",
+   "verb": "change",
+   "design": "missing",
+   "chapter": "library",
+   "say": "Plan files cannot be changed. You put one on the calendar, edit it there and export it again."
+  },
+  {
+   "object": "plantemplate",
+   "verb": "remove",
+   "design": "missing",
+   "chapter": "library",
+   "say": "There is no list, so nothing to remove from."
+  },
+  {
+   "object": "plantemplate",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "calendar",
+   "say": "It lands on dates you choose. It cannot be counted back from an event, or tied to a phase."
+  },
+  {
+   "object": "plantemplate",
+   "verb": "analyse",
+   "design": "n/a",
+   "chapter": "load",
+   "say": "Not needed. Once it is on the calendar, Load says if it is enough."
+  },
+  {
+   "object": "plantemplate",
+   "verb": "share",
+   "design": "in",
+   "chapter": "calendar",
+   "say": "It is a file made to share, and Export a plan makes one."
+  },
+  {
+   "object": "plantemplate",
+   "verb": "batch",
+   "design": "in",
+   "chapter": "part-previewbar",
+   "say": "Many sessions at once, with a preview and Use this plan."
+  },
+  {
+   "object": "plantemplate",
+   "verb": "automate",
+   "design": "n/a",
+   "chapter": "calendar",
+   "say": "Not needed. Putting a plan on your calendar should always be your choice."
+  },
+  {
+   "object": "load",
+   "verb": "find",
+   "design": "n/a",
+   "chapter": "load",
+   "say": "Not needed. It is worked out for every day, so there is nothing to search for."
+  },
+  {
+   "object": "load",
+   "verb": "add",
+   "design": "n/a",
+   "chapter": "load",
+   "say": "Not needed, as it is worked out. Without recordings a planned load can be typed on the session."
+  },
+  {
+   "object": "load",
+   "verb": "see",
+   "design": "in",
+   "chapter": "trends",
+   "say": "Fitness and form in Trends, the bars in Load, and a tile on a dashboard."
+  },
+  {
+   "object": "load",
+   "verb": "change",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "Fitness and fatigue has a page of its own. A starting value for a season, which GC has, is not mentioned."
+  },
+  {
+   "object": "load",
+   "verb": "remove",
+   "design": "n/a",
+   "chapter": "settings",
+   "say": "Not needed. It goes when the activity goes."
+  },
+  {
+   "object": "load",
+   "verb": "relate",
+   "design": "in",
+   "chapter": "load",
+   "say": "Tied to event targets by sport, and to weeks you hold or are away."
+  },
+  {
+   "object": "load",
+   "verb": "analyse",
+   "design": "in",
+   "chapter": "load",
+   "say": "Load and Overall. It says going by load alone every time, which is right."
+  },
+  {
+   "object": "load",
+   "verb": "share",
+   "design": "partly",
+   "chapter": "chart-point",
+   "say": "A chart can be copied as a picture or as values. That is enough."
+  },
+  {
+   "object": "load",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "load",
+   "say": "Not needed."
+  },
+  {
+   "object": "load",
+   "verb": "automate",
+   "design": "in",
+   "chapter": "settings",
+   "say": "Worked out again after a pause, once, with a line that says so."
+  },
+  {
+   "object": "readiness",
+   "verb": "find",
+   "design": "in",
+   "chapter": "ready",
+   "say": "Events ahead are across the top of Am I ready?."
+  },
+  {
+   "object": "readiness",
+   "verb": "add",
+   "design": "in",
+   "chapter": "event",
+   "say": "You add what the day asks for, in Event. The rest is worked out."
+  },
+  {
+   "object": "readiness",
+   "verb": "see",
+   "design": "in",
+   "chapter": "ready",
+   "say": "Today has the short form, and Am I ready? the long one."
+  },
+  {
+   "object": "readiness",
+   "verb": "change",
+   "design": "missing",
+   "chapter": "ready",
+   "say": "If a line says not yet and you know better, no way is given to say I have done this."
+  },
+  {
+   "object": "readiness",
+   "verb": "remove",
+   "design": "n/a",
+   "chapter": "ready",
+   "say": "Not needed. A line goes when you take it off the event."
+  },
+  {
+   "object": "readiness",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "ready",
+   "say": "Each line names its evidence and can open that activity. You cannot point it at a different one."
+  },
+  {
+   "object": "readiness",
+   "verb": "analyse",
+   "design": "in",
+   "chapter": "ready",
+   "say": "How this was worked out shows each question and answer. The judging needs research, and the design says so."
+  },
+  {
+   "object": "readiness",
+   "verb": "share",
+   "design": "n/a",
+   "chapter": "ready",
+   "say": "Not needed. It is for you, and it would be read as a score."
+  },
+  {
+   "object": "readiness",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "ready",
+   "say": "Not needed."
+  },
+  {
+   "object": "readiness",
+   "verb": "automate",
+   "design": "partly",
+   "chapter": "home-thinks",
+   "say": "Moves with each real performance. What it said is to be kept, but no page shows past answers."
+  },
+  {
+   "object": "estimate",
+   "verb": "find",
+   "design": "partly",
+   "chapter": "critical-power",
+   "say": "Shown for the dates you picked. There is no list of what it said over time, other than through a chart."
+  },
+  {
+   "object": "estimate",
+   "verb": "add",
+   "design": "n/a",
+   "chapter": "critical-power",
+   "say": "Not needed. It comes from your efforts, or from a test typed in the calculator."
+  },
+  {
+   "object": "estimate",
+   "verb": "see",
+   "design": "in",
+   "chapter": "critical-power",
+   "say": "The sentence, the plot, and how well it fits."
+  },
+  {
+   "object": "estimate",
+   "verb": "change",
+   "design": "in",
+   "chapter": "critical-power",
+   "say": "You change the model and which efforts it uses, not the answer."
+  },
+  {
+   "object": "estimate",
+   "verb": "remove",
+   "design": "partly",
+   "chapter": "critical-power",
+   "say": "Leaving out one bad effort is in the shared frame, but this app is said not to use that frame."
+  },
+  {
+   "object": "estimate",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "Becomes your numbers with Use it. After that, where they came from is lost."
+  },
+  {
+   "object": "estimate",
+   "verb": "analyse",
+   "design": "in",
+   "chapter": "critical-power",
+   "say": "Three models, bests or tests or exhaustion, and the doubt as part of the answer."
+  },
+  {
+   "object": "estimate",
+   "verb": "share",
+   "design": "n/a",
+   "chapter": "critical-power",
+   "say": "Not needed beyond copying the chart."
+  },
+  {
+   "object": "estimate",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "critical-power",
+   "say": "Not needed."
+  },
+  {
+   "object": "estimate",
+   "verb": "automate",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "A new power number is offered by itself. Nothing is said about pace, where GC has no estimate at all."
+  },
+  {
+   "object": "best",
+   "verb": "find",
+   "design": "partly",
+   "chapter": "tiles",
+   "say": "The Bests tile is a ranked list, not drawn yet. Best powers show under one activity. There is no page of all your bests."
+  },
+  {
+   "object": "best",
+   "verb": "add",
+   "design": "n/a",
+   "chapter": "part-chartmarks",
+   "say": "Not needed. Bests are found in your recordings."
+  },
+  {
+   "object": "best",
+   "verb": "see",
+   "design": "partly",
+   "chapter": "critical-power",
+   "say": "Dates show on the curve. For running, best times at 5 km or 10 km are not mentioned."
+  },
+  {
+   "object": "best",
+   "verb": "change",
+   "design": "n/a",
+   "chapter": "part-chartmarks",
+   "say": "Not needed. Mend the recording and the best follows."
+  },
+  {
+   "object": "best",
+   "verb": "remove",
+   "design": "missing",
+   "chapter": "activity-editor",
+   "say": "A false best goes only if you fix the data. You cannot say this one does not count and leave the file alone."
+  },
+  {
+   "object": "best",
+   "verb": "relate",
+   "design": "in",
+   "chapter": "critical-power",
+   "say": "Point at a best and it gives the ride and the date."
+  },
+  {
+   "object": "best",
+   "verb": "analyse",
+   "design": "in",
+   "chapter": "critical-power",
+   "say": "Fitting, your best against one ride, and bests over 90 days old shown as open rings."
+  },
+  {
+   "object": "best",
+   "verb": "share",
+   "design": "n/a",
+   "chapter": "chart-point",
+   "say": "Not needed beyond copying the chart or its values."
+  },
+  {
+   "object": "best",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "critical-power",
+   "say": "Not needed."
+  },
+  {
+   "object": "best",
+   "verb": "automate",
+   "design": "partly",
+   "chapter": "home",
+   "say": "Found by themselves. Nothing tells you on the day that you have just set one."
+  }
+ ],
+ "cases": [
+  {
+   "id": "first-day",
+   "object": "athlete",
+   "title": "I have ten years of files. Get me going",
+   "who": "Somebody new to GC, with ten years of rides on a disk",
+   "when": "They have just installed it",
+   "objects": [
+    "athlete",
+    "activity",
+    "threshold",
+    "estimate",
+    "event"
+   ],
+   "steps": [
+    "Open GC4. Home asks for a name and offers to bring in your training.",
+    "Point it at a folder, or add an account.",
+    "Keep using it while the files come in. A line says how far it has got.",
+    "In Zones, look at the numbers it found for each year, and accept the ones that look right (new).",
+    "Back on Home, answer What are you training for?, or skip it."
+   ],
+   "reqs": [
+    {
+     "t": "Importing many files must run in the background while the rest of the app can be used.",
+     "status": "designed",
+     "chapter": "part-screenimport",
+     "gap": ""
+    },
+    {
+     "t": "After a first import, the app must offer dated numbers for past years, and not only a number for today.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "The offer in Zones is for now. Old rides would be judged by one number."
+    },
+    {
+     "t": "Until you have confirmed a threshold, every result that depends on it must say it rests on a guess.",
+     "status": "partly",
+     "chapter": "home-thinks",
+     "gap": "The problem of the 250 W nobody chose is noted, with no rule for the rest of the app."
+    },
+    {
+     "t": "The first launch must work with no event, no zones and no weight.",
+     "status": "partly",
+     "chapter": "home",
+     "gap": "It is described and not drawn."
+    },
+    {
+     "t": "The app must say when a weight is its own guess.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "GC uses 75 kg without telling you."
+    }
+   ]
+  },
+  {
+   "id": "time-i-have",
+   "object": "athlete",
+   "title": "Plan round the time I really have",
+   "who": "A triathlete with a job and children",
+   "when": "Work changes, or a new season starts",
+   "objects": [
+    "athlete",
+    "session",
+    "period",
+    "load"
+   ],
+   "steps": [
+    "Open your details, behind the initials.",
+    "Say which days you can train, and about how long on each (new).",
+    "Go to Load and pick the event.",
+    "Press Adapt. It moves and trims sessions to fit.",
+    "Look at the preview, then press Use this plan."
+   ],
+   "reqs": [
+    {
+     "t": "You must be able to say how long you can train on each day of the week.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "Load has only one limit, for the whole week."
+    },
+    {
+     "t": "Adapt must never put more on a day than you said you have.",
+     "status": "missing",
+     "chapter": "load",
+     "gap": "It knows weekly hours and easy time first, not days."
+    },
+    {
+     "t": "If it cannot be done in the time, the app must say so and offer what could give.",
+     "status": "designed",
+     "chapter": "load",
+     "gap": ""
+    },
+    {
+     "t": "You must be able to mark days away, as well as whole weeks.",
+     "status": "partly",
+     "chapter": "load",
+     "gap": "There is Away this week, but not Away Thursday to Sunday."
+    }
+   ]
+  },
+  {
+   "id": "move-computer",
+   "object": "athlete",
+   "title": "Move it all to my new computer",
+   "who": "Anyone, every few years",
+   "when": "A new computer, or a disk that failed",
+   "objects": [
+    "athlete"
+   ],
+   "steps": [
+    "On the old computer, open your details and press Back up now.",
+    "Copy the file across.",
+    "On the new one, open Athletes and choose Put back a backup (new).",
+    "Check the count of activities, the zones and the last activity."
+   ],
+   "reqs": [
+    {
+     "t": "The app must make a backup of everything the athlete owns.",
+     "status": "designed",
+     "chapter": "settings",
+     "gap": ""
+    },
+    {
+     "t": "The app must be able to open its own backup and make an athlete from it.",
+     "status": "missing",
+     "chapter": "part-screenathletes",
+     "gap": "GC writes a zip and cannot read it back in. The design doesn't mention it."
+    },
+    {
+     "t": "Before it overwrites anything, putting back a backup must say what will change.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "Not in the design."
+    }
+   ]
+  },
+  {
+   "id": "how-stretch-went",
+   "object": "period",
+   "title": "Did that block do anything?",
+   "who": "A time triallist who has just done three hard weeks",
+   "when": "A phase ends",
+   "objects": [
+    "period",
+    "activity",
+    "load",
+    "estimate",
+    "best"
+   ],
+   "steps": [
+    "Open Trends and pick the phase in the sidebar.",
+    "Read the sentence: how much, against the same length of time before.",
+    "Look at Time in zones to see what kind of work it was.",
+    "Open Critical Power to see whether the efforts moved, and by more than the doubt.",
+    "Press Compare and tick an earlier phase."
+   ],
+   "reqs": [
+    {
+     "t": "Every tab must follow the dates of what is picked.",
+     "status": "designed",
+     "chapter": "trends",
+     "gap": ""
+    },
+    {
+     "t": "A stretch must be compared with the same length of time before it, without being asked.",
+     "status": "designed",
+     "chapter": "trends",
+     "gap": ""
+    },
+    {
+     "t": "A change in CP must be shown with its doubt.",
+     "status": "designed",
+     "chapter": "critical-power",
+     "gap": ""
+    },
+    {
+     "t": "For a phase still under way, the headline must give done and planned as two numbers.",
+     "status": "partly",
+     "chapter": "trends",
+     "gap": "The picture reads 32:12 done and planned, as one sum, though the text says they are never mixed up."
+    },
+    {
+     "t": "You must be able to write down what you learned, and see it next time you pick that phase.",
+     "status": "missing",
+     "chapter": "trends",
+     "gap": "GC keeps a description on seasons and phases. The design doesn't show it in Trends."
+    }
+   ]
+  },
+  {
+   "id": "this-year-last-year",
+   "object": "period",
+   "title": "Am I ahead of this time last year?",
+   "who": "A runner in the same spring race each year",
+   "when": "A few weeks before the race",
+   "objects": [
+    "period",
+    "event",
+    "load",
+    "best"
+   ],
+   "steps": [
+    "Open Trends and pick the season.",
+    "Press Compare.",
+    "Tick last year's season, or ask for the same weeks last year (new).",
+    "Read time, hard time and load side by side.",
+    "Line them up on race day instead of on the first day (new)."
+   ],
+   "reqs": [
+    {
+     "t": "You must be able to compare up to five stretches of any length.",
+     "status": "designed",
+     "chapter": "trends",
+     "gap": ""
+    },
+    {
+     "t": "You must be able to pick the same dates in an earlier year in one step.",
+     "status": "missing",
+     "chapter": "trends",
+     "gap": "You would have to find or make that stretch first."
+    },
+    {
+     "t": "You must be able to line up stretches on an event, counting weeks to go.",
+     "status": "missing",
+     "chapter": "trends",
+     "gap": "Compare always starts each stretch at nought on its first day."
+    },
+    {
+     "t": "Past seasons must be easy to reach from the list.",
+     "status": "partly",
+     "chapter": "sidebar",
+     "gap": "Only the present season is drawn."
+    }
+   ]
+  },
+  {
+   "id": "lay-out-season",
+   "object": "period",
+   "title": "Lay out the months up to my race",
+   "who": "A self-coached triathlete in October",
+   "when": "They enter a main event",
+   "objects": [
+    "period",
+    "event",
+    "session",
+    "plantemplate"
+   ],
+   "steps": [
+    "In Plan, press + and add the event.",
+    "Press + and add a season that ends just after it.",
+    "Zoom the calendar out to Year.",
+    "Add phases, and drag their ends until they fit.",
+    "Look at Load to see whether the weeks build sensibly."
+   ],
+   "reqs": [
+    {
+     "t": "Phases must be moved by dragging, wherever they are drawn.",
+     "status": "designed",
+     "chapter": "part-phaseandevent",
+     "gap": ""
+    },
+    {
+     "t": "When one phase is dragged into the next, the app must say or show which one gives way.",
+     "status": "missing",
+     "chapter": "part-phaseandevent",
+     "gap": "Not described."
+    },
+    {
+     "t": "You must be able to add an event without making a season first.",
+     "status": "missing",
+     "chapter": "event",
+     "gap": "In GC an event lives inside a season with fixed dates. The design keeps the same file and is silent."
+    },
+    {
+     "t": "You must be able to move a phase together with its planned sessions.",
+     "status": "missing",
+     "chapter": "calendar",
+     "gap": "There is Move the plan by a few days. Nothing ties it to a phase."
+    },
+    {
+     "t": "The app must be able to offer phases counted back from an event.",
+     "status": "partly",
+     "chapter": "home-thinks",
+     "gap": "A later idea."
+    }
+   ]
+  },
+  {
+   "id": "last-six-weeks",
+   "object": "period",
+   "title": "Just show me the last six weeks",
+   "who": "Anyone who has never made a season",
+   "when": "A quick look on a Sunday night",
+   "objects": [
+    "period",
+    "activity",
+    "load"
+   ],
+   "steps": [
+    "Open Trends.",
+    "Pick Last 6 weeks at the top of the list, with no season needed (new).",
+    "Read the Overview.",
+    "Drag across the chart to take in more or less.",
+    "Come back tomorrow, and it has moved on a day."
+   ],
+   "reqs": [
+    {
+     "t": "Moving ranges, such as this week, the last 28 days and this year, must be in the sidebar.",
+     "status": "partly",
+     "chapter": "part-datefield",
+     "gap": "GC has 16 of them ready made. The design mentions a date list and never draws it."
+    },
+    {
+     "t": "You must be able to keep a moving range of your own.",
+     "status": "missing",
+     "chapter": "sidebar",
+     "gap": "GC can do this. The design has no word on it."
+    },
+    {
+     "t": "Every activity must be reachable even if it falls in no season.",
+     "status": "partly",
+     "chapter": "sidebar",
+     "gap": "Latest would do it. The Season order does not say where such activities go."
+    }
+   ]
+  },
+  {
+   "id": "tidy-seasons",
+   "object": "period",
+   "title": "Sort out ten years of messy seasons",
+   "who": "A long-time GC user on the first day with GC4",
+   "when": "They open the new list and see their old date ranges",
+   "objects": [
+    "period",
+    "event"
+   ],
+   "steps": [
+    "Open Plan and choose Season in the sidebar.",
+    "See old seasons, with overlaps shown plainly (new).",
+    "Rename or stretch the ones worth keeping.",
+    "Delete the rest. Your activities stay.",
+    "Undo, if an event went with one by mistake."
+   ],
+   "reqs": [
+    {
+     "t": "Overlapping seasons must all be shown, and the app must not hide or merge any.",
+     "status": "missing",
+     "chapter": "sidebar",
+     "gap": "GC allows overlap. The one list assumes that everything nests."
+    },
+    {
+     "t": "Deleting a season must say what happens to its phases and events, and must never delete activities.",
+     "status": "missing",
+     "chapter": "part-sidepanel",
+     "gap": "Not said. In GC the phases and events go with it."
+    },
+    {
+     "t": "Undo must bring back a season with everything in it.",
+     "status": "partly",
+     "chapter": "files",
+     "gap": "Undo for seasons and events is on the list of work, and needs its trial first."
+    }
+   ]
+  },
+  {
+   "id": "enter-the-race",
+   "object": "event",
+   "title": "I have just entered a race",
+   "who": "A time triallist who has paid for a 25",
+   "when": "The entry is confirmed",
+   "objects": [
+    "event",
+    "course",
+    "period",
+    "session"
+   ],
+   "steps": [
+    "On Home or in Plan, press + and choose Event.",
+    "Give the name, the day and how much it matters.",
+    "Pick the course from the Library, or add a file from the organiser.",
+    "Say what you want from it, or leave it blank.",
+    "Read what the day asks for, and add what it missed.",
+    "Look at Load to see if there is time."
+   ],
+   "reqs": [
+    {
+     "t": "An event must need only a name and a date.",
+     "status": "designed",
+     "chapter": "event",
+     "gap": ""
+    },
+    {
+     "t": "No finish time must be an accepted answer, and the page must still be useful.",
+     "status": "designed",
+     "chapter": "event",
+     "gap": ""
+    },
+    {
+     "t": "An event must be able to use a course from the Library for each part.",
+     "status": "partly",
+     "chapter": "event",
+     "gap": "The bike part is shown. For the swim and the run it isn't clear."
+    },
+    {
+     "t": "If you have done an event before, the app must offer to start from the last time.",
+     "status": "missing",
+     "chapter": "event",
+     "gap": "No event knows about an earlier year."
+    },
+    {
+     "t": "Adding an event must be able to offer to adapt the plan.",
+     "status": "designed",
+     "chapter": "load",
+     "gap": ""
+    }
+   ]
+  },
+  {
+   "id": "race-day-plan",
+   "object": "event",
+   "title": "Tell me how to ride it, and let me carry it",
+   "who": "A time triallist, two days out",
+   "when": "The forecast is in",
+   "objects": [
+    "event",
+    "raceplan",
+    "course",
+    "setup",
+    "threshold"
+   ],
+   "steps": [
+    "Open the event and choose Plan how to ride it (new).",
+    "Pacing opens with its course, your setup and your numbers filled in (new).",
+    "Put in the wind and keep something back.",
+    "Choose the short version, a handful of numbers.",
+    "It goes back on the event under To carry on the day (new).",
+    "Print it, or send it to your bike computer (new)."
+   ],
+   "reqs": [
+    {
+     "t": "Pacing must open from an event with the course already picked.",
+     "status": "missing",
+     "chapter": "event",
+     "gap": "The two never mention each other as a link, though both belong to the same day."
+    },
+    {
+     "t": "A race plan must be kept and shown on the event it is for.",
+     "status": "missing",
+     "chapter": "pacing",
+     "gap": "The design doesn't say that a plan from Pacing is saved."
+    },
+    {
+     "t": "A plan must have a short form that a person can remember.",
+     "status": "designed",
+     "chapter": "pacing",
+     "gap": ""
+    },
+    {
+     "t": "The plan for the day must be able to leave the computer on paper, as a picture or to a device.",
+     "status": "missing",
+     "chapter": "event",
+     "gap": "Home shows it in race week, and that is where it stops."
+    },
+    {
+     "t": "If the power on the event and in the race plan differ, the app must say so.",
+     "status": "missing",
+     "chapter": "event",
+     "gap": "Each gives its own numbers."
+    }
+   ]
+  },
+  {
+   "id": "how-did-race-go",
+   "object": "event",
+   "title": "How did it go, against what I wanted?",
+   "who": "A triathlete the day after",
+   "when": "The race file comes in",
+   "objects": [
+    "event",
+    "activity",
+    "interval",
+    "raceplan",
+    "readiness"
+   ],
+   "steps": [
+    "The race comes in, and Home says it is done, with no verdict on the day.",
+    "Open the event. It has the activity on the day beside your target.",
+    "Read each part: what you wanted and what you did (new).",
+    "Go through what the day asked for, and tap what held up and what didn't (new).",
+    "Write one line for next time (new)."
+   ],
+   "reqs": [
+    {
+     "t": "The race activity must be joined to its event.",
+     "status": "partly",
+     "chapter": "event",
+     "gap": "You can set it by hand. Nothing says it happens by itself on the day."
+    },
+    {
+     "t": "After the day, the event must show the target and the result side by side for each part.",
+     "status": "missing",
+     "chapter": "event",
+     "gap": "The Event page is only about before."
+    },
+    {
+     "t": "You must be able to say which demands went well and which didn't.",
+     "status": "missing",
+     "chapter": "event",
+     "gap": "The story of the day is listed under later ideas."
+    },
+    {
+     "t": "What you learned must come back when you add the next event of that kind.",
+     "status": "missing",
+     "chapter": "event",
+     "gap": "Nothing carries over."
+    },
+    {
+     "t": "The day after an event must have its own Home.",
+     "status": "partly",
+     "chapter": "home",
+     "gap": "Described and not drawn."
+    }
+   ]
+  },
+  {
+   "id": "race-moved",
+   "object": "event",
+   "title": "The race has moved, or is off",
+   "who": "Anyone, in a bad spring",
+   "when": "An email from the organiser",
+   "objects": [
+    "event",
+    "session",
+    "period",
+    "load"
+   ],
+   "steps": [
+    "Pick the event in Plan and open its panel.",
+    "Change the day, or choose Not doing it.",
+    "See what that does to the phases and the easy days.",
+    "Choose to move the plan with it, or leave it alone (new).",
+    "Press Use this plan, or undo it."
+   ],
+   "reqs": [
+    {
+     "t": "Changing the date must take one step, in the panel or by dragging the flag.",
+     "status": "designed",
+     "chapter": "event",
+     "gap": ""
+    },
+    {
+     "t": "When an event moves, the app must offer to move its phases and sessions too.",
+     "status": "missing",
+     "chapter": "event",
+     "gap": "Move the plan is a separate job, done by hand."
+    },
+    {
+     "t": "You must be able to mark an event as not done and keep it, with its notes.",
+     "status": "missing",
+     "chapter": "event",
+     "gap": "You can only remove it."
+    },
+    {
+     "t": "If the main event goes, the app must ask which one is now the main one.",
+     "status": "missing",
+     "chapter": "ready",
+     "gap": "Not described."
+    }
+   ]
+  },
+  {
+   "id": "all-my-races",
+   "object": "event",
+   "title": "Show me every race I have done",
+   "who": "A runner with eight years of local 10ks",
+   "when": "A club dinner argument",
+   "objects": [
+    "event",
+    "activity",
+    "best"
+   ],
+   "steps": [
+    "Open the sidebar in Activities.",
+    "Press the filter and tap Events (new).",
+    "See each one with its date, its time and what you wanted (new).",
+    "Tick this year's and last year's to compare."
+   ],
+   "reqs": [
+    {
+     "t": "You must be able to list every event you have done, across seasons.",
+     "status": "missing",
+     "chapter": "sidebar",
+     "gap": "Only events ahead have a list. The filters in the sidebar do not offer events."
+    },
+    {
+     "t": "The list must show your result beside the date.",
+     "status": "missing",
+     "chapter": "event",
+     "gap": "An event has no result."
+    },
+    {
+     "t": "Two to five races must be comparable as activities.",
+     "status": "designed",
+     "chapter": "activities",
+     "gap": ""
+    }
+   ]
+  },
+  {
+   "id": "change-this-week",
+   "object": "session",
+   "title": "My week has fallen apart. Fix it",
+   "who": "A parent with a child off school",
+   "when": "Wednesday night",
+   "objects": [
+    "session",
+    "period",
+    "load"
+   ],
+   "steps": [
+    "Open Plan at this week.",
+    "Drag tomorrow's hard session to Saturday, or press Later.",
+    "Mark Thursday as away (new).",
+    "See if Saturday is now too much, and trim it.",
+    "Carry on. The missed one isn't made up."
+   ],
+   "reqs": [
+    {
+     "t": "Moving one session must take one drag or one key.",
+     "status": "designed",
+     "chapter": "calendar",
+     "gap": ""
+    },
+    {
+     "t": "Adapting must be previewed and must wait for a yes.",
+     "status": "designed",
+     "chapter": "load",
+     "gap": ""
+    },
+    {
+     "t": "If a move puts two hard days together, the app must say so and still allow it.",
+     "status": "missing",
+     "chapter": "calendar",
+     "gap": "Load limits weekly totals. Nothing looks at what sits next to what."
+    },
+    {
+     "t": "The app must know about days off as well as weeks away.",
+     "status": "partly",
+     "chapter": "load",
+     "gap": "Only Away this week, and rest days put in by hand."
+    },
+    {
+     "t": "Nothing missed must be added back unless you ask.",
+     "status": "partly",
+     "chapter": "home",
+     "gap": "Home promises this. Adapt could still add load to later weeks to reach a target."
+    }
+   ]
+  },
+  {
+   "id": "was-it-the-session",
+   "object": "session",
+   "title": "Did I do what I set out to do?",
+   "who": "A runner who did 5 x 1 km on the track",
+   "when": "The watch file arrives",
+   "objects": [
+    "session",
+    "activity",
+    "interval",
+    "workout"
+   ],
+   "steps": [
+    "The run comes in, and it joins to the planned session by itself.",
+    "Home says it is done and shows what you ran in place of the plan.",
+    "Press it to see each kilometre against what was asked (new).",
+    "Tap how hard it felt.",
+    "If it joined to the wrong one, unmatch it."
+   ],
+   "reqs": [
+    {
+     "t": "A recording brought in must join to a planned session on that day in the same sport, and say so with Undo.",
+     "status": "partly",
+     "chapter": "part-screenimport",
+     "gap": "GC does the joining on import, and says nothing. The Import page doesn't mention it."
+    },
+    {
+     "t": "An activity done outside must show each step against what was asked.",
+     "status": "missing",
+     "chapter": "activities",
+     "gap": "Only Train shows this, just after a ride."
+    },
+    {
+     "t": "You must be able to say how hard it felt in one press.",
+     "status": "designed",
+     "chapter": "how",
+     "gap": ""
+    },
+    {
+     "t": "A wrong match must be easy to undo.",
+     "status": "designed",
+     "chapter": "calendar",
+     "gap": ""
+    },
+    {
+     "t": "If one recording covers two planned sessions, or the other way round, you must be able to say so.",
+     "status": "missing",
+     "chapter": "how",
+     "gap": "A link is one to one in GC. A brick with parts makes this common."
+    }
+   ]
+  },
+  {
+   "id": "take-it-outside",
+   "object": "session",
+   "title": "Get tomorrow’s intervals onto my watch",
+   "who": "A runner, and any cyclist when the sun is out",
+   "when": "The night before",
+   "objects": [
+    "session",
+    "workout",
+    "account",
+    "threshold"
+   ],
+   "steps": [
+    "Pick tomorrow's session in Plan or on Home.",
+    "Choose Send to my watch (new).",
+    "It goes as steps, with your own pace or power as targets (new).",
+    "Do it outside.",
+    "The recording comes back and joins to it."
+   ],
+   "reqs": [
+    {
+     "t": "A planned session with steps must be able to go to a watch or head unit, through an account or as a file.",
+     "status": "missing",
+     "chapter": "calendar",
+     "gap": "The editor can save a workout as erg, mrc or zwo, which are for indoor bikes. Nothing is said for watches."
+    },
+    {
+     "t": "Steps must be able to carry pace or heart rate targets when they are sent.",
+     "status": "missing",
+     "chapter": "workout-editor",
+     "gap": "The kinds of file on offer are for power."
+    },
+    {
+     "t": "The app must say which of your accounts can take a planned session.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "Accounts are drawn for activities."
+    }
+   ]
+  },
+  {
+   "id": "swap-session",
+   "object": "session",
+   "title": "Same aim, but something I can face",
+   "who": "Somebody tired on a wet Tuesday",
+   "when": "They look at Home and sigh",
+   "objects": [
+    "session",
+    "workout",
+    "readiness",
+    "load"
+   ],
+   "steps": [
+    "On Home, press I'm not up to it.",
+    "Choose something you'd enjoy, or leave it.",
+    "Or pick the session in Plan and choose Easier (new).",
+    "The calendar changes for that day only.",
+    "How it went shows what you chose, with no blame."
+   ],
+   "reqs": [
+    {
+     "t": "Not being up to it must be answered with choices and no questions about why.",
+     "status": "designed",
+     "chapter": "home",
+     "gap": ""
+    },
+    {
+     "t": "You must be able to swap for an easier, shorter or different session anywhere it is shown.",
+     "status": "partly",
+     "chapter": "train",
+     "gap": "It is in Train and on Home. The panel in Plan has steps to edit, and no swap."
+    },
+    {
+     "t": "Changing one day's steps must change that day only, unless you say otherwise.",
+     "status": "partly",
+     "chapter": "workout-editor",
+     "gap": "Workout editor says this. The list of what isn't settled says it's undecided. Settle it the editor's way."
+    },
+    {
+     "t": "What a session is for must be kept, so a swap can keep the same aim.",
+     "status": "partly",
+     "chapter": "files",
+     "gap": "A Purpose tag is planned, but the panel for a session has no line for it."
+    }
+   ]
+  },
+  {
+   "id": "no-recording",
+   "object": "session",
+   "title": "I did it, but I have no recording",
+   "who": "Somebody whose strap died, or who did weights",
+   "when": "Evening, with a planned item still open",
+   "objects": [
+    "session",
+    "activity",
+    "load"
+   ],
+   "steps": [
+    "Open the day in Plan, or How it went.",
+    "Press I did it on the row (new).",
+    "Change the time if it was different.",
+    "Tap how hard it felt.",
+    "It counts, with a load worked out from time and effort (new)."
+   ],
+   "reqs": [
+    {
+     "t": "You must be able to turn a planned session into a done one in one press.",
+     "status": "partly",
+     "chapter": "how",
+     "gap": "I did it on Fri links it to something recorded. Without a recording you must add an activity."
+    },
+    {
+     "t": "A session with no recording must get a load from its time and how hard it felt, and be marked as rough.",
+     "status": "missing",
+     "chapter": "how",
+     "gap": "No chapter says how it is worked out."
+    },
+    {
+     "t": "Weights, yoga and anything else must be able to be planned and done.",
+     "status": "designed",
+     "chapter": "calendar",
+     "gap": ""
+    }
+   ]
+  },
+  {
+   "id": "new-number",
+   "object": "threshold",
+   "title": "Should I put my CP up?",
+   "who": "A time triallist after a strong month",
+   "when": "GC4 says that rides suggest 268 W",
+   "objects": [
+    "threshold",
+    "estimate",
+    "best",
+    "interval"
+   ],
+   "steps": [
+    "A quiet line in Critical Power or Zones says your rides suggest 268 W.",
+    "Press it to see the efforts behind it and the doubt.",
+    "Leave out one that wasn't fair (new).",
+    "Press Use it, from today or from the day of the effort.",
+    "See what changes: zones, and planned sessions ahead (new)."
+   ],
+   "reqs": [
+    {
+     "t": "A new number must be offered and never put in by itself.",
+     "status": "designed",
+     "chapter": "settings",
+     "gap": ""
+    },
+    {
+     "t": "The offer must name the efforts it rests on.",
+     "status": "designed",
+     "chapter": "settings",
+     "gap": ""
+    },
+    {
+     "t": "The offer must say how sure it is, and stay quiet when the change is within the doubt.",
+     "status": "partly",
+     "chapter": "settings",
+     "gap": "Critical Power gives plus or minus 11 W. The offer in Zones is for 6 W and says nothing of doubt."
+    },
+    {
+     "t": "Before you accept, it must say what will change, such as planned sessions and old activities.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "Not described."
+    },
+    {
+     "t": "The app must keep where each number came from: a test, a model, or typed.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "Lost once you accept."
+    }
+   ]
+  },
+  {
+   "id": "run-and-swim",
+   "object": "threshold",
+   "title": "And my running and swimming?",
+   "who": "A runner, or a triathlete",
+   "when": "They look at Zones and see a new number for the bike only",
+   "objects": [
+    "threshold",
+    "best",
+    "estimate",
+    "interval"
+   ],
+   "steps": [
+    "Open Zones and choose Run, then Pace.",
+    "See the critical velocity you use, and since when.",
+    "Read what your best runs suggest (new).",
+    "Use it, or go and do a test.",
+    "The same for Swim."
+   ],
+   "reqs": [
+    {
+     "t": "Power, pace and heart rate must each have dated numbers for each sport that uses them.",
+     "status": "designed",
+     "chapter": "settings",
+     "gap": ""
+    },
+    {
+     "t": "The app must suggest a critical velocity from your best runs and swims.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "GC estimates power only, and the design does not say this is new work. This matters for a design that opens with a triathlete."
+    },
+    {
+     "t": "The app must be able to suggest a threshold heart rate, or say plainly that it can't.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "No word on heart rate."
+    },
+    {
+     "t": "A calculator must take a race time and give a pace to use.",
+     "status": "partly",
+     "chapter": "part-screencalculator",
+     "gap": "VDOT is listed. The one drawn is for power."
+    }
+   ]
+  },
+  {
+   "id": "fix-history",
+   "object": "threshold",
+   "title": "My old numbers are nonsense. Put them right",
+   "who": "Somebody with years at the default 250 W",
+   "when": "Fitness for 2023 looks silly",
+   "objects": [
+    "threshold",
+    "activity",
+    "load",
+    "estimate"
+   ],
+   "steps": [
+    "Open Zones and look at the line over the years.",
+    "Pick the flat stretch.",
+    "Ask what your rides of that time suggest (new).",
+    "Accept a few steps, or type them.",
+    "A line says how many activities are being worked out again.",
+    "Undo if it looks worse."
+   ],
+   "reqs": [
+    {
+     "t": "Old activities must use the numbers that held on their day.",
+     "status": "designed",
+     "chapter": "settings",
+     "gap": ""
+    },
+    {
+     "t": "You must be able to ask for a suggestion for any date in the past.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "GC can compare and review any past range today. The design offers only the latest."
+    },
+    {
+     "t": "The app must say how many activities a change affects.",
+     "status": "partly",
+     "chapter": "settings",
+     "gap": "A line says that work is going on. It gives no count beforehand."
+    },
+    {
+     "t": "A set of zones that you shaped for one date must be kept when you move to GC4.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "GC lets each date have its own zone edges. The design uses one set of shares for every date."
+    }
+   ]
+  },
+  {
+   "id": "do-a-test",
+   "object": "threshold",
+   "title": "I want to test, properly",
+   "who": "Somebody back from illness",
+   "when": "They no longer trust their CP",
+   "objects": [
+    "threshold",
+    "session",
+    "workout",
+    "interval",
+    "estimate"
+   ],
+   "steps": [
+    "On Zones, choose Plan a test (new).",
+    "Pick one from the Library, and a day when you will be fresh.",
+    "Do it in Train or outside.",
+    "Mark it as a test. If it came from the plan, it is marked already.",
+    "Zones offers the new numbers, with the old beside them."
+   ],
+   "reqs": [
+    {
+     "t": "You must be able to go from old or doubtful numbers to a planned test.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "Testing is one of eight aims in the Library. Nothing leads there from Zones."
+    },
+    {
+     "t": "An activity from a planned test must be marked as a test by itself.",
+     "status": "missing",
+     "chapter": "activities",
+     "gap": "Tests are used in Critical Power. How they are marked in GC4 isn't said."
+    },
+    {
+     "t": "If your numbers are old, the app must say so once.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "A best goes hollow after 90 days. Your numbers never do."
+    }
+   ]
+  },
+  {
+   "id": "morning-check",
+   "object": "measure",
+   "title": "Am I run down, or just lazy?",
+   "who": "Somebody back from illness",
+   "when": "A slow morning",
+   "objects": [
+    "measure",
+    "readiness",
+    "session"
+   ],
+   "steps": [
+    "Weight and HRV come in from your account by themselves.",
+    "On Home, tap how you feel, from 1 to 5 (new).",
+    "If things look off, it says which one, against your own usual.",
+    "Press Ease the next four days, or I feel fine."
+   ],
+   "reqs": [
+    {
+     "t": "You must be able to say how you feel today in one tap, on Home.",
+     "status": "missing",
+     "chapter": "home",
+     "gap": "The file for it is planned and Home reads it. Nowhere is drawn to give it."
+    },
+    {
+     "t": "A reading must be shown against your own usual range.",
+     "status": "designed",
+     "chapter": "home",
+     "gap": ""
+    },
+    {
+     "t": "One resting heart rate must be used everywhere.",
+     "status": "partly",
+     "chapter": "settings",
+     "gap": "GC keeps one with your heart rate zones and another with HRV. The design does not say which one wins."
+    },
+    {
+     "t": "A day with no reading must say not known, and never use an old one as if it were today's.",
+     "status": "missing",
+     "chapter": "home",
+     "gap": "GC carries the last reading forward. The rule on Home covers answers, not readings."
+    }
+   ]
+  },
+  {
+   "id": "weight-history",
+   "object": "measure",
+   "title": "Bring in my weights and put wrong ones right",
+   "who": "A climber who tracks W/kg",
+   "when": "They move from a spreadsheet, or a scale weighed the dog",
+   "objects": [
+    "measure",
+    "activity"
+   ],
+   "steps": [
+    "Open your details, then Weight and heart.",
+    "Drop a CSV file on the page (new).",
+    "See a line over time, with odd ones marked (new).",
+    "Change or remove the one that is wrong.",
+    "W/kg on old rides is worked out again."
+   ],
+   "reqs": [
+    {
+     "t": "You must be able to bring in readings from a CSV file.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "GC does this. The design has no word of it, and drop is described for activities only."
+    },
+    {
+     "t": "You must be able to change or remove one reading, with Undo.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "The page is listed and not drawn."
+    },
+    {
+     "t": "You must be able to make a measure of your own, such as sleep.",
+     "status": "partly",
+     "chapter": "settings",
+     "gap": "GC has this in its settings. The design does not say where it goes."
+    }
+   ]
+  },
+  {
+   "id": "reuse-winter",
+   "object": "plantemplate",
+   "title": "Do last winter again, a bit harder",
+   "who": "A time triallist whose last winter worked",
+   "when": "October",
+   "objects": [
+    "plantemplate",
+    "period",
+    "session",
+    "load"
+   ],
+   "steps": [
+    "In Plan, choose Repeat part of the plan.",
+    "Pick last winter's phase instead of typing dates.",
+    "Choose what you planned, or what you did (new).",
+    "Say when it should end, such as the day before the event (new).",
+    "See it in the calendar, raise the load, then Use this plan."
+   ],
+   "reqs": [
+    {
+     "t": "You must be able to repeat part of a plan and see it before it is used.",
+     "status": "designed",
+     "chapter": "calendar",
+     "gap": ""
+    },
+    {
+     "t": "You must be able to pick a phase or season as the part to repeat.",
+     "status": "partly",
+     "chapter": "calendar",
+     "gap": "GC fills in the dates from one. The design doesn't say."
+    },
+    {
+     "t": "You must be able to build a plan from what you did, and not only from what was planned.",
+     "status": "missing",
+     "chapter": "calendar",
+     "gap": "GC repeats planned activities only."
+    },
+    {
+     "t": "You must be able to place a plan by the day it ends.",
+     "status": "missing",
+     "chapter": "calendar",
+     "gap": "Nothing says how you place it."
+    },
+    {
+     "t": "A plan must be able to be scaled to what you do now.",
+     "status": "partly",
+     "chapter": "load",
+     "gap": "Adapt could do it afterwards, but the two aren't joined."
+    }
+   ]
+  },
+  {
+   "id": "plan-from-others",
+   "object": "plantemplate",
+   "title": "Find a plan for my first half marathon",
+   "who": "Somebody new to racing",
+   "when": "They have entered and have no idea",
+   "objects": [
+    "plantemplate",
+    "event",
+    "session",
+    "threshold"
+   ],
+   "steps": [
+    "Open the Library and choose Plans (new).",
+    "Filter by sport, length and hours a week (new).",
+    "Read who wrote it and what the hardest week looks like (new).",
+    "Press Put it on my calendar, counting back from the event (new).",
+    "See it in the calendar, then Use this plan."
+   ],
+   "reqs": [
+    {
+     "t": "The Library must have plans beside workouts, routes and charts.",
+     "status": "missing",
+     "chapter": "library",
+     "gap": "The word template appears nowhere, and the Library has three collections."
+    },
+    {
+     "t": "A plan must show its hours, its hardest week and who wrote it before you use it.",
+     "status": "missing",
+     "chapter": "library",
+     "gap": "GC shows author and description at import."
+    },
+    {
+     "t": "A plan must be able to be placed against an event.",
+     "status": "missing",
+     "chapter": "calendar",
+     "gap": "Import has no link to events."
+    },
+    {
+     "t": "GC4 must come with a few plans, or say honestly that it has none.",
+     "status": "missing",
+     "chapter": "library",
+     "gap": "Not mentioned. Somebody has to write them."
+    }
+   ]
+  },
+  {
+   "id": "is-it-enough",
+   "object": "load",
+   "title": "Is this plan enough, and is it too much?",
+   "who": "A triathlete ten weeks out",
+   "when": "They have filled the calendar",
+   "objects": [
+    "load",
+    "event",
+    "session",
+    "period"
+   ],
+   "steps": [
+    "Open Load in Plan and pick the event.",
+    "Read whether the plan gets there, going by load alone.",
+    "Check the build against your limit.",
+    "Drag a week, or press Adapt.",
+    "Use the plan, or aim for what fits."
+   ],
+   "reqs": [
+    {
+     "t": "The app must say whether the planned load meets the target by its date, as a band.",
+     "status": "designed",
+     "chapter": "load",
+     "gap": ""
+    },
+    {
+     "t": "It must say when a target can't be reached within your limits.",
+     "status": "designed",
+     "chapter": "load",
+     "gap": ""
+    },
+    {
+     "t": "The limits must start from loads you have held before.",
+     "status": "partly",
+     "chapter": "load",
+     "gap": "The need for it is noted under Be ready. In Load you just type them."
+    },
+    {
+     "t": "With too few tests to fit the rule, Load must say so and still show the weeks.",
+     "status": "missing",
+     "chapter": "load",
+     "gap": "The rule is fitted for each sport. What a newcomer sees isn't said."
+    }
+   ]
+  },
+  {
+   "id": "when-will-i-be-fresh",
+   "object": "load",
+   "title": "When will I be fresh again?",
+   "who": "A cyclist after a stage race",
+   "when": "Heavy legs on Monday",
+   "objects": [
+    "load",
+    "period",
+    "session"
+   ],
+   "steps": [
+    "Open Fitness and form in Trends.",
+    "Follow the dashed line forward from today.",
+    "See when fatigue is back to usual if you do the plan.",
+    "Clear a day in Plan and see the line move."
+   ],
+   "reqs": [
+    {
+     "t": "The line ahead must use what is planned, and be drawn as not yet measured.",
+     "status": "designed",
+     "chapter": "trends",
+     "gap": ""
+    },
+    {
+     "t": "A season must be able to start from a load you give it, when old files are missing.",
+     "status": "partly",
+     "chapter": "settings",
+     "gap": "GC has Starting LTS on a season. The design doesn't mention it."
+    }
+   ]
+  },
+  {
+   "id": "will-i-be-ready",
+   "object": "readiness",
+   "title": "What haven’t I practised yet?",
+   "who": "A triathlete doing a first middle distance",
+   "when": "Six weeks to go",
+   "objects": [
+    "readiness",
+    "event",
+    "session",
+    "activity"
+   ],
+   "steps": [
+    "Open Am I ready? on Home.",
+    "Read down what the day asks for: done, partly, not yet, not known.",
+    "Pick Eating, and see what you have managed so far.",
+    "Press the next chance, or put one in the plan.",
+    "After it, answer one question."
+   ],
+   "reqs": [
+    {
+     "t": "Every line must show the evidence it rests on.",
+     "status": "designed",
+     "chapter": "ready",
+     "gap": ""
+    },
+    {
+     "t": "From a line you must be able to add a session that practises it.",
+     "status": "partly",
+     "chapter": "ready",
+     "gap": "It names the next chance. If there is none, nothing adds one."
+    },
+    {
+     "t": "You must be able to correct a line, and it must say that you did.",
+     "status": "missing",
+     "chapter": "ready",
+     "gap": "Some things never show in a file, such as swimming in a crowd."
+    },
+    {
+     "t": "Until the research is done, it must show tests as they were and give no finish time.",
+     "status": "partly",
+     "chapter": "ready",
+     "gap": "The text says so. The pictures show the finished idea, so the first version isn't drawn."
+    }
+   ]
+  },
+  {
+   "id": "trust-the-estimate",
+   "object": "estimate",
+   "title": "Where does this number come from?",
+   "who": "A time triallist who reads the forums",
+   "when": "268 W looks high",
+   "objects": [
+    "estimate",
+    "best",
+    "interval",
+    "threshold"
+   ],
+   "steps": [
+    "Open Critical Power for the last 90 days.",
+    "Read how well it fits, and the plus or minus.",
+    "See which efforts it is fitted to, and their dates.",
+    "Leave one out, or try another model.",
+    "Decide, and use it or don't."
+   ],
+   "reqs": [
+    {
+     "t": "It must show the model, the efforts and the doubt together.",
+     "status": "designed",
+     "chapter": "critical-power",
+     "gap": ""
+    },
+    {
+     "t": "Changing the model must never change your zones.",
+     "status": "designed",
+     "chapter": "critical-power",
+     "gap": ""
+    },
+    {
+     "t": "You must be able to leave out an effort by pressing it.",
+     "status": "partly",
+     "chapter": "critical-power",
+     "gap": "It is a rule of the shared frame, which this app is said not to use."
+    },
+    {
+     "t": "You must be able to see how the number has moved over the seasons under one model.",
+     "status": "missing",
+     "chapter": "critical-power",
+     "gap": "You can build such a chart. No tab or ready chart is named for it."
+    }
+   ]
+  },
+  {
+   "id": "my-records",
+   "object": "best",
+   "title": "What are my best times?",
+   "who": "A runner",
+   "when": "They have just had a good parkrun",
+   "objects": [
+    "best",
+    "activity",
+    "period",
+    "event"
+   ],
+   "steps": [
+    "The run comes in and Home says it is your fastest 5 km since May (new).",
+    "Press it to see your best 5 km by year.",
+    "Look at the full list, by distance for running and by time for cycling (new).",
+    "Press one to open that activity."
+   ],
+   "reqs": [
+    {
+     "t": "The app must tell you, once and plainly, when you have set a best.",
+     "status": "missing",
+     "chapter": "home",
+     "gap": "Nothing in the design does."
+    },
+    {
+     "t": "There must be a list of bests with dates for the stretch you picked.",
+     "status": "partly",
+     "chapter": "tiles",
+     "gap": "A Bests tile exists in GC and is not drawn."
+    },
+    {
+     "t": "Runners and swimmers must see bests as times over a distance.",
+     "status": "missing",
+     "chapter": "critical-power",
+     "gap": "The design speaks of powers and times. GC has peak paces for set times, and not for distances."
+    }
+   ]
+  },
+  {
+   "id": "false-best",
+   "object": "best",
+   "title": "That isn’t my best. It was a glitch",
+   "who": "A cyclist with a 1,400 W spike",
+   "when": "The curve has a silly bump",
+   "objects": [
+    "best",
+    "activity",
+    "estimate"
+   ],
+   "steps": [
+    "Point at the bump in Critical Power. It names the ride and date.",
+    "Press it to open the ride.",
+    "Fix the spike, or say this one doesn't count (new).",
+    "The curve and the estimate follow."
+   ],
+   "reqs": [
+    {
+     "t": "You must be able to fix a spike and see first what it does to your bests.",
+     "status": "designed",
+     "chapter": "activity-editor",
+     "gap": ""
+    },
+    {
+     "t": "You must be able to go from a best to the exact part of the ride it came from.",
+     "status": "missing",
+     "chapter": "critical-power",
+     "gap": "It gives the ride and date, not the part."
+    },
+    {
+     "t": "You must be able to keep a recording as it is and still leave it out of your bests.",
+     "status": "missing",
+     "chapter": "activity-editor",
+     "gap": "A motor-paced ride or a borrowed meter isn't an error to fix."
+    }
+   ]
+  }
+ ],
+ "opps": [
+  {
+   "n": "The event remembers",
+   "objects": [
+    "event",
+    "activity",
+    "raceplan",
+    "readiness",
+    "best"
+   ],
+   "what": "After the day, the event keeps your target, your result, which demands held up and one line for next time. The next event of that kind starts from it. It also gathers the evidence the finish time research needs.",
+   "who": "Anyone who races more than once. It turns each race into better advice for the next.",
+   "size": "M",
+   "needs": "A result and answers stored on the event. The page itself needs no research. Using it to forecast does."
+  },
+  {
+   "n": "Weeks to go",
+   "objects": [
+    "period",
+    "event",
+    "load",
+    "activity"
+   ],
+   "what": "Compare the run-up to this event with the run-up to others, lined up on race day and not on the first day. Ten weeks out from Lakes this year beside ten weeks out last year, with how each race went.",
+   "who": "Everyone with a few years of files. They have the answer already and can't see it.",
+   "size": "S",
+   "needs": "Past events have to be on the calendar. The app could offer to mark old races it finds. That finding needs a try on real files."
+  },
+  {
+   "n": "One day, one plan",
+   "objects": [
+    "event",
+    "course",
+    "setup",
+    "raceplan",
+    "threshold",
+    "workout"
+   ],
+   "what": "The event holds the course, the setup and the race plan together. Change the setup or the wind and the numbers on the event follow. Ride the plan in Train as a rehearsal, and Am I ready? counts it as practice.",
+   "who": "Time triallists and triathletes. The parts are all designed, and nothing joins them.",
+   "size": "M",
+   "needs": "Pacing has not been checked against a real ride. That comes first."
+  },
+  {
+   "n": "A season that worked, made into a plan",
+   "objects": [
+    "period",
+    "activity",
+    "plantemplate",
+    "load",
+    "session"
+   ],
+   "what": "Pick a past stretch, what you really did and not what you planned, and make it a plan. It is scaled to your numbers now and placed so it ends on your event.",
+   "who": "Self-coached people with ten years of files, who have no coach but have their own best winter.",
+   "size": "M",
+   "needs": "How to scale it safely. Use the load limits already in Load."
+  },
+  {
+   "n": "Changes over time, on one line",
+   "objects": [
+    "threshold",
+    "measure",
+    "setup",
+    "period",
+    "best",
+    "event"
+   ],
+   "what": "One line for each dated thing: CP, weight, position, phases and time off, over the same years as your bests. Pick a jump in your best and see what else changed then. It shows what happened together and does not say what caused it.",
+   "who": "People looking for what made the difference. Somebody back from illness can see the gap and the climb out.",
+   "size": "S",
+   "needs": "Time off has to be kept as dates that charts can draw. Now it is planned for the advice file only."
+  },
+  {
+   "n": "Training days that know your life",
+   "objects": [
+    "athlete",
+    "session",
+    "period",
+    "load"
+   ],
+   "what": "Say once how long you have on each day. Adapt, plans you bring in and swaps on Home all fit inside it, and an away week or a trip overrides it.",
+   "who": "The person with little time, which is who GC4 is for.",
+   "size": "M",
+   "needs": ""
+  }
+ ]
+}
