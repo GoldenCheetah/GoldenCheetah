@@ -9,6 +9,7 @@
 #include "ActivityChartWindow.h"
 #include "RangeSlider.h"
 #include "ReferenceLineDialog.h"
+#include "RollingMean.h"
 #include "RideMapWindow.h"
 #include "SmallPlot.h"
 #include "UserData.h"
@@ -182,6 +183,10 @@ void testDescribed(Context *context, RideItem *ride)
         s = find(smooth, "watts");
         check("nor when it is smoothed", s && std::isnan(at(s, 200)) && std::isfinite(at(s, 99)) && std::isfinite(at(s, 300)));
         check("the first seconds are the mean of what there was so far", s && closeTo(at(s, 0), 100) && closeTo(at(s, 4), 102), n(at(s, 0)) + ", " + n(at(s, 4)));
+        check("and then of 10 samples in 10 seconds, not 11", s && closeTo(at(s, 10), 105.5) && closeTo(at(s, 50), 145.5), n(at(s, 10)) + ", " + n(at(s, 50)));
+        const std::vector<double> times = { 0, 1, 2, 8, 9, 15, 30 }, values(7, 150.);
+        const std::vector<double> over = rollingMean(times, values, 5, 30);
+        check("a gap that is just longer than it is smoothed over has the value before, and a longer one nothing", closeTo(over[7], 150) && closeTo(over[14], 150) && over[21] == 0 && closeTo(over[30], 150));
     }
 
     // zones of what the user has made, which may have the metric before them
@@ -312,7 +317,7 @@ void testActivity(Context *context, RideItem *ride)
                 double total = 0;
                 int count = 0;
                 if (over == 1) { total = seconds[at]->value(entry.type); count = 1; }
-                else for (const RideFilePoint *p : seconds) if (p->secs <= at && p->secs >= at - over) { total += p->value(entry.type); count++; }
+                else for (const RideFilePoint *p : seconds) if (p->secs <= at && p->secs > at - over) { total += p->value(entry.type); count++; }
                 if (count && !(std::abs(y[at] - total / count) < 1e-6 * qMax(1.0, std::abs(total / count)))) { wrong << QString("%1 at %2 is %3 not %4").arg(entry.id).arg(at).arg(y[at]).arg(total / count); break; }
             }
         }
