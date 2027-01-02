@@ -17,9 +17,6 @@
  */
 
 #include "LTMSettings.h"
-#include "MainWindow.h"
-#include "LTMTool.h"
-#include "Colors.h" //dpixfactor
 #include "Context.h"
 #include "LTMChartParser.h"
 #include "Utils.h"
@@ -28,67 +25,6 @@
 #include <qwt_plot.h>
 #include <qwt_symbol.h>
 #include <qwt_plot_curve.h>
-
-
-/*----------------------------------------------------------------------
- * EDIT CHART DIALOG
- *--------------------------------------------------------------------*/
-EditChartDialog::EditChartDialog(Context *context, LTMSettings *settings, QList<LTMSettings>presets) :
-    QDialog(context->mainWindow, Qt::Dialog), context(context), settings(settings), presets(presets)
-{
-    setWindowTitle(tr("Enter Chart Name"));
-
-    QVBoxLayout *mainLayout = new QVBoxLayout(this);
-
-    // Metric Name
-    mainLayout->addSpacing(5);
-
-    chartName = new QLineEdit;
-    mainLayout->addWidget(chartName);
-    mainLayout->addStretch();
-
-    // Buttons
-    QHBoxLayout *buttonLayout = new QHBoxLayout;
-    buttonLayout->addStretch();
-    okButton = new QPushButton(tr("&OK"), this);
-    cancelButton = new QPushButton(tr("&Cancel"), this);
-    buttonLayout->addWidget(cancelButton);
-    buttonLayout->addWidget(okButton);
-    mainLayout->addLayout(buttonLayout);
-
-    // make it wide enough
-    setMinimumWidth(250 *dpiXFactor);
-
-    // connect up slots
-    connect(okButton, SIGNAL(clicked()), this, SLOT(okClicked()));
-    connect(cancelButton, SIGNAL(clicked()), this, SLOT(cancelClicked()));
-}
-
-void
-EditChartDialog::okClicked()
-{
-    // mustn't be blank
-    if (chartName->text() == "") {
-        QMessageBox::warning( 0, tr("Entry Error"), tr("Name is blank"));
-        return;
-    }
-
-    // does it already exist?
-    foreach (LTMSettings chart, presets) {
-        if (chart.name == chartName->text()) {
-            QMessageBox::warning( 0, tr("Entry Error"), tr("Chart already exists"));
-            return;
-        }
-    }
-
-    settings->name = chartName->text();
-    accept();
-}
-void
-EditChartDialog::cancelClicked()
-{
-    reject();
-}
 
 /*----------------------------------------------------------------------
  * Write to charts.xml
@@ -139,25 +75,43 @@ LTMSettings::readChartXML(QDir home, bool useMetricUnits, QList<LTMSettings> &ch
     }
 }
 
+// the curves of a PMC in the charts we ship, which are not metrics. Their words were translated as those of LTMTool
+static const struct { const char *symbol, *name; } pmcNames[] = {
+    { "atiss_lts", QT_TRANSLATE_NOOP("LTMTool", "Aerobic TISS Long Term Stress") },
+    { "atiss_sts", QT_TRANSLATE_NOOP("LTMTool", "Aerobic TISS Short Term Stress") },
+    { "antiss_lts", QT_TRANSLATE_NOOP("LTMTool", "Anaerobic TISS Long Term Stress") },
+    { "antiss_sts", QT_TRANSLATE_NOOP("LTMTool", "Anaerobic TISS Short Term Stress") },
+    { "coggan_ctl", QT_TRANSLATE_NOOP("LTMTool", "Coggan Chronic Training Load") },
+    { "coggan_atl", QT_TRANSLATE_NOOP("LTMTool", "Coggan Acute Training Load") },
+    { "coggan_tsb", QT_TRANSLATE_NOOP("LTMTool", "Coggan Training Stress Balance") },
+    { "skiba_lts", QT_TRANSLATE_NOOP("LTMTool", "Skiba Long Term Stress") },
+    { "skiba_sts", QT_TRANSLATE_NOOP("LTMTool", "Skiba Short Term Stress") },
+    { "skiba_sb", QT_TRANSLATE_NOOP("LTMTool", "Skiba Stress Balance") },
+    { "triscore_lts", QT_TRANSLATE_NOOP("LTMTool", "TriScore Long Term Stress") },
+    { "triscore_sts", QT_TRANSLATE_NOOP("LTMTool", "TriScore Short Term Stress") },
+    { "triscore_sb", QT_TRANSLATE_NOOP("LTMTool", "TriScore Stress Balance") },
+    { "trimp_lts", QT_TRANSLATE_NOOP("LTMTool", "TRIMP Long Term Stress") },
+    { "trimp_sts", QT_TRANSLATE_NOOP("LTMTool", "TRIMP Short Term Stress") },
+    { "trimp_sb", QT_TRANSLATE_NOOP("LTMTool", "TRIMP Stress Balance") },
+    { "trimp_lr", QT_TRANSLATE_NOOP("LTMTool", "TRIMP LTS Ramp") },
+};
+
 void
 LTMSettings::translateMetrics(bool useMetricUnits)
 {
     const RideMetricFactory &factory = RideMetricFactory::instance();
-    QList<MetricDetail> pmMetrics;
     // run over all chart metrics and replace name and unit
     for (int j=0; j<metrics.count(); j++){
-        // PMC metrics have their own translated catalogue outside RideMetricFactory.
+        // PMC curves are not known to RideMetricFactory
         MetricDetail &metric = metrics[j];
         if (metric.type == METRIC_PM) {
-            if (pmMetrics.isEmpty())
-                pmMetrics = LTMTool::providePMmetrics();
-
-            for (const MetricDetail &pm : pmMetrics) {
-                if (pm.symbol != metric.symbol) continue;
+            for (const auto &pmc : pmcNames) {
+                if (metric.symbol != pmc.symbol) continue;
+                const QString name = QCoreApplication::translate("LTMTool", pmc.name);
                 // Keep custom legend labels and the chart's axis units.
                 if (metric.uname == metric.name)
-                    metric.uname = pm.name;
-                metric.name = pm.name;
+                    metric.uname = name;
+                metric.name = name;
                 break;
             }
             continue;

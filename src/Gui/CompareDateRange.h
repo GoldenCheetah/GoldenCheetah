@@ -27,12 +27,12 @@ class RideFileCache;
 #include <QColor>
 #include <QDate>
 #include <QString>
+#include <memory>
 
 class CompareDateRange
 {
     public:
-        CompareDateRange() : context(NULL), sourceContext(NULL), checked(false), cache(NULL) {}
-        ~CompareDateRange();
+        CompareDateRange() : context(NULL), sourceContext(NULL), checked(false) {}
 
         Context *context;
         QString name;
@@ -45,10 +45,11 @@ class CompareDateRange
         bool isChecked() const { return checked; }
         void setChecked(bool x) { checked=x; }
 
+        // the bests of its activities as they are now. Only good until it is next asked for them
         RideFileCache *rideFileCache();
 
     private:
-        RideFileCache *cache;
+        std::shared_ptr<RideFileCache> cache; // these are copied
 };
 
 #endif

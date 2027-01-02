@@ -89,7 +89,7 @@ class OverviewConfigDialog : public QDialog
 
         void removeItem();
         void exportChart();
-        void close();
+        void done(int result) override;
 
     protected:
 

@@ -21,6 +21,7 @@
 #include "RideMetric.h"
 #include "RideFile.h"
 #include "RideFileCache.h"
+#include "RideFileCommand.h"
 #include "RideMetadata.h"
 #include "IntervalItem.h"
 #include "Route.h"
@@ -235,6 +236,7 @@ RideFile *RideItem::ride(bool open)
     connect(ride_, SIGNAL(modified()), this, SLOT(modified()));
     connect(ride_, SIGNAL(saved()), this, SLOT(saved()));
     connect(ride_, SIGNAL(reverted()), this, SLOT(reverted()));
+    connect(ride_->command, &RideFileCommand::endCommand, this, &RideItem::forgetIntervalBests); // modified() is later, and not for an undo
 
     return ride_;
 }
@@ -256,11 +258,42 @@ RideItem::~RideItem()
 RideFileCache *
 RideItem::fileCache()
 {
-    if (!fileCache_) {
+    if (!fileCache_ && part_ && ride_) {
+        // what was saved for the file is about the whole ride
+        fileCache_ = RideFileCache::createCacheFor(ride_);
+    } else if (!fileCache_) {
         fileCache_ = new RideFileCache(context, fileName, getWeight(), ride());
         if (isDirty()) fileCache_->refresh(ride_); // refresh from what we have now !
     }
     return fileCache_;
+}
+
+QVector<double>
+RideItem::bestsOf(const Specification &spec, RideFile::SeriesType series)
+{
+    // not while it is locked, as opening it may ask for them too
+    RideFile *file = ride();
+    if (!file) return QVector<double>();
+
+    const bool perKg = series == RideFile::wattsKg || series == RideFile::aPowerKg;
+    const auto key = std::make_tuple(int(series), spec.secsStart(), spec.secsEnd(), file->recIntSecs(), perKg ? file->getWeight() : 0.0);
+    {
+        QMutexLocker locker(&intervalBestsLock);
+        if (const auto had = intervalBests.constFind(key); had != intervalBests.constEnd()) return *had;
+    }
+    const QVector<double> bests = RideFileCache::meanMaxOf(file, spec, series);
+
+    // a stretch that is being dragged is another at each step, so only those of the intervals it has are kept
+    if (std::none_of(intervals_.constBegin(), intervals_.constEnd(), [&](const IntervalItem *i) { return i->start == spec.secsStart() && i->stop == spec.secsEnd(); })) return bests;
+    QMutexLocker locker(&intervalBestsLock);
+    return *intervalBests.insert(key, bests);
+}
+
+void
+RideItem::forgetIntervalBests()
+{
+    QMutexLocker locker(&intervalBestsLock);
+    intervalBests.clear();
 }
 
 void
@@ -274,6 +307,7 @@ RideItem::setRide(RideFile *overwrite)
         connect(ride_, SIGNAL(modified()), this, SLOT(modified()));
         connect(ride_, SIGNAL(saved()), this, SLOT(saved()));
         connect(ride_, SIGNAL(reverted()), this, SLOT(reverted()));
+        connect(ride_->command, &RideFileCommand::endCommand, this, &RideItem::forgetIntervalBests);
 
         // update status
         setDirty(true);
@@ -358,6 +392,7 @@ RideItem::notifyRideDataChanged()
 
     // wipe user data
     userCache.clear();
+    forgetIntervalBests();
 
     // force a recompute of derived data series
     if (ride_) {
@@ -402,6 +437,7 @@ RideItem::saved()
 void
 RideItem::reverted()
 {
+    forgetIntervalBests();
     setDirty(false);
     isstale=true;
     refresh();
@@ -450,6 +486,7 @@ RideItem::close()
     }
 
     // and the cpx data
+    forgetIntervalBests();
     if (fileCache_) {
     	delete fileCache_;
 	fileCache_=NULL;
@@ -1051,7 +1088,7 @@ RideItem::updateIntervals()
                                 tr("1 minute"), tr("5 minutes"), tr("10 minutes"), tr("20 minutes"), tr("30 minutes"), tr("45 minutes"),
                                 tr("1 hour") };
 
-        bool metric = appsettings->value(this, context->athlete->paceZones(f->isSwim())->paceSetting(), GlobalContext::context()->useMetricUnits).toBool();
+        bool metric = context->athlete->paceZones(f->isSwim())->metricPace();
         for(int i=0; durations[i] != 0; i++) {
 
             // go hunting for best peak
@@ -1527,8 +1564,7 @@ RideItem::updateIntervals()
         // add one for each
         foreach(struct Match match, f->wprimeData()->matches) {
 
-            // anything under 2000joules isn't worth worrying about
-            if (match.cost > 2000) {
+            if (match.cost > WPrime::leastMatch) {
 
                 // create a new interval item
                 IntervalItem *intervalItem = new IntervalItem(this, "", // will update name once AP computed

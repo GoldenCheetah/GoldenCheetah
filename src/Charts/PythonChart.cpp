@@ -17,7 +17,10 @@
  */
 
 #include "PythonChart.h"
+#include "ChartHost.h"
 #include "PythonEmbed.h"
+#include "PythonScript.h"
+#include "ScriptQueue.h"
 #include "PythonSyntax.h"
 
 #include "Colors.h"
@@ -25,8 +28,6 @@
 #include "AbstractView.h"
 #include "RideFileCommand.h"
 #include "HelpWhatsThis.h"
-
-#include <QtConcurrent>
 
 #include <QWebEngineSettings>
 
@@ -36,249 +37,27 @@
 #endif
 #include <Python.h>
 
-// unique identifier for each chart
-static int id=0;
-
 PythonConsole::PythonConsole(Context *context, PythonHost *pythonHost, QWidget *parent)
-    : QTextEdit(parent)
-    , context(context), localEchoEnabled(true), pythonHost(pythonHost)
-{
-    setSizePolicy(QSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding));
-    setFrameStyle(QFrame::NoFrame);
-    setAcceptRichText(false);
-    document()->setMaximumBlockCount(512); // lets not get carried away!
-    putData(GColor(CPLOTMARKER), QString(tr("Python Console (%1)").arg(python->version)));
-    putData(GCColor::invertColor(GColor(CPLOTBACKGROUND)), "\n>>> ");
-
-    connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
-    connect(context, SIGNAL(rMessage(QString)), this, SLOT(rMessage(QString)));
-
-    // history position
-    hpos=0;
-
-    // set unique runtimeid name
-    chartid = QString("gc%1").arg(id++);
-
-    configChanged(0);
-}
+    : ScriptConsole(context, parent, tr("Python Console (%1)").arg(python->version), ">>> ", pythonHost->id()), pythonHost(pythonHost) {}
 
 void
-PythonConsole::configChanged(qint32)
+PythonConsole::evaluate(const QString &line)
 {
-    QFont courier("Courier", QFont().pointSize());
-    setFont(courier);
-    QPalette p = palette();
-    p.setColor(QPalette::Base, GColor(CPLOTBACKGROUND));
-    p.setColor(QPalette::Text, GCColor::invertColor(GColor(CPLOTBACKGROUND)));
-    setPalette(p);
-    setStyleSheet(AbstractView::ourStyleSheet());
-}
+    QList<RideFile *> editedRideFiles;
+    ScriptContext given(context, nullptr, nullptr, true, pythonHost->readOnly(), &editedRideFiles);
+    ScriptOutput output;
+    pythonHost->give(given, output);
 
-void
-PythonConsole::rMessage(QString x)
-{
-    putData(GColor(CPLOTMARKER), x);
-}
+    const QString said = python->runline(given, line);
 
-void PythonConsole::putData(QColor color, QString string)
-{
-    // change color...
-    setTextColor(color);
-    putData(string);
-}
-
-
-void PythonConsole::putData(QString data)
-{
-    insertPlainText(QString(data));
-
-    QScrollBar *bar = verticalScrollBar();
-    bar->setValue(bar->maximum());
-}
-
-void PythonConsole::setLocalEchoEnabled(bool set)
-{
-    localEchoEnabled = set;
-}
-
-void PythonConsole::keyPressEvent(QKeyEvent *e)
-{
-    switch (e->key()) {
-    case Qt::Key_Up:
-        if (hpos) {
-            hpos--;
-            setCurrentLine(history[hpos]);
-        }
-        break;
-
-    case Qt::Key_Down:
-        if (hpos < history.count()-1) {
-            hpos++;
-            setCurrentLine(history[hpos]);
-        }
-        break;
-
-    // you can always go to the right
-    case Qt::Key_Right:
-        QTextEdit::keyPressEvent(e);
-        break;
-
-    // you can only delete or move left from past first character
-    case Qt::Key_Left:
-    case Qt::Key_Backspace:
-        if (textCursor().positionInBlock() > promptStartIndex) QTextEdit::keyPressEvent(e);
-        break;
-
-    case Qt::Key_Home:
-        {
-            QTextCursor moveHome = textCursor();
-            moveHome.setPosition(textCursor().block().position() + promptStartIndex, QTextCursor::MoveAnchor);
-            setTextCursor(moveHome);
-        }
-        break;
-
-    case Qt::Key_Escape: // R typically uses ESC to cancel
-    case Qt::Key_C:
-        {
-
-            Qt::KeyboardModifiers kmod = static_cast<QInputEvent*>(e)->modifiers();
-            bool ctrl = (kmod & Qt::ControlModifier) != 0;
-
-            if (e->key() == Qt::Key_Escape || ctrl) {
-
-                // are we doing something?
-                python->cancel();
-
-                // ESC or ^C needs to clear program and go to next line
-                python->program.clear();
-
-                QTextCursor move = textCursor();
-                move.movePosition(QTextCursor::End);
-                setTextCursor(move);
-
-                // new prompt
-                putData("\n");
-                putData(GCColor::invertColor(GColor(CPLOTBACKGROUND)), ">>> ");
-
-            } else {
-                // normal C just do the usual
-                if (localEchoEnabled) QTextEdit::keyPressEvent(e);
-            }
-        }
-        break;
-
-    case Qt::Key_Enter:
-    case Qt::Key_Return:
-    {
-        QTextCursor move = textCursor();
-        move.movePosition(QTextCursor::End);
-        setTextCursor(move);
-
-        QString line = currentLine();
-        if (line.length() > promptStartIndex) line = line.mid(promptStartIndex, line.length() - promptStartIndex);
-        else line = "";
-
-        putData("\n");
-
-        if (line != "") {
-
-            history << line;
-            hpos = history.count();
-
-            // lets run it
-            //qDebug()<<"RUN:" << line;
-
-            // set the context for the call
-            if (pythonHost->chart()) {
-                python->canvas = pythonHost->chart()->canvas;
-                python->chart = pythonHost->chart();
-                python->perspective = pythonHost->chart()->myPerspective;
-            }
-
-            try {
-
-                // replace $$ with chart identifier (to avoid shared data)
-                line = line.replace("$$", chartid);
-
-                bool readOnly = pythonHost->readOnly();
-                QList<RideFile *> editedRideFiles;
-                python->cancelled = false;
-                python->runline(ScriptContext(context, nullptr, nullptr, true, readOnly, &editedRideFiles), line);
-
-                // finish up commands on edited rides
-                foreach (RideFile *f, editedRideFiles) {
-                    f->command->endLUW();
-                }
-
-                // the run command should result in some messages being generated
-                putData(GColor(CPLOTMARKER), python->messages.join(""));
-                python->messages.clear();
-
-            } catch(std::exception& ex) {
-
-                putData(QColor(Qt::red), QString("%1\n").arg(QString(ex.what())));
-                putData(QColor(Qt::red), python->messages.join("\n"));
-                python->messages.clear();
-
-            } catch(...) {
-
-                putData(QColor(Qt::red), "error: general exception.\n");
-                putData(QColor(Qt::red), python->messages.join("\n"));
-                python->messages.clear();
-
-            }
-
-            // clear context
-            python->canvas = NULL;
-            python->perspective = NULL;
-            python->chart = NULL;
-        }
-
-        // prompt ">"
-        putData(GCColor::invertColor(GColor(CPLOTBACKGROUND)), ">>> ");
-    }
-    break;
-
-    default:
-        if (localEchoEnabled) QTextEdit::keyPressEvent(e);
-        emit getData(e->text().toLocal8Bit());
+    // finish up commands on edited rides
+    foreach (RideFile *f, editedRideFiles) {
+        f->command->endLUW();
     }
 
-    // if we edit or anything reset the history position
-    if (e->key()!= Qt::Key_Up && e->key()!=Qt::Key_Down) hpos = history.count();
-}
-
-void
-PythonConsole::setCurrentLine(QString p)
-{
-    QTextCursor select = textCursor();
-
-    select.select(QTextCursor::LineUnderCursor);
-    select.removeSelectedText();
-    putData(GCColor::invertColor(GColor(CPLOTBACKGROUND)), ">>> ");
-    putData(p);
-}
-
-QString
-PythonConsole::currentLine()
-{
-    return textCursor().block().text().trimmed();
-}
-
-void PythonConsole::mousePressEvent(QMouseEvent *e)
-{
-    Q_UNUSED(e)
-    setFocus();
-}
-
-void PythonConsole::mouseDoubleClickEvent(QMouseEvent *e)
-{
-    Q_UNUSED(e)
-}
-
-void PythonConsole::contextMenuEvent(QContextMenuEvent *e)
-{
-    Q_UNUSED(e)
+    // the run command should result in some messages being generated
+    putData(GColor(CPLOTMARKER), said);
+    pythonHost->draw(output);
 }
 
 PythonChart::PythonChart(Context *context, bool ridesummary) : GcChartWindow(context), context(context), ridesummary(ridesummary)
@@ -296,6 +75,10 @@ PythonChart::PythonChart(Context *context, bool ridesummary) : GcChartWindow(con
     QVBoxLayout *clv = new QVBoxLayout(c);
     web = new QCheckBox(tr("Web charting"), this);
     clv->addWidget(web);
+    deprecated = new QLabel(tr("Web charts are deprecated. This one still works, but new ones can't be made. "
+                               "Draw with GC.setChart() and GC.addCurve() instead."), this);
+    deprecated->setWordWrap(true);
+    clv->addWidget(deprecated);
 
     // sert no render widget
     canvas=NULL;
@@ -336,6 +119,8 @@ PythonChart::PythonChart(Context *context, bool ridesummary) : GcChartWindow(con
         setScript("##\n## Python program will run on selection.\n##\n");
 
         leftsplitter->addWidget(script);
+        runs = new PythonScript(context, this);
+        connect(runs, &ChartScript::ended, this, &PythonChart::scriptEnded);
         console = new PythonConsole(context, this, this);
         console->setSizePolicy(QSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding));
         leftsplitter->addWidget(console);
@@ -357,45 +142,20 @@ PythonChart::PythonChart(Context *context, bool ridesummary) : GcChartWindow(con
         sizes << 300 << 500;
         splitter->setSizes(sizes);
 
-        // passing data across python and gui threads
-        connect(this, SIGNAL(setUrl(QUrl)), this, SLOT(webpage(QUrl)));
-
-        if (ridesummary) {
-            connect(this, SIGNAL(rideItemChanged(RideItem*)), this, SLOT(runScript()));
-            connect(context, SIGNAL(rideChanged(RideItem*)), this, SLOT(runScript()));
-
-            // refresh when comparing
-            connect(context, SIGNAL(compareIntervalsStateChanged(bool)), this, SLOT(runScript()));
-            connect(context, SIGNAL(compareIntervalsChanged()), this, SLOT(runScript()));
-
-            // refresh when intervals are selected
-            connect(context, SIGNAL(intervalSelected()), this, SLOT(runScript()));
-
-        } else {
-            connect(this, SIGNAL(dateRangeChanged(DateRange)), this, SLOT(runScript()));
-
-            // refresh when comparing
-            connect(context, SIGNAL(compareDateRangesStateChanged(bool)), this, SLOT(runScript()));
-            connect(context, SIGNAL(compareDateRangesChanged()), this, SLOT(runScript()));
-        }
-
+        // when a ride or date range is selected, or what is being compared changes
         // we apply BOTH filters, so update when either change
-        connect(context, SIGNAL(filterChanged()), this, SLOT(runScript()));
-        connect(context, SIGNAL(homeFilterChanged()), this, SLOT(runScript()));
+        host()->watch((ridesummary ? ChartHost::Ride | ChartHost::Samples | ChartHost::Intervals | ChartHost::CompareIntervals
+                                   : ChartHost::Dates | ChartHost::CompareDates | ChartHost::PerspectiveFilter | ChartHost::PerspectiveChanged)
+                      | ChartHost::Filters | ChartHost::Theme | ChartHost::Units | ChartHost::Settings);
+        connect(host(), SIGNAL(changed(int)), this, SLOT(runScript()));
 
         // reveal controls
         connect(showCon, SIGNAL(stateChanged(int)), this, SLOT(showConChanged(int)));
         connect(web, SIGNAL(stateChanged(int)), this, SLOT(showWebChanged(int)));
 
         // config changes
-        connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
+        connect(host(), SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
         configChanged(CONFIG_APPEARANCE);
-
-        // filter ESC so we can stop scripts
-        installEventFilter(this);
-        installEventFilter(console);
-        installEventFilter(splitter);
-        installEventFilter(canvas);
     } else {
         // not starting
         noPython = new QLabel(tr("Warning: Python is disabled"), this);
@@ -416,6 +176,15 @@ PythonChart::~PythonChart()
 {
     if (canvas) delete canvas->page();
     removePage();
+}
+
+void
+PythonChart::setAsWeb(bool x)
+{
+    if (python && python->loaded) setWeb(x);
+    else web->setChecked(x); // so that it is saved again
+    web->setHidden(!x);
+    deprecated->setHidden(!x);
 }
 
 // switch between rendering to a web page and rendering to a chart page
@@ -460,15 +229,6 @@ PythonChart::setWeb(bool x)
         // setup the chart
         plot = new GenericChart(NULL,context); //XXX todo: null to avoid crash on close...
         renderlayout->insertWidget(0,plot);
-
-        // signals to update it
-        connect(this, SIGNAL(emitChart(QString,int,bool,int,bool,int)), plot, SLOT(initialiseChart(QString,int,bool,int,bool,int)));
-        connect(this, SIGNAL(emitCurve(QString,QVector<double>,QVector<double>,QStringList, QString,QString,QStringList,QStringList,int,int,int,QString,int,bool,bool,bool,bool)),
-                plot,   SLOT( addCurve(QString,QVector<double>,QVector<double>,QStringList,QString,QString,QStringList,QStringList,int,int,int,QString,int,bool,bool,bool,bool)));
-        connect(this, SIGNAL(emitAxis(QString,bool,int,double,double,int,QString,QString,bool,QStringList)),
-                plot,   SLOT(configureAxis(QString,bool,int,double,double,int,QString,QString,bool,QStringList)));
-        //connect(this,SIGNAL(emitAnnotation(QString,QStringList)), plot,  SLOT(annotateLabel(QString,QStringList))); // XXX fixme
-
     }
 
     // set the check state!
@@ -476,31 +236,7 @@ PythonChart::setWeb(bool x)
 
     // config changed...
     configChanged(0);
-}
-
-bool
-PythonChart::eventFilter(QObject *, QEvent *e)
-{
-    // running script, just watch of escape
-    if (python->chart) {
-
-        // is it an ESC key?
-        if (e->type() == QEvent::KeyPress && static_cast<QKeyEvent*>(e)->key() == Qt::Key_Escape) {
-            // stop!
-            python->cancel();
-            return true;
-        }
-
-        // otherwise lets just ignore it while active
-        return false;
-    }
-
-    // on resize event scale the display
-    if (e->type() == QEvent::Resize) {
-        //canvas->fitInView(canvas->sceneRect(), Qt::KeepAspectRatio);
-    }
-
-    return false;
+    runScript();
 }
 
 void
@@ -523,12 +259,12 @@ PythonChart::configChanged(qint32)
     // refresh highlighter
     if (syntax) delete syntax;
     syntax = new PythonSyntax(script->document(), GCColor::isPaletteDark(palette));
-    runScript();
 }
 
 void
 PythonChart::setConsole(bool show)
 {
+    consoleSaved = show;
     if (showCon) showCon->setChecked(show);
 }
 
@@ -575,99 +311,46 @@ PythonChart::setState(QString)
     //if (python && splitter && b != "") splitter->restoreState(QByteArray(b.toLatin1()));
 }
 
-// this is executed in its own thread.
-void
-PythonChart::execScript(PythonChart *chart)
-{
-    QString line = chart->script->toPlainText();
-
-    // replace $$ with chart identifier (to avoid shared data)
-    line = line.replace("$$", chart->console->chartid);
-
-    python->runline(ScriptContext(chart->context), line);
-}
-
 void
 PythonChart::runScript()
 {
     // don't run until we can be seen!
     if (!isVisible()) return;
 
-    if (script->toPlainText() != "") {
+    runs->text = script->toPlainText();
+    runs->filterBy(myPerspective);
+    runs->name = title();
+    runs->pages = canvas != NULL;
+    runs->run();
+}
 
-        // if it is running another for us?
-        if (python->chart == this) python->cancel();
+void
+PythonChart::scriptEnded(const ScriptOutput &output)
+{
+    // output on console
+    if (!output.said.isEmpty()) console->putData(GColor(CPLOTMARKER), output.said + "\n\n");
 
-        // hourglass .. for long running ones this helps user know its busy
-        QApplication::setOverrideCursor(Qt::WaitCursor);
+    setUpdatesEnabled(false);
+    draw(output);
+    if (plot) plot->finaliseChart(); // polish  the chart if needed
+    setUpdatesEnabled(true);
+}
 
-        // turn off updates for a sec
-        setUpdatesEnabled(false);
+QString PythonChart::id() const { return runs->id; }
 
-        // run it !!
-        python->canvas = canvas;
-        python->chart = this;
-        python->perspective = myPerspective;
+void
+PythonChart::give(ScriptContext &to, ScriptOutput &output)
+{
+    runs->filterBy(myPerspective);
+    output.pages = canvas != NULL;
+    runs->give(to, &output);
+}
 
-        // set default page size
-        //python->width = python->height = 0; // sets the canvas to the window size
-
-        // set to defaults with gc applied
-        python->cancelled = false;
-
-        try {
-
-            // run it
-            QFutureWatcher<void>watcher;
-            QFuture<void>f= QtConcurrent::run(execScript,this);
-
-            // wait for it to finish -- remember ESC can be pressed to cancel
-            watcher.setFuture(f);
-            QEventLoop loop;
-            connect(&watcher, SIGNAL(finished()), &loop, SLOT(quit()));
-            loop.exec();
-
-            // output on console
-            if (python->messages.count()) {
-                console->putData(GColor(CPLOTMARKER), python->messages.join("\n"));
-                python->messages.clear();
-            }
-
-        } catch(std::exception& ex) {
-
-            console->putData(QColor(Qt::red), QString("\n%1\n").arg(QString(ex.what())));
-            console->putData(QColor(Qt::red), python->messages.join(""));
-            python->messages.clear();
-
-        } catch(...) {
-
-            console->putData(QColor(Qt::red), "\nerror: general exception.\n");
-            console->putData(QColor(Qt::red), python->messages.join(""));
-            python->messages.clear();
-
-        }
-
-        // polish  the chart if needed
-        if (plot) plot->finaliseChart();
-
-        // turn off updates for a sec
-        setUpdatesEnabled(true);
-
-        // reset cursor
-        QApplication::restoreOverrideCursor();
-
-        // if the program expects more we clear it, otherwise
-        // weird things can happen!
-        //python->R->program.clear();
-
-        // scale to fit and center on output
-        //canvas->fitInView(canvas->sceneRect(), Qt::KeepAspectRatio);
-
-        // clear context
-        python->canvas = NULL;
-        python->chart = NULL;
-        python->perspective = NULL;
-    }
+void
+PythonChart::draw(const ScriptOutput &output)
+{
+    if (plot) output.drawOn(*plot);
+    if (!output.page.isEmpty()) webpage(output.page);
 }
 
 // rendering to a web page

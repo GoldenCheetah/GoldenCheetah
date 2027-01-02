@@ -606,7 +606,6 @@ GSettings::upgradeGlobal() {
     migrateValue(GC_ANTIALIAS);
     migrateValue(GC_RIDESCROLL);
     migrateValue(GC_RIDEHEAD);
-    migrateValue(GC_SHADEZONES);
     migrateValue(GC_GARMIN_SMARTRECORD);
     migrateValue(GC_GARMIN_HWMARK);
     migrateValue(GC_DPFG_TOLERANCE);

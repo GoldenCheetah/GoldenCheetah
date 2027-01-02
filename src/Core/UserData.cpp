@@ -19,12 +19,14 @@
 #include "UserData.h"
 
 #include "RideNavigator.h"
+#include "SearchBox.h"
 #include "AthleteTab.h"
 #include "HelpWhatsThis.h"
 #include "SpecialFields.h"
 #include "Utils.h"
 
 #include <QTextEdit> // for parsing trademark symbols (!)
+#include <QColorDialog>
 
 UserData::UserData() 
     : name(""), units(""), formula(""), zstring(""), color(QColor(0,0,0)), rideItem(NULL)

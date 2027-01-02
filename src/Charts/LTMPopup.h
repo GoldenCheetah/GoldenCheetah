@@ -24,9 +24,11 @@
 #include "Settings.h"
 #include "LTMSettings.h"
 #include "RideMetric.h"
+#include "GcPane.h"
 
 #include <QtGui>
 #include <QDir>
+#include <QPointer>
 #include <QStyle>
 #include <QStyleFactory>
 #include <QtGui>
@@ -52,9 +54,6 @@ class LTMPopup : public QWidget
         // when called from LTM chart (time only relevant for LTM_TOD)
         void setData(LTMSettings &settings, QDate start, QDate end, QTime time);
 
-        // when called from a TreeMap chart
-        void setData(Specification spec, const RideMetric *metric, QString title);
-
     signals:
 
     private slots:
@@ -74,6 +73,20 @@ class LTMPopup : public QWidget
         // builds HTML text for the selected ride(s)
         QString setSummaryHTML(RideItem*);
         QStringList selected; // filenames
+};
+
+// One in a window of its own, for a chart to show. It is made when it is first wanted, or was closed, and goes with the chart
+class LTMPopupWindow
+{
+    public:
+        ~LTMPopupWindow() { delete window.data(); }
+        LTMPopup *popup(Context *context); // to set what it has
+        void show();
+        QWidget *widget() const;
+
+    private:
+        QPointer<GcPane> window;
+        LTMPopup *in = NULL;
 };
 
 // some geometry stuff to make Mac displays nice

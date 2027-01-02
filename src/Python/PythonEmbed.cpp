@@ -20,6 +20,7 @@
  */
 
 #include "PythonEmbed.h"
+#include "ChartScript.h"
 #include "Utils.h"
 #include "Settings.h"
 #include <stdexcept>
@@ -198,9 +199,6 @@ bool PythonEmbed::pythonInstalled(QString &pybin, QString &pypath, QString PYTHO
 PythonEmbed::PythonEmbed(const bool verbose, const bool interactive) : verbose(verbose), interactive(interactive)
 {
     loaded = false;
-    chart = NULL;
-    perspective = NULL;
-    threadid=-1;
     name = QString("GoldenCheetah");
 
     // register metatypes used to pass between threads
@@ -276,10 +274,24 @@ PythonEmbed::PythonEmbed(const bool verbose, const bool interactive) : verbose(v
             // mapping all the bindings to a GC object.
             std::string stdOutErr = ("import sys\n"
                                      "class CatchOutErr:\n"
+                                     "    # what each thread has said, as scripts take turns. A thread that a script starts speaks for that\n"
+                                     "    from _thread import get_ident as thread\n"
                                      "    def __init__(self):\n"
-                                     "        self.value = ''\n"
+                                     "        self.said = {}\n"
+                                     "        self.script = None\n"
+                                     "    def begin(self, who, script):\n"
+                                     "        before = self.said.get(who)\n"
+                                     "        self.said[who] = ''\n"
+                                     "        if script: self.script = who\n"
+                                     "        return before\n"
+                                     "    def end(self, who, before):\n"
+                                     "        text = self.said.pop(who, '')\n"
+                                     "        if before is not None: self.said[who] = before\n"
+                                     "        return text\n"
                                      "    def write(self, txt):\n"
-                                     "        self.value += txt\n"
+                                     "        who = self.thread()\n"
+                                     "        if who not in self.said: who = self.script\n"
+                                     "        if who in self.said: self.said[who] += txt\n"
                                      "    def flush(self):\n"
                                      "        pass\n"
                                      "catchOutErr = CatchOutErr()\n"
@@ -316,7 +328,6 @@ PythonEmbed::PythonEmbed(const bool verbose, const bool interactive) : verbose(v
             printd("Get catcher refs\n");
             PyObject *pModule = PyImport_AddModule("__main__"); //create main module
             catcher = static_cast<void*>(PyObject_GetAttrString(pModule,"catchOutErr"));
-            clear = static_cast<void*>(PyObject_GetAttrString(static_cast<PyObject*>(catcher), "__init__"));
             PyErr_Print(); //make python print any errors
             PyErr_Clear(); //and clear them !
 
@@ -346,7 +357,7 @@ PythonEmbed::PythonEmbed(const bool verbose, const bool interactive) : verbose(v
 }
 
 // run on called thread
-void PythonEmbed::runline(ScriptContext scriptContext, QString line)
+QString PythonEmbed::runline(ScriptContext scriptContext, QString line)
 {
     PyGILState_STATE gstate;
     gstate = PyGILState_Ensure();
@@ -356,58 +367,92 @@ void PythonEmbed::runline(ScriptContext scriptContext, QString line)
     PyObject* get_ident = PyObject_GetAttrString(thread, "get_ident");
     PyObject* ident = PyObject_CallObject(get_ident, 0);
     Py_DECREF(get_ident);
-    threadid = PyLong_AsLong(ident);
-    Py_DECREF(ident);
+    const long us = PyLong_AsLong(ident);
+
+    // when a script runs this one, put back what is its own afterwards: its context, and what it has said so far
+    const bool nested = contexts.contains(us);
+    const ScriptContext outer = contexts.value(us);
+    if (nested) scriptContext.within = outer.output ? outer.output : outer.within;
+    const auto stopped = [&]() { return (scriptContext.output && scriptContext.output->stopped) || (scriptContext.within && scriptContext.within->stopped); };
+
+    PyObject *whole = scriptContext.output || scriptContext.interactiveShell ? Py_True : Py_False;
+    PyObject *said = PyObject_CallMethod(static_cast<PyObject*>(catcher), "begin", "OO", ident, whole);
 
     // add to the thread/context map
-    contexts.insert(threadid, scriptContext);
+    contexts.insert(us, scriptContext);
+    if (scriptContext.output) running.insert(scriptContext.output, us);
 
-    // run and generate errors etc
-    messages.clear();
-
-    if (scriptContext.interactiveShell) {
-        PyObject *m, *d, *v;
-        m = PyImport_AddModule("__main__");
-        d = PyModule_GetDict(m);
-        v = PyRun_StringFlags(line.toStdString().c_str(), Py_single_input, d, d, 0);
-        if (v) Py_DECREF(v);
-    } else {
-        PyRun_SimpleString(line.toStdString().c_str());
+    // run and generate errors etc, unless it was stopped before it got here
+    if (!stopped()) {
+        if (scriptContext.interactiveShell) {
+            PyObject *m, *d, *v;
+            m = PyImport_AddModule("__main__");
+            d = PyModule_GetDict(m);
+            v = PyRun_StringFlags(line.toStdString().c_str(), Py_single_input, d, d, 0);
+            if (v) Py_DECREF(v);
+        } else {
+            const int failed = PyRun_SimpleString(line.toStdString().c_str());
+            if (scriptContext.output) scriptContext.output->failed = failed;
+        }
     }
-
     PyErr_Print();
     PyErr_Clear(); //and clear them !
 
-    // capture results
-    PyObject *output = PyObject_GetAttrString(static_cast<PyObject*>(catcher),"value"); //get the stdout and stderr from our catchOutErr object
-    if (output) {
+    // from here on it is too late to stop it, even if it was about to
+    PyThreadState_SetAsyncExc(us, NULL);
+    if (scriptContext.output) running.remove(scriptContext.output);
+    if (nested) contexts.insert(us, outer);
+    else contexts.remove(us);
+
+    // capture what went to stdout and stderr
+    QString messages;
+    PyObject *value = said ? PyObject_CallMethod(static_cast<PyObject*>(catcher), "end", "OO", ident, said) : NULL;
+    if (value) {
         // allocated as unicodeA
         Py_ssize_t size;
-        wchar_t *string = PyUnicode_AsWideCharString(output, &size);
+        wchar_t *string = PyUnicode_AsWideCharString(value, &size);
         if (string) {
-            if (size) messages = QString::fromWCharArray(string).split("\n");
+            if (size) messages = QString::fromWCharArray(string);
             PyMem_Free(string);
-            if (messages.count()) messages << "\n"; // always add a newline after anything
         }
-
-        // clear results
-        PyObject_CallFunction(static_cast<PyObject*>(clear), NULL);
+        Py_DECREF(value);
     }
+    Py_XDECREF(said);
+    Py_DECREF(ident);
+    PyErr_Clear();
+
+    // the stop was for the script that this ran inside, and ended only this
+    if (nested && stopped()) PyThreadState_SetAsyncExc(us, PyExc_KeyboardInterrupt);
 
     PyGILState_Release(gstate);
-    threadid=-1;
+    return messages;
+}
+
+double
+PythonEmbed::formula(ScriptContext scriptContext, QString line)
+{
+    // Nothing waits for this lock with the GIL, or it and whoever has the one and wants the other would wait
+    // for ever. A chart script has the GIL when it asks for something with python() in it
+    PyThreadState *state = PyGILState_Check() ? PyEval_SaveThread() : NULL;
+    QMutexLocker locker(&formulas);
+    if (state) PyEval_RestoreThread(state);
+
+    double result = 0;
+    scriptContext.result = &result;
+    runline(scriptContext, line);
+    return result;
 }
 
 void
-PythonEmbed::cancel()
+PythonEmbed::cancel(ScriptOutput *which)
 {
-    if (chart!=NULL && threadid != -1) {
-        PyGILState_STATE gstate;
-        gstate = PyGILState_Ensure();
+    which->stopped = true;
 
-        // raise an exception to cancel the execution
-        PyThreadState_SetAsyncExc(threadid, PyExc_KeyboardInterrupt);
+    PyGILState_STATE gstate;
+    gstate = PyGILState_Ensure();
 
-        PyGILState_Release(gstate);
-    }
+    // raise an exception to cancel the execution
+    if (running.contains(which)) PyThreadState_SetAsyncExc(running.value(which), PyExc_KeyboardInterrupt);
+
+    PyGILState_Release(gstate);
 }

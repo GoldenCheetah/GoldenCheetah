@@ -18,12 +18,13 @@
 
 #include "UserMetricSettings.h"
 
-#include "LTMTool.h" // formula edit
+#include "DataFilterEdit.h"
 #include "Context.h"
 #include "Athlete.h"
 #include "MainWindow.h"
 #include "AthleteTab.h"
 #include "RideNavigator.h"
+#include "SearchBox.h"
 #include "DataFilter.h"
 #include "Zones.h"
 #include "HrZones.h"

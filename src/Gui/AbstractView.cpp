@@ -17,6 +17,7 @@
  */
 
 #include "AbstractView.h"
+#include "ChartProperties.h"
 #include "AthleteTab.h"
 #include "Context.h"
 #include "Athlete.h"
@@ -31,7 +32,7 @@
 
 #include "Settings.h"
 #include "GcUpgrade.h"
-#include "LTMWindow.h"
+#include "RetiredCharts.h"
 
 const int SIDEBAR_DEFAULT_WIDTH=200;
 
@@ -955,16 +956,14 @@ bool ViewParser::endElement( const QString&, const QString&, const QString &qNam
 
             // translate the LTM settings
             for (int i=0; i<page->charts.count(); i++) {
-                // find out if it's an LTMWindow via dynamic_cast
-                LTMWindow* ltmW = dynamic_cast<LTMWindow*> (page->charts[i]);
+                // those that were LTM charts still know what of
+                RetiredLTM* ltmW = dynamic_cast<RetiredLTM*> (page->charts[i]);
                 if (ltmW) {
-                    // the current chart is an LTMWindow, let's translate
-
                     // now get the LTMMetrics
-                    LTMSettings workSettings = ltmW->getSettings();
+                    LTMSettings workSettings = ltmW->curves();
                     // replace name and unit for translated versions
                     workSettings.translateMetrics(GlobalContext::context()->useMetricUnits);
-                    ltmW->applySettings(workSettings);
+                    ltmW->setCurves(workSettings);
                 }
             }
         }
@@ -1020,7 +1019,7 @@ bool ViewParser::startElement( const QString&, const QString&, const QString &na
 
         // new chart
         type = static_cast<GcWinID>(typeStr.toInt());
-        chart = GcWindowRegistry::newGcWindow(type, context);
+        chart = GcWindowRegistry::newGcWindow(type, context, true);
         if (chart != NULL) {
             chart->setProperty("title", QVariant(title));
         }
@@ -1037,23 +1036,8 @@ bool ViewParser::startElement( const QString&, const QString&, const QString &na
         }
 
         // set the chart property
-        if (type == "int" && chart) chart->setProperty(name.toLatin1(), QVariant(value.toInt()));
-        if (type == "double" && chart) chart->setProperty(name.toLatin1(), QVariant(value.toDouble()));
-
         // deprecate dateRange asa chart property THAT IS DSAVED IN STATE
-        if (type == "QString" && name != "dateRange" && chart) chart->setProperty(name.toLatin1(), QVariant(QString(value)));
-        if (type == "QDate" && chart) chart->setProperty(name.toLatin1(), QVariant(QDate::fromString(value)));
-        if (type == "QTime" && chart) chart->setProperty(name.toLatin1(), QVariant(QTime::fromString(value, "hh:mm:ss")));
-        if (type == "bool" && chart) chart->setProperty(name.toLatin1(), QVariant(value.toInt() ? true : false));
-        if (type == "LTMSettings" && chart) {
-            QByteArray base64(value.toLatin1());
-            QByteArray unmarshall = QByteArray::fromBase64(base64);
-            QDataStream s(&unmarshall, QIODevice::ReadOnly);
-            LTMSettings x;
-            s >> x;
-            chart->setProperty(name.toLatin1(), QVariant().fromValue<LTMSettings>(x));
-        }
-
+        if (chart && !(type == "QString" && name == "dateRange")) ChartProperty::write(chart, name, type, value);
     }
     return true;
 }

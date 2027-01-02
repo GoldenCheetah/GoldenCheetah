@@ -44,6 +44,5 @@
 
 extern QTime kphToPaceTime(double kph, bool metric, bool isSwim=false);
 extern QString kphToPace(double kph, bool metric, bool isSwim=false);
-extern QString mphToPace(double mph, bool metric, bool isSwim=false);
 
 #endif // _GC_Units_h

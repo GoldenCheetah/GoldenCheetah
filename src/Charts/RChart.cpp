@@ -18,6 +18,9 @@
 
 #include "RTool.h"
 #include "RChart.h"
+#include "RScript.h"
+#include "ScriptQueue.h"
+#include "ChartHost.h"
 #include "RSyntax.h"
 
 #include "Colors.h"
@@ -25,254 +28,34 @@
 #include "GenericChart.h"
 #include "HelpWhatsThis.h"
 
-// unique identifier for each chart
-static int id=0;
-
 RConsole::RConsole(Context *context, RChart *parent)
-    : QTextEdit(parent)
-    , context(context), localEchoEnabled(true), parent(parent)
-{
-    setSizePolicy(QSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding));
-    setFrameStyle(QFrame::NoFrame);
-    setAcceptRichText(false);
-    document()->setMaximumBlockCount(512); // lets not get carried away!
-    putData(GColor(CPLOTMARKER), QString(tr("R Console (%1)").arg(rtool->version)));
-    putData(GCColor::invertColor(GColor(CPLOTBACKGROUND)), "\n> ");
+    : ScriptConsole(context, parent, tr("R Console (%1)").arg(rtool->version), "> ", parent->runs->id), parent(parent) {}
 
-    connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
-    connect(context, SIGNAL(rMessage(QString)), this, SLOT(rMessage(QString)));
-
-    // history position
-    hpos=0;
-
-    // set unique runtimeid name
-    chartid = QString("gc%1").arg(id++);
-
-    configChanged(0);
-}
+bool RConsole::continues() const { return rtool->R->program.count(); }
+void RConsole::forget() { rtool->R->program.clear(); }
+std::function<void()> RConsole::stopping() { return []() { rtool->cancel(); }; }
 
 void
-RConsole::configChanged(qint32)
+RConsole::evaluate(const QString &line)
 {
-    QFont courier("Courier", QFont().pointSize());
-    setFont(courier);
-    QPalette p = palette();
-    p.setColor(QPalette::Base, GColor(CPLOTBACKGROUND));
-    p.setColor(QPalette::Text, GCColor::invertColor(GColor(CPLOTBACKGROUND)));
-    setPalette(p);
-    setStyleSheet(AbstractView::ourStyleSheet());
+    // set the context for the call - used by all the
+    // R functions to access the athlete data/model etc
+    QPointer<RConsole> self(this);
+    ScriptOutput output;
+    parent->runs->filterBy(parent->myPerspective);
+    parent->runs->setTool(&output);
 
-    // set default colors
-    if (rtool) rtool->configChanged();
-}
+    QString said, error;
+    RScript::evaluate(line, true, said, error);
+    RScript::clearTool();
+    rtool->resume();
 
-void
-RConsole::rMessage(QString x)
-{
-    putData(GColor(CPLOTMARKER), x);
-}
+    // R handles events while it works
+    if (!self) return;
 
-void RConsole::putData(QColor color, QString string)
-{
-    // change color...
-    setTextColor(color);
-    putData(string);
-}
-
-
-void RConsole::putData(QString data)
-{
-    insertPlainText(QString(data));
-
-    QScrollBar *bar = verticalScrollBar();
-    bar->setValue(bar->maximum());
-}
-
-void RConsole::setLocalEchoEnabled(bool set)
-{
-    localEchoEnabled = set;
-}
-
-void RConsole::keyPressEvent(QKeyEvent *e)
-{
-    // if running a script we only process ESC
-    if (rtool && rtool->canvas) {
-        if (e->type() != QKeyEvent::KeyPress || e->key() != Qt::Key_Escape) return;
-    }
-
-    // otherwise lets go
-    switch (e->key()) {
-    case Qt::Key_Up:
-        if (hpos) {
-            hpos--;
-            setCurrentLine(history[hpos]);
-        }
-        break;
-
-    case Qt::Key_Down:
-        if (hpos < history.count()-1) {
-            hpos++;
-            setCurrentLine(history[hpos]);
-        }
-        break;
-
-    // you can always go to the right
-    case Qt::Key_Right:
-        QTextEdit::keyPressEvent(e);
-        break;
-
-    // you can only delete or move left from past first character
-    case Qt::Key_Left:
-    case Qt::Key_Backspace:
-        if (textCursor().position() - textCursor().block().position() > 2) QTextEdit::keyPressEvent(e);
-        break;
-
-    case Qt::Key_Escape: // R typically uses ESC to cancel
-    case Qt::Key_C:
-        {
-            Qt::KeyboardModifiers kmod = static_cast<QInputEvent*>(e)->modifiers();
-            bool ctrl = (kmod & Qt::ControlModifier) != 0;
-
-            if (e->key() == Qt::Key_Escape || ctrl) {
-
-                // are we doing something?
-                if (rtool && rtool->canvas) {
-                    rtool->cancel();
-                }
-
-                // ESC or ^C needs to clear program and go to next line
-                rtool->R->program.clear();
-
-                QTextCursor move = textCursor();
-                move.movePosition(QTextCursor::End);
-                setTextCursor(move);
-
-                // new prompt
-                putData("\n");
-                putData(GCColor::invertColor(GColor(CPLOTBACKGROUND)), "> ");
-
-            } else {
-                // normal C just do the usual
-                if (localEchoEnabled) QTextEdit::keyPressEvent(e);
-            }
-        }
-        break;
-
-    case Qt::Key_Enter:
-    case Qt::Key_Return:
-    {
-        QTextCursor move = textCursor();
-        move.movePosition(QTextCursor::End);
-        setTextCursor(move);
-
-        QString line = currentLine();
-        if (line.length() > 1) line = line.mid(2, line.length()-2);
-        else line = "";
-
-        putData("\n");
-
-        if (line != "") {
-
-            history << line;
-            hpos = history.count();
-
-            // lets run it
-            //qDebug()<<"RUN:" << line;
-
-            // set the context for the call - used by all the
-            // R functions to access the athlete data/model etc
-            rtool->context = context;
-            rtool->canvas = parent->canvas;
-            rtool->chart = parent;
-
-            try {
-
-                // replace $$ with chart identifier (to avoid shared data)
-                line = line.replace("$$", chartid);
-
-                // we always get an array of strings
-                // so only print it out if its actually been set
-                SEXP ret = NULL;
-
-                rtool->cancelled = false;
-                int rc = rtool->R->parseEval(line, ret);
-
-                // if this isn't an assignment then print the result
-                // bit hacky, there must be a better way!
-                if(rc == 0 && ret != NULL && !Rf_isNull(ret) && !line.contains("<-") && !line.contains("print"))
-                    Rf_PrintValue(ret);
-
-                putData(GColor(CPLOTMARKER), rtool->messages.join(""));
-                rtool->messages.clear();
-
-            } catch(std::exception& ex) {
-
-                putData(QColor(Qt::red), QString("%1\n").arg(QString(ex.what())));
-                putData(QColor(Qt::red), rtool->messages.join(""));
-                rtool->messages.clear();
-
-            } catch(...) {
-
-                putData(QColor(Qt::red), "error: general exception.\n");
-                putData(QColor(Qt::red), rtool->messages.join(""));
-                rtool->messages.clear();
-
-            }
-
-            // clear context
-            rtool->context = NULL;
-            rtool->canvas = NULL;
-            rtool->chart = NULL;
-        }
-
-        // prompt ">" for new command and ">>" for a continuation line
-        if (rtool->R->program.count()==0)
-            putData(GCColor::invertColor(GColor(CPLOTBACKGROUND)), "> ");
-        else
-            putData(GCColor::invertColor(GColor(CPLOTBACKGROUND)), ">>");
-    }
-    break;
-
-    default:
-        if (localEchoEnabled) QTextEdit::keyPressEvent(e);
-        emit getData(e->text().toLocal8Bit());
-    }
-
-    // if we edit or anything reset the history position
-    if (e->key()!= Qt::Key_Up && e->key()!=Qt::Key_Down) hpos = history.count();
-}
-
-void
-RConsole::setCurrentLine(QString p)
-{
-    QTextCursor select = textCursor();
-
-    select.select(QTextCursor::LineUnderCursor);
-    select.removeSelectedText();
-    putData(GCColor::invertColor(GColor(CPLOTBACKGROUND)), "> ");
-    putData(p);
-}
-
-QString
-RConsole::currentLine()
-{
-    return textCursor().block().text().trimmed();
-}
-
-void RConsole::mousePressEvent(QMouseEvent *e)
-{
-    Q_UNUSED(e)
-    setFocus();
-}
-
-void RConsole::mouseDoubleClickEvent(QMouseEvent *e)
-{
-    Q_UNUSED(e)
-}
-
-void RConsole::contextMenuEvent(QContextMenuEvent *e)
-{
-    Q_UNUSED(e)
+    if (error != "") putData(QColor(Qt::red), error + "\n");
+    putData(error != "" ? QColor(Qt::red) : GColor(CPLOTMARKER), said);
+    output.drawOn(*parent->chart);
 }
 
 RChart::RChart(Context *context, bool ridesummary) : GcChartWindow(context), context(context), ridesummary(ridesummary)
@@ -331,6 +114,10 @@ RChart::RChart(Context *context, bool ridesummary) : GcChartWindow(context), con
                   "## Get the current ride or metrics\n"
                   "##\n");
 
+        runs = new RScript(context, this);
+        runs->charts = plotOnChart();
+        connect(runs, &ChartScript::ended, this, &RChart::scriptEnded);
+
         leftsplitter->addWidget(script);
         console = new RConsole(context, this);
         console->setSizePolicy(QSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding));
@@ -343,7 +130,8 @@ RChart::RChart(Context *context, bool ridesummary) : GcChartWindow(context), con
 
         splitter->addWidget(leftsplitter);
 
-        canvas = new RCanvas(context, this);
+        canvas = new RCanvas(context, runs->page, this);
+        connect(runs, &RScript::redrawn, canvas, &RCanvas::fitPage);
         canvas->setSizePolicy(QSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding));
 
         chart = new GenericChart(this, context);
@@ -361,31 +149,15 @@ RChart::RChart(Context *context, bool ridesummary) : GcChartWindow(context), con
         sizes << 300 << 500;
         splitter->setSizes(sizes);
 
-        if (ridesummary) {
-            connect(this, SIGNAL(rideItemChanged(RideItem*)), this, SLOT(runScript()));
-
-            // refresh when comparing
-            connect(context, SIGNAL(compareIntervalsStateChanged(bool)), this, SLOT(runScript()));
-            connect(context, SIGNAL(compareIntervalsChanged()), this, SLOT(runScript()));
-
-            // refresh when intervals are selected
-            connect(context, SIGNAL(intervalSelected()), this, SLOT(runScript()));
-
-        } else {
-            connect(this, SIGNAL(dateRangeChanged(DateRange)), this, SLOT(runScript()));
-
-            // refresh when comparing
-            connect(context, SIGNAL(compareDateRangesStateChanged(bool)), this, SLOT(runScript()));
-            connect(context, SIGNAL(compareDateRangesChanged()), this, SLOT(runScript()));
-
-            // perspective or perspective filter changed
-            connect(this, SIGNAL(perspectiveFilterChanged(QString)), this, SLOT(runScript()));
-            connect(this, SIGNAL(perspectiveChanged(Perspective *)), this, SLOT(runScript()));
-        }
-
+        // when a ride or date range is selected, or what is being compared changes
         // we apply BOTH filters, so update when either change
-        connect(context, SIGNAL(filterChanged()), this, SLOT(runScript()));
-        connect(context, SIGNAL(homeFilterChanged()), this, SLOT(runScript()));
+        host()->watch((ridesummary ? ChartHost::Ride | ChartHost::Intervals | ChartHost::CompareIntervals
+                                   : ChartHost::Dates | ChartHost::CompareDates | ChartHost::PerspectiveFilter | ChartHost::PerspectiveChanged)
+                      | ChartHost::Filters | ChartHost::Theme | ChartHost::Units | ChartHost::Settings);
+        connect(host(), SIGNAL(changed(int)), this, SLOT(runScript()));
+
+        // draw the page again at its new size. Until then the old one is scaled to fit
+        connect(canvas, &RCanvas::resized, runs, &RScript::fit);
 
         // reveal controls
         connect(showCon, SIGNAL(stateChanged(int)), this, SLOT(showConChanged(int)));
@@ -394,14 +166,8 @@ RChart::RChart(Context *context, bool ridesummary) : GcChartWindow(context), con
         connect(plotOnChartSetting, SIGNAL(stateChanged(int)), this, SLOT(plotOnChartChanged()));
 
         // config changes
-        connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
+        connect(host(), SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
         configChanged(CONFIG_APPEARANCE);
-
-        // filter ESC so we can stop scripts
-        installEventFilter(this);
-        installEventFilter(console);
-        installEventFilter(splitter);
-        installEventFilter(canvas);
 
     } else {
 
@@ -435,30 +201,11 @@ void
 RChart::plotOnChartChanged()
 {
 
+    runs->charts = plotOnChart();
+
     // now deal with that by adjusting which is visible.
     if (plotOnChartSetting->isChecked()) stack->setCurrentIndex(1); // generic chart
     else stack->setCurrentIndex(0); // r graphics device
-}
-
-bool
-RChart::eventFilter(QObject *, QEvent *e)
-{
-    // on resize event scale the display
-    if (e->type() == QEvent::Resize) {
-        canvas->fitInView(canvas->sceneRect(), Qt::KeepAspectRatio);
-    }
-
-    // not running a script
-    if (!rtool || !rtool->canvas) return false;
-
-    // is it an ESC key?
-    if (e->type() == QEvent::KeyPress && static_cast<QKeyEvent*>(e)->key() == Qt::Key_Escape) {
-        // stop!
-        rtool->cancel();
-        return true;
-    }
-    // otherwise do nothing
-    return false;
 }
 
 void
@@ -479,8 +226,6 @@ RChart::configChanged(qint32)
     script->setPalette(palette);
     script->setStyleSheet(AbstractView::ourStyleSheet());
 
-    runScript(); // to update
-
     // refresh highlighter
     if (syntax) delete syntax;
     syntax = new RSyntax(script->document(), GCColor::isPaletteDark(this->palette()));
@@ -489,6 +234,7 @@ RChart::configChanged(qint32)
 void
 RChart::setConsole(bool show)
 {
+    consoleSaved = show;
     if (showCon) showCon->setChecked(show);
 }
 
@@ -536,83 +282,27 @@ RChart::runScript()
     // don't run until we can be seen!
     if (!isVisible()) return;
 
-    if (script->toPlainText() != "") {
+    runs->text = script->toPlainText();
+    runs->filterBy(myPerspective);
+    runs->name = title();
+    runs->charts = plotOnChart();
+    runs->run();
+}
 
-        // hourglass .. for long running ones this helps user know its busy
-        QApplication::setOverrideCursor(Qt::WaitCursor);
-
-        // turn off updates for a sec
-        setUpdatesEnabled(false);
-
-        // run it !!
-        rtool->context = context;
-        rtool->canvas = canvas;
-        rtool->perspective = myPerspective;
-        rtool->chart = this;
-
-        // set default page size
-        rtool->width = rtool->height = 0; // sets the canvas to the window size
-
-        // set to defaults with gc applied
-        rtool->cancelled = false;
-        rtool->R->parseEvalQNT("par(par.gc)\n");
-
-        QString line = script->toPlainText();
-
-        try {
-
-            // replace $$ with chart identifier (to avoid shared data)
-            line = line.replace("$$", console->chartid);
-
-            // run it
-            rtool->R->parseEval(line);
-
-            // output on console
-            if (rtool->messages.count()) {
-                console->putData("\n");
-                console->putData(GColor(CPLOTMARKER), rtool->messages.join(""));
-                rtool->messages.clear();
-            }
-
-        } catch(std::exception& ex) {
-
-            console->putData(QColor(Qt::red), QString("\n%1\n").arg(QString(ex.what())));
-            console->putData(QColor(Qt::red), rtool->messages.join(""));
-            rtool->messages.clear();
-
-            // clear
-            canvas->newPage();
-
-        } catch(...) {
-
-            console->putData(QColor(Qt::red), "\nerror: general exception.\n");
-            console->putData(QColor(Qt::red), rtool->messages.join(""));
-            rtool->messages.clear();
-
-            // clear
-            canvas->newPage();
-        }
-
-        // finalise the chart (even if not on show)
-        chart->finaliseChart();
-
-        // turn off updates for a sec
-        setUpdatesEnabled(true);
-
-        // reset cursor
-        QApplication::restoreOverrideCursor();
-
-        // if the program expects more we clear it, otherwise
-        // weird things can happen!
-        rtool->R->program.clear();
-
-        // scale to fit and center on output
-        canvas->fitInView(canvas->sceneRect(), Qt::KeepAspectRatio);
-
-        // clear context
-        rtool->context = NULL;
-        rtool->canvas = NULL;
-        rtool->perspective = NULL;
-        rtool->chart = NULL;
+void
+RChart::scriptEnded(const ScriptOutput &output)
+{
+    // output on console
+    if (!output.said.isEmpty()) {
+        console->putData(output.failed ? QColor(Qt::red) : GColor(CPLOTMARKER), output.failed ? output.said : "\n" + output.said);
     }
+
+    // finalise the chart (even if not on show)
+    setUpdatesEnabled(false);
+    output.drawOn(*chart);
+    chart->finaliseChart();
+    setUpdatesEnabled(true);
+
+    // scale to fit and center on output
+    canvas->fitPage();
 }

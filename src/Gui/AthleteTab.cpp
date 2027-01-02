@@ -29,6 +29,7 @@
 #include "NavigationModel.h"
 
 #include <QPaintEvent>
+#include <QScreen>
 
 AthleteTab::AthleteTab(Context *context) : QWidget(context->mainWindow), context(context), noswitch(true), startupViewChangeSent(false)
 {
@@ -93,8 +94,8 @@ AthleteTab::AthleteTab(Context *context) : QWidget(context->mainWindow), context
 
     // the dialog box for the chart settings
     chartSettings = new ChartSettings(this, masterControls);
-    chartSettings->setMaximumWidth(650);
-    chartSettings->setMaximumHeight(600);
+    const QSize available = screen()->availableSize();
+    chartSettings->resize(qMin(int(700 *dpiXFactor), available.width()), qMin(int(900 *dpiYFactor), available.height() * 9 / 10)); // and it may be made larger
     chartSettings->hide();
 
     // navigation model after main items as it uses the observer

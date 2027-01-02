@@ -28,6 +28,8 @@
 #include "PowerProfile.h"
 #include "GcCrashDialog.h" // for versionHTML
 #include "OverviewItems.h"
+#include "ChartKinds.h"
+#include "Canvas.h"
 
 #include <QApplication>
 #include <QtGui>
@@ -303,6 +305,7 @@ main(int argc, char *argv[])
 #ifdef GC_WANT_R
             fprintf(stderr, "--no-r              to disable R startup\n");
 #endif
+            fprintf(stderr, "--no-gpu            to draw charts without the GPU, to find problems with its drivers\n");
             fprintf (stderr, "\nSpecify the folder and/or athlete to open on startup\n");
             fprintf(stderr, "If no parameters are passed it will reopen the last athlete.\n\n");
 
@@ -334,6 +337,10 @@ main(int argc, char *argv[])
 
             noR = true;
 #endif
+        } else if (arg == "--no-gpu") {
+
+            ChartEngine::Canvas::setGpu(false);
+
         } else if (arg == "--debug") {
 
 #ifdef GC_DEBUG
@@ -425,6 +432,16 @@ main(int argc, char *argv[])
 
     //XXXIdleEventFilter idleFilter;
     //XXXapplication->installEventFilter(&idleFilter);
+
+    // the user should know why nothing moves
+    ChartEngine::Canvas::setFailed([]() {
+        QMessageBox *told = new QMessageBox(QMessageBox::Warning, QApplication::translate("main", "Charts"),
+                                            QApplication::translate("main", "The graphics processor (GPU) could not be used, so charts are drawn without it. They will be slower, and are not animated."),
+                                            QMessageBox::Ok, QApplication::activeWindow());
+        told->setInformativeText(QApplication::translate("main", "Updating the graphics driver may help."));
+        told->setAttribute(Qt::WA_DeleteOnClose);
+        told->open();
+    });
 
     // read defaults
     initPowerProfile();
@@ -599,6 +616,9 @@ main(int argc, char *argv[])
 
         // Initialize global registry once the translator is installed
         GcWindowRegistry::initialize();
+
+        // and the kinds of User Chart
+        ChartKind::initialize();
 
         // initialize Overview Items once the translator is installed
         OverviewItemConfig::registerItems();

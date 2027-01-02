@@ -16,6 +16,7 @@ struct FixPyRunParams
     QString script;
     QStringList *saveActivities;
     QList<QPointer<RideItem>> *deleteActivities;
+    QString said;
 };
 
 class FixPyRunner : public QObject

@@ -21,6 +21,7 @@
 #include "SpecialFields.h"
 #include "ActionButtonBox.h"
 #include "Colors.h"
+#include "DataFilter.h"
 
 
 MetricSelect::MetricSelect(QWidget *parent, Context *context, int scope)
@@ -32,9 +33,7 @@ MetricSelect::MetricSelect(QWidget *parent, Context *context, int scope)
         const RideMetricFactory &factory = RideMetricFactory::instance();
         foreach(QString name, factory.allMetrics()) {
             const RideMetric *m = factory.rideMetric(name);
-            QString text = m->internalName();
-            text = text.replace(' ','_');
-            if (text.startsWith("BikeScore")) text="BikeScore"; // stoopid tm sign in name ffs sean
+            const QString text = DataFilter::nameOf(m);
             listText << text;
             metricMap.insert(text, m);
         }
@@ -79,10 +78,7 @@ MetricSelect::setSymbol(QString symbol)
     // lets set as per normal...
     if (m) {
 
-        QString text = m->internalName();
-        text = text.replace(' ','_');
-        if (text.startsWith("BikeScore")) text="BikeScore"; // stoopid tm sign in name ffs sean
-        setText(text);
+        setText(DataFilter::nameOf(m));
         setWhatsThis(m->description());
     }
     // check it...
@@ -149,47 +145,6 @@ MetricSelect::setMeta(QString name)
         }
     }
 }
-
-SeriesSelect::SeriesSelect(QWidget *parent, int scope) : QComboBox(parent), scope(scope)
-{
-    // set the scope
-    QStringList symbols;
-    if (scope == SeriesSelect::All)  {
-        foreach(QString symbol, RideFile::symbols()) {
-            if (symbol != "") symbols << symbol; // filter out dummy values
-        }
-    } else if (scope == SeriesSelect::MMP) {
-        foreach(RideFile::SeriesType series, RideFileCache::meanMaxList()) {
-            symbols << RideFile::symbolForSeries(series);
-        }
-    } else if (scope == SeriesSelect::Zones) {
-        symbols << "POWER" << "HEARTRATE" << "SPEED" << "WBAL";
-    }
-
-    foreach(QString symbol, symbols) {
-        addItem(symbol, static_cast<int>(RideFile::seriesForSymbol(symbol)));
-    }
-}
-
-void
-SeriesSelect::setSeries(RideFile::SeriesType x)
-{
-    // loop through values to determine which to select
-    for(int i=0; i<count(); i++) {
-        if (itemData(i, Qt::UserRole).toInt() == static_cast<int>(x)) {
-            setCurrentIndex(i);
-            return;
-        }
-    }
-}
-
-RideFile::SeriesType
-SeriesSelect::series()
-{
-    if (currentIndex() < 0)  return RideFile::none;
-    return static_cast<RideFile::SeriesType>(itemData(currentIndex(), Qt::UserRole).toInt());
-}
-
 
 //////////////////////////////////////////////////////////////////////////////
 // MultiMetricSelector

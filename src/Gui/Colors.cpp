@@ -26,6 +26,7 @@
 #include <QSvgRenderer>
 #include <cmath>
 #include "Settings.h"
+#include "ChartEngine/ChartSpec.h"
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -371,6 +372,32 @@ double GCColor::luminance(QColor color)
     return (0.2126f * double(cRGB.red()))  +
            (0.7152f * double(cRGB.green())) +
            (0.0722f * double(cRGB.blue()));
+}
+
+ChartEngine::Theme
+GCColor::chartTheme(QColor background, double scale)
+{
+    static ChartEngine::Theme known;
+    static double size = 0; // of the labels, and 0 when they need to be looked up again
+
+    static const auto watch = connect(GlobalContext::context(), &GlobalContext::configChanged, GlobalContext::context(), []() { size = 0; });
+    Q_UNUSED(watch)
+
+    if (size <= 0) {
+        known.text = known.marker = GColor(CPLOTMARKER);
+        known.grid = GColor(CPLOTGRID);
+        known.lineWidth = appsettings->value(NULL, GC_LINEWIDTH, 0.5*dpiXFactor).toDouble();
+        known.legend = QFont();
+        known.labels.fromString(appsettings->value(NULL, GC_FONT_CHARTLABELS, QFont().toString()).toString());
+        size = qMax(1, appsettings->value(NULL, GC_FONT_CHARTLABELS_SIZE, 8).toInt());
+    }
+
+    ChartEngine::Theme theme = known;
+    theme.background = background;
+    theme.text = GCColor::invertColor(background); // black or white
+    theme.labels.setPointSizeF(size * scale);
+    theme.legend.setPointSizeF(theme.legend.pointSizeF() * scale);
+    return theme;
 }
 
 QColor GCColor::invertColor(QColor bgColor)

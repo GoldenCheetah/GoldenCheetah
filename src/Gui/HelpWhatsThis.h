@@ -102,14 +102,8 @@ Q_OBJECT
                  MenuBar_View,
                  MenuBar_Help,
 
-                 ChartTrends_MetricTrends,
-                 ChartTrends_MetricTrends_Config_Basic,
-                 ChartTrends_MetricTrends_Config_Preset,
-                 ChartTrends_MetricTrends_Config_Curves,
-                 ChartTrends_MetricTrends_Curves_Settings,
                  ChartTrends_MetricTrends_User_Data,
 
-                 ChartTrends_CollectionTreeMap,
                  ChartTrends_Critical_MM,
                  ChartTrends_Critical_MM_Config_Settings,
                  ChartTrends_Critical_MM_Config_Model,

@@ -21,12 +21,11 @@
 #include "AthleteTab.h"
 #include "AbstractView.h"
 #include "Perspective.h"
-#include "LTMTool.h"
+#include "ChartProperties.h"
 #include "LTMSettings.h"
-#include "LTMWindow.h"
+#include "UserChartWindow.h"
 #include "Settings.h"
 #include "GcUpgrade.h" // for VERSION_CONFIG_PREFIX url to -layout.xml
-#include "LTMSettings.h" // for special case of edit LTM settings
 #include "Overview.h" // for special case of Overview defaults
 #include "ChartBar.h"
 #include "Utils.h"
@@ -60,9 +59,8 @@
 #define SSS printd("\n")
 
 // When ESC pressed during R processing we cancel it
-#ifdef GC_WANT_R
-#include "RTool.h"
-#endif
+#include "ScriptConsole.h"
+#include "ScriptQueue.h"
 
 #include <QStyle>
 #include <QStyleFactory>
@@ -270,9 +268,6 @@ Perspective::importChart(QMap<QString,QString>properties, bool select)
     // hide it before doing anything!
     chart->hide();
 
-    // metaobject describes properties
-    const QMetaObject *m = chart->metaObject();
-
     // set all the properties
     chart->setProperty("view", view);
     chart->setProperty("perspective", QVariant::fromValue<Perspective*>(this));
@@ -282,30 +277,10 @@ Perspective::importChart(QMap<QString,QString>properties, bool select)
     prop.toFront();
     while(prop.hasNext()) {
         prop.next();
-        if (prop.key() == "VIEW" || prop.key()=="TYPE") continue;
+        if (prop.key() == "VIEW" || prop.key()=="TYPE" || prop.key() == "__LAST__") continue;
 
-        // ok, we have a property
-        for (int i=0; i<m->propertyCount(); i++) {
-            QMetaProperty p = m->property(i);
-            if (p.name() == prop.key()) {
-
-                // ok we have a winner, how to format it?
-                if (QString(p.typeName()) == "int") chart->setProperty(prop.key().toLatin1(), prop.value().toInt());
-                if (QString(p.typeName()) == "double") chart->setProperty(prop.key().toLatin1(), prop.value().toDouble());
-                if (QString(p.typeName()) == "QDate") chart->setProperty(prop.key().toLatin1(), QDate::fromString(prop.value()));
-                if (QString(p.typeName()) == "QTime") chart->setProperty(prop.key().toLatin1(), QTime::fromString(prop.value(), "hh:mm:ss"));
-                if (QString(p.typeName()) == "QString") chart->setProperty(prop.key().toLatin1(), Utils::jsonunprotect(prop.value()));
-                if (QString(p.typeName()) == "bool") chart->setProperty(prop.key().toLatin1(), prop.value().toInt());
-                if (QString(p.typeName()) == "LTMSettings") {
-                    QByteArray base64(prop.value().toLatin1());
-                    QByteArray unmarshall = QByteArray::fromBase64(base64);
-                    QDataStream s(&unmarshall, QIODevice::ReadOnly);
-                    LTMSettings x;
-                    s >> x;
-                    chart->setProperty(prop.key().toLatin1(), QVariant().fromValue<LTMSettings>(x));
-                }
-            }
-        }
+        const QString type = ChartProperty::typeOf(chart, prop.key());
+        ChartProperty::write(chart, prop.key(), type, type == "QString" || type.isEmpty() ? Utils::jsonunprotect(prop.value()) : prop.value());
     }
 
     // now set managed properties etc
@@ -341,7 +316,7 @@ Perspective::configChanged(qint32)
     for (int i=0; i<charts.count(); i++) {
         if (currentStyle == 0) {
             if (charts[i]->type() == GcWindowTypes::Overview || charts[i]->type() == GcWindowTypes::OverviewTrends) chartbar->setColor(i, GColor(COVERVIEWBACKGROUND));
-            else if (charts[i]->type() == GcWindowTypes::UserAnalysis || charts[i]->type() == GcWindowTypes::UserTrends) chartbar->setColor(i, RGBColor(QColor(charts[i]->property("color").toString())));
+            else if (charts[i]->type() == GcWindowTypes::UserAnalysis || charts[i]->type() == GcWindowTypes::UserTrends || charts[i]->type() == GcWindowTypes::UserPlan) chartbar->setColor(i, RGBColor(QColor(charts[i]->property("color").toString())));
             else {
                 if (type() == VIEW_TRAIN)chartbar->setColor(i, GColor(CTRAINPLOTBACKGROUND));
                 else chartbar->setColor(i, GColor(CPLOTBACKGROUND));
@@ -986,12 +961,11 @@ Perspective::eventFilter(QObject *object, QEvent *e)
 {
     if (active || resizing || !isVisible()) return false; // ignore when we aren't visible or busy doing shit
 
-#ifdef GC_WANT_R
     if (e->type() == QEvent::KeyPress && static_cast<QKeyEvent*>(e)->key()==Qt::Key_Escape) {
-        // if we're running a script stop it
-        if (rtool && rtool->canvas) rtool->cancel();
+        // if we're running a script for this athlete stop it, but a console says itself what it wants stopped
+        // and there may be another window, that also gets this
+        if (window()->isActiveWindow() && !qobject_cast<ScriptConsole*>(QApplication::focusWidget())) ScriptQueue::charts().stop(context);
     }
-#endif
 
 #if 0   // Reveal controls disabled in v3.6 TODO: remove reveal code
     // mouse moved and tabbed -- should we show/hide chart popup controls?
@@ -1304,7 +1278,7 @@ Perspective::drawCursor()
     }
 }
 
-GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **here, bool sidebar, LTMSettings *use) : context(context), type(type), here(here), sidebar(sidebar)
+GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **here, const QString &name, const QString &settings) : context(context), type(type), here(here)
 {
     SSS;
     //setAttribute(Qt::WA_DeleteOnClose);
@@ -1331,6 +1305,9 @@ GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **h
 
     win = GcWindowRegistry::newGcWindow(type, context);
 
+    // web charts are deprecated, so a new one isn't. One that was saved or shared goes by what it says
+    if (type == GcWindowTypes::Python || type == GcWindowTypes::PythonSeason) win->setProperty("asWeb", false);
+
     // before we do anything, we need to set the perspective, in case
     // the chart uses it to decide something - apologies for the convoluted
     // method to determine the perspective, but its rare to use this outside
@@ -1343,15 +1320,22 @@ GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **h
     layout->setStretch(0, 100);
     if (win->controls()) {
         layout->addWidget(win->controls());
+        win->controls()->show(); // those of a user chart are hidden to begin with
         layout->setStretch(1, 50);
     }
 
-    // settings passed as we're editing LTM chart sidebar
-    // bit of a hack, but good enough for now.
-    if (type == GcWindowTypes::LTM && use) {
-        static_cast<LTMWindow*>(win)->applySettings(*use);
-        win->setProperty("title", use->name);
-        title->setText(use->name);
+    // it may have a name of its own, until it is given one
+    connect(win, &GcWindow::titleChanged, this, [this](const QString &name) {
+        if (!title->isModified() || title->text().trimmed().isEmpty()) title->setText(name);
+    });
+
+    // one that is there already, in the list in the sidebar
+    if (!settings.isEmpty()) {
+        win->setProperty("settings", settings);
+        win->setProperty("opened", win->property("settings")); // to tell whether it was changed
+        win->setProperty("title", name);
+        title->setText(name);
+        title->setModified(true); // it has a name
     }
 
     // special case
@@ -1371,14 +1355,18 @@ GcWindowDialog::GcWindowDialog(GcWinID type, Context *context, GcChartWindow **h
     buttons->addWidget((cancel=new QPushButton(tr("Cancel"), this)));
     buttons->addWidget((ok=new QPushButton(tr("OK"), this)));
 
-    // no basic tab for library charts - remove once all in place.
-    if (sidebar) {
-        // hide the basic tab
-        static_cast<LTMWindow*>(win)->hideBasic();
-    }
-
     connect(ok, SIGNAL(clicked()), this, SLOT(okClicked()));
     connect(cancel, SIGNAL(clicked()), this, SLOT(cancelClicked()));
+
+    // the first page may only ask what it is to be
+    const auto choosing = [this](bool on) {
+        title->setHidden(on);
+        win->setHidden(on);
+        ok->setHidden(on);
+        layout->setStretch(0, on ? 0 : 100);
+    };
+    connect(win, &GcWindow::choosing, this, choosing);
+    if (win->isChoosing()) choosing(true);
 
     hide();
 }
@@ -1521,19 +1509,15 @@ Perspective::presetSelected(int n)
         if (!currentStyle && tabbed->currentIndex() >= 0 && charts.count() > 0) {
 
             int index = tabbed->currentIndex();
-            GcWinID type = charts[index]->property("type").value<GcWinID>();
 
             // not on a 'library' chart
-            if (type != GcWindowTypes::LTM || static_cast<LTMWindow*>(charts[index])->preset() == false) {
+            if (!charts[index]->property("preset").toBool()) {
 
                 // find a 'library' chart
                 for(int n=0; n<charts.count(); n++) {
-                    GcWinID type = charts[n]->property("type").value<GcWinID>();
-                    if (type == GcWindowTypes::LTM) {
-                        if (static_cast<LTMWindow*>(charts[n])->preset() == true) {
-                            chartbar->setCurrentIndex(n);
-                            break;
-                        }
+                    if (charts[n]->property("preset").toBool()) {
+                        chartbar->setCurrentIndex(n);
+                        break;
                     }
                 }
             }
@@ -1613,7 +1597,7 @@ void
 Perspective::toXml(QTextStream &out)
 {
     SSS;
-    out<<"<layout name=\""<< title_
+    out<<"<layout name=\""<< Utils::xmlprotect(title_)
        <<"\" style=\"" << currentStyle
        <<"\" type=\"" << type_
        <<"\" expression=\"" << Utils::xmlprotect(expression_)
@@ -1628,32 +1612,10 @@ Perspective::toXml(QTextStream &out)
            <<"name=\""<<Utils::xmlprotect(chart->property("instanceName").toString())<<"\" "
            <<"title=\""<<Utils::xmlprotect(chart->property("title").toString())<<"\" >\n";
 
-        // iterate over chart properties
-        const QMetaObject *m = chart->metaObject();
-        for (int i=0; i<m->propertyCount(); i++) {
-            QMetaProperty p = m->property(i);
-            if (p.isUser()) {
-               out<<"\t\t<property name=\""<<Utils::xmlprotect(p.name())<<"\" "
-                  <<"type=\""<<p.typeName()<<"\" "
-                  <<"value=\"";
-
-                if (QString(p.typeName()) == "int") out<<p.read(chart).toInt();
-                if (QString(p.typeName()) == "double") out<<p.read(chart).toDouble();
-                if (QString(p.typeName()) == "QDate") out<<p.read(chart).toDate().toString();
-                if (QString(p.typeName()) == "QTime") out<<p.read(chart).toTime().toString("hh:mm:ss");
-                if (QString(p.typeName()) == "QString") out<<Utils::xmlprotect(p.read(chart).toString());
-                if (QString(p.typeName()) == "bool") out<<p.read(chart).toBool();
-                if (QString(p.typeName()) == "LTMSettings") {
-                    QByteArray marshall;
-                    QDataStream s(&marshall, QIODevice::WriteOnly);
-                    LTMSettings x = p.read(chart).value<LTMSettings>();
-                    s << x;
-                    out<<marshall.toBase64();
-                }
-
-                out<<"\" />\n";
-            }
-        }
+        foreach (const ChartProperty &p, ChartProperty::read(chart))
+            out<<"\t\t<property name=\""<<Utils::xmlprotect(p.name)<<"\" "
+               <<"type=\""<<p.type<<"\" "
+               <<"value=\""<<(p.type == "QString" || p.type.isEmpty() ? Utils::xmlprotect(p.value) : p.value)<<"\" />\n";
         out<<"\t</chart>\n";
     }
     out<<"</layout>\n";
@@ -1708,7 +1670,7 @@ Perspective::relevant(RideItem *item)
 }
 
 QStringList
-Perspective::filterlist(DateRange dr, bool isfiltered, QStringList files)
+Perspective::filterlist(DateRange dr, bool isfiltered, QStringList files, const Context *of)
 {
     SSS;
     QStringList returning;
@@ -1717,12 +1679,13 @@ Perspective::filterlist(DateRange dr, bool isfiltered, QStringList files)
     spec.setDateRange(dr);
     spec.setFilterSet(FilterSet(isfiltered, files)); // typically chart level filter
 
-    foreach(RideItem *item, context->athlete->rideCache->rides()) {
+    const bool chooses = FilterSet::choosesPlanned(files) || (isFiltered() && df->choosesPlanned());
+    foreach(RideItem *item, (of ? of : context)->athlete->rideCache->rides()) {
         if (!spec.pass(item)) continue;
 
         // if no filter, or the filter passes add to count
         if (!isFiltered() || df->evaluate(item, NULL).number() != 0)
-            returning << item->fileName;
+            FilterSet::add(returning, item, chooses);
     }
 
     return returning;

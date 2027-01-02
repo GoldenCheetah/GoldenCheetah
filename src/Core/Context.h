@@ -94,6 +94,9 @@ class GlobalContext : public QObject
         // metric units
         bool useMetricUnits;
 
+        // for weeks on charts
+        Qt::DayOfWeek firstDayOfWeek;
+
     public slots:
         void readConfig(qint32);
         void userMetricsConfigChanged();
@@ -272,6 +275,10 @@ class Context : public QObject
         void notifyIntervalsUpdate(RideItem *x) { emit intervalsUpdate(x); }
         void notifyIntervalsChanged() { emit intervalsChanged(); }
         void notifyIntervalHover(IntervalItem *x) { emit intervalHover(x); }
+
+        // What a chart of an activity points at or has selected, in seconds from its start and NaN for nothing. Only ChartHost uses them
+        void notifyMomentPointed(QObject *chart, const RideItem *ride, double moment) { emit momentPointed(chart, ride, moment); }
+        void notifyStretchSelected(QObject *chart, const RideItem *ride, double start, double stop) { emit stretchSelected(chart, ride, start, stop); }
         void notifyRideClean() { rideClean(ride); }
         void notifyRideDirty() { rideDirty(ride); }
         void notifyMetadataFlush() { metadataFlush(); }
@@ -361,6 +368,8 @@ class Context : public QObject
         void intervalsChanged();
         void intervalsUpdate(RideItem*);
         void intervalHover(IntervalItem*);
+        void momentPointed(QObject *chart, const RideItem *ride, double moment);
+        void stretchSelected(QObject *chart, const RideItem *ride, double start, double stop);
         void intervalZoom(IntervalItem*);
         void intervalItemSelectionChanged(IntervalItem*);
         void zoomOut();

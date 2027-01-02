@@ -29,6 +29,8 @@
 #include <QUuid>
 #include <QNetworkReply>
 #include <QHeaderView>
+#include <QMutex>
+#include <memory>
 
 
 class Zones;
@@ -89,7 +91,13 @@ class Athlete : public QObject
         // Data
         Seasons *seasons;
         Routes *routes;
-        QList<RideFileCache*> cpxCache;
+        // What is worked out from the .cpx files of activities. They are replaced in the threads that refresh metrics,
+        // so only use these with the lock, and keep nothing that was read before a change
+        QMutex bestsLock;
+        int bestsChanges = 0;
+        void forgetBests(QDate date, const QString &fileName); // that file was replaced, or is no more
+        QList<RideFileCache*> cpxCache;     // by dates and filter
+        QHash<QPair<int,int>, QHash<QString, double>> bests; // by series and duration, for each activity: what its .cpx file has
         RideCache *rideCache;
         Measures *measures;
 
@@ -106,7 +114,10 @@ class Athlete : public QObject
         // PMC Data
         PMCData *getPMCFor(QString metricName, int stsDays = -1, int ltsDays = -1); // no Specification used!
         PMCData *getPMCFor(Leaf *expr, DataFilterRuntime *df, int stsDays = -1, int ltsDays = -1); // no Specification used!
+        std::shared_ptr<PMCData> getPMCFor(Leaf *expr, DataFilterRuntime *df, const FilterSet &filter); // only of those that pass, of all dates
         QMap<QString, PMCData*> pmcData; // all the different PMC series
+        struct FilteredPMC { QString name; FilterSet filter; std::shared_ptr<PMCData> data; };
+        QList<FilteredPMC> filteredPMCs; // the last few that were asked for
 
         // Banister Data
         Banister *getBanisterFor(QString metricName, QString perfMetricName, int t1, int t2); // t1/t2 not used yet

@@ -272,6 +272,9 @@ Banister::refresh()
     // we can now fill with ride values
     foreach(RideItem *item, context->athlete->rideCache->rides()) {
 
+        // only what was done
+        if (item->planned) continue;
+
         // load measure
         double score = item->getForSymbol(symbol);
         long day = item->dateTime.date().toJulianDay() - start.toJulianDay();

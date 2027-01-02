@@ -19,11 +19,13 @@
 #ifndef _GC_RideFileCache_h
 #define _GC_RideFileCache_h 1
 #include "RideFile.h"
+#include "Specification.h"
 #include <QString>
 #include <QDataStream>
 #include <QVector>
 #include <QThread>
 
+class Athlete;
 class Context;
 class RideFile;
 class RideBest;
@@ -161,7 +163,8 @@ class RideFileCache
 
         // Construct a ridefile cache that represents the data
         // across a date range. This is used to provide aggregated data.
-        RideFileCache(Context *context, QDate start, QDate end, bool filter = false, QStringList files = QStringList(), bool onhome = true, RideItem *rideItem = NULL);
+        RideFileCache(Context *context, QDate start, QDate end, bool filter = false, QStringList files = QStringList(), bool onhome = true, RideItem *rideItem = NULL,
+                      const FilterSet *only = NULL); // which activities, instead of those that pass the current filters
 
         // once a cache is loaded we can refresh from in-memory if needed
         void refresh(RideFile*ride = NULL);
@@ -175,6 +178,12 @@ class RideFileCache
 
         // Fast standalone search reads input and outputs into ride_bests
         static void fastSearch(QVector<int>&input, QVector<int>&ride_bests, QVector<int>&ride_offsets);
+
+        // Which bests are of an effort of their own, as the seconds they last, in order. Both have one for 0 seconds first,
+        // as meanMaxArray() and meanMaxDates() do. The first second is always one, and each day has one more: the rest
+        // of its bests are the start or the end of that. It is the furthest above the straight line of work against
+        // time for 2 to 20 minutes or, past 2 hours, the one of the highest power index
+        static QVector<int> bestEfforts(const QVector<double> &bests, const QVector<QDate> &dates);
 
         // used by the API - get MM for any series for an activity or date range
         static QVector<float> meanMaxFor(QString cachFilename, RideFile::SeriesType series);
@@ -195,6 +204,10 @@ class RideFileCache
 
         // get all the bests passed and return a list of summary metrics, like the DBAccess
         // function but using CPX files as the source
+        static int maxbests; // how many are kept, of all durations. Athlete::bests
+
+        // what the .cpx file of an activity has, which is only read once, or false when there is no such file
+        static bool bestOf(Athlete *athlete, const QString &cache, const RideItem *ride, RideFile::SeriesType series, int duration, double &value);
         static QList<RideBest> getAllBestsFor(Context *context, QList<MetricDetail>, Specification spec);
         static QVector<double> getAllBestsFor(Context *context, RideFile::SeriesType series, int duration, Specification specification);
 
@@ -205,6 +218,8 @@ class RideFileCache
 
         // get data
         static QList<RideFile::SeriesType> meanMaxList(); // list of types available as meanmax arrays
+        static bool hasMeanMax(RideFile::SeriesType); // whether there is an array of one. Those of changes, as kphd, are not in the list
+        static QVector<double> meanMaxOf(RideFile *ride, const Specification &spec, RideFile::SeriesType series); // for an interval of it, worked out each time. RideItem::bestsOf() keeps them
         QVector<double> &meanMaxArray(RideFile::SeriesType); // return meanmax array for the given series
         QVector<QDate> &meanMaxDates(RideFile::SeriesType series); // the dates of the bests
         QVector<double> &distributionArray(RideFile::SeriesType); // return distribution array for the given series
@@ -215,6 +230,8 @@ class RideFileCache
         QVector<float> &paceZoneArray() { return paceTimeInZone; }
         QVector<float> &paceCPZoneArray() { return paceCPTimeInZone; } // Polarized Zones
         QVector<float> &wbalZoneArray() { return wbalTimeInZone; } // Polarized Zones
+
+        double zoneSeconds(RideFile::SeriesType series, int zone); // as tiz() has for a file, zones start at 1
 
         QVector<float> &heatMeanMaxArray();  // will compute if neccessary
 
@@ -281,6 +298,7 @@ class RideFileCache
 
         bool filter, onhome; // saving parameters re-used when aggregating heat
         QStringList files;
+        FilterSet active; // all of those that apply, which it is kept by. See Athlete::cpxCache
 
 
         QVector<double> wattsMeanMaxDouble; // RideFile::watts

@@ -370,7 +370,7 @@ void EditFixPyScriptDialog::runClicked()
     FixPyRunner pyRunner(context);
     pyRunner.run(script->toPlainText(), "_" + key, errText);
     if (!errText.isEmpty()) {
-        console->putData(errText);
+        console->putData(GColor(CPLOTMARKER), errText);
     }
 
     setUpdatesEnabled(true);

@@ -18,28 +18,32 @@
 
 #include "ReferenceLineDialog.h"
 #include "Athlete.h"
+#include "Colors.h" // dpiXFactor
 #include "Context.h"
 #include "RideItem.h"
+#include "ActivitySeries.h"
+#include "TimeUtils.h" // time_to_string
 
-ReferenceLineDialog::ReferenceLineDialog(AllPlot *parent, Context *context, RideFile::SeriesType serie, bool allowDelete) :
-    parent(parent), context(context), serie(serie), allowDelete(allowDelete), axis(-1)
+// those that are only for exhaustion are still translated as the dialog it had
+static QString trOf(const char *text) { return QCoreApplication::translate("ExhaustionDialog", text); }
+
+ReferenceLineDialog::ReferenceLineDialog(QWidget *parent, Context *context, RideFile::SeriesType serie, bool allowDelete) :
+    QDialog(parent), context(context), serie(serie), allowDelete(allowDelete)
 {
     setAttribute(Qt::WA_DeleteOnClose);
     setWindowFlags(windowFlags() | Qt::Tool);
-    setWindowTitle(tr("References"));
+    const bool exhaustion = serie == RideFile::secs;
+    setWindowTitle(exhaustion ? trOf("Exhaustion / Failure") : tr("References"));
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
 
     QHBoxLayout *referenceValueLayout = new QHBoxLayout;
     referenceValueLayout->setSpacing(0);
     referenceValueLayout->setContentsMargins(0,0,0,0);
     QLabel *refLabel = new QLabel();
-    refLabel->setText(tr("Reference:"));
+    refLabel->setText(exhaustion ? trOf("Exhausted:") : tr("Reference:"));
     refValue = new QLineEdit();
     refUnit = new QLabel();
-    if (serie == RideFile::watts)
-        refUnit->setText(tr("Watts"));
-    else if (serie == RideFile::hr)
-        refUnit->setText(tr("BPM"));
+    refUnit->setText(exhaustion ? trOf("secs") : RideFile::unitName(serie, nullptr));
     refValue->setFixedWidth(50 *dpiXFactor);
     referenceValueLayout->addWidget(refLabel);
     referenceValueLayout->addWidget(refValue);
@@ -61,7 +65,7 @@ ReferenceLineDialog::ReferenceLineDialog(AllPlot *parent, Context *context, Ride
 #ifdef Q_OS_MAX
     refsTable->setAttribute(Qt::WA_MacShowFocusRect, 0);
 #endif
-    refsTable->setColumnCount(2);
+    refsTable->setColumnCount(exhaustion ? 1 : 2);
     refsTable->horizontalHeader()->setStretchLastSection(true);
     refsTable->setSortingEnabled(false);
     refsTable->verticalHeader()->hide();
@@ -84,7 +88,7 @@ ReferenceLineDialog::ReferenceLineDialog(AllPlot *parent, Context *context, Ride
     mainLayout->addLayout(refButtons);
 
     // hide all the delete widgets if there's nothing to delete!
-    if (!allowDelete || context->rideItem()->ride()->referencePoints().count() == 0) {
+    if (!allowDelete || listed().isEmpty()) {
 
         refsTable->hide();
         deleteRefButton->hide();
@@ -94,8 +98,6 @@ ReferenceLineDialog::ReferenceLineDialog(AllPlot *parent, Context *context, Ride
         refreshTable();
     }
 
-    // zapped
-    connect(this, SIGNAL(rejected()), this, SLOT(closed()));
 }
 
 void
@@ -110,21 +112,18 @@ ReferenceLineDialog::deleteRef()
         int index = refsTable->row(which);
 
         // wipe
-        context->rideItem()->ride()->removeReference(index);
+        context->rideItem()->ride()->removeReference(listed().at(index));
         context->rideItem()->setDirty(true);
 
         refreshTable();
 
-        // plot needs to refresh markers
-        parent->refreshReferenceLinesForAllPlots();
-        parent->plotTmpReference(axis, 0, 0, RideFile::watts); //unplot
+        emit changed();
     }
 }
 
 void
-ReferenceLineDialog::setValueForAxis(double value, int axis)
+ReferenceLineDialog::setValue(double value)
 {
-    this->axis = axis;
     refValue->setText(QString("%1").arg((int)value));
 }
 
@@ -132,63 +131,53 @@ ReferenceLineDialog::setValueForAxis(double value, int axis)
 void
 ReferenceLineDialog::addClicked()
 {
-    RideFilePoint *refPoint = new RideFilePoint();
-
-    if (serie == RideFile::watts)
-        refPoint->watts = refValue->text().toDouble();
-    else if (serie == RideFile::hr)
-        refPoint->hr = refValue->text().toDouble();
-
-    context->rideItem()->ride()->appendReference(*refPoint);
+    RideFilePoint refPoint;
+    const double value = refValue->text().toDouble();
+    if (!(value > 0)) return; // there is none at 0
+    refPoint.setValue(serie, value);
+    context->rideItem()->ride()->appendReference(refPoint);
     context->rideItem()->setDirty(true);
 
-    parent->refreshReferenceLinesForAllPlots();
-    parent->plotTmpReference(axis, 0, 0, RideFile::watts); //unplot
+    emit changed();
     done(1);
 }
 
-void
-ReferenceLineDialog::closed()
+// where those that are shown are among all that the activity has, of both kinds
+QList<int>
+ReferenceLineDialog::listed() const
 {
-    parent->plotTmpReference(axis, 0, 0, RideFile::watts); //unplot
+    const QVector<RideFilePoint*> &all = context->rideItem()->ride()->referencePoints();
+    QList<int> these;
+    for (int i = 0; i < all.count(); i++) if ((all[i]->secs > 0) == (serie == RideFile::secs)) these << i;
+    return these;
 }
 
 void
 ReferenceLineDialog::refreshTable()
 {
-        int i=0;
+    const QList<int> these = listed();
+    auto put = [this](int row, int column, const QString &text) {
+        QTableWidgetItem *t = new QTableWidgetItem(text);
+        t->setFlags(t->flags() & (~Qt::ItemIsEditable));
+        refsTable->setItem(row, column, t);
+    };
 
-        // reset the table
-        refsTable->clear();
-        QStringList header;
-        header << tr("Series") << tr("Value"); 
-        refsTable->setHorizontalHeaderLabels(header);
-        refsTable->setRowCount(context->rideItem()->ride()->referencePoints().count());
+    // reset the table
+    refsTable->clear();
+    refsTable->setHorizontalHeaderLabels(serie == RideFile::secs ? QStringList { trOf("Time") } : QStringList { tr("Series"), tr("Value") });
+    refsTable->setRowCount(these.count());
 
-        foreach(RideFilePoint *rp, context->rideItem()->ride()->referencePoints()) {
-
-            // watts and hr only at this point
-            QTableWidgetItem *t = new QTableWidgetItem();
-
-            if (rp->watts > 0)
-                t->setText(tr("Power"));
-            else if (rp->hr > 0)
-                t->setText(tr("Heart Rate"));
-
-            t->setFlags(t->flags() & (~Qt::ItemIsEditable));
-            refsTable->setItem(i,0,t);
-
-            t = new QTableWidgetItem();
-
-            if (rp->watts > 0)
-                t->setText(QString("%1").arg(rp->watts));
-            else if (rp->hr > 0)
-               t->setText(QString("%1").arg(rp->hr));
-
-            t->setFlags(t->flags() & (~Qt::ItemIsEditable));
-            refsTable->setItem(i,1,t);
-
-            i++;
-
+    for (int row = 0; row < these.count(); row++) {
+        const RideFilePoint *rp = context->rideItem()->ride()->referencePoints()[these[row]];
+        if (serie == RideFile::secs) {
+            put(row, 0, time_to_string(rp->secs)); // when they could not go on
+            continue;
         }
+        // only one of them has a value
+        for (const ActivitySeries &entry : ActivitySeries::table()) if (entry.lines != ActivitySeries::NoLines && rp->value(entry.type) > 0) {
+            put(row, 0, entry.title());
+            put(row, 1, QString("%1").arg(rp->value(entry.type)));
+            break;
+        }
+    }
 }

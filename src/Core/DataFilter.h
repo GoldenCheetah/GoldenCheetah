@@ -28,10 +28,16 @@
 #include <QStringList>
 #include <QTextDocument>
 #include "RideCache.h"
+#include "FormulaParameters.h"
 #include "RideFile.h" //for SeriesType
 #include "Utils.h" //for SeriesType
+#include "Specification.h"
 
 #include <gsl/gsl_randist.h>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <vector>
 
 class Context;
 class RideItem;
@@ -135,7 +141,16 @@ class Leaf {
         void validateFilter(Context *context, DataFilterRuntime *, Leaf*); // validate
         bool isNumber(DataFilterRuntime *df, Leaf *leaf);
         void findSymbols(QStringList &symbols); // when working with formulas
+        void visit(const std::function<void(Leaf*)> &); // this one, and every one there is below it
+        bool choosesPlanned(); // does it ask whether an activity is planned
+        bool wants(const char *what) const; // of a meanmax(), when that is its second parameter
+        bool wantsEfforts() const { return wants("efforts"); }
+        bool wantsDates() const { return wants("dates"); }
+        bool wantsInterval() const; // of a meanmax()
+        bool wantsFitted() const; // of a pdmodel()
+        bool choosesIntervals(); // does it ask for the selected ones
         void clear(Leaf*);
+        Leaf *copy() const; // and all that is in it, for whoever needs it for longer than its program is there
         QString toString(); // return as string
         QString signature() { return toString(); }
 
@@ -167,6 +182,8 @@ class Leaf {
 };
 
 class UserChart;
+class RideFileCache;
+class PMCData;
 class GenericAnnotationInfo;
 class DataFilterRuntime {
 
@@ -180,11 +197,38 @@ public:
     int stack = 0;
 
     // needs to be reapplied as the ride selection changes
-    bool isdynamic;
+    bool isdynamic = false;
 
     // the user chart if were used for that
     // enables use of cache() command
-    UserChart *chart;
+    UserChart *chart = nullptr;
+
+    // The activities it may use, instead of those that pass the search box and sidebar now.
+    // Set when it is run for something other than what is selected, see 9.4 of doc/agents/CHARTING.md
+    std::optional<FilterSet> only;
+    FilterSet activityFilter(const Context *context) const;
+
+    // Which activities a function about many of them is of: those that pass that too, in these dates. Those that are planned
+    // only if a filter says which are. All such functions use it
+    Specification activities(const Context *context, const Specification &spec, const DateRange &range) const;
+    FilterSet chosen; // by activities(), while what is in it is worked out
+
+    // The time in each zone of the activities in a range, as each thing that zones() is asked for needs it.
+    // Only for as long as a program runs
+    struct ZoneTimes { QString prefix; FilterSet filters; DateRange range; QVector<double> seconds; };
+    QList<ZoneTimes> zoneTimes;
+    QHash<QString, FilterSet> sports; // the activities of each, for activities(sport, ...)
+
+    // What each zone is called with its limits, by the first of those that are compared, or they would have a place each.
+    // When the limits are not the same for all, whoever compares them has to use the names alone
+    struct ZoneLabels { QStringList labels, names; bool differ = false; };
+    QHash<QString, ZoneLabels> *zoneLabels = nullptr;
+    bool comparing = false; // for comparing()
+    IntervalItem *pointed = nullptr; // the only one that intervals() has, as if it was selected, which need not be one that the activity has
+
+    // Whatever runs a program does this first, or it has what was kept the last time. Not for the indexes
+    // below, which are where the last sample was found when it is run for one after another
+    void begin() { stack = 0; zoneTimes.clear(); sports.clear(); }
 
     // Lookup tables
     QMap<QString,QString> lookupMap;
@@ -196,20 +240,33 @@ public:
     // user defined symbols
     QHash<QString, Result> symbols;
 
+    // The parameters that an expression uses and what they are, for one that is kept when its program is gone,
+    // and what to keep it by. It can't use anything else that belongs to the program, which is what outside() finds
+    QMap<QString, double> parametersOf(Leaf *expr) const;
+    QString signature(Leaf *expr) const;
+    QString outside(Leaf *expr) const;
+
     // user defined functions
     QHash<QString, Leaf*> functions;
 
     QHash<Leaf*, int> indexes;
 
-    // pd models for estimates
-    QList <PDModel*>models;
+    // The power duration models, by their place in PDModel::kinds(). One is made when it is first asked for, and is not
+    // for a copy of this, as that is for another thread and what is loaded into a model would be there too
+    PDModel *model(int which);
+    struct Models {
+        std::vector<std::shared_ptr<PDModel>> made;
+        Models() {}
+        Models(const Models &) {}
+        Models &operator=(const Models &) { return *this; }
+    } models;
 
 #ifdef GC_WANT_PYTHON
     // embedded python runtime
     double runPythonScript(Context *context, QString script, RideItem *m, const QHash<QString,RideMetric*> *metrics, Specification spec);
 #endif
 
-    DataFilter *owner;
+    DataFilter *owner = nullptr;
 };
 
 class DataFilter : public QObject
@@ -218,7 +275,8 @@ class DataFilter : public QObject
 
     public:
         DataFilter(QObject *parent, Context *context);
-        DataFilter(QObject *parent, Context *context, QString formula);
+        DataFilter(QObject *parent, Context *context, QString formula, const FormulaParameters &shared = FormulaParameters(),
+                   const QHash<QString, QVariant> &values = QHash<QString, QVariant>());
         ~DataFilter();
 
         // runtime passed by datafilter
@@ -235,6 +293,8 @@ class DataFilter : public QObject
         QStringList &files() { return filenames; }
         QString signature() { return sig; }
         Leaf *root() { return treeRoot; }
+        bool choosesPlanned() const { return treeRoot && treeRoot->choosesPlanned(); }
+        bool choosesIntervals() const { return treeRoot && treeRoot->choosesIntervals(); }
 
         // for random number generation
         const gsl_rng_type *T;
@@ -242,8 +302,26 @@ class DataFilter : public QObject
 
         // RideItem always available and supplies th context
         Result evaluate(RideItem *rideItem, RideFilePoint *p);
+        Result run(RideItem *rideItem, RideFilePoint *p); // the same, but what was kept for the one before counts
+        QStringList matches(); // all the activities that it is true of
         Result evaluate(DateRange dr, QString filter="");
         Result evaluate(Specification spec, DateRange dr);
+
+        // A program always needs an activity, even when run for a range of dates: the one that is selected,
+        // or the last in the range if none is, or the last there is. NULL when the athlete has none.
+        static RideItem *activityFor(const Context *context, DateRange dr);
+        static FilterSet filtersOf(const Context *context); // what is filtered now, by the search box and the sidebar
+
+        // What a metric is called in formulas, the metric of such a name or NULL, and what the parser makes of it, as one has a trademark
+        static QString nameOf(const RideMetric *metric);
+        static const RideMetric *metricNamed(const QString &name);
+        static QString parsedName(const QString &name);
+
+        // what bests() can be of, by name. That is any data series, and two that there are no samples of
+        static QList<QPair<QString, QString>> models(Context *context); // code and name of those for power that estimates are of
+        static RideFile::SeriesType bestSeries(const QString &name);
+        static QString bestName(RideFile::SeriesType series);
+        static void formulaNames(QMap<QString,QString> &names, QMap<QString,bool> &numeric);
         QStringList getErrors() { return errors; };
         void colorSyntax(QTextDocument *content, int pos, bool dark = false);
 
@@ -254,7 +332,7 @@ class DataFilter : public QObject
 
     public slots:
         QStringList parseFilter(Context *context, QString query, QStringList *list=0);
-        QStringList check(QString query);
+        QStringList check(QString query, const FormulaParameters &shared = FormulaParameters());
         void clearFilter();
         void configChanged(qint32);
         void dynamicParse();

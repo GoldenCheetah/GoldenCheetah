@@ -219,6 +219,83 @@ DateRange& DateRange::operator=(const DateRange &other)
     return *this;
 }
 
+DateRange
+DateSetting::range(const DateRange &selected, QDate today, Qt::DayOfWeek firstDay) const
+{
+    QDate first;
+
+    switch (mode) {
+    default:
+    case Selected:
+        return selected;
+
+    case ThroughToday: {
+            DateRange range = selected;
+            if (range.to > today) range.to = today;
+            return range;
+        }
+
+    case From:
+        return DateRange(start, today);
+
+    case Between:
+        return DateRange(from, to);
+
+    case Last:
+        switch (lastNX) {
+        case 0: first = today.addDays(-lastN); break;
+        case 1: first = today.addDays(-7 * lastN); break;
+        case 2: first = today.addMonths(-lastN); break;
+        case 3: first = today.addYears(-lastN); break;
+        }
+        return DateRange(first, today);
+
+    case This:
+        switch (thisN) {
+        case 0:
+            first = today.addDays(-((today.dayOfWeek() - firstDay + 7) % 7) - 7 * prevN);
+            return DateRange(first, first.addDays(6));
+        case 1:
+            first = QDate(today.year(), today.month(), 1).addMonths(-prevN);
+            return DateRange(first, first.addMonths(1).addDays(-1));
+        default:
+            first = QDate(today.year() - prevN, 1, 1);
+            return DateRange(first, QDate(first.year(), 12, 31));
+        }
+    }
+}
+
+DateSetting
+DateSettingsEdit::setting()
+{
+    DateSetting x;
+    x.mode = mode();
+    x.start = startDate();
+    x.from = fromDate();
+    x.to = toDate();
+    x.lastN = lastN();
+    x.lastNX = lastNX();
+    x.thisN = thisN();
+    x.prevN = prevN();
+    return x;
+}
+
+void
+DateSettingsEdit::setSetting(const DateSetting &x)
+{
+    const bool blocked = blockSignals(true);
+    if (x.start.isValid()) setStartDate(x.start);
+    if (x.from.isValid()) setFromDate(x.from);
+    if (x.to.isValid()) setToDate(x.to);
+    setLastN(x.lastN);
+    setLastNX(x.lastNX);
+    setThisN(x.thisN);
+    setPrevN(x.prevN);
+    setMode(x.mode);
+    setDateSettings(); // what can be changed
+    blockSignals(blocked);
+}
+
 DateSettingsEdit::DateSettingsEdit(QWidget *parent) : parent(parent), active(false)
 {
     setContentsMargins(0,0,0,0);
@@ -340,110 +417,20 @@ DateSettingsEdit::setDateSettings()
 {
     if (active) return;
 
-    // first lets disable everything
     active = true;
-    fromDateEdit->setEnabled(false);
-    toDateEdit->setEnabled(false);
-    startDateEdit->setEnabled(false);
-    thisperiod->setEnabled(false);
-    prevperiod->setEnabled(false);
-    lastn->setEnabled(false);
-    lastnx->setEnabled(false);
+    fromDateEdit->setEnabled(radioCustom->isChecked());
+    toDateEdit->setEnabled(radioCustom->isChecked());
+    startDateEdit->setEnabled(radioFrom->isChecked());
+    thisperiod->setEnabled(radioThis->isChecked());
+    prevperiod->setEnabled(radioThis->isChecked());
+    lastn->setEnabled(radioLast->isChecked());
+    lastnx->setEnabled(radioLast->isChecked());
 
     // the date selection types have changed
-    if (radioSelected->isChecked()) {
-
-        // current selection
-        emit useStandardRange();
-
-    } else if (radioCustom->isChecked()) {
-
-        // between x and y
-        fromDateEdit->setEnabled(true);
-        toDateEdit->setEnabled(true);
-
-        // set date range using custom values
-        emit useCustomRange(DateRange(fromDateEdit->date(), toDateEdit->date()));
-
-    } else if (radioToday->isChecked()) {
-
-        // current selected thru to today
-        emit useThruToday();
-
-    } else if (radioLast->isChecked()) {
-
-        // last n 'weeks etc'
-        lastn->setEnabled(true);
-        lastnx->setEnabled(true);
-
-        QDate from;
-        QDate today = QDate::currentDate();
-
-        // calculate range up to today...
-        switch(lastnx->currentIndex()) {
-            case 0 : // days
-                from = today.addDays(lastn->value() * -1);
-                break;
-
-            case 1 :  // weeks
-                from = today.addDays(lastn->value() * -7);
-                break;
-
-            case 2 :  // months
-                from = today.addMonths(lastn->value() * -1);
-                break;
-
-            case 3 : // years
-                from = today.addYears(lastn->value() * -1);
-                break;
-        }
-
-        emit useCustomRange(DateRange(from, today));
-
-    } else if (radioFrom->isChecked()) {
-
-        // from date - today
-        startDateEdit->setEnabled(true);
-        emit useCustomRange(DateRange(startDateEdit->date(), QDate::currentDate()));
-
-    } else if (radioThis->isChecked()) {
-
-        thisperiod->setEnabled(true);
-        prevperiod->setEnabled(true);
-
-        QDate today = QDate::currentDate();
-        QDate from, to;
-
-        switch(thisperiod->currentIndex()) {
-
-        case 0 : // weeks
-            {
-                int dow = today.dayOfWeek(); // 1-7, where 1=monday
-                from = today.addDays(-1 * (dow-1));
-                to = from.addDays(6);
-                // prevperiods
-                from = from.addDays(prevperiod->value() * -7);
-                to = to.addDays(prevperiod->value() * -7);
-            }
-            break;
-
-        case 1 : // months
-            from = QDate(today.year(), today.month(), 1);
-            to = from.addMonths(1).addDays(-1);
-            from = from.addMonths(prevperiod->value() * -1);
-            to = to.addMonths(prevperiod->value() * -1);
-            break;
-
-        case 2 : // years
-            from = QDate(today.year(), 1, 1);
-            to = from.addYears(1).addDays(-1);
-            from = from.addYears(prevperiod->value() * -1);
-            to = to.addYears(prevperiod->value() * -1);
-            break;
-
-        }
-        emit useCustomRange(DateRange(from, to));
-    }
+    if (radioSelected->isChecked()) emit useStandardRange();
+    else if (radioToday->isChecked()) emit useThruToday();
+    else if (mode()) emit useCustomRange(setting().range(DateRange(), QDate::currentDate()));
+    emit changed();
     active = false;
 }
 

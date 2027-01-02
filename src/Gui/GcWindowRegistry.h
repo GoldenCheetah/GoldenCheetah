@@ -107,7 +107,8 @@ class GcWindowRegistry {
     GcWinID id;
 
     static void initialize(); // initialize global registry
-    static GcChartWindow *newGcWindow(GcWinID id, Context *context);
+    // one that only another version knows is NULL, or an empty window that keeps what was saved
+    static GcChartWindow *newGcWindow(GcWinID id, Context *context, bool keeps=false);
     static QStringList windowsForType(int type);
     static QList<GcWinID> idsForType(int type);
     static QString title(GcWinID id);

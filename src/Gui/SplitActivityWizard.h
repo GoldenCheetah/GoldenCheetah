@@ -35,11 +35,8 @@
 #include <QLabel>
 #include <QTreeWidget>
 
-#include <qwt_plot_marker.h>
-#include <qwt_scale_map.h>
 
 class SplitSelect;
-class SplitBackground;
 
 class SplitActivityWizard : public QWizard
 {
@@ -62,11 +59,10 @@ public:
         usedMinimumSegmentSize;
 
     QList<RideFile*> activities;
-    QList<QwtPlotMarker *> markers;
     QList<long> marks; // indexes into dataPoints
     QList<RideFileInterval *> gaps; // gaps in recording
 
-    SplitBackground *bg;
+    bool isGap(double start, double stop) const; // in seconds
 
     bool done; // have we finished?
 
@@ -161,101 +157,4 @@ class SplitConfirm : public QWizardPage
         SplitActivityWizard *wizard;
 };
 
-// paint the alternating rectangles and split numbers
-class SplitBackground: public QwtPlotItem
-{
-    private:
-        SplitActivityWizard *parent;
-
-    public:
-
-        SplitBackground(SplitActivityWizard *_parent)
-        {
-            setZ(0.0);
-            parent = _parent;
-        }
-
-        virtual int rtti() const
-        {
-            return QwtPlotItem::Rtti_PlotUserItem;
-        }
-
-        virtual void draw(QPainter *painter,
-                        const QwtScaleMap &xMap, const QwtScaleMap &,
-                        const QRectF &rect) const
-        {
-            RideItem *rideItem = parent->rideItem;
-
-            double lastmark = -1;
-            int segment = 0;
-
-            // create a sorted list of markers, since we
-            // may have duplicates and the sequence is
-            // not guaranteed to be ordered
-            QList<double> points;
-            foreach(QwtPlotMarker *m, parent->markers) points.append(m->xValue());
-            std::sort(points.begin(), points.end());
-
-            foreach(double mark, points) {
-
-                if (mark == lastmark) continue;
-
-                // construct a rectangle
-                QRectF r = rect;
-
-                if (lastmark == -1) {
-                    // before first mark
-                    if (mark > rideItem->ride()->dataPoints().at(0)->secs) {
-                        r.setTop(1000);
-                        r.setBottom(0);
-                        r.setLeft(xMap.transform(0));
-                        r.setRight(xMap.transform(mark));
-                        painter->fillRect(r, Qt::lightGray);
-                    }
-
-                } else {
-
-                    r.setTop(1000);
-                    r.setBottom(0);
-                    r.setLeft(xMap.transform(lastmark));
-                    r.setRight(xMap.transform(mark));
-
-                    if (isGap(lastmark,mark)) { // don't mark as a segment if it is a gap!
-
-                        painter->fillRect(r, Qt::lightGray);
-
-                    } else {
-
-                        segment++; // starts at 0 so increment before use to start from 1
-
-                        painter->fillRect(r, segment%2 ? QColor(216,233,255,200) : QColor(233,255,222,200));
-                    }
-
-                }
-                lastmark = mark;
-            }
-
-            // is there some space to the right -- if none selected this
-            // will shade the entire ride gray since lastmark will be -1
-            if (lastmark < (rideItem->ride()->dataPoints().last()->secs-rideItem->ride()->recIntSecs())) {
-
-                QRect r;
-                r.setTop(1000);
-                r.setBottom(0);
-                r.setLeft(xMap.transform(lastmark));
-                r.setRight(xMap.transform(rideItem->ride()->dataPoints().last()->secs-rideItem->ride()->recIntSecs()));
-                painter->fillRect(r, Qt::lightGray);
-            }
-        }
-        bool isGap(double start, double stop) const
-        {
-            foreach(RideFileInterval *g, parent->gaps) {
-
-                double gstart = g->start / 60.0; // convert to minutes
-                double gstop = g->stop / 60.0; // convert to minutes
-                if (start >= gstart && start <= gstop && stop >= gstart && stop <= gstop) return true;
-            }
-            return false;
-        }
-};
 #endif // _SplitActivityWizard_h

@@ -16,6 +16,7 @@
  * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
+#include "UserChart.h"
 #include "GoldenCheetah.h"
 #include "MainWindow.h"
 #include "GcOverlayWidget.h"
@@ -24,7 +25,13 @@
 #include "Settings.h"
 #include "Utils.h"
 #include "mvjson.h"
-#include "LTMSettings.h"
+#include "RideMetric.h"
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include "ChartHost.h"
+#include "ChartProperties.h"
+#include "Surface.h"
 #include "Perspective.h"
 
 #ifdef GC_HAS_CLOUD_DB
@@ -760,6 +767,8 @@ GcChartWindow::GcChartWindow(Context *context) : GcWindow(context), context(cont
     _blank->setLayout(_defaultBlankLayout);
 
     overlayWidget = NULL;
+
+    _host = new ChartHost(this, context);
 }
 
 void
@@ -887,7 +896,12 @@ void GcChartWindow:: saveImage()
                &suffix, QFileDialog::DontUseNativeDialog); // native dialog hangs when threads in use (!)
 
     if (fileName.isEmpty()) return; // no filename selected, abort
+    saveImage(fileName);
+}
 
+void
+GcChartWindow::saveImage(QString fileName)
+{
     if (!fileName.isEmpty() && fileName.endsWith(".svg")) {
 
         QSvgGenerator generator;
@@ -895,7 +909,22 @@ void GcChartWindow:: saveImage()
         generator.setSize(size());
         generator.setViewBox(rect());
         generator.setTitle(title());
-        render(&generator);
+
+        // charts drawn by the GPU are only a picture to anything else
+        QList<QPair<QWidget*, ChartEngine::Surface*>> surfaces;
+        foreach (QWidget *widget, findChildren<QWidget*>())
+            if (ChartEngine::Surface *surface = dynamic_cast<ChartEngine::Surface*>(widget)) surfaces << qMakePair(widget, surface);
+        QPainter painter(&generator);
+        for (auto &[widget, surface] : surfaces) surface->showCanvas(false);
+        render(&painter);
+        for (auto &[widget, surface] : surfaces) {
+            surface->showCanvas(true);
+            if (!widget->isVisible()) continue;
+            painter.save();
+            painter.translate(widget->mapTo(this, QPoint(0,0)));
+            surface->paintTo(painter);
+            painter.restore();
+        }
 
     } else {
 
@@ -944,9 +973,6 @@ GcChartWindow::saveChart()
 void
 GcChartWindow::serializeChartToQTextStream(QTextStream& out) {
 
-    // iterate over chart properties
-    const QMetaObject *m = metaObject();
-
     out <<"{\n\t\"CHART\":{\n";
     out <<"\t\t\"VERSION\":\"" << QString("%1").arg(gcChartVersion) << "\",\n";
     out <<"\t\t\"VIEW\":\"" << property("view").toString()<<"\",\n";
@@ -955,24 +981,8 @@ GcChartWindow::serializeChartToQTextStream(QTextStream& out) {
     // PROPERTIES
     out <<"\t\t\"PROPERTIES\":{\n";
 
-    for (int i=0; i<m->propertyCount(); i++) {
-        QMetaProperty p = m->property(i);
-        if (p.isUser()) {
-            if (QString(p.typeName()) == "int")      out<<"\t\t\t\""<<p.name()<<"\":\""<<p.read(this).toInt()<<"\",\n";
-            if (QString(p.typeName()) == "double")   out<<"\t\t\t\""<<p.name()<<"\":\""<<p.read(this).toDouble()<<"\",\n";
-            if (QString(p.typeName()) == "QDate")    out<<"\t\t\t\""<<p.name()<<"\":\""<<p.read(this).toDate().toString()<<"\",\n";
-            if (QString(p.typeName()) == "QTime")    out<<"\t\t\t\""<<p.name()<<"\":\""<<p.read(this).toTime().toString("hh:mm:ss")<<"\",\n";
-            if (QString(p.typeName()) == "QString")  out<<"\t\t\t\""<<p.name()<<"\":\""<<Utils::jsonprotect(p.read(this).toString())<<"\",\n";
-            if (QString(p.typeName()) == "bool")     out<<"\t\t\t\""<<p.name()<<"\":\""<<p.read(this).toBool()<<"\",\n";
-            if (QString(p.typeName()) == "LTMSettings") {
-                QByteArray marshall;
-                QDataStream s(&marshall, QIODevice::WriteOnly);
-                LTMSettings x = p.read(this).value<LTMSettings>();
-                s << x;
-                out<<"\t\t\t\""<<p.name()<<"\":\""<<marshall.toBase64()<<"\",\n";
-            }
-        }
-    }
+    foreach (const ChartProperty &p, ChartProperty::read(this))
+        if (p.known) out<<"\t\t\t\""<<p.name<<"\":\""<<(p.type == "QString" || p.type.isEmpty() ? Utils::jsonprotect(p.value) : p.value)<<"\",\n";
 
     // a last unused property, just to make it well formed json
     // regardless of how many properties we ever have
@@ -1061,6 +1071,19 @@ GcChartWindow::chartPropertiesFromString(QString contents) {
 
 
 
+QJsonObject
+GcChartWindow::shippedChart(const QString &source)
+{
+    QFile file(source);
+    QJsonObject chart;
+    if (file.open(QIODevice::ReadOnly)) chart = QJsonDocument::fromJson(file.readAll()).object()["CHART"].toObject();
+    if (chart["PROPERTIES"].toObject().isEmpty()) {
+        fprintf(stderr, "bad config: %s\n", source.toStdString().c_str());
+        return QJsonObject();
+    }
+    return chart;
+}
+
 #if GC_HAS_CLOUD_DB
 void
 GcChartWindow::exportChartToCloudDB()
@@ -1115,8 +1138,8 @@ GcChartWindow::exportChartToCloudDB()
         return;
     }
 
-    // block upload if LTM chart has User Metric
-    if ( chart.ChartType.toInt() == GcWindowTypes::LTM && chartHasUserMetrics()) {
+    // block upload if it has a User Metric, and was an LTM chart
+    if (chartHasUserMetrics()) {
 
         QMessageBox::information(0, tr("Upload not possible"), tr("Charts containing user defined metrics cannot be uploaded to the GoldenCheetah Cloud."));
         return;
@@ -1155,31 +1178,32 @@ GcChartWindow::exportChartToCloudDB()
     }
 }
 
+// One that was an LTM chart, which is now a User Chart of trends, says so by the names in its formulas and its settings
 bool
 GcChartWindow::chartHasUserMetrics() {
 
-    // iterate over chart properties
-    const QMetaObject *m = metaObject();
+    GenericChartInfo chart;
+    QList<GenericSeriesInfo> all;
+    QList<GenericAxisInfo> axes;
+    UserChart::read(property("settings").toString(), chart, all, axes);
+    if (chart.kind != "trend") return false;
 
-    for (int i=0; i<m->propertyCount(); i++) {
-        QMetaProperty p = m->property(i);
-        if (p.isUser()) {
-            if (QString(p.typeName()) == "LTMSettings") {
-                LTMSettings x = p.read(this).value<LTMSettings>();
-                foreach (MetricDetail metricDetail, x.metrics) {
-                    // check first if it's a RideMetric
-                    if (metricDetail.metric) {
-                        const RideMetric *m = metricDetail.metric;
-                        if (m->isUser()) {
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
+    QStringList names { chart.filter };
+    const auto chosen = [&](const QHash<QString, QVariant> &values) { for (const QVariant &value : values) names << value.toString(); };
+    chosen(chart.values);
+    for (const GenericSeriesInfo &series : std::as_const(all)) {
+        names << series.string1 << series.filter;
+        chosen(series.values);
     }
+    const QString used = names.join(" ");
 
+    const RideMetricFactory &factory = RideMetricFactory::instance();
+    for (const QString &symbol : factory.allMetrics()) {
+        const RideMetric *metric = factory.rideMetric(symbol);
+        if (!metric->isUser()) continue;
+        const QString name = DataFilter::nameOf(metric);
+        if (used.contains(QRegularExpression("(?<!\\w)" + QRegularExpression::escape(name) + "(?!\\w)", QRegularExpression::UseUnicodePropertiesOption))) return true;
+    }
     return false;
-
 }
 #endif

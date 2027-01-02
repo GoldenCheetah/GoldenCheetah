@@ -5,7 +5,8 @@ exists(unittests.pri) {
 }
 
 equals(GC_UNITTESTS, active) {
-	SUBDIRS += Cloud/wahoo \
+	SUBDIRS += Charts/scriptQueue \
+			   Cloud/wahoo \
 			   Cloud/oauthState \
 			   Core/seasonOffset \
 			   Core/season \
@@ -16,7 +17,9 @@ equals(GC_UNITTESTS, active) {
 			   Core/utils \
 			   Core/signalSafety \
 			   Core/splineCrash \
-			   Gui/calendarData
+			   Gui/calendarData \
+			   Gui/tileGrid \
+			   Metrics/pdModel
 	CONFIG += ordered
 } else {
 	message("Unittests are disabled; to enable copy unittests/unittests.pri.in to unittests/unittests.pri")

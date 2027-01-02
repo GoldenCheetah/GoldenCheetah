@@ -54,6 +54,9 @@ class WPrime {
 
         // W' 1second time series from 0
         QVector<double> &ydata() { check(); return values; }
+        static constexpr int leastMatch = 2000; // joules. Anything under it isn't worth worrying about
+
+        // in minutes, or km
         QVector<double> &xdata(bool bydist) { check(); return bydist ? xdvalues : xvalues; }
 
         // array of power >CP

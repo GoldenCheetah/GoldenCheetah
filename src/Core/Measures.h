@@ -82,6 +82,7 @@ public:
     QList<Measure>& measures() { return measures_; }
     void setMeasures(QList<Measure>&x);
     void getMeasure(QDate date, Measure&) const;
+    QList<QDate> getReadingDates(QDate from, QDate to) const; // the days that have one, as getMeasure() carries a weight forward
 
     // Common access to Measures
     QString getSymbol() const { return symbol; }
@@ -122,6 +123,7 @@ private:
     QDate lastFullSync;
     mutable QReadWriteLock lock; // of measures_, which metrics read in threads of their own
 
+    const Measure *lastBy(QDate date) const; // while it is locked
     bool serialize(QString, QList<Measure> &);
     bool unserialize(QFile &, QList<Measure> &);
 };

@@ -158,6 +158,17 @@ AddTileConfig::initializePage()
     main->addWidget(wizard->config);
     main->addStretch();
     wizard->config->show();
+
+    if (wizard->item->isChoosing()) {
+        connect(wizard->item, &ChartSpaceItem::choosing, this, &AddTileConfig::completeChanged);
+        wizard->resize(qMax(wizard->width(), int(660 *dpiXFactor)), qMax(wizard->height(), int(760 *dpiYFactor))); // or it is cut off
+    }
+}
+
+bool
+AddTileConfig::isComplete() const
+{
+    return !wizard->item || !wizard->item->isChoosing();
 }
 
 AddTileConfig::~AddTileConfig()
@@ -197,9 +208,9 @@ AddTileFinal::validatePage()
 {
     // add to the top left
     if (wizard->item) {
-        if (wizard->item->type == OverviewItemType::USERCHART) {
+        if (wizard->item->charts) {
 
-            // we add user charts but make them a bit bigger
+            // we add charts but make them a bit bigger
             wizard->item->parent->addItem(0,0,2,21, wizard->item);
         } else {
 

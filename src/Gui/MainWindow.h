@@ -76,7 +76,7 @@ class Athlete;
 class AthleteLoader;
 class Context;
 class AthleteTab;
-class GGraphicsView;
+class ChartPage;
 
 
 extern QList<MainWindow *> mainwindows; // keep track of all the MainWindows we have open
@@ -115,7 +115,7 @@ class MainWindow : public QMainWindow
         // have already been opened
         friend class ::ChooseCyclistDialog;
         friend class ::AthleteLoader;
-        friend class ::GGraphicsView;
+        friend class ::ChartPage;
         QMap<QString,AthleteTab*> athletetabs;
         AthleteTab *currentAthleteTab;
         QList<AthleteTab*> tabList;
@@ -123,6 +123,14 @@ class MainWindow : public QMainWindow
         virtual void resizeEvent(QResizeEvent*);
         virtual void moveEvent(QMoveEvent*);
         virtual void closeEvent(QCloseEvent*);
+
+        // closing while a script runs
+        bool release(Context *context, const QObject *key, std::function<void()> then);
+        void wontStop(Context *context, const QObject *key);
+        void quitAnyway();
+        QPointer<QMessageBox> stuck;
+        bool closingAll = false;
+        static inline bool quitting = false; // all windows are being closed, and not only one
         virtual void dragEnterEvent(QDragEnterEvent *);
         virtual void dropEvent(QDropEvent *);
 

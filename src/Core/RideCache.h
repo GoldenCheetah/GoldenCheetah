@@ -34,7 +34,6 @@
 # include <QtConcurrent>
 
 class Context;
-class LTMPlot;
 class RideCacheRefreshThread;
 class Specification;
 class AthleteBest;
@@ -63,6 +62,9 @@ class RideCache : public QObject
         QStringList getAllFilenames();
 
         // get an aggregate applying the passed spec
+        // one value of a metric for all the activities that pass, by its own rule, and as text
+        double aggregate(const RideMetric *metric, const Specification &spec, bool useMetricUnits);
+        QVector<double> aggregate(const QVector<const RideMetric*> &metrics, const Specification &spec, bool useMetricUnits); // in one pass
         QString getAggregate(QString name, Specification spec, bool useMetricUnits, bool nofmt=false);
 
         // get top n bests
@@ -203,7 +205,6 @@ class RideCache : public QObject
 
         friend class ::Athlete;
         friend class ::MainWindow; // save dialog
-        friend class ::LTMPlot; // get weekly performances
         friend class ::Banister; // get weekly performances
         friend class ::Leaf; // get weekly performances
         friend class ::RideCacheRefreshThread;

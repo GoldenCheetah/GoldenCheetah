@@ -21,9 +21,6 @@ int FixPyRunner::run(QString source, QString scriptKey, QString &errText)
     // hourglass .. for long running ones this helps user know its busy
     QApplication::setOverrideCursor(Qt::WaitCursor);
 
-    // set to defaults with gc applied
-    python->cancelled = false;
-
     QString line = source;
     int result = 0;
 
@@ -68,19 +65,15 @@ int FixPyRunner::run(QString source, QString scriptKey, QString &errText)
         }
 
         // output on console
-        if (python->messages.count()) {
-            errText = python->messages.join("\n");
-        }
+        if (!params.said.isEmpty()) errText = params.said;
 
     } catch(std::exception& ex) {
-        errText = QString("\n%1\n%2").arg(QString(ex.what())).arg(python->messages.join(""));
+        errText = QString("\n%1\n").arg(QString(ex.what()));
         result = 2;
     } catch(...) {
-        errText = QString("\nerror: general exception.\n%1").arg(python->messages.join(""));
+        errText = QString("\nerror: general exception.\n");
         result = 3;
     }
-
-    python->messages.clear();
 
     // reset cursor
     QApplication::restoreOverrideCursor();
@@ -91,13 +84,11 @@ int FixPyRunner::run(QString source, QString scriptKey, QString &errText)
 void FixPyRunner::execScript(FixPyRunParams *params)
 {
     QList<RideFile *> editedRideFiles;
-    python->canvas = NULL;
-    python->chart = NULL;
     ScriptContext scriptContext(params->context, params->rideFile, params->rideItem, false,
                                 false, &editedRideFiles);
     scriptContext.saveActivities = params->saveActivities;
     scriptContext.deleteActivities = params->deleteActivities;
-    python->runline(scriptContext, params->script);
+    params->said = python->runline(scriptContext, params->script);
 
     // finish up commands on edited rides
     foreach (RideFile *f, editedRideFiles) {

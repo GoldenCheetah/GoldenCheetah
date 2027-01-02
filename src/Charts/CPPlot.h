@@ -28,7 +28,7 @@
 #include "PDModel.h"
 #include "ExtendedCriticalPower.h"
 #include "CpPlotCurve.h"
-#include "PowerHist.h" // for penTooltip
+#include "PenTooltip.h"
 
 #include <qwt_plot.h>
 #include <qwt_plot_canvas.h>

@@ -504,11 +504,11 @@ RideFile::unitName(SeriesType series, Context *context)
     case RideFile::cadd: return QString(tr("rpm/s"));
     case RideFile::hr: return QString(tr("bpm"));
     case RideFile::hrd: return QString(tr("bpm/s"));
-    case RideFile::km: return QString(useMetricUnits ? tr("km") : tr("miles"));
-    case RideFile::kph: return QString(useMetricUnits ? tr("kph") : tr("mph"));
+    case RideFile::km: return convertedUnit(series, useMetricUnits);
+    case RideFile::kph: return convertedUnit(series, useMetricUnits);
     case RideFile::kphd: return QString(tr("m/s/s"));
-    case RideFile::nm: return QString(tr("N"));
-    case RideFile::nmd: return QString(tr("N/s"));
+    case RideFile::nm: return QString(tr("Nm"));
+    case RideFile::nmd: return QString(tr("Nm/s"));
     case RideFile::watts: return QString(tr("watts"));
     case RideFile::wattsd: return QString(tr("watts/s"));
     case RideFile::xPower: return QString(tr("watts"));
@@ -516,7 +516,7 @@ RideFile::unitName(SeriesType series, Context *context)
     case RideFile::aTISS: return QString(tr("TISS"));
     case RideFile::anTISS: return QString(tr("TISS"));
     case RideFile::IsoPower: return QString(tr("watts"));
-    case RideFile::alt: return QString(useMetricUnits ? tr("metres") : tr("feet"));
+    case RideFile::alt: return convertedUnit(series, useMetricUnits);
     case RideFile::lon: return QString(tr("lon"));
     case RideFile::lat: return QString(tr("lat"));
     case RideFile::headwind: return QString(tr("kph"));
@@ -551,6 +551,42 @@ RideFile::unitName(SeriesType series, Context *context)
     case RideFile::gear: return QString(tr("ratio"));
     case RideFile::tcore: return QString(tr("°C"));
     default: return QString(tr("Unknown"));
+    }
+}
+
+double
+RideFile::converted(double value, SeriesType series, bool metric)
+{
+    if (metric) return value;
+    switch (series) {
+    case RideFile::km:
+    case RideFile::kph:
+    case RideFile::headwind: return value * MILES_PER_KM;
+    case RideFile::nm: return value * FEET_LB_PER_NM;
+    case RideFile::alt: return value * FEET_PER_METER;
+    case RideFile::temp: return value * FAHRENHEIT_PER_CENTIGRADE + FAHRENHEIT_ADD_CENTIGRADE;
+    default: return value;
+    }
+}
+
+double
+RideFile::unconverted(double value, SeriesType series, bool metric)
+{
+    const double zero = converted(0, series, metric); // as it is a straight line
+    return (value - zero) / (converted(1, series, metric) - zero);
+}
+
+QString
+RideFile::convertedUnit(SeriesType series, bool metric)
+{
+    switch (series) {
+    case RideFile::km: return metric ? tr("km") : tr("miles");
+    case RideFile::kph:
+    case RideFile::headwind: return metric ? tr("kph") : tr("mph");
+    case RideFile::nm: return metric ? tr("Nm") : tr("ftLb");
+    case RideFile::alt: return metric ? tr("metres") : tr("feet");
+    case RideFile::temp: return metric ? tr("°C") : tr("°F");
+    default: return unitName(series, nullptr);
     }
 }
 
@@ -1869,7 +1905,7 @@ RideFile::setDataPresent(SeriesType series, bool value)
 }
 
 bool
-RideFile::isDataPresent(SeriesType series)
+RideFile::isDataPresent(SeriesType series) const
 {
     switch (series) {
         case secs : return dataPresent.secs; break;
@@ -2416,22 +2452,6 @@ void RideFile::appendReference(const RideFilePoint &point)
 void RideFile::removeReference(int index)
 {
     referencePoints_.remove(index);
-}
-
-void RideFile::removeExhaustion(int index)
-{
-    if (index < 0) return;
-
-    // wipe the index'th exhaustion point in the ride
-    int i=-1;
-    for(int k=0; k<referencePoints_.count(); k++) {
-        if (referencePoints_[k]->secs > 0) {
-            if (++i == index) {
-                referencePoints_.remove(k);
-                return;
-            }
-        }
-    }
 }
 
 bool
@@ -3479,6 +3499,11 @@ static struct {
     { "RIGHTPPPE", RideFile::rpppe },
     { "WBAL", RideFile::wbal },
     { "TCORE", RideFile::tcore },
+    { "GEARRATIO", RideFile::gear },
+    { "WATTSKG", RideFile::wattsKg },
+    { "APOWER", RideFile::aPower },
+    { "O2HB", RideFile::o2hb },
+    { "HHB", RideFile::hhb },
 	{ "", RideFile::none  },
 };
 

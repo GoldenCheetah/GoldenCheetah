@@ -58,11 +58,3 @@ QString kphToPace(double kph, bool metric, bool isSwim)
     }
     return time.toString("mm:ss");
 }
-
-QString mphToPace(double mph, bool metric, bool isSwim)
-{
-    // convert to kph and then use kph function
-    double kph = mph * KM_PER_MILE;
-
-    return kphToPace(kph, metric, isSwim);
-}

@@ -96,7 +96,8 @@ PMCData::PMCData(Context *context, Specification spec, Leaf *expr, DataFilterRun
     } else {
         // use an expression
         fromDataFilter = true;
-        this->expr = expr;
+        this->expr = expr->copy(); // the program it is from may go before this does
+        values = df->parametersOf(expr);
     }
 
     if (ltsDays < 0) {
@@ -120,6 +121,13 @@ PMCData::PMCData(Context *context, Specification spec, Leaf *expr, DataFilterRun
     connect(context->athlete->rideCache, SIGNAL(itemChanged(RideItem*)), this, SLOT(invalidate()));
     connect(context->athlete->seasons, SIGNAL(seasonsChanged()), this, SLOT(invalidate()));
     connectMacroSignals();
+}
+
+
+PMCData::~PMCData()
+{
+    if (expr) expr->clear(expr);
+    delete expr;
 }
 
 
@@ -286,6 +294,7 @@ void PMCData::refresh()
     };
 
     DataFilter* df = new DataFilter(this, context);
+    for (auto i = values.constBegin(); i != values.constEnd(); ++i) df->rt.symbols.insert(i.key(), Result(i.value()));
 
     const int todayIdx = start_.daysTo(QDate::currentDate());
     bool haveToday = false;

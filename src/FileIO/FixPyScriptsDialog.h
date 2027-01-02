@@ -2,6 +2,7 @@
 #define FIXPYSCRIPTSDIALOG_H
 
 #include <QDialog>
+#include <QGroupBox>
 #include <QListWidget>
 
 #include "GoldenCheetah.h"
@@ -49,7 +50,7 @@ class EditFixPyScriptDialog : public QDialog, public PythonHost
 public:
     EditFixPyScriptDialog(Context *, FixPyScript *fix, QWidget *parent);
 
-    PythonChart *chart() { return nullptr; }
+    QString id() const { return variables; }
     bool readOnly() { return false; }
     QString getName() const;
 
@@ -72,6 +73,7 @@ private:
     QLineEdit *scriptName;
     QTextEdit *script;
     QString text; // dummy if no python
+    const QString variables = QString("fix%1").arg(quintptr(this)); // in place of $$ in its console
 };
 
 #endif // FIXPYSCRIPTSDIALOG_H

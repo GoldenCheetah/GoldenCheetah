@@ -50,7 +50,6 @@
 
 #include "WPrime.h"
 #include "RideItem.h"
-#include "Units.h" // for MILES_PER_KM
 #include "Settings.h" // for GC_WBALFORM
 
 #include <qwt_spline_cubic.h> // smoothing
@@ -132,7 +131,6 @@ WPrime::setRide(RideFile *input)
     // create a raw time series in the format QwtSpline wants
     QVector<QPointF> points;
     QVector<QPointF> pointsd;
-    double convert = GlobalContext::context()->useMetricUnits ? 1.00f : MILES_PER_KM;
 
     last=0;
     double offset = 0; // always start from zero seconds (e.g. intervals start at and offset in ride)
@@ -155,13 +153,13 @@ WPrime::setRide(RideFile *input)
                 (t + input->recIntSecs()) < p->secs;
                 t += input->recIntSecs()) {
                 points << QPointF(t-offset, 0);
-                pointsd << QPointF(t-offset, p->km * convert); // not zero !!!! this is a map from secs -> km not a series
+                pointsd << QPointF(t-offset, p->km); // not zero !!!! this is a map from secs -> km not a series
             }
 
         // lets not go backwards -- or two samples at the same time
         if ((lp && p->secs > lp->secs) || !lp) {
             points << QPointF(p->secs - offset, p->watts);
-            pointsd << QPointF(p->secs - offset, p->km * convert);
+            pointsd << QPointF(p->secs - offset, p->km);
         }
 
         // update state
@@ -359,7 +357,7 @@ WPrime::setRide(RideFile *input)
         }
     }
 
-    // SET MATCH SERIES FOR ALLPLOT CHART
+    // SET MATCH SERIES FOR THE ACTIVITY CHART
     foreach (struct Match match, matches) {
 
         // we only count 1kj asa match
@@ -848,7 +846,7 @@ class Matches : public RideMetric {
         int matches=0;
         if (item->ride() && item->ride()->wprimeData()) {
             foreach(Match m, item->ride()->wprimeData()->matches) {
-                if (m.cost > 2000) matches++; // 2kj is minimum size
+                if (m.cost > WPrime::leastMatch) matches++;
             }
         }
         setValue(matches);

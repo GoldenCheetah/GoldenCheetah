@@ -24,7 +24,6 @@
 #include "RideImportWizard.h"
 #include "IntervalItem.h"
 #include "IntervalTreeView.h"
-#include "SmallPlot.h"
 #include "Context.h"
 #include "Athlete.h"
 #include "Zones.h"

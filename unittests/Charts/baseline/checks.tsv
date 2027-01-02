@@ -1,0 +1,168 @@
+LTM settings	14
+activities compared Bars	15
+activities compared Bests	25
+activities compared Metrics	15
+activities compared Percent bars	11
+activities compared Pie	11
+activities compared Scatter	27
+activities compared Stacked bars	11
+activities compared Stacked panels	25
+activities compared Two axes	25
+activities compared Two kept	26
+activities compared Was Histogram	23
+activities compared Was HrPw	26
+activities compared Was PfPv	27
+activities compared Was Scatter	26
+activities compared intervals	3
+activities compared tiles	12
+activities host	7
+activities-0-00-Overview	39
+activities-0-06-QA engine	18
+activities-0-07-Power engine	14
+activities-0-08-Heartrate engine	14
+activities-0-11-Scatter engine	18
+activities-0-12-HrPw engine	17
+activities-1-00-Overview	36
+activities-2-00-Overview	36
+activities-4-00-Seven_series engine	16
+activities-4-01-Line_styles engine	16
+activities-4-02-Scatter engine	18
+activities-4-03-Bars engine	6
+activities-4-04-Stacked_panels engine	18
+activities-4-05-Stacked_bars engine	6
+activities-4-07-Pie engine	5
+activities-4-09-User_Charts_on_Overview page	18
+activities-4-09-User_Charts_on_Overview tile Plan	4
+activities-4-09-User_Charts_on_Overview tile Power	20
+activities-4-09-User_Charts_on_Overview tile Zones	3
+activities-4-11-Python_lines engine	16
+activities-4-13-R_lines engine	16
+activities-4-14-R_base	2
+activities-4-15-R_text	6
+activities-4-16-R_raster	2
+activities-4-17-R_grid	2
+activities-5-00-Annotated engine	18
+activities-5-01-Marked_times engine	16
+activities-5-04-Python_dates engine	21
+activities-5-06-More_tiles page	17
+activities-5-06-More_tiles tile Filled	14
+activities-5-06-More_tiles tile Power	20
+activities-8-00-Every_tile	40
+activity	85
+athlete view	5
+bars	31
+dates	19
+device wizard	2
+distribution	41
+durations	166
+filter	23
+histogram	43
+history	20
+host	12
+hrpw	21
+linked	98
+ltm	154
+mixed	49
+parameters	64
+pfpv	29
+planned	33
+scatter	33
+scripts	57
+settings	155
+shipped	1
+shipped HRV Trends	13
+shipped SS-SR	10
+shipped Tri Mix	7
+src/Resources/charts/analysis-durations.gchart	1
+src/Resources/charts/analysis-histogram.gchart	1
+src/Resources/charts/analysis-hrpw.gchart	1
+src/Resources/charts/analysis-pfpv.gchart	1
+src/Resources/charts/analysis-scatter.gchart	1
+src/Resources/charts/analysis-zones.gchart	1
+src/Resources/charts/overview-analysis.gchart	1
+src/Resources/charts/overview-trends.gchart	1
+src/Resources/charts/trends-breakdown.gchart	1
+src/Resources/charts/trends-distribution.gchart	1
+src/Resources/charts/trends-durations.gchart	1
+src/Resources/charts/trends-histogram.gchart	1
+src/Resources/charts/trends-scatter.gchart	1
+src/Resources/charts/trends-trend.gchart	1
+src/Resources/charts/trends-zones.gchart	1
+src/Resources/xml/analysis-perspectives.xml General	1
+src/Resources/xml/analysis-perspectives.xml Map	1
+src/Resources/xml/analysis-perspectives.xml Run	1
+src/Resources/xml/analysis-perspectives.xml Swim	1
+src/Resources/xml/charts.xml	1
+src/Resources/xml/home-perspectives.xml General	1
+src/Resources/xml/home-perspectives.xml Measures	1
+src/Resources/xml/home-perspectives.xml Power Duration	1
+src/Resources/xml/home-perspectives.xml Triathlon	1
+src/Resources/xml/plan-perspectives.xml General	1
+src/Resources/xml/train-perspectives.xml Erg Workout	1
+src/Resources/xml/train-perspectives.xml Map Workout	1
+src/Resources/xml/train-perspectives.xml Slope Workout	1
+src/Resources/xml/train-perspectives.xml Video Workout	1
+src/Resources/xml/train-perspectives.xml Workout Editor	1
+test/charts/Accumulated Stress.xml	1
+test/charts/Aggregated Time Distance.xml	1
+test/charts/Banister (Run).gchart	1
+test/charts/CP-W Estimate.gchart	1
+test/charts/Calendar.gchart	1
+test/charts/Config Chart.xml	1
+test/charts/CoreTemp.gchart	1
+test/charts/Expected PMC (Coggan).gchart	1
+test/charts/Expected PMC (TriScore).gchart	1
+test/charts/GOVSS and rTSS.xml	1
+test/charts/Interval Discovery.gchart	1
+test/charts/Modality.xml	1
+test/charts/PMC.gchart	1
+test/charts/PythonQT example.gchart	1
+test/charts/Ride.gchart	1
+test/charts/Run PMC (km).gchart	1
+test/charts/Sport Mix.xml	1
+test/charts/Stress incl cTSSvTSS.gchart	1
+test/charts/Stroke Length and SWOLF-25.xml	1
+test/charts/SwimScore and sTSS.xml	1
+test/charts/TSB v IF.gchart	1
+test/charts/Temperature.xml	1
+test/charts/Total Energy Expenditure Sw-Bk-Rn.xml	1
+test/charts/Train/ERG Workout Player.gchartset ERG Workout Player	1
+test/charts/Train/Train HTMLTestTelemetry.gchartset HTMLTestTelemetry	1
+test/charts/Train/Train-Video-HTML-Workout.gchartset Video Workout - HTML	1
+test/charts/Train/Train-Video-Html.gchartset Video &amp; Html	1
+test/charts/Train/Video Overlay Player.gchartset Video Overlay Player	1
+test/charts/Train/Video Workout Player.gchartset Video Workout Player	1
+test/charts/VDOT TPace and 10k Time.xml	1
+test/charts/VDOT and Triathlon Run Splits.xml	1
+test/charts/VDOT based on best 30min run.xml	1
+test/charts/VO2_Scores.gchart	1
+test/charts/W'bal Sum.gchart	1
+test/charts/WattOverDuration-PythonCompare.gchart	1
+test/charts/eCP (LM).gchart	1
+trend	53
+trends compared Days	11
+trends compared Days percent	9
+trends compared Monthly stack	9
+trends compared Months	11
+trends compared Power zones	10
+trends compared Rides	11
+trends compared Was Distribution	10
+trends compared Was Distribution of a metric	10
+trends compared Weekly	11
+trends compared Weekly bars	10
+trends compared Zones	8
+trends compared tiles	15
+trends host	8
+trends-0-00-Overview	37
+trends-0-04-Power engine	14
+trends-0-05-Speed engine	14
+trends-2-00-Overview	32
+trends-4-00-Weekly engine	15
+trends-4-01-User_Charts_on_Overview page	12
+trends-4-01-User_Charts_on_Overview tile Distance	13
+trends-4-01-User_Charts_on_Overview tile Rides	1
+trends-4-01-User_Charts_on_Overview tile Zones	3
+trends-4-02-Rides engine	2
+trends-9-00-Every_tile	40
+workout wizard	3
+zones	177

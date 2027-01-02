@@ -23,10 +23,11 @@
 #include "DataFilter.h"
 #include "Athlete.h"
 
-UserChartData::UserChartData(Context *context, UserChart *parent, QString script, bool rangemode) : context(context), script(script), rangemode(rangemode)
+UserChartData::UserChartData(Context *context, UserChart *parent, QString script, bool rangemode, const FormulaParameters &shared,
+                             const QHash<QString, QVariant> &values) : context(context), script(script), rangemode(rangemode)
 {
     // compile the program - built in a context that can close.
-    program = new DataFilter(NULL, context, script);
+    program = new DataFilter(NULL, context, script, shared, values);
     root = program->root();
     rt = &program->rt;
     rt->chart = parent;
@@ -43,6 +44,8 @@ UserChartData::UserChartData(Context *context, UserChart *parent, QString script
     ft = rt->functions.contains("t") ? rt->functions.value("t") : NULL;
     fd = rt->functions.contains("d") ? rt->functions.value("d") : NULL;
     ff = rt->functions.contains("f") ? rt->functions.value("f") : NULL;
+    fmoments = rt->functions.contains("moments") ? rt->functions.value("moments") : NULL;
+    ftexts = rt->functions.contains("texts") ? rt->functions.value("texts") : NULL;
 
 }
 
@@ -60,9 +63,13 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
 
     // clear rt indexes
     rt->indexes.clear();
+    rt->begin();
 
     // clear previous data
-    relevant=x=y=z=d=t=Result(0);
+    relevant=x=y=z=d=t=f=moments=texts=Result(0);
+
+    // init and relevant may ask for what is in the file too
+    if (!rangemode) item->ride();
 
     // always init first
     if (finit) root->eval(rt, finit, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
@@ -77,16 +84,14 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
     if (rangemode) {
         if (factivity) {
 
-            FilterSet fs;
-            fs.addFilter(context->isfiltered, context->filters);
-            fs.addFilter(context->ishomefiltered, context->homeFilters);
-            if (rt->chart->myPerspective) fs.addFilter(rt->chart->myPerspective->isFiltered(), rt->chart->myPerspective->filterlist(dr));
-            spec.setFilterSet(fs);
+            spec.setFilterSet(page);
+            spec = rt->activities(context, spec, dr);
+            // it may ask which are planned, and leave them out by itself
+            if (program->choosesPlanned()) spec.setPlanFilter(PlanFilterType::IncludeAll);
 
             // loop through rides for daterange
             foreach(RideItem *ride, context->athlete->rideCache->rides()) {
 
-                if (!dr.pass(ride->dateTime.date())) continue; // relies upon the daterange being passed to eval...
                 if (!spec.pass(ride)) continue; // relies upon the daterange being passed to eval...
 
 
@@ -115,6 +120,8 @@ UserChartData::compute(RideItem *item, Specification spec, DateRange dr)
     if (fx) x = root->eval(rt, fx, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
     if (fy) y = root->eval(rt, fy, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
     if (fz) z = root->eval(rt, fz, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
+    if (fmoments && !rangemode) moments = root->eval(rt, fmoments, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
+    if (ftexts) texts = root->eval(rt, ftexts, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
     if (ft) t = root->eval(rt, ft, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
     if (fd) d = root->eval(rt, fd, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);
     if (ff) f = root->eval(rt, ff, Result(0), 0, const_cast<RideItem*>(item), NULL, NULL, spec, dr);

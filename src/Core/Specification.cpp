@@ -22,6 +22,70 @@
 #include "RideFile.h"
 
 
+// a name of a file has no slash
+bool
+FilterSet::choosesPlanned
+(const QStringList &list)
+{
+    return std::any_of(list.begin(), list.end(), [](const QString &name) { return name.contains('/'); });
+}
+
+
+static QString
+withFolder
+(const RideItem *item)
+{
+    return (item->planned ? "planned/" : "activities/") + item->fileName;
+}
+
+
+void
+FilterSet::add
+(QStringList &list, const RideItem *item, bool choosesPlanned)
+{
+    list << item->fileName;
+    if (choosesPlanned) list << withFolder(item);
+}
+
+
+QStringList
+FilterSet::names() const
+{
+    QStringList returning;
+    for (int i=0; i<filters_.count(); i++) returning = i ? both(returning, filters_[i].values()) : filters_[i].values();
+    return returning;
+}
+
+QStringList
+FilterSet::both
+(const QStringList &one, const QStringList &other)
+{
+    const bool chooses = choosesPlanned(one), otherChooses = choosesPlanned(other);
+    if (otherChooses && !chooses) return both(other, one);
+
+    const QSet<QString> names(other.begin(), other.end());
+    QStringList returning;
+    for (const QString &name : one) {
+        const qsizetype folder = name.indexOf('/') + 1;
+        if (chooses && !folder) continue; // comes with the one that has its folder
+        if (!names.contains(otherChooses ? name : name.mid(folder))) continue;
+        returning << name.mid(folder);
+        if (folder) returning << name;
+    }
+    return returning;
+}
+
+
+bool
+FilterSet::pass
+(const RideItem *item) const
+{
+    for (int i=0; i<filters_.count(); i++)
+        if (!filters_[i].contains(chooses_[i] ? withFolder(item) : item->fileName)) return false;
+    return true;
+}
+
+
 PlanFilter::PlanFilter
 (PlanFilterType type)
 : type(type)
@@ -47,7 +111,7 @@ PlanFilter::getType
 
 bool
 PlanFilter::pass
-(RideItem const * const rideItem) const
+(RideItem const * const rideItem, bool chosen) const
 {
     if (!rideItem->planned || type == PlanFilterType::IncludeAll) {
         return true;
@@ -58,6 +122,8 @@ PlanFilter::pass
                && !rideItem->hasLinkedActivity();
     } else if (type == PlanFilterType::IncludeNone) {
         return false;
+    } else if (type == PlanFilterType::IncludeIfChosen) {
+        return chosen;
     }
     return true;
 }
@@ -78,7 +144,7 @@ Specification::pass(QDate date) const
 bool 
 Specification::pass(RideItem*item) const
 {
-    return (dr.pass(item->dateTime.date()) && fs.pass(item->fileName) && pf.pass(item));
+    return (dr.pass(item->dateTime.date()) && pf.pass(item, fs.choosesPlanned()) && fs.pass(item));
 }
 
 bool

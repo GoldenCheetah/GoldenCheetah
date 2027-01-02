@@ -110,84 +110,6 @@ LTMPopup::setTitle(QString s)
 }
 
 void
-LTMPopup::setData(Specification spec, const RideMetric *metric, QString title)
-{
-    // create the ride list
-    int count = 0;
-    rides->clear();
-    selected.clear();
-
-    // set headings
-    rides->setColumnCount(2);
-
-    // when
-    QTableWidgetItem *h = new QTableWidgetItem(tr("Date & Time"), QTableWidgetItem::Type);
-    rides->setHorizontalHeaderItem(0,h);
-
-    // value & process html encoding of(TM)
-    QString name(Utils::unprotect(metric->name()));
-    h = new QTableWidgetItem(name, QTableWidgetItem::Type);
-
-    rides->setHorizontalHeaderItem(1,h);
-
-    // now add rows to the table for each entry
-    foreach(RideItem *item, context->athlete->rideCache->rides()) {
-
-        if (!spec.pass(item)) continue;
-
-        // what rides were selected ?
-        selected << item->fileName;
-
-        // date/time
-        QTableWidgetItem *t = new QTableWidgetItem(item->dateTime.toString(tr("ddd, dd MMM yy hh:mm")));
-        t->setFlags(t->flags() & (~Qt::ItemIsEditable));
-        t->setTextAlignment(Qt::AlignHCenter);
-        rides->setRowCount(count+1);
-        rides->setItem(count, 0, t);
-        rides->setRowHeight(count, 14);
-
-        // metrics
-        double d = item->getForSymbol(metric->symbol());
-        const_cast<RideMetric *>(metric)->setValue(d);
-        QString value = metric->toString(GlobalContext::context()->useMetricUnits);
-
-        h = new QTableWidgetItem(value,QTableWidgetItem::Type);
-        h->setFlags(t->flags() & (~Qt::ItemIsEditable));
-        h->setTextAlignment(Qt::AlignHCenter);
-        rides->setItem(count, 1, h);
-
-        count++;
-    }
-
-    // make em all visible! - also show rides if only 1 ride selected
-    rides->resizeColumnsToContents();
-    rides->setFixedHeight((count > 10 ? 10 : count) * 14 + rides->horizontalHeader()->height());
-    // select the first one only if more than 1 rows exist !
-    if (count > 1) {
-        rides->setRangeSelected(QTableWidgetSelectionRange(0,0,0,1), true);
-    }
-    // show rides and metrics if at least 1 rides is selected -
-    // and even if only 1 Rides (since without the Ride we have not date/time)
-    // and the metrics for which the ride was selected
-    if (count == 0) {
-       // no ride
-       rides->hide();
-       metrics->hide();
-       notes->hide();
-       title = tr("No activity selected");
-    } else {
-       // one or more rides
-       rides->show();
-       metrics->show();
-       notes->show();
-    }
-
-    setTitle(title);
-
-    rideSelected();
-}
-
-void
 LTMPopup::setData(LTMSettings &settings, QDate start, QDate end, QTime time)
 {
     // set the title
@@ -267,7 +189,6 @@ LTMPopup::setData(LTMSettings &settings, QDate start, QDate end, QTime time)
     }
 
     // Summary Metrics.data is always available and thus perfect find the rides eligible for the list
-    int i = 0;
     foreach(RideItem *item, context->athlete->rideCache->rides()) {
 
         if (!settings.specification.pass(item)) continue;
@@ -304,7 +225,9 @@ LTMPopup::setData(LTMSettings &settings, QDate start, QDate end, QTime time)
                  } else if (d.type == METRIC_BEST) {
 
                      // bests are only available if a METRIC_BEST exists
-                     RideBest bests = settings.bests->at(i);
+                     // but not for an activity that has none worked out yet
+                     RideBest bests;
+                     for (const RideBest &best : std::as_const(*settings.bests)) if (best.getFileName() == item->fileName) { bests = best; break; }
 
                      // and are not considered as standard metrics for rounding, so do it here with precision 0
                      double v = bests.getForSymbol(d.bestSymbol);
@@ -319,7 +242,6 @@ LTMPopup::setData(LTMSettings &settings, QDate start, QDate end, QTime time)
              }
              count++;
          }
-         i++;
     }
 
     // make em all visible!
@@ -585,3 +507,19 @@ LTMPopup::eventFilter(QObject * /*object*/, QEvent *e)
     }
     return false;
 }
+
+LTMPopup *
+LTMPopupWindow::popup(Context *context)
+{
+    if (!window) {
+        window = new GcPane();
+        in = new LTMPopup(context);
+        QVBoxLayout *layout = new QVBoxLayout();
+        layout->addWidget(in);
+        window->setLayout(layout);
+    }
+    return in;
+}
+
+void LTMPopupWindow::show() { if (window) window->show(); }
+QWidget *LTMPopupWindow::widget() const { return window; }

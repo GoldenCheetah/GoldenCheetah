@@ -197,6 +197,10 @@ class Zones : public QObject
         QList <QString> getZoneNames(int rnum) const;
         QList <QString> getZoneDescriptions(int rnum) const;
 
+        // each of them, from where it starts to where the next does, to shade what is behind a curve
+        struct Band { double from, to; QString name; QColor shade, color; };
+        QList<Band> getZoneBands(int rnum) const;
+
         // get/set range start and end date
         QDate getStartDate(int rnum) const;
         QDate getEndDate(int rnum) const;
@@ -225,5 +229,6 @@ class Zones : public QObject
 };
 
 QColor zoneColor(int zone, int num_zones);
+QColor zoneShade(int zone, int num_zones); // of what is behind a curve, which is paler
 
 #endif // _Zones_h

@@ -19,7 +19,6 @@
 #include <QApplication>
 #include "DataProcessor.h"
 #include "Context.h"
-#include "AllPlot.h"
 #include "Settings.h"
 #include "Units.h"
 #include "Colors.h"

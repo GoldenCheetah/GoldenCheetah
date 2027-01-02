@@ -34,9 +34,10 @@
 
 #include "GcWindowRegistry.h" // for GcWinID types
 #include "Perspective.h" // for GcWindowDialog
-#include "LTMWindow.h" // for LTMWindow::settings()
+#include "LTMConvert.h"
 #include "LTMChartParser.h" // for LTMChartParser::serialize && ChartTreeView
 
+#include <QFileDialog>
 #include <QApplication>
 #include <QScrollBar>
 #include <QtGui>
@@ -958,13 +959,7 @@ LTMSidebar::filterTreeWidgetSelectionChanged()
 
             // lets filter the results!
             if (first) files = results;
-            else {
-                QStringList filtered;
-                foreach(QString file, files)
-                    if (results.contains(file))
-                        filtered << file;
-                files = filtered;
-            }
+            else files = FilterSet::both(files, results);
 
             first = false;
         }
@@ -1007,16 +1002,7 @@ LTMSidebar::filterNotify()
         } else {
 
             // both are set, so merge results
-            auto mergedSet =
-                    QSet<QString>(
-                            autoFilterFiles.begin(),
-                            autoFilterFiles.end()).intersect(
-                    QSet<QString>(
-                            queryFilterFiles.begin(),
-                            queryFilterFiles.end()
-                            )
-                    );
-            QStringList merged = QStringList(mergedSet.begin(), mergedSet.end());
+            QStringList merged = FilterSet::both(autoFilterFiles, queryFilterFiles);
             context->setHomeFilter(merged);
         }
 
@@ -1630,65 +1616,42 @@ LTMSidebar::presetMoved(QTreeWidgetItem *, int, int)
 void
 LTMSidebar::addPreset()
 {
-    GcChartWindow *newone = NULL;
+    LTMSettings add;
+    if (!setupPreset(add)) return;
 
-    // GcWindowDialog is delete on close, so no need to delete
-    GcWindowDialog *f = new GcWindowDialog(GcWindowTypes::LTM, context, &newone, true);
-    f->exec();
-
-    // returns null if cancelled or closed
-    if (newone) {
-        // append to the chart list ...
-        LTMSettings set = static_cast<LTMWindow*>(newone)->getSettings();
-        set.name = set.title = newone->property("title").toString();
-        context->athlete->presets.append(set);
-
-        // newone
-        newone->close();
-        newone->deleteLater();
-
-        // now wipe it
-        f->hide();
-        //XXX memory leak XXX causes crash on QT5.8 XXX f->deleteLater();
-
-        // tell the world
-        context->notifyPresetsChanged();
-    }
+    context->athlete->presets.append(add);
+    context->notifyPresetsChanged();
 }
 
 void
 LTMSidebar::editPreset()
 {
-    GcChartWindow *newone = NULL;
+    const int index = allCharts->indexOfChild(chartTree->selectedItems()[0]);
+    if (index < 0 || index >= context->athlete->presets.count()) return;
 
-    int index = allCharts->indexOfChild(chartTree->selectedItems()[0]);
+    LTMSettings edit = context->athlete->presets.at(index);
+    if (!setupPreset(edit)) return;
 
-    // clear bests, it won't be there any more.
-    context->athlete->presets[index].bests = NULL;
+    context->athlete->presets[index] = edit;
+    context->notifyPresetsChanged();
+}
 
-    // GcWindowDialog is delete on close, so no need to delete
-    GcWindowDialog *f = new GcWindowDialog(GcWindowTypes::LTM, context, &newone, true, &context->athlete->presets[index]);
-    f->exec();
+// Charts here are User Charts. Those that were saved by LTM become one when they are changed
+bool
+LTMSidebar::setupPreset(LTMSettings &preset)
+{
+    const bool there = !preset.metrics.isEmpty() || !preset.chart.isEmpty();
+    const QString was = there ? LTMConvert::settings(context, preset) : QString();
 
-    // returns null if cancelled or closed
-    if (newone) {
+    GcChartWindow *made = NULL;
+    GcWindowDialog dialog(GcWindowTypes::UserTrends, context, &made, preset.name, was);
+    dialog.exec();
+    if (!made) return false; // cancelled or closed
 
-        // append to the chart list ...
-        LTMSettings set = static_cast<LTMWindow*>(newone)->getSettings();
-        set.name = set.title = newone->property("title").toString();
-        context->athlete->presets[index] = set;
-
-        // newone
-        newone->close();
-        newone->deleteLater();
-
-        // now wipe it
-        f->hide();
-        //XXX memory leak XXX causes crash on QT5.8 XXX f->deleteLater();
-
-        // tell the world
-        context->notifyPresetsChanged();
-    }
+    const QString now = made->property("settings").toString(), name = made->property("title").toString();
+    if (now != made->property("opened").toString() || !there) preset.chart = now;
+    preset.name = preset.title = name;
+    return true;
 }
 
 void

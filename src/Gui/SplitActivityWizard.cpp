@@ -102,10 +102,7 @@ SplitActivityWizard::SplitActivityWizard(Context *context) : QWizard(context->ma
     // just the hr and power as a plot
     smallPlot = new SmallPlot(this);
     smallPlot->setFixedHeight(100);
-    smallPlot->setData(rideItem);
-
-    bg = new SplitBackground(this);
-    bg->attach(smallPlot);
+    smallPlot->setData(rideItem->ride());
 
     // 5 step process, although Conflict may be skipped
     addPage(new SplitWelcome(this));
@@ -309,7 +306,6 @@ SplitActivityWizard::setIntervalsList(SplitSelect *selector)
 
         counter++;
     }
-    smallPlot->replot();
 }
 
 void
@@ -606,16 +602,18 @@ SplitSelect::initializePage()
     refreshMarkers();
 }
 
+bool
+SplitActivityWizard::isGap(double start, double stop) const
+{
+    for (const RideFileInterval *gap : gaps) if (start >= gap->start && stop <= gap->stop) return true;
+    return false;
+}
+
 void
 SplitSelect::refreshMarkers()
 {
     // update the markers on the plot
-    foreach (QwtPlotMarker *m, wizard->markers) {
-        // remove from the plot and delete
-        m->detach();
-        delete m;
-    }
-    wizard->markers.clear();
+    QVector<ChartEngine::MarkerSpec> lines;
     wizard->marks.clear(); // dataPoint indexes
 
     // now refresh them
@@ -630,15 +628,7 @@ SplitSelect::refreshMarkers()
             double point = wizard->rideItem->ride()->dataPoints().at(index)->secs;
 
             wizard->marks.append(index);
-            QwtPlotMarker *add = new QwtPlotMarker;
-            wizard->markers.append(add);
-
-            // vertical line will do for now
-            add->setLineStyle(QwtPlotMarker::VLine);
-            add->setLabelAlignment(Qt::AlignRight | Qt::AlignTop);
-            add->setLinePen(QPen(GColor(CPLOTMARKER), 0, Qt::DashDotLine));
-            add->setValue(point / 60.0, 0.0);
-            add->attach(wizard->smallPlot);
+            lines << SmallPlot::line(point, GColor(CPLOTMARKER));
         }
 
         // add marker for stop?
@@ -648,18 +638,28 @@ SplitSelect::refreshMarkers()
             double point = wizard->rideItem->ride()->dataPoints().at(index)->secs;
 
             wizard->marks.append(index);
-            QwtPlotMarker *add = new QwtPlotMarker;
-            wizard->markers.append(add);
-
-            // vertical line will do for now
-            add->setLineStyle(QwtPlotMarker::VLine);
-            add->setLabelAlignment(Qt::AlignRight | Qt::AlignTop);
-            add->setLinePen(QPen(GColor(CPLOTMARKER), 0, Qt::DashDotLine));
-            add->setValue(point / 60.0, 0.0);
-            add->attach(wizard->smallPlot);
+            lines << SmallPlot::line(point, GColor(CPLOTMARKER));
         }
     }
-    wizard->smallPlot->replot();
+
+    // shade the parts between them, which alternate, and what is left out is gray
+    const RideFile *ride = wizard->rideItem->ride();
+    const double end = ride->dataPoints().last()->secs - ride->recIntSecs();
+    QVector<ChartEngine::BandSpec> bands;
+    QList<double> points;
+    for (const ChartEngine::MarkerSpec &line : lines) points << line.at;
+    std::sort(points.begin(), points.end());
+    double last = 0;
+    int segment = 0;
+    for (int i = 0; i < points.count(); i++) {
+        if (points[i] == last) continue;
+        const bool out = !i || wizard->isGap(last, points[i]);
+        if (!out) segment++;
+        bands << SmallPlot::band(last, points[i], out ? QColor(Qt::lightGray) : segment % 2 ? QColor(216,233,255,200) : QColor(233,255,222,200));
+        last = points[i];
+    }
+    if (last < end) bands << SmallPlot::band(last, end, Qt::lightGray);
+    wizard->smallPlot->setMarks(bands, lines);
 }
 
 // Confirm
@@ -703,8 +703,8 @@ SplitConfirm::initializePage()
         if (lastmark != -1) {
 
             // ignore gaps!
-            if (!wizard->bg->isGap(wizard->rideItem->ride()->dataPoints().at(lastmark)->secs/60.0,
-                                   wizard->rideItem->ride()->dataPoints().at(mark)->secs/60.0)) {
+            if (!wizard->isGap(wizard->rideItem->ride()->dataPoints().at(lastmark)->secs,
+                                   wizard->rideItem->ride()->dataPoints().at(mark)->secs)) {
 
                 RideFile *add = createRideFile(lastmark, mark);
                 wizard->activities.append(add);

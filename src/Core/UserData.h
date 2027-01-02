@@ -35,7 +35,7 @@
 #include "RideMetric.h"
 
 // formula editor
-#include "LTMTool.h"
+#include "DataFilterEdit.h"
 
 class UserDataParser;
 class EditUserDataDialog;

@@ -22,9 +22,9 @@
 
 #include <QXmlDefaultHandler>
 #include <QDialog>
+#include <QTreeWidget>
 
 #include "LTMSettings.h"
-#include "LTMTool.h"
 
 class LTMChartParser : public QXmlDefaultHandler
 {
@@ -43,7 +43,7 @@ public:
     QList<LTMSettings> getSettings();
 
 protected:
-    QString buffer;
+    QString buffer, chart;
     LTMSettings setting;
     MetricDetail metric;
     int red, green, blue;

@@ -1,0 +1,13 @@
+{
+	"CHART":{
+		"VERSION":"1",
+		"VIEW":"trends",
+		"TYPE":"45",
+		"KIND":{ "order":7, "picture":"Shares", "data":["$metric"] },
+		"PROPERTIES":{
+			"title":"Breakdown ",
+			"settings":"{\n\"title\": \"Breakdown \",\n\"description\": \"A metric shared out by sport, or any other field \",\n\"type\": 4,\n\"animate\": false,\n\"intervalrefresh\": false,\n\"legendpos\": 2,\n\"stack\": false,\n\"orientation\": 2,\n\"kind\": \"breakdown\",\n\"parameters\": \"{:sl:n    parameters {:sl:n        $metric <- metric(:qu:Metric:qu:, Duration);:sl:n        $field  <- field(:qu:Shared out by:qu:, :qu:Sport:qu:);:sl:n    }:sl:n}:sl:n \",\n\"pagefilter\": true,\n\"scale\": 1,\n\"SERIES\": [\n{\"name\": \"Duration \", \"group\": \" \", \"xname\": \"Sport \", \"yname\": \"Time \", \"program\": \"{:sl:n    finalise {:sl:n        name  <- breakdown($metric, $field, names);:sl:n        share <- breakdown($metric, $field, values);:sl:n        # the largest have a slice each, and the rest share one:sl:n        rest <- length(share) - 8;:sl:n        if (rest > 0) {:sl:n            name  <- c(head(name, 8), :qu:other:qu:);:sl:n            share <- c(head(share, 8), sum(tail(share, rest)));:sl:n        }:sl:n        # the largest that has a name stands out:sl:n        named <- length(share) > 0 ? nonzero(name <> :qu::qu:) : c();:sl:n        mark  <- rep(0-1, length(share));:sl:n        if (length(named) > 0) { mark[named[0]] <- color(:qu:#800000:qu:); }:sl:n    }:sl:n:sl:n    x { name; }:sl:n    y { length(share) > 0 ? share : c(); }:sl:n    z { mark; }:sl:n}:sl:n \", \"nameis\": \"$metric \", \"xis\": \"$field \", \"yis\": \"$metric.unit \", \"line\": 1, \"symbol\": 0, \"size\": 2, \"color\": \"#01010b\", \"opacity\": 100, \"legend\": true, \"opengl\": true, \"datalabels\": false, \"fill\": false}\n]\n} ",
+			"__LAST__":"1"
+		}
+	}
+}

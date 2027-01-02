@@ -35,46 +35,28 @@
 #include "Context.h"
 #include "Athlete.h"
 #include "RCanvas.h"
+#include "ScriptConsole.h"
 
 class RChart;
+class RScript;
+struct ScriptOutput;
 class GenericChart;
 
 // a console widget to type commands and display response
-class RConsole : public QTextEdit {
+class RConsole : public ScriptConsole {
 
     Q_OBJECT
-
-signals:
-    void getData(const QByteArray &data);
-
-public slots:
-    void configChanged(qint32);
-    void rMessage(QString);
 
 public:
     explicit RConsole(Context *context, RChart *parent = 0);
 
-    void putData(QString data);
-    void putData(QColor color, QString data);
-    void setLocalEchoEnabled(bool set);
-
-    // return the current "line" of text
-    QString currentLine();
-    void setCurrentLine(QString);
-
-    QStringList history;
-    int hpos;
-    QString chartid;
-
 protected:
-    virtual void keyPressEvent(QKeyEvent *e);
-    virtual void mousePressEvent(QMouseEvent *e);
-    virtual void mouseDoubleClickEvent(QMouseEvent *e);
-    virtual void contextMenuEvent(QContextMenuEvent *e);
+    void evaluate(const QString &line) override;
+    std::function<void()> stopping() override;
+    bool continues() const override;
+    void forget() override;
 
 private:
-    Context *context;
-    bool localEchoEnabled;
     RChart *parent;
 };
 
@@ -99,8 +81,9 @@ class RChart : public GcChartWindow {
         RConsole *console;
         RCanvas *canvas;
         GenericChart *chart;
+        RScript *runs = NULL; // the script, as the queue has it
 
-        bool showConsole() const { return (showCon ? showCon->isChecked() : true); }
+        bool showConsole() const { return (showCon ? showCon->isChecked() : consoleSaved); }
         void setConsole(bool);
 
         QString getScript() const;
@@ -117,11 +100,9 @@ class RChart : public GcChartWindow {
         void showConChanged(int state);
         void plotOnChartChanged();
         void runScript();
+        void scriptEnded(const ScriptOutput &);
 
     protected:
-        // enable stopping long running scripts
-        bool eventFilter(QObject *, QEvent *e);
-
         QStackedWidget *stack;
         QSplitter *splitter;
         QSplitter *leftsplitter;
@@ -130,6 +111,7 @@ class RChart : public GcChartWindow {
     private:
         Context *context;
         QString text; // if Rtool not alive
+        bool consoleSaved = true; // nor is there a checkbox
         bool ridesummary;
         QSyntaxHighlighter *syntax = nullptr;
 };

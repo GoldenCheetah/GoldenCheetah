@@ -39,6 +39,7 @@ class Perspective;
 #include <QMetaObject>
 #include <QVariant>
 #include <QMetaType>
+#include <QJsonObject>
 #include <QFrame>
 #include <QtGui>
 #include <QObject>
@@ -127,6 +128,7 @@ Q_SIGNALS:
     void controlsChanged(QWidget*);
     void titleChanged(QString);
     void subtitleChanged(QString);
+    void choosing(bool); // see isChoosing()
     void rideItemChanged(RideItem*);
     void styleChanged(int);
     void heightFactorChanged(double);
@@ -215,6 +217,9 @@ public:
     // is comparing?
     virtual bool isCompare() const { return false;}
 
+    // it is new, and its settings ask what it is to be. Until then there is nothing to see. Says so with choosing()
+    virtual bool isChoosing() const { return false; }
+
     // for sorting... we look at x
     bool operator< (GcWindow right) const { return geometry().x() < right.geometry().x(); }
 
@@ -240,6 +245,7 @@ public:
     QList<QAction*>actions;
 };
 
+class ChartHost;
 class GcChartWindow : public GcWindow
 {
 private:
@@ -264,6 +270,7 @@ private:
                        *_unrevealAnim;
     QTimer *_unrevealTimer;
     Context *context;
+    ChartHost *_host;
 
 public:
 
@@ -282,10 +289,16 @@ public:
 
     GcChartWindow(Context *context);
 
+    // what the program does for a chart
+    ChartHost *host() const { return _host; }
+
     // parse a .gchart file / or string and return a list of charts expressed
     // as a property list in a QMap1
     static QList<QMap<QString,QString> > chartPropertiesFromFile(QString filename);
     static QList<QMap<QString,QString> > chartPropertiesFromString(QString contents);
+
+    // the "CHART" of one that comes with the program, or empty when it is not one
+    static QJsonObject shippedChart(const QString &source);
 
     QWidget *mainWidget() { return _mainWidget; }
     GcOverlayWidget *helperWidget() { return overlayWidget; }
@@ -300,6 +313,7 @@ public:
 public Q_SLOTS:
     void hideRevealControls();
     void saveImage();
+    void saveImage(QString fileName);
     void saveChart();
 #ifdef GC_HAS_CLOUD_DB
     void exportChartToCloudDB();

@@ -74,6 +74,10 @@ class IntervalItem
 
         // precomputed metrics
         void refresh();
+        // One of them, when it is first asked for, of an item that is only a stretch of an activity and has none
+        double stretchMetric(const QString &symbol, bool useMetricUnits);
+        bool stretch = false;                // it is only that
+        void collect(const QStringList &metrics);
         QVector<double> metrics_;
         QVector<double> count_;
         QMap <int, double>stdmean_;

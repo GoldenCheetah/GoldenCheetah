@@ -20,9 +20,12 @@
 #include "ChartSpace.h"
 #include "OverviewItems.h"
 #include "UserChartOverviewItem.h"
+#include "ScriptOverviewItem.h"
 #include "AddTileWizard.h"
 #include "Utils.h"
 #include "HelpWhatsThis.h"
+
+#include <QUrl>
 
 OverviewWindow::OverviewWindow(Context *context, OverviewScope scope, bool blank) : GcChartWindow(context), context(context), configured(false), scope(scope), blank(blank)
 {
@@ -39,6 +42,13 @@ OverviewWindow::OverviewWindow(Context *context, OverviewScope scope, bool blank
 
     QAction *settings= new QAction(tr("Settings..."));
     addAction(settings);
+
+    QAction *tidy= new QAction(tr("Tidy Tiles"), this);
+    addAction(tidy);
+
+    QAction *undo= new QAction(tr("Undo Move"), this);
+    undo->setEnabled(false);
+    addAction(undo);
 
     // settings
     QWidget *controls=new QWidget(this);
@@ -78,6 +88,11 @@ OverviewWindow::OverviewWindow(Context *context, OverviewScope scope, bool blank
         connect(context, SIGNAL(homeFilterChanged()), space, SLOT(filterChanged()));
         connect(this, SIGNAL(perspectiveFilterChanged(QString)), space, SLOT(filterChanged()));
     }
+
+    // and what is being compared, which Plan has none of
+    host()->watch(scope & OverviewScope::ANALYSIS ? ChartHost::CompareIntervals : ChartHost::CompareDates);
+    connect(host(), &ChartHost::changed, space, &ChartSpace::compareChanged);
+
     connect(this, SIGNAL(perspectiveChanged(Perspective*)), space, SLOT(refresh()));
     connect(context, SIGNAL(refreshEnd()), space, SLOT(refresh()));
     connect(context, SIGNAL(estimatesRefreshed()), space, SLOT(refresh()));
@@ -86,6 +101,9 @@ OverviewWindow::OverviewWindow(Context *context, OverviewScope scope, bool blank
     connect(addTile, SIGNAL(triggered(bool)), this, SLOT(addTile()));
     connect(importChart, SIGNAL(triggered(bool)), this, SLOT(importChart()));
     connect(settings, SIGNAL(triggered(bool)), this, SLOT(settings()));
+    connect(tidy, &QAction::triggered, space, &ChartSpace::tidy);
+    connect(undo, &QAction::triggered, space, &ChartSpace::undo);
+    connect(space, &ChartSpace::undoChanged, undo, &QAction::setEnabled);
     connect(mincolsEdit, SIGNAL(valueChanged(int)), this, SLOT(setMinimumColumns(int)));
     connect(space, SIGNAL(itemConfigRequested(ChartSpaceItem*, QPoint)), this, SLOT(configItem(ChartSpaceItem*, QPoint)));
 }
@@ -102,8 +120,7 @@ OverviewWindow::addTile()
     if (added) {
 
         // update after config changed
-        if (added->parent->scope & OverviewScope::ANALYSIS && added->parent->currentRideItem) added->setData(added->parent->currentRideItem);
-        if (added->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) added->setDateRange(added->parent->currentDateRange);
+        space->tell(added);
 
         // update geometry
         space->updateGeometry();
@@ -164,8 +181,7 @@ OverviewWindow::importChart()
 
             // initialise to current selected daterange / activity as appropriate
             // need to do after geometry as it won't be visible till added to space
-            if (scope & OverviewScope::ANALYSIS && space->currentRideItem) add->setData(space->currentRideItem);
-            if (scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) add->setDateRange(space->currentDateRange);
+            space->tell(add);
 
             // and update- sometimes a little wonky
             space->updateGeometry();
@@ -220,6 +236,15 @@ OverviewWindow::getConfiguration() const
         config += "\"deep\":" + QString("%1").arg(item->deep) + ",";
         config += "\"column\":" + QString("%1").arg(item->column) + ",";
         config += "\"order\":" + QString("%1").arg(item->order) + ",";
+        if (item->row >= 0) config += "\"row\":" + QString("%1").arg(item->row) + ",";
+
+        // one that isn't known here is saved as it was
+        if (UnknownOverviewItem *unknown = qobject_cast<UnknownOverviewItem*>(item)) {
+            config += unknown->members() + " }";
+            if (space->allItems().last() != item) config += ",";
+            config += "\n";
+            continue;
+        }
 
         if (item->type != OverviewItemType::USERCHART) {
             config += "\"color\":\"" + item->bgcolor + "\",";
@@ -233,15 +258,12 @@ OverviewWindow::getConfiguration() const
             }
             break;
 
-        case OverviewItemType::DONUT:
+        case OverviewItemType::TOPN:
             {
-                DonutOverviewItem *donut = reinterpret_cast<DonutOverviewItem*>(item);
-                config += "\"symbol\":\"" + QString("%1").arg(donut->symbol) + "\",";
-                config += "\"meta\":\"" + QString("%1").arg(donut->meta) + "\",";
+                TopNOverviewItem *topn = reinterpret_cast<TopNOverviewItem*>(item);
+                config += "\"symbol\":\"" + QString("%1").arg(topn->symbol) + "\",";
             }
             break;
-
-        case OverviewItemType::TOPN:
         case OverviewItemType::METRIC:
             {
                 MetricOverviewItem *metric = reinterpret_cast<MetricOverviewItem*>(item);
@@ -274,13 +296,6 @@ OverviewWindow::getConfiguration() const
                 config += "\"zsymbol\":\"" + QString("%1").arg(interval->zsymbol) + "\"" + ",";
             }
             break;
-        case OverviewItemType::ZONE:
-            {
-                ZoneOverviewItem *zone = reinterpret_cast<ZoneOverviewItem*>(item);
-                config += "\"series\":" + QString("%1").arg(static_cast<int>(zone->series)) + ",";
-                config += "\"polarized\":" + QString("%1").arg(zone->polarized) + ",";
-            }
-            break;
         case OverviewItemType::DATATABLE:
             {
                 DataOverviewItem *data = reinterpret_cast<DataOverviewItem*>(item);
@@ -296,7 +311,7 @@ OverviewWindow::getConfiguration() const
             {
                 KPIOverviewItem *kpi = reinterpret_cast<KPIOverviewItem*>(item);
                 config += "\"program\":\"" + QString("%1").arg(Utils::jsonprotect2(kpi->program)) + "\",";
-                config += "\"units\":\"" + QString("%1").arg(kpi->units) + "\",";
+                config += "\"units\":" + Utils::jsontext(kpi->units) + ",";
                 config += "\"istime\":" + QString("%1").arg(kpi->istime) + ",";
                 config += "\"start\":" + QString("%1").arg(kpi->start) + ",";
                 config += "\"stop\":" + QString("%1").arg(kpi->stop) + ",";
@@ -308,10 +323,19 @@ OverviewWindow::getConfiguration() const
                 config += "\"settings\":\"" + QString("%1").arg(Utils::jsonprotect(uc->getConfig())) + "\",";
             }
             break;
+        case OverviewItemType::PYTHONCHART:
+        case OverviewItemType::RCHART:
+            {
+                // jsonprotect2() and exported charts both make a line end of the \n in a string, which would break the script
+                ScriptOverviewItem *script = static_cast<ScriptOverviewItem*>(item);
+                config += "\"script\":\"" + QString::fromLatin1(QUrl::toPercentEncoding(script->script(), " ()[]{}=,:;.+*!?@#")) + "\",";
+                config += "\"charts\":" + QString("%1").arg(script->drawsCharts()) + ",";
+            }
+            break;
         }
 
         config += "\"datafilter\":\"" + Utils::jsonprotect(item->datafilter) + "\",";
-        config += "\"name\":\"" + item->name + "\"";
+        config += "\"name\":" + Utils::jsontext(item->name);
 
         config += " }";
 
@@ -359,31 +383,8 @@ defaultsetup:
         default: break;
         }
 
-        QFile file(source);
-        if (file.open(QIODevice::ReadOnly)) {
-            config = file.readAll();
-            file.close();
-        }
-
-        QJsonDocument chart = QJsonDocument::fromJson(config.toUtf8());
-        if (chart.isEmpty() || chart.isNull()) {
-
-badconfig:
-            fprintf(stderr, "bad config: %s\n", source.toStdString().c_str());
-            return;
-        }
-
-        // root is "CHART"
-        QJsonObject gchartroot = chart.object();
-        if (!gchartroot.contains("CHART")) goto badconfig;
-        QJsonObject ochart = gchartroot["CHART"].toObject();
-
-        // CHART PROPERTIES
-        if (!ochart.contains("PROPERTIES")) goto badconfig;
-        QJsonObject properties = ochart["PROPERTIES"].toObject();
-
-        // set from the config property
-        if (!properties.contains("config")) goto badconfig;
+        const QJsonObject properties = GcChartWindow::shippedChart(source)["PROPERTIES"].toObject();
+        if (!properties.contains("config")) return;
         config = properties["config"].toString();
     }
 
@@ -406,6 +407,8 @@ badconfig:
         config="";
         goto defaultsetup;
     }
+
+    bool rows = true; // does every tile say which it is in?
 
     // does it contain widths (we added this later)
     if (root.contains("widths")) {
@@ -460,8 +463,9 @@ badconfig:
             {
                 QString symbol=obj["symbol"].toString();
                 QString meta=obj["meta"].toString();
-                add = new DonutOverviewItem(space, name,symbol,meta);
-                add->datafilter = datafilter;
+                UserChartOverviewItem *donut = UserChartOverviewItem::donut(space, name, symbol, meta);
+                donut->keep(datafilter, obj["color"].toString());
+                add = donut; // now a User Chart, and saved as one
                 space->addItem(order,column,span,deep, add);
             }
             break;
@@ -497,10 +501,10 @@ badconfig:
             {
                 RideFile::SeriesType series = static_cast<RideFile::SeriesType>(obj["series"].toInt());
                 bool polarized = obj["polarized"].toInt();
-                add = new ZoneOverviewItem(space, name, series, polarized);
-                add->datafilter = datafilter;
+                UserChartOverviewItem *zones = UserChartOverviewItem::zones(space, name, series, polarized);
+                zones->keep(datafilter, obj["color"].toString());
+                add = zones; // now a User Chart, and saved as one
                 space->addItem(order,column,span,deep, add);
-
             }
             break;
 
@@ -564,16 +568,36 @@ badconfig:
                 space->addItem(order,column,span,deep, add);
             }
             break;
+
+        case OverviewItemType::PYTHONCHART :
+        case OverviewItemType::RCHART :
+            {
+                const QString script = QUrl::fromPercentEncoding(obj["script"].toString().toLatin1());
+                add = new ScriptOverviewItem(space, name, static_cast<OverviewItemType>(type), script, obj["charts"].toInt());
+                add->datafilter = datafilter;
+                space->addItem(order,column,span,deep, add);
+            }
+            break;
+
+        // from another version, which may be used again
+        default :
+            add = new UnknownOverviewItem(space, obj);
+            space->addItem(order,column,span,deep, add);
+            break;
         }
 
         // color is common- if we actuall added one...
         if (add) {
-            if (obj.contains("color") && type != OverviewItemType::USERCHART)  add->bgcolor = obj["color"].toString();
+            // releases that know of no rows leave them out
+            rows &= obj.contains("row");
+            add->row = qBound(0, obj["row"].toInt(), 100000);
+            if (obj.contains("color") && add->type != OverviewItemType::USERCHART)  add->bgcolor = obj["color"].toString();
             else add->bgcolor = StandardColor(CCARDBACKGROUND).name();
         }
     }
 
     // put in place
+    if (!rows) foreach (ChartSpaceItem *item, space->allItems()) item->row = -1;
     space->updateGeometry();
 }
 
@@ -623,7 +647,7 @@ OverviewConfigDialog::OverviewConfigDialog(ChartSpaceItem*item, QPoint pos) : QD
 
     main->addLayout(buttons);
 
-    connect(ok, SIGNAL(clicked()), this, SLOT(close()));
+    connect(ok, SIGNAL(clicked()), this, SLOT(accept()));
     connect(remove, SIGNAL(clicked()), this, SLOT(removeItem()));
 
 }
@@ -653,8 +677,9 @@ OverviewConfigDialog::~OverviewConfigDialog()
     }
 }
 
+// by any of the ways to close it
 void
-OverviewConfigDialog::close()
+OverviewConfigDialog::done(int result)
 {
     // remove from the layout- unless we just deleted it !
     if (item) {
@@ -670,13 +695,12 @@ OverviewConfigDialog::close()
         item->itemGeometryChanged();
 
         // update after config changed
-        if (item->parent->scope & OverviewScope::ANALYSIS && item->parent->currentRideItem) item->setData(item->parent->currentRideItem);
-        if (item->parent->scope & (OverviewScope::TRENDS | OverviewScope::PLAN)) item->setDateRange(item->parent->currentDateRange);
+        item->parent->tell(item);
 
         item=NULL;
     }
 
-    accept();
+    QDialog::done(result);
 }
 
 void
@@ -698,7 +722,7 @@ OverviewConfigDialog::removeItem()
     item=NULL;
 
     // and we're done
-    close();
+    accept();
 }
 
 void

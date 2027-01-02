@@ -17,12 +17,17 @@
  */
 
 #include "Utils.h"
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <math.h>
 #include <QTextEdit>
 #include <QString>
 #include <QStringList>
 #include <QDebug>
 #include <QDir>
+#include <QFileDialog>
+#include <QMessageBox>
+#include <QSaveFile>
 #include <QVector>
 #include <QRegularExpression>
 #include <QStringRef>
@@ -267,6 +272,28 @@ QString jsonunprotect(const QString &string)
 
 // json protection with special handling for quote (") and backslash (\)
 // used when embedding in xml
+// JSON with its line ends and backslashes written by their number, as layouts and exported charts
+// make a line end of any \n in what they save
+QString jsonescape(const QString &json)
+{
+    QString s;
+    for (int i=0; i<json.length(); i++) {
+        if (json[i] != '\\' || i+1 == json.length()) { s += json[i]; continue; }
+        const QChar c = json[++i];
+        if (c == '\\') s += "\\u005c";
+        else if (c == 'n') s += "\\u000a";
+        else if (c == 'r') s += "\\u000d";
+        else s += QString('\\') + c;
+    }
+    return s;
+}
+
+QString jsontext(const QString &string)
+{
+    const QString json = jsonescape(QJsonDocument(QJsonArray { string }).toJson(QJsonDocument::Compact));
+    return json.mid(1, json.length() - 2);
+}
+
 QString jsonprotect2(const QString &string)
 {
     QString s = string;
@@ -310,17 +337,39 @@ QString jsonunprotect2(const QString &string)
 QString csvprotect(const QString &buffer, QChar sep)
 {
 
-    // if the string contains the sep we quote it
-    if (buffer.contains(sep) || buffer.contains("\"")) {
+    // if the string contains the sep we quote it, as one with more than one line has to be
+    if (buffer.contains(sep) || buffer.contains("\"") || buffer.contains("\n") || buffer.contains("\r")) {
 
-        // first lets escape any quotes
+        // first lets escape any quotes, which in CSV is by having two of them
         QString rep = buffer;
-        rep.replace("\"", "\\\"");
+        rep.replace("\"", "\"\"");
         rep = QString("\"%1\"").arg(rep);
         return rep;
     }
 
     return buffer;
+}
+
+QString csv(const QList<QStringList> &rows)
+{
+    QString all;
+    for (QStringList row : rows) {
+        for (QString &value : row) value = csvprotect(value, QChar(','));
+        all += row.join(",") + "\n";
+    }
+    return all;
+}
+
+void saveCSV(QWidget *parent, const QString &title, const QString &basename, const QList<QStringList> &rows)
+{
+    const QString name = QFileDialog::getSaveFileName(parent, title, QDir::homePath() + "/" + (basename == "" ? "data" : basename) + ".csv",
+                                                      "*.csv", nullptr, QFileDialog::DontUseNativeDialog); // native dialog hangs
+    if (name.isEmpty()) return;
+
+    // without a BOM, unlikely to be expected (?)
+    QSaveFile file(name);
+    if (!file.open(QIODevice::WriteOnly) || file.write(csv(rows).toUtf8()) < 0 || !file.commit())
+        QMessageBox::warning(parent, title, QObject::tr("%1 could not be saved: %2").arg(name, file.errorString()));
 }
 
 QStringList
@@ -599,179 +648,6 @@ smooth_ewma(QVector<double>&data, double alpha)
     return returning;
 }
 
-static long
-groupForDate(int groupby, QDate date)
-{
-    switch(groupby) {
-    case GenericAxisInfo::WEEK:
-        {
-        // must start from 1 not zero!
-        return date.toJulianDay() / 7;
-        }
-    case GenericAxisInfo::MONTH: return (date.year()*12) + (date.month()-1);
-    case GenericAxisInfo::YEAR:  return date.year();
-    case GenericAxisInfo::DAY:
-    default:
-        return date.toJulianDay();
-    }
-}
-
-static QDate
-dateForGroup(int groupby, long group)
-{
-    switch(groupby) {
-    case GenericAxisInfo::WEEK:
-        {
-        // must start from 1 not zero!
-        return QDate::fromJulianDay(group*7);
-        }
-    case GenericAxisInfo::MONTH:
-        {
-            int year = group/12;
-            int month = group - (year*12);
-            return QDate(year, month+1, 1);
-        }
-    case GenericAxisInfo::YEAR:
-        {
-            return QDate(group, 1, 1);
-        }
-    case GenericAxisInfo::DAY:
-    default:
-        return QDate::fromJulianDay(group);
-    }
-}
-
-// dates are always days since 1900,1,1 at this point as they
-// were returned by the datafilter. later on (notably after the
-// genericchart has intervened) they are converted to MSsincetheEpoch
-// but at this point, we have days since Jan 1 1900
-void
-groupByDate(int groupby, int aggregateby, QVector<double> &dates, QVector<double> &values, bool fillgaps)
-{
-    // used to aggregate
-    double aggregate=0;
-    double mean=0; // only for standard deviation
-    long lastgroup=0;
-    long groupcount=0;
-
-    QVector<double> newdates, newvalues;
-
-    QDate epoch(1900,1,1);
-
-    // the values of a group need to be together, but
-    // a program can return them in any order
-    QVector<QPair<long, double> > points;
-    for(int i=0; i<dates.count() && i<values.count(); i++) {
-        QDate date = epoch.addDays(dates[i]);
-        if (date.isValid()) points << qMakePair(groupForDate(groupby, date), values[i]);
-    }
-    std::stable_sort(points.begin(), points.end(),
-                     [](const QPair<long, double> &a, const QPair<long, double> &b) { return a.first < b.first; });
-
-    for(int i=0; i<points.count(); i++) {
-
-        long group = points[i].first;
-        double value = points[i].second;
-
-        // when the group changes we save last seen value
-        if (group != lastgroup && groupcount > 0) {
-
-            newdates << epoch.daysTo(dateForGroup(groupby, lastgroup));
-            newvalues << aggregate;
-
-            // a running total carries on, everything else starts again
-            if (aggregateby != RideMetric::RunningTotal) aggregate = 0;
-
-            if (fillgaps) {
-
-                // we fill gaps for some chart types
-                // notably category based charts e.g. bar chart
-                for(long j=lastgroup+1; j<group; j++) {
-                    newdates << epoch.daysTo(dateForGroup(groupby, j));
-                    newvalues << aggregate;
-                }
-            }
-
-            mean = 0;
-            groupcount = 0;
-        }
-        lastgroup = group;
-
-        // lets aggregate for this group
-        switch (aggregateby) {
-        case RideMetric::Total:
-        case RideMetric::RunningTotal:
-            aggregate += value;
-            break;
-        case RideMetric::Average:
-            {
-            // simple mean, no accounting for duration of ride etc
-            aggregate = ((aggregate * groupcount) + value) / (groupcount+1);
-            break;
-            }
-        case RideMetric::Low:
-            aggregate = groupcount ? fmin(aggregate, value) : value;
-            break;
-        case RideMetric::Peak:
-            aggregate = groupcount ? fmax(aggregate, value) : value;
-            break;
-        case RideMetric::MeanSquareRoot:
-            aggregate = sqrt((pow(aggregate,2)*groupcount + pow(value,2))/(groupcount+1));
-            break;
-        case RideMetric::StdDev:
-            {
-            // of the values in the group, same as stddev() in a formula
-            double delta = value - mean;
-            mean += delta / (groupcount+1);
-            aggregate = sqrt((pow(aggregate,2)*groupcount + delta*(value-mean))/(groupcount+1));
-            break;
-            }
-        }
-
-        groupcount++;
-    }
-
-    if (groupcount >0) {
-
-        // pick up on last one
-        newdates << epoch.daysTo(dateForGroup(groupby, lastgroup));
-        newvalues << aggregate;
-    }
-
-    // replace
-    dates = newdates;
-    values = newvalues;
-}
-
-double
-number(QString x)
-{
-    // convert opening text to a number, ignore crap
-    // before and after something that looks like a number
-    // e.g. "xx yy zz 0.345 more crap" -> 0.345, "4.5.6 Nvidia 460" -> 4.5
-    bool innumber=false;
-    bool seendp=false;
-
-    // does not need to be high performace, used to coervce gl_version string to number
-    QString extract;
-
-    for(int i=0; i<x.length(); i++) {
-
-        // numeric digit
-        if (QString("0123456789").contains(x[i])) {
-            innumber = true;
-            extract += x[i];
-        } else if (innumber && (x[i] == QChar(',') ||  x[i] == QChar('.'))) {
-            if (seendp) break;
-            else {
-                seendp = true;
-                extract += x[i];
-            }
-        } else if (innumber) break;
-    }
-    return extract.toDouble();
-}
-
 // calculate a heat value - pretty simple stuff
 double
 heat(double min, double max, double value)
@@ -796,6 +672,13 @@ heatcolor(double value)
 static QVector<QString> imageexts;
 static bool initextensions() { imageexts << ".png" << ".gif" << ".jpeg" << ".jpg" << ".bmp"; return true; }
 static bool initexts = initextensions();
+
+QString nameApart(const QString &name, const std::function<bool(const QString &)> &taken, const QString &like, int first)
+{
+    QString returning = name;
+    for (int n=first; taken(returning); n++) returning = like.arg(name, QString::number(n));
+    return returning;
+}
 
 // is the file an image?
 bool isImage(QString filename)

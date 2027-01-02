@@ -541,9 +541,7 @@ ComparePane::clear()
     if (mode_ == interval) { // INTERVALS
 
         // wipe all away
-        foreach(CompareInterval ci, context->compareIntervals) {
-            delete ci.data;
-        }
+        const QList<CompareInterval> gone = context->compareIntervals;
         context->compareIntervals.clear();
 
         // refresh table
@@ -551,6 +549,13 @@ ComparePane::clear()
 
         // tell the charts
         context->notifyCompareIntervalsChanged();
+
+        // which use them until then
+        foreach(const CompareInterval &ci, gone) {
+            if (ci.rideItem) ci.rideItem->ride_ = NULL; // it is deleted here
+            delete ci.rideItem;
+            delete ci.data;
+        }
 
     } else {
 
@@ -774,6 +779,7 @@ ComparePane::dropEvent(QDropEvent *event)
             add.rideItem = new RideItem(add.data, add.data->context);
             add.rideItem->setFrom(*rideItem, true); // this wipes ride_ so put back
             add.rideItem->ride_ = add.data;
+            add.rideItem->part_ = true;
             add.rideItem->metadata_ = add.data->tags();
             add.rideItem->getWeight();
             add.rideItem->isRun = add.data->isRun();
@@ -796,6 +802,7 @@ ComparePane::dropEvent(QDropEvent *event)
             for(int j=0; j<factory.metricCount(); j++)
                 if (std::isinf(add.rideItem->metrics_[j]) || std::isnan(add.rideItem->metrics_[j]))
                     add.rideItem->metrics_[j] = 0.00f;
+            add.rideItem->intervals_.clear(); // they are of the whole ride, and may go before this does
             // end of fake RideItem hack XXX
 
             // now add but only if not empty
@@ -922,6 +929,7 @@ ComparePane::dropEvent(QDropEvent *event)
                             add.rideItem = new RideItem(add.data, add.data->context);
                             add.rideItem->setFrom(*matched->rideItem(), true); // this wipes ride_ so put back below
                             add.rideItem->ride_ = add.data;
+                            add.rideItem->part_ = true;
                             add.rideItem->metadata_ = add.data->tags();
                             add.rideItem->getWeight();
                             add.rideItem->isRun = add.data->isRun();
@@ -942,6 +950,7 @@ ComparePane::dropEvent(QDropEvent *event)
                             for(int j=0; j<factory.metricCount(); j++)
                                 if (std::isinf(add.rideItem->metrics_[j]) || std::isnan(add.rideItem->metrics_[j]))
                                     add.rideItem->metrics_[j] = 0.00f;
+                            add.rideItem->intervals_.clear(); // they are of the whole ride, and may go before this does
                             // end of fake RideItem hack XXX
 
                             // just use standard colors and cycle round

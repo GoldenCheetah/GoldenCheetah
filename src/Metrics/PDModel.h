@@ -23,10 +23,6 @@
 #include "Context.h"
 #include <cmath>
 
-// series data from a function
-#include <qwt_series_data.h>
-#include <qwt_point_data.h>
-
 #ifndef _GC_PDModel_h
 #define _GC_PDModel_h 1
 
@@ -34,14 +30,11 @@
 //
 // 1. setData is used to provide 'bests' power data in 1s intervals
 //
-// 2. PDModels can be used as a data provider to a QwtPlotCurve
-//    since (QwtPlotCurve::setData(*QwtSyntheticPointData)
-//    the data is returned via double y(double x) const which
-//    the sub-classes must implement
+// 2. The curve is given by double y(double x) const, which the
+//    sub-classes must implement. Nothing here knows how it is drawn
 //
-// 3. By default the model is set-up to provide 5 hours of points in 1s intervals
-//    so x will be 0,1,2,3 .. 18,000. To change this the setInterval() and setSize()
-//    members of QwtSyntheticPointData can be called by derived classes.
+// 3. There are size() points to draw, 5 hours of them in 1s intervals
+//    and x(index) gives where each is, from 1 to 18,000 seconds
 //
 // 4. The model will also be used to derive W', CP, FTP etc and any subclass
 //    should declare what capabilities it has via bool hasWPrime et al
@@ -59,7 +52,7 @@
 #define PDMODEL_MAXT 18000 // maximum value for t we will provide p(t) for
 #define PDMODEL_INTERVAL 1 // intervals used in seconds; 0t, 1t, 2t .. 18000t
 
-class PDModel : public QObject, public QwtSyntheticPointData
+class PDModel : public QObject
 {
     Q_OBJECT
 
@@ -90,14 +83,19 @@ class PDModel : public QObject, public QwtSyntheticPointData
         void setIntervals(double sanI1, double sanI2, double anI1, double anI2,
                           double aeI1, double aeI2, double laeI1, double laeI2);
 
-        // provide data to a QwtPlotCurve
+        // the points of the curve
+        int size() const { return PDMODEL_MAXT; }
         double x(unsigned int index) const; 
         virtual double y(double /* t */) const = 0;
+        virtual double begins() const { return 1; } // the seconds that y(0) is for
+
+        // what y() has for so many seconds, when it is not in minutes. Less than one is as one
+        double at(double seconds) const { return y(std::max(seconds, 1.0) - begins()); }
 
         // return an estimate of vo2max using the predicted 5m power
         // if using a model using w/kg then it will return ml/min/kg
         // if using a model using watts then it will return ml/min
-        virtual double vo2max() { return 10.8 * y(300) + 7; }
+        virtual double vo2max() { return 10.8 * at(300) + 7; }
 
         // what capabilities do you have ?
         // sticking with 4 key measures for now
@@ -122,6 +120,11 @@ class PDModel : public QObject, public QwtSyntheticPointData
 
         virtual QString name()   { return tr("Base Model"); }  // model name e.g. CP 2 parameter model
         virtual QString code()   { return "Base"; }        // short name used in metric names e.g. 2P model
+
+        // The models there are, by the code each has
+        struct Kind { const char *code; PDModel *(*make)(Context *); bool offered; };
+        static const QVector<Kind> &kinds();
+        static PDModel *create(const QString &code, Context *context); // or NULL when there is no such model
 
         bool inverseTime;
 
@@ -384,6 +387,7 @@ class ExtendedModel : public PDModel
 
         // synthetic data for a curve
         virtual double y(double t) const;
+        double begins() const override { return 0; }
 
         int nparms() { return 8; }
         double f(double x, const double *parms) {

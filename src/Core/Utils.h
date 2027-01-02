@@ -23,6 +23,9 @@
 #include <QVector>
 #include <QDate>
 #include <math.h>
+#include <functional>
+
+class QWidget;
 
 #ifdef WIN32
 #define PATHSEP ";"
@@ -45,11 +48,16 @@ namespace Utils
     QString jsonprotect(const QString &buffer);
     QString jsonunprotect(const QString &buffer);
     QString jsonprotect2(const QString &buffer); // internal use- encodes / and " as :sl: :qu:
+    QString jsonescape(const QString &json);
+    QString jsontext(const QString &string); // in quotes, as JSON has it
     QString jsonunprotect2(const QString &buffer); // internal use- encodes / and " as :sl: :qu:
     QString csvprotect(const QString &buffer, QChar sep);
+
+    // rows of values as CSV, the first with their names, and to save that where the user says
+    QString csv(const QList<QStringList> &rows);
+    void saveCSV(QWidget *parent, const QString &title, const QString &basename, const QList<QStringList> &rows);
     QStringList searchPath(QString path, QString binary, bool isexec=true);
     QString removeDP(QString);
-    double number(QString);
     QVector<int> rank(QVector<double>&, bool ascending=false);
     QVector<int> argsort(QVector<double>&, bool ascending=false);
     QVector<int> argsort(QVector<QString>&v, bool ascending=false);
@@ -59,13 +67,12 @@ namespace Utils
     QVector<double> sample(QVector<double>&, int sample); // plain sampling nth sample
     QVector<double> smooth_ewma(QVector<double>&, double alpha);
 
-    // group by day, week, month or year (GenericAxisInfo::AxisGroupBy) and aggregate the values of
-    // each group (RideMetric::MetricType). dates are days since 1900,1,1 and both vectors are replaced
-    void groupByDate(int groupby, int aggregateby, QVector<double> &dates, QVector<double> &values, bool fillgaps);
-
     // heatmaps
     double heat(double min, double max, double value); // return value normalised between 0-1 for min/max
     QColor heatcolor(double value);                    // return color hear for value between 0 and 1
+
+    // a name that is not taken, as "Lap (2)". The first number and how it looks can be another
+    QString nameApart(const QString &name, const std::function<bool(const QString &)> &taken, const QString &like = "%1 (%2)", int first = 2);
 
     // media
     bool isImage(QString);
