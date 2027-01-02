@@ -124,6 +124,27 @@ SlfParser::endElement( const QString&, const QString&, const QString& qName)
         workout.insert("value", QString("%1").arg(start_time.secsTo(stop_time)));
         rideFile->metricOverrides.insert("workout_time", workout);
     }
+    else if (qName == "name")
+    {
+        QString name = buffer.trimmed();
+        if (!name.isEmpty() && rideFile->getTag("Workout Code", "").isEmpty()) {
+            rideFile->setTag("Workout Code", name);
+        }
+    }
+    else if (qName == "description")
+    {
+        QString desc = buffer.trimmed();
+        if (!desc.isEmpty()) {
+            rideFile->setTag("Notes", desc);
+        }
+    }
+    else if (qName == "sport")
+    {
+        QString sport = buffer.trimmed().toLower();
+        if (sport == "running") {
+            rideFile->setTag("Sport", "Run");
+        }
+    }
     // ROX 10.0 format
     else if (qName == "trainingTime")
     {
