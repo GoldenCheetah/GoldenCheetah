@@ -1437,6 +1437,143 @@ inline void testUneven()
     check(whole.setLinked({ 5.0, Range { 1, 2 }, false }) == ChartScene::Nothing, "linked: one without any times has nothing to draw");
 }
 
+// a line that is dragged on to the plot from an axis
+inline void testLines(const Rides &rides)
+{
+    ChartGroup g;
+    QString axis;
+    double at = 0;
+    int times = 0;
+    bool change = false;
+    QObject::connect(&g, &ChartGroup::placed, &g, [&](QString a, double v, bool c) { axis = a; at = v; change = c; times++; });
+    ChartScene &s = *g.add();
+    g.share(QRectF(0, 0, 900, 500), false);
+    ChartSpec c = rideSpec(rides.typical, 2);
+    s.setSpec(c, false);
+    g.arrange();
+    const QPointF middle = s.plot().center();
+    const auto drag = [&](QPointF from, QPointF to) { g.move(from); const bool taken = g.press(from); g.move(to); g.release(to); return taken; };
+    check(!drag(s.axisRect("time").center(), middle) && !times, "lines: none from an axis that has none");
+
+    QString y;
+    for (AxisSpec &a : c.axes) a.lines = true;
+    s.setSpec(c, false);
+    g.arrange();
+    for (const AxisSpec &a : c.axes) if (a.vertical && !s.axisRect(a.id).isEmpty()) y = a.id;
+    check(drag(s.axisRect("time").center(), middle) && times == 1 && axis == "time" && !change && near(at, s.xAt(middle), 1), QString("lines: from the x axis, at %1").arg(at));
+    check(!s.selecting(), "lines: and nothing is selected");
+    const Range r = s.range(y);
+    drag(s.axisRect(y).center(), middle);
+    check(times == 2 && axis == y && near(at, (r.from + r.to) / 2, r.span() / 50), QString("lines: from the y axis, at %1").arg(at));
+    drag(s.axisRect(y).center(), s.axisRect(y).center() + QPointF(0, 30));
+    check(times == 2, "lines: none when it is let go of on the axis");
+    g.press(s.axisRect(y).center());
+    g.move(middle);
+    g.key(Qt::Key_Escape, false);
+    g.release(middle);
+    check(times == 2, "lines: nor after escape");
+    g.doubleClick(s.axisRect(y).center());
+    check(times == 3 && change, "lines: a double click on the axis is to change them");
+    drag(s.axisRect("time").center(), QPointF(middle.x(), 2));
+    drag(s.axisRect("time").center(), QPointF(middle.x(), -50));
+    check(times == 3, "lines: none when it is let go of over the legend, or outside");
+    g.press(s.axisRect(y).center());
+    g.move(middle);
+    for (AxisSpec &a : c.axes) a.lines = false;
+    s.setSpec(c, false);
+    g.arrange();
+    g.release(middle);
+    check(times == 3 && !s.selecting(), "lines: none when the axis has no lines any more");
+    for (AxisSpec &a : c.axes) a.lines = true;
+    s.setSpec(c, false);
+    g.arrange();
+
+    // only to be looked at
+    const int had = times;
+    const Range all = s.range("time");
+    g.setStill(true);
+    drag(s.axisRect("time").center(), middle);
+    drag(s.plot().center() - QPointF(100, 0), middle);
+    g.doubleClick(middle);
+    g.key(Qt::Key_Plus, false);
+    check(times == had && !s.selecting() && s.range("time") == all, "still: nothing is dragged, selected or zoomed");
+    QStringList said;
+    QObject::connect(&g, &ChartGroup::linked, &g, [&](const ChartScene::Linked &what) { said << QString::number(what.moment.value_or(-1)); });
+    for (SeriesSpec &one : c.series) one.moment = one.x;
+    s.setSpec(c, false);
+    g.move(middle + QPointF(30, 0));
+    check(!said.isEmpty() && said.last() != "-1", "still: but it can be pointed at");
+}
+
+// along the time of day, a length of time is still a length, and what is round is the time of day
+inline void testTimeOfDay(const Rides &rides)
+{
+    ChartScene s;
+    s.setRect(QRectF(0, 0, 900, 500));
+    ChartSpec c = rideSpec(rides.typical, 2);
+    const double start = 9 * 3600 + 7 * 60 + 13;
+    c.axes[0].clock = start;
+    s.setSpec(c, false);
+    const QRegularExpression when("^([0-9]?[0-9]):([0-9][0-9])(:([0-9][0-9]))?$");
+    int times = 0, uneven = 0;
+    for (const auto &i : drawn(s)) if (const Text *t = std::get_if<Text>(&i)) if (const auto m = when.match(t->text); m.hasMatch() && t->at.y() > s.plot().bottom()) {
+        times++;
+        uneven += m.captured(2).toInt() % 5 != 0 || (!m.captured(4).isEmpty() && m.captured(4).toInt());
+    }
+    check(times >= 3 && !uneven, QString("time of day: the ticks are at round times, %1 of %2 are not").arg(uneven).arg(times));
+    const QRectF p = s.plot();
+    s.press(QPointF(p.left() + p.width() * 0.3, p.center().y()));
+    s.move(QPointF(p.left() + p.width() * 0.5, p.center().y()));
+    s.release(QPointF(p.left() + p.width() * 0.5, p.center().y()));
+    const QString all = (words(drawn(s)) + words(over(s))).join("|");
+    check(s.selecting() && all.contains("24:0"), "time of day: 24 minutes that are selected are 24 minutes");
+    check(!all.contains("09:31:") && !all.contains("9:31:1"), "time of day: and not the time that is that long after the start, " + all);
+}
+
+// what is under a line has the color of each sample, in no more pieces than can be seen
+inline void testNoisyColors(const Rides &rides)
+{
+    ChartScene s;
+    s.setRect(QRectF(0, 0, 900, 500));
+    ChartSpec c = rideSpec(rides.stress, 1);
+    SeriesSpec &noisy = c.series[0];
+    std::vector<double> tints(size_t(noisy.data->column(noisy.y)->count()));
+    for (size_t i = 0; i < tints.size(); i++) tints[i] = double(QColor(i % 2 ? Qt::red : Qt::blue).rgb());
+    const size_t samples = tints.size();
+    noisy.type = SeriesSpec::Area;
+    noisy.tint = noisy.data->columns();
+    noisy.data = noisy.data->with(Column::make(std::move(tints)));
+    s.setSpec(c, false);
+    int pieces = 0;
+    double right = s.plot().left(), gap = 0;
+    for (const auto &i : drawn(s)) if (const Curve *one = std::get_if<Curve>(&i); one && one->fill) {
+        pieces++;
+        gap = std::max(gap, std::abs(one->clip.left() - right));
+        right = one->clip.right();
+    }
+    check(samples > 5000 && pieces > 100 && pieces <= s.plot().width() + 1, QString("noisy colors: %1 pieces for %2 samples").arg(pieces).arg(samples));
+    check(gap < 0.01 && near(right, s.plot().right(), 1), QString("noisy colors: with nothing between them, %1").arg(gap));
+}
+
+// those that are behind are drawn first, wherever they are in the list
+inline void testBehind(const Rides &rides)
+{
+    const auto order = [&](int behind) { // where the last two are among what is drawn
+        ChartScene s;
+        s.setRect(QRectF(0, 0, 900, 500));
+        ChartSpec c = rideSpec(rides.typical, 3);
+        if (behind >= 0) c.series[behind].behind = true;
+        s.setSpec(c, false);
+        s.setFront(c.series[0].id);
+        QList<const Column*> all;
+        for (const auto &i : drawn(s)) if (const Curve *one = std::get_if<Curve>(&i)) if (!all.contains(one->y.get())) all << one->y.get();
+        const auto at = [&](int k) { return all.indexOf(c.series[k].data->column(c.series[k].y).get()); };
+        return at(1) < 0 || at(2) < 0 ? 0 : at(1) < at(2) ? 1 : 2;
+    };
+    check(order(-1) == 1, "behind: they are drawn in the order of the list");
+    check(order(2) == 2 && order(1) == 1, "behind: but for those that are behind, which are first");
+}
+
 // what can be done with a stretch, and all there is of a ride while zoomed in to a part of it
 inline void testStretch(const Rides &rides)
 {
@@ -1603,6 +1740,97 @@ inline void testLanes(const Rides &rides)
         check(!middle.hidden(c.series[1].id) && near(top.plot().height(), high, 0.01), "lanes: until it is shown again");
         g.move(QPointF(middle.plot().center()));
         check(!top.readout(c.series[0].id).isEmpty() && !bottom.readout(c.series[2].id).isEmpty(), "lanes: the pointer is on all of them");
+    }
+
+    { // the first is turned off in the settings, so the others are each one lane up
+        ChartGroup g;
+        const auto show = [&](QList<int> which) {
+            const ChartGroup::Toggled toggled = g.toggled();
+            g.setCount(int(which.size()));
+            g.setShape(1, true);
+            g.share(QRectF(0, 0, 1000, 700), false);
+            for (int i = 0; i < which.size(); i++) g.scene(i)->setSpec(lane(which[i]), false);
+            g.setToggled(toggled);
+            g.arrange();
+        };
+        show({ 0, 1, 2 });
+        click(g, g.legend().eye(c.series[2].id).center());
+        settled(g);
+        const bool was = g.scene(2)->hidden(c.series[2].id);
+        show({ 1, 2 });
+        check(was && g.scene(1)->hidden(c.series[2].id) && g.scene(1)->rect().isEmpty() && !g.scene(0)->hidden(c.series[1].id), "lanes: what is hidden stays hidden when another lane goes");
+        show({ 0, 1 });
+        show({ 0, 1, 2 });
+        check(!g.scene(2)->hidden(c.series[2].id), "lanes: one that was turned off itself is shown when it is turned on");
+        click(g, g.legend().eye(c.series[2].id).center());
+        show({ 1, 2 });
+        show({ 0, 1, 2 });
+        check(g.scene(2)->hidden(c.series[2].id) && g.scene(2)->rect().isEmpty() && !g.scene(1)->hidden(c.series[1].id), "lanes: and when it is back");
+    }
+    { // one plot, and then one of its own for each interval, which have the same series
+        ChartGroup g;
+        const auto show = [&](QStringList whose) {
+            const ChartGroup::Toggled toggled = g.toggled();
+            g.setCount(int(whose.size()));
+            g.setShape(1, false);
+            g.share(QRectF(0, 0, 1000, 900), false);
+            for (int i = 0; i < whose.size(); i++) { ChartSpec spec = c; spec.panel = whose[i]; g.scene(i)->setSpec(spec, false); }
+            g.setToggled(toggled);
+            g.arrange();
+        };
+        const auto hidden = [&](int i, int k) { return g.scene(i)->hidden(c.series[k].id); };
+        show({ QString() });
+        g.scene()->setHidden(c.series[1].id, true);
+        show({ "A", "B", "B" });
+        check(hidden(0, 1) && hidden(1, 1) && hidden(2, 1), "apart: what is hidden in one plot is in those that take its place");
+        g.scene(0)->setHidden(c.series[2].id, true);
+        g.scene(2)->setHidden(c.series[0].id, true);
+        show({ "A", "B", "B" });
+        check(hidden(0, 2) && !hidden(1, 2) && !hidden(1, 0) && hidden(2, 0), "apart: each has its own, also when two are called the same");
+        show({ "B", "B" });
+        check(!hidden(0, 2) && !hidden(0, 0) && hidden(1, 0) && hidden(0, 1), "apart: and when the first goes the others keep theirs");
+    }
+    { // what is kept in front goes with its lane
+        ChartGroup g;
+        const auto show = [&](QList<int> which) {
+            const ChartGroup::Toggled toggled = g.toggled();
+            g.setCount(int(which.size()));
+            g.setShape(1, true);
+            g.share(QRectF(0, 0, 1000, 700), false);
+            for (int i = 0; i < which.size(); i++) g.scene(i)->setSpec(lane(which[i]), false);
+            g.setToggled(toggled);
+            g.arrange();
+        };
+        show({ 0, 1, 2 });
+        g.scene(1)->setFront(c.series[1].id);
+        show({ 1, 2 });
+        check(g.scene(0)->front() == c.series[1].id && g.scene(1)->front().isEmpty(), "lanes: what is kept in front is when another lane goes");
+    }
+    for (double height : { 380., 300. }) { // plots of two or three lines of text
+        ChartGroup g;
+        g.setCount(3);
+        g.setShape(1, true);
+        g.share(QRectF(0, 0, 1000, height), false);
+        QList<ChartSpec> specs;
+        for (int i = 0; i < 3; i++) {
+            specs << lane(i);
+            AxisSpec *y = nullptr;
+            for (AxisSpec &a : specs.last().axes) if (a.id == c.series[i].yaxis) y = &a;
+            y->from = QList<double> { 0, -2.6, 90 }[i];
+            y->to = QList<double> { 470.8, 21, 228 }[i];
+            g.scene(i)->setSpec(specs.last(), false);
+        }
+        g.arrange();
+        for (int i = 0; i < 3; i++) {
+            const ChartScene &s = *g.scene(i);
+            const QRectF axis = s.axisRect(c.series[i].yaxis);
+            QList<double> ys;
+            for (const auto &d : drawn(s)) if (const Text *t = std::get_if<Text>(&d)) { bool ok; t->text.toDouble(&ok); if (ok && t->at.x() <= axis.right() && t->at.x() >= axis.left() && t->at.y() >= s.plot().top() - 1 && t->at.y() <= s.plot().bottom() + 1) ys << t->at.y(); }
+            std::sort(ys.begin(), ys.end());
+            double apart = 1e9;
+            for (int k = 1; k < ys.size(); k++) apart = std::min(apart, ys[k] - ys[k - 1]);
+            check(ys.size() >= 2 && apart >= QFontMetricsF(c.theme.labels).height(), QString("lanes: a low one, %1 high, has two numbers on its y axis at least, and apart: %2, %3").arg(s.plot().height()).arg(ys.size()).arg(apart));
+        }
     }
 
     const double each = 1200;
@@ -2215,7 +2443,7 @@ inline int runTests(const Rides &rides, const QString &only)
         { "text", []() { testText(); } }, { "thinning", [&]() { testThinning(rides); } }, { "copies", [&]() { testColumns();
     testCopies(rides); } },
         { "shapes", []() { testShapes(); } }, { "pictures", []() { testPictures(); } }, { "colors", []() { testPointColors(); } }, { "clips", [&]() { testClips(rides); } }, { "placed", [&]() { testPlaced(rides); } }, { "kinds", []() { testKinds(); } }, { "mouse", [&]() { testMouse(rides); } }, { "transitions", [&]() { testTransitions(rides); } },
-        { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } }, { "compared", []() { testCompared(); } }, { "linked", []() { testLinked(); testUneven(); } }, { "stretch", [&]() { testStretch(rides); } }, { "lanes", [&]() { testLanes(rides); } }, { "edges", [&]() { testEdges(rides); } }, { "legend", [&]() { testLegend(rides); } } };
+        { "widget", [&]() { testWidget(rides); } }, { "export", [&]() { testExport(rides); } }, { "compared", []() { testCompared(); } }, { "linked", []() { testLinked(); testUneven(); } }, { "stretch", [&]() { testStretch(rides); } }, { "lines", [&]() { testLines(rides); testTimeOfDay(rides); testBehind(rides); testNoisyColors(rides); } }, { "lanes", [&]() { testLanes(rides); } }, { "edges", [&]() { testEdges(rides); } }, { "legend", [&]() { testLegend(rides); } } };
     for (const auto &t : tests) if (only.isEmpty() || t.first == only) t.second();
     printf("%d of %d checks failed\n", gl_failed, gl_checked);
     return gl_failed || !gl_checked ? 1 : 0;

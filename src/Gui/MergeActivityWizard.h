@@ -25,26 +25,13 @@
 #include "RideFile.h"
 #include "Colors.h"
 #include "Settings.h"
-#include "SmallPlot.h"
 #include "JsonRideFile.h"
 #include "DownloadRideDialog.h"
 #include "Device.h"
 #include "Athlete.h"
-#include "AllPlot.h"
+#include "ActivityChart.h"
+#include "ChartWidget.h"
 
-#include <qwt_plot_marker.h>
-#include <qwt_plot_layout.h>
-#include <qwt_plot_canvas.h>
-#include <qwt_plot_panner.h>
-#include <qwt_plot_zoomer.h>
-#include <qwt_plot_picker.h>
-#include <qwt_scale_widget.h>
-#include <qwt_arrow_button.h>
-#include <qwt_plot_curve.h>
-#include <qwt_plot_grid.h>
-#include <qwt_text.h>
-#include <qwt_legend.h>
-#include <qwt_series_data.h>
 
 #include <QtGui>
 #include <QButtonGroup>
@@ -61,7 +48,7 @@
 #include <QScrollArea>
 #include <QCheckBox>
 
-#include <qxtspanslider.h>
+#include "RangeSlider.h"
 
 class MainWindow;
 class RideItem;
@@ -95,7 +82,7 @@ class MergeActivityWizard : public QWizard
 
         // inpit and result !
         RideItem *current;
-        RideItem *combinedItem; // for interface with AllPlot. *sigh*
+        RideItem *combinedItem; // for its zones, in the plot
         RideFile *combined;
 
         // working copies
@@ -111,7 +98,6 @@ class MergeActivityWizard : public QWizard
 
         void mergeRideSamplesByDistance();
 
-        SmallPlot *smallPlot1, *smallPlot2;
 
         QPushButton *mergeButton;
         QPushButton *uploadButton;
@@ -257,8 +243,10 @@ class MergeAdjust : public QWizardPage
 
     private:
         MergeActivityWizard *wizard;
-        AllPlot *fullPlot;
-        QxtSpanSlider *spanSlider;
+        ChartWidget *fullPlot;
+        ActivityChart::Plots plots;
+        void describe();
+        RangeSlider *spanSlider;
 
         QSlider *adjustSlider;
         QLabel *offsetLabel;

@@ -22,6 +22,7 @@
 
 // all the windows we have defined
 #include "AerolabWindow.h"
+#include "ActivityChartWindow.h"
 #include "AllPlotWindow.h"
 #include "CriticalPowerWindow.h"
 #include "LTMSettings.h"
@@ -30,7 +31,6 @@
 #include "RideNavigator.h"
 #include "RideMapWindow.h"
 #include "MetadataWindow.h"
-#include "TreeMapWindow.h"
 #include "DialWindow.h"
 #include "ElevationChartWindow.h"
 #include "RealtimePlotWindow.h"
@@ -74,7 +74,6 @@ GcWindowRegistry::initialize()
     { VIEW_PLAN, tr("Plan Overview"),GcWindowTypes::OverviewPlan },
     { VIEW_PLAN, tr("Blank Overview "),GcWindowTypes::OverviewPlanBlank },
     { VIEW_TRENDS|VIEW_PLAN, tr("Trends"),GcWindowTypes::LTM },
-    { VIEW_TRENDS|VIEW_PLAN, tr("TreeMap"),GcWindowTypes::TreeMap },
     //{ VIEW_TRENDS, tr("Weekly Summary"),GcWindowTypes::WeeklySummary },// DEPRECATED
     { VIEW_TRENDS|VIEW_PLAN,  tr("Power Duration "),GcWindowTypes::CriticalPowerSummary },
     //{ VIEW_TRENDS,  tr("Training Plan"),GcWindowTypes::SeasonPlan },
@@ -191,7 +190,7 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context, bool keeps)
 
     switch(id) {
     case GcWindowTypes::Aerolab: returning = new AerolabWindow(context); break;
-    case GcWindowTypes::AllPlot: returning = new AllPlotWindow(context); break;
+    case GcWindowTypes::AllPlot: if (qEnvironmentVariableIsSet("GC_ALLPLOT_BEFORE")) returning = new AllPlotWindow(context); else returning = new ActivityChartWindow(context); break;
     case GcWindowTypes::CriticalPower: returning = new CriticalPowerWindow(context, false); break;
     case GcWindowTypes::CriticalPowerSummary: returning = new CriticalPowerWindow(context, true); break;
     case GcWindowTypes::Histogram: returning = new RetiredHistogram(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
@@ -234,7 +233,6 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context, bool keeps)
     case GcWindowTypes::HrPw: returning = new RetiredHrPw(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
     case GcWindowTypes::RideEditor: returning = NULL; break;
     case GcWindowTypes::Scatter: returning = new RetiredScatter(context); id=GcWindowTypes::UserAnalysis; break; // now a User Chart - note id gets reset
-    case GcWindowTypes::TreeMap: returning = new TreeMapWindow(context); break;
     case GcWindowTypes::WeeklySummary: returning = NULL; break; // deprecated
     case GcWindowTypes::VideoPlayer: returning = new VideoWindow(context); break;
     case GcWindowTypes::DialWindow: returning = new DialWindow(context); break;
@@ -290,6 +288,7 @@ GcWindowRegistry::newGcWindow(GcWinID id, Context *context, bool keeps)
     case GcWindowTypes::Calendar: returning = new CalendarWindow(context); break;
     case GcWindowTypes::Agenda: returning = new AgendaWindow(context); break;
     case GcWindowTypes::PlanAdherence: returning = new PlanAdherenceWindow(context); break;
+    case GcWindowTypes::TreeMap:
     case GcWindowTypes::Race: // deprecated, and nothing took their place
     case GcWindowTypes::Train: return NULL;
     default:

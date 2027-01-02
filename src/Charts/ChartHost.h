@@ -95,8 +95,13 @@ class ChartHost : public QObject
         // The charts of an activity show what is pointed at and selected in each other, by when it was. A chart
         // says what it has, and is told with linkChanged() to ask for what the others have. See 10.6 of doc/agents/CHARTING.md
         void link(QObject *chart, const ChartEngine::ChartScene::Linked &has);
-        ChartEngine::ChartScene::Linked linked(const QObject *chart) const;
+        ChartEngine::ChartScene::Linked linked(const QObject *chart, bool intervals = true) const; // and the interval that is pointed at
         bool keep(const QObject *chart);    // as an interval of the activity, the stretch that this one has selected
+
+        // what can be done with that, for a chart to offer, or nothing when it has no use for it. Then, as it is asked for by
+        // its id, whether it was done, and so is no longer to be selected
+        static QVector<ChartEngine::ChartScene::Action> actions(bool any);
+        bool act(const QObject *chart, const QString &action) { return action == "keep" && keep(chart); }
         IntervalItem *pointedAt() const;    // in a list or on another chart, or NULL
 
     signals:
@@ -141,6 +146,7 @@ class ChartHost : public QObject
 
         int watching = 0, pending = 0, generation = 0, pause = 5000;
         QTimer later;                   // for the values that have changed since
+        QTimer edited;                  // for the intervals, unless others are selected at the same time
         QElapsedTimer told;
 };
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ChartScene.h"
 
+#include <QTime>
 #include <QEasingCurve>
 #include <gsl/gsl_fit.h>
 #include <gsl/gsl_statistics.h>
@@ -49,6 +50,11 @@ void box(DrawList &list, const QString &text, const QFont &font, const QColor &c
     const QPointF half(boxed(text, font, beside) / 2, QFontMetricsF(font).height() / 2);
     list.push_back(Shape { Shape::Rect, centre - half, centre + half, under, QColor(), 1, {} });
     list.push_back(Text { text, font, color, centre, Qt::AlignCenter });
+}
+
+QString timeOfDay(double secs)
+{
+    return QTime(0, 0).addSecs(qRound(secs)).toString("hh:mm:ss"); // which goes on from midnight
 }
 
 double niceStep(double span, int about, bool time)
@@ -480,6 +486,7 @@ QStringList ChartScene::noted(const SeriesSpec &s, int i) const
 {
     if (i < 0) return QStringList();
     if (s.dates >= 0) return QStringList(day((*s.data->column(s.dates))[i]));
+    if (s.also) return QStringList(s.also((*s.data->column(s.y))[i]));
     if (said(s)) return s.data->keys().value(i).split('\n', Qt::SkipEmptyParts);
     const AxisSpec *x = xAxis();
     if (const QString key = s.data->keys().value(i); x && s.type == SeriesSpec::Bar && !s.subject.isEmpty() && !key.isEmpty() && key != category(*x, i)) return QStringList(key);
@@ -491,6 +498,7 @@ QString ChartScene::widestNoted(const SeriesSpec &s) const
 {
     if (!s.data) return QString();
     if (s.dates >= 0) return QString("00 MMM 00");
+    if (s.also) return zeros(s.also(s.data->column(s.y)->highest()));
     const AxisSpec *x = xAxis();
     QString widest;
     // its last may be from another day than the right end says
@@ -1379,6 +1387,11 @@ ChartScene::Redraw ChartScene::move(QPointF p)
         hover();
         return Everything;
     }
+    case Placing:
+        along_.clear();
+        spread_ = Spread();
+        hover();
+        return Everything;
     case Idle: break;
     }
 
@@ -1447,6 +1460,11 @@ bool ChartScene::press(QPointF p)
         }
         return true;
     }
+    if (const QString axis = lined(p); !axis.isEmpty()) {
+        mouse_ = Placing;
+        placing_ = axis;
+        return true;
+    }
     if (!plot_.contains(p) || bars() || pie()) return false;
     mouse_ = Pressed;
     own_ = true;
@@ -1454,6 +1472,22 @@ bool ChartScene::press(QPointF p)
     selectionStart_ = selection_ ? selection().normalized() : QRectF();
     selectionWas_ = selection_;
     return true;
+}
+
+QString ChartScene::lined(QPointF p) const
+{
+    for (const AxisSpec &a : spec_.axes) if (a.lines && seen(a) && axes_.value(a.id).rect.contains(p)) return a.id;
+    return QString();
+}
+
+double ChartScene::valueAt(const AxisSpec &a, QPointF p) const { return fromScale(a, scale(a.id).invert(a.vertical ? p.y() : p.x())); }
+
+// one from the x axis may be over the lanes that are above this one
+std::optional<double> ChartScene::lineAt() const
+{
+    const AxisSpec *a = mouse_ == Placing ? spec_.axis(placing_) : nullptr;
+    if (!a || !a->lines || (a->vertical ? !plot_.contains(pointer_) : pointer_.x() < plot_.left() || pointer_.x() > plot_.right() || pointer_.y() >= plot_.bottom())) return std::nullopt;
+    return valueAt(*a, pointer_);
 }
 
 bool ChartScene::pressLegend(QPointF p)
@@ -1477,7 +1511,8 @@ ChartScene::Redraw ChartScene::hold()
 ChartScene::Redraw ChartScene::release(QPointF p)
 {
     const Mouse was = mouse_;
-    if (was == Sizing || was == Shifting || was == Panning) move(p);
+    if (was == Sizing || was == Shifting || was == Panning || was == Placing) move(p);
+    if (const auto at = lineAt()) placed_ = Placed { placing_, *at };
     mouse_ = Idle;
     refit();
     if (const QString armed = std::exchange(armed_, QString()); !armed.isEmpty()) {
@@ -1553,6 +1588,10 @@ ChartScene::Redraw ChartScene::doubleClick(QPointF p)
 {
     mouse_ = Idle;
     if (pressLegend(p)) return Everything; // it was two clicks
+    if (const AxisSpec *a = spec_.axis(lined(p))) {
+        placed_ = Placed { a->id, valueAt(*a, p), true };
+        return Overlay;
+    }
     if (!plot_.contains(p) || pie()) return Nothing;
     if (pins()) pin_ = std::exchange(unpinned_, std::nullopt);
     if (!zooms_) return Everything;
@@ -1785,7 +1824,7 @@ QString ChartScene::sentence() const
     if (axis && !axis->name.isEmpty()) parts << tr("axis: %1").arg(axis->name);
     QString when;
     if (const auto at = pointedAt(); at && x) {
-        const double v = fromScale(*x, scale(x->id).invert(at->x()));
+        const double v = valueAt(*x, *at);
         when = pin_ ? tr("%1 from the pin").arg(difference(*x, v - fromScale(*x, *pin_))) : scatter() && nearest_.isEmpty() ? value(*x, v) : where();
     } else if (pin_ && x) when = tr("Pinned at %1").arg(value(*x, fromScale(*x, *pin_)));
     else if (selection_ && x) when = tr("Average of what is selected");
@@ -1804,6 +1843,23 @@ ChartScene::Redraw ChartScene::setHidden(const QStringList &ids, bool hide)
     fade();
     hover();
     return Everything;
+}
+
+QHash<QString, bool> ChartScene::toggled() const
+{
+    QHash<QString, bool> all;
+    for (const SeriesSpec &s : spec_.series) if (hidden(s.id) != s.hidden) all.insert(s.id, hidden(s.id));
+    return all;
+}
+
+void ChartScene::setToggled(const QHash<QString, bool> &hidden)
+{
+    for (const SeriesSpec &s : spec_.series) {
+        const bool hide = hidden.value(s.id, s.hidden);
+        if (hide == this->hidden(s.id)) continue;
+        setHidden(s.id, hide);
+        opacity_[s.id].jump(hide ? 0 : 1);
+    }
 }
 
 // ---- values ------------------------------------------------------------------
@@ -1922,8 +1978,10 @@ ChartScene::Stats ChartScene::measure(const SeriesSpec &s, Range rx, Range ry, b
 QString ChartScene::figure(const AxisSpec &a, double v) const
 {
     if (!std::isfinite(v)) return QString();
-    return a.kind == AxisSpec::Time ? duration(v) : a.kind == AxisSpec::Minutes ? minutes(v) : a.kind == AxisSpec::Date ? day(v) : number(v, a.decimals);
+    return a.kind == AxisSpec::Time ? (a.clock ? timeOfDay(*a.clock + v) : duration(v)) : a.kind == AxisSpec::Minutes ? minutes(v) : a.kind == AxisSpec::Date ? day(v) : number(v, a.decimals);
 }
+
+QString ChartScene::length(const AxisSpec &a, double v) const { return a.kind == AxisSpec::Time && std::isfinite(v) ? duration(v) : figure(a, v); }
 
 QString ChartScene::value(const AxisSpec &a, double v) const
 {
@@ -1933,8 +1991,8 @@ QString ChartScene::value(const AxisSpec &a, double v) const
 
 QString ChartScene::difference(const AxisSpec &a, double v) const
 {
-    const QString size = figure(a, std::abs(v));
-    return size.isEmpty() || size == figure(a, 0) ? size : (v < 0 ? QString(QChar(0x2212)) : QString("+")) + size;
+    const QString size = length(a, std::abs(v));
+    return size.isEmpty() || size == length(a, 0) ? size : (v < 0 ? QString(QChar(0x2212)) : QString("+")) + size;
 }
 
 bool ChartScene::dated() const { const AxisSpec *x = xAxis(); return x && (x->kind == AxisSpec::Date || x->dated != AxisSpec::Undated); }
@@ -1949,7 +2007,7 @@ std::optional<Range> ChartScene::selected() const
 QString ChartScene::across(double from, double to) const
 {
     const AxisSpec *x = xAxis();
-    return x->kind == AxisSpec::Date ? tr("%1 days").arg(std::lround(to - from)) : value(*x, to - from);
+    return x->kind == AxisSpec::Date ? tr("%1 days").arg(std::lround(to - from)) : x->kind == AxisSpec::Time ? length(*x, to - from) : value(*x, to - from);
 }
 
 QString ChartScene::placed(double at) const
@@ -2242,13 +2300,24 @@ QVector<double> ChartScene::ticks(const AxisSpec &a, Range r) const
     // nothing is written between whole numbers when that is all there are
     const double step = a.kind == AxisSpec::Minutes ? niceStep(r.span() * 60, room, true) / 60
                                                     : std::max(a.kind == AxisSpec::Linear && a.decimals == 0 ? 1.0 : 0.0, niceStep(r.span(), room, a.kind == AxisSpec::Time));
-    for (double v = std::ceil(r.from / step - 1e-9) * step; v <= r.to + step * 1e-9 && out.size() < 100; v += step) out << v;
+    const double start = a.kind == AxisSpec::Time ? a.clock.value_or(0) : 0; // so that it is the time of day that is round
+    for (double v = std::ceil((r.from + start) / step - 1e-9) * step - start; v <= r.to + step * 1e-9 && out.size() < 100; v += step) out << v;
+    if (a.kind == AxisSpec::Linear && a.vertical && out.size() < 2) { // one says nothing of the scale, so closer together in a low plot
+        const double apart = 1.1 * QFontMetricsF(spec_.theme.labels).height();
+        for (int more = room + 1; more <= 20 && out.size() < 2; more++) {
+            const double by = std::max(a.decimals == 0 ? 1.0 : 0.0, niceStep(r.span(), more, false));
+            if (by / r.span() * plot_.height() < apart) break;
+            QVector<double> finer;
+            for (double v = std::ceil(r.from / by - 1e-9) * by; v <= r.to + by * 1e-9 && finer.size() < 100; v += by) finer << v;
+            if (finer.size() > out.size()) out = finer;
+        }
+    }
     return out;
 }
 
 QString ChartScene::format(const AxisSpec &a, double at) const
 {
-    if (a.kind == AxisSpec::Time) return a.log ? brief(fromScale(a, at)) : duration(at);
+    if (a.kind == AxisSpec::Time) return a.clock ? timeOfDay(*a.clock + at) : a.log ? brief(fromScale(a, at)) : duration(at);
     if (a.kind == AxisSpec::Minutes) return minutes(fromScale(a, at));
     if (a.kind == AxisSpec::Date) return day(at);
     if (a.kind == AxisSpec::Category) return category(a, int(at));
@@ -2563,7 +2632,7 @@ void ChartScene::drawMarker(DrawList &list, const MarkerSpec &m, double down) co
         const double p = a ? scale(a->id).map(toScale(*a, m.at)) : std::nan("");
         if (!std::isfinite(p)) return;
         list.push_back(Shape { Shape::Line, a->vertical ? QPointF(plot_.left(), p) : QPointF(p, plot_.top()), a->vertical ? QPointF(plot_.right(), p) : QPointF(p, plot_.bottom()),
-                               faded(m.color, seen), QColor(), k, dash(m.line, k) });
+                               faded(m.color, seen), QColor(), m.width * k, dash(m.line, k) });
         list.push_back(Text { m.label, t.labels, m.text.isValid() ? m.text : m.color, a->vertical ? QPointF(plot_.left() + 4 * k, p - 4 * k) : QPointF(p + 4 * k, plot_.top() + down),
                               Qt::AlignLeft | (a->vertical ? Qt::AlignBottom : Qt::AlignTop), 0, seen });
     }
@@ -2644,10 +2713,12 @@ void ChartScene::drawSeries(DrawList &list, const SeriesSpec &s, double opacity)
             const int n = std::min(tints.count(), xs.count());
             auto same = [&](int i, int k) { return tints[i] == tints[k] || (!std::isfinite(tints[i]) && !std::isfinite(tints[k])); };
             for (int i = 0, to; i < n; i = to) {
-                for (to = i + 1; to < n && same(i, to); to++) {}
+                // one that is narrower than a pixel can't be seen, and there can be one for each sample
+                const double left = f.sx.map(xs[i]);
+                for (to = i + 1; to < n && (same(i, to) || f.sx.map(xs[to]) - left < 1); to++) {}
                 Curve piece = f;
                 // it goes on to where the next begins
-                const double left = f.sx.map(xs[i]), right = f.sx.map(xs[std::min(to, n - 1)]);
+                const double right = f.sx.map(xs[std::min(to, n - 1)]);
                 piece.clip = QRectF(QPointF(std::max(left, plot_.left()), plot_.top()), QPointF(std::min(right, plot_.right()), plot_.bottom()));
                 if (!(piece.clip.width() > 0)) continue;
                 if (std::isfinite(tints[i])) {
@@ -2768,7 +2839,8 @@ void ChartScene::draw(DrawList &list) const
     for (const Leaving &l : leaving_) if (spec_.bars == ChartSpec::Grouped || l.series.type != SeriesSpec::Bar) drawSeries(list, l.series, l.opacity.now());
     // lines are over the bars, whichever comes first
     for (const SeriesSpec &s : spec_.series) if (s.type == SeriesSpec::Bar) drawSeries(list, greyed(s), opacity(s.id));
-    for (const SeriesSpec &s : spec_.series) if (s.type != SeriesSpec::Bar && !forward(s)) drawSeries(list, greyed(s), opacity(s.id));
+    for (bool behind : { true, false })
+        for (const SeriesSpec &s : spec_.series) if (s.type != SeriesSpec::Bar && s.behind == behind && !forward(s)) drawSeries(list, greyed(s), opacity(s.id));
     for (const SeriesSpec &s : spec_.series) if (s.type != SeriesSpec::Bar && forward(s)) drawSeries(list, s, opacity(s.id));
     for (const SeriesSpec &s : above_) drawSeries(list, s, 1);
     const QVector<double> down = levelLabels();
@@ -2868,7 +2940,7 @@ QString ChartScene::beyond() const
     const auto end = std::partition_point(k.above.begin(), k.above.end(), [at](const auto &one) { return one.first > at; });
     const double much = end == k.above.begin() ? 0 : std::prev(end)->second;
     const QString share = number(much / total * 100, 0), level = value(*a, fromScale(*a, at));
-    if (scatter() || x->kind == AxisSpec::Time) return tr("%1 above %2, %3%").arg(scatter() ? number(much, 0) : value(*x, much), level, share);
+    if (scatter() || x->kind == AxisSpec::Time) return tr("%1 above %2, %3%").arg(scatter() ? number(much, 0) : length(*x, much), level, share);
     if (x->kind == AxisSpec::Date) return tr("%1 days above %2, %3%").arg(number(much, 0), level, share);
     return tr("%1% above %2").arg(share, level);
 }
@@ -2970,6 +3042,14 @@ void ChartScene::drawOverlay(DrawList &list) const
             if (!v.isEmpty()) box(list, v, t.labels, t.background, t.text, QPointF(at, plot_.top() + QFontMetricsF(t.labels).height() / 2), 3);
         }
     }
+    if (const auto at = lineAt()) {
+        MarkerSpec m;
+        m.axis = placing_;
+        m.at = *at;
+        m.color = t.text;
+        m.line = Qt::SolidLine;
+        drawMarker(list, m, 0);
+    }
     for (const auto &b : buttons()) if (inside_ && b.second.contains(pointer_)) list.push_back(Shape { Shape::Rect, b.second.topLeft(), b.second.bottomRight(), faded(t.marker, 0.25), QColor(), 1, {} });
     if (inside_ && !bars() && !pie() && (plot_.contains(pointer_) || !along_.isEmpty())) {
         // where the pointer is, on the axes that are seen
@@ -2977,10 +3057,10 @@ void ChartScene::drawOverlay(DrawList &list) const
             if (a.vertical && !seen(a)) continue;
             const QRectF r = axes_[a.id].rect;
             if (a.vertical) {
-                const QString v = value(a, fromScale(a, scale(a.id).invert(pointer_.y())));
+                const QString v = value(a, valueAt(a, pointer_));
                 box(list, v, t.labels, t.marker, t.background, QPointF(r.right() - gl_tick - 1 - boxed(v, t.labels, 2) / 2, pointer_.y()), 2);
             } else if (plot_.contains(pointer_) && !bare()) {
-                const double at = fromScale(a, scale(a.id).invert(pointer_.x()));
+                const double at = valueAt(a, pointer_);
                 QString v = a.kind == AxisSpec::Category ? category(a, int(std::lround(at))) : value(a, at);
                 if (pin_) v += " (" + difference(a, at - fromScale(a, *pin_)) + (a.kind == AxisSpec::Linear ? a.unit : QString()) + ")";
                 box(list, v, t.labels, t.marker, t.background, QPointF(pointer_.x(), plot_.bottom() - 3 - QFontMetricsF(t.labels).height() / 2), 2);

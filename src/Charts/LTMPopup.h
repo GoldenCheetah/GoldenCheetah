@@ -54,9 +54,6 @@ class LTMPopup : public QWidget
         // when called from LTM chart (time only relevant for LTM_TOD)
         void setData(LTMSettings &settings, QDate start, QDate end, QTime time);
 
-        // when called from a TreeMap chart
-        void setData(Specification spec, const RideMetric *metric, QString title);
-
     signals:
 
     private slots:

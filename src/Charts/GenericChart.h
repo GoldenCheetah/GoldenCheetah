@@ -413,8 +413,6 @@ class GenericChart : public QWidget {
 
         // which series share a plot, and what that plot is to show
         QList<QList<GenericSeriesInfo>> arrange() const;
-        static bool laned(const QList<ChartEngine::ChartSpec> &plots); // along the same time or distance
-        QList<ChartEngine::ChartSpec> inRows(const QList<ChartEngine::ChartSpec> &plots, int &rows) const;
         ChartEngine::ChartSpec describe(const QList<GenericSeriesInfo> &series, QVector<ChartEngine::Column::Handle> &shared) const;
 
         // when we get new settings/calls we

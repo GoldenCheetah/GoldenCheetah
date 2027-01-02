@@ -104,7 +104,6 @@ Q_OBJECT
 
                  ChartTrends_MetricTrends_User_Data,
 
-                 ChartTrends_CollectionTreeMap,
                  ChartTrends_Critical_MM,
                  ChartTrends_Critical_MM_Config_Settings,
                  ChartTrends_Critical_MM_Config_Model,

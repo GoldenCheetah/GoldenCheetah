@@ -46,7 +46,6 @@ class QVBoxLayout;
 class QTabWidget;
 class LLiveMapWebPageWindow;
 class IntervalSummaryWindow;
-class SmallPlot;
 
 class LiveMapsimpleWebPage : public QWebEnginePage
 {

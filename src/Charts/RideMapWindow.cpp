@@ -26,7 +26,9 @@
 #include "RideFile.h"
 #include "IntervalItem.h"
 #include "IntervalTreeView.h"
+#include "ChartHost.h"
 #include "SmallPlot.h"
+#include <QPushButton>
 #include "Context.h"
 #include "Athlete.h"
 #include "Zones.h"
@@ -146,7 +148,23 @@ RideMapWindow::RideMapWindow(Context *context, int mapType) : GcChartWindow(cont
     view->setContentsMargins(0,0,0,0);
     view->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     view->setAcceptDrops(false);
+    ready = false;
     view->page()->setHtml("<html></html>");
+
+    bar = new QWidget(this);
+    QHBoxLayout *actions = new QHBoxLayout(bar);
+    actions->setContentsMargins(0,0,0,0);
+    const ChartEngine::ChartScene::Action action = ChartHost::actions(true).first();
+    QPushButton *keep = new QPushButton(action.text), *clear = new QPushButton(tr("Clear"));
+    actions->addStretch();
+    actions->addWidget(keep);
+    actions->addWidget(clear);
+    actions->addStretch();
+    bar->hide();
+    connect(keep, &QPushButton::clicked, this, [this, id = action.id]() { if (host()->act(this, id)) select(std::nullopt); });
+    connect(clear, &QPushButton::clicked, this, [this]() { select(std::nullopt); });
+    connect(host(), &ChartHost::linkChanged, this, &RideMapWindow::relink);
+    layout->addWidget(bar);
     layout->addWidget(view);
 
     HelpWhatsThis *help = new HelpWhatsThis(view);
@@ -183,14 +201,13 @@ RideMapWindow::RideMapWindow(Context *context, int mapType) : GcChartWindow(cont
 
     // just the hr and power as a plot
     smallPlot = new SmallPlot(this);
-    smallPlot->enableTracking();
-    connect(smallPlot, SIGNAL(selectedPosX(double)), this, SLOT(showPosition(double)));
-    connect(smallPlot, SIGNAL(mouseLeft()), this, SLOT(hidePosition()));
+    connect(smallPlot, &SmallPlot::pointed, this, [this](double secs) { showPosition(secs / 60); });
+    connect(smallPlot, &SmallPlot::left, this, &RideMapWindow::hidePosition);
     smallPlot->setMaximumHeight(200);
     smallPlot->setMinimumHeight(100);
     smallPlot->setVisible(false);
     layout->addWidget(smallPlot);
-    layout->setStretch(1, 20);
+    layout->setStretchFactor(view, 20);
 
     setCustomTSWidgetVisible(mapCombo->currentIndex() == 0);
 
@@ -474,6 +491,7 @@ RideMapWindow::forceReplot()
 {
     if (context->isCompareIntervals) {
         createHtml();
+        ready = false;
         view->page()->setHtml(currentPage, QUrl("qrc:/"));
     } else {
         stale=true;
@@ -489,6 +507,12 @@ RideMapWindow::rideSelected()
     }
 
     RideItem * ride = myRideItem;
+
+    // it is drawn again, or is another
+    if (stale || ride != current) {
+        forget();
+        webBridge->reset();
+    }
 
     // don't select deleted rides (!!)
     if (ride && context->athlete->rideCache->isInDeleteList(ride)) return;
@@ -521,7 +545,7 @@ RideMapWindow::rideSelected()
     }
 
     loadRide();
-    smallPlot->setData(ride);
+    smallPlot->setData(ride->ride());
 }
 
 void RideMapWindow::loadRide()
@@ -529,6 +553,7 @@ void RideMapWindow::loadRide()
     createHtml();
     buildPositionList();
 
+    ready = false;
     view->page()->setHtml(currentPage, QUrl("qrc:/"));
 }
 
@@ -674,6 +699,21 @@ void RideMapWindow::createHtml()
     // drawRoute
 
     if (! context->isCompareIntervals) {
+        // The button may have been let go of where nothing here was told, and then it is no longer dragged
+        if (mapCombo->currentIndex() == OSM) {
+            currentPage += QString("function overPath(event) {\n"
+                                   "    L.DomEvent.stopPropagation(event);\n"
+                                   "    if (!(event.originalEvent.buttons & 1)) map.dragging.enable();\n"
+                                   "    webBridge.hoverPath(event.latlng.lat, event.latlng.lng, event.originalEvent.buttons);\n"
+                                   "}\n");
+        } else if (mapCombo->currentIndex() == GOOGLE) {
+            currentPage += QString("function overPath(event) {\n"
+                                   "    var buttons = event.domEvent ? event.domEvent.buttons : 1;\n"
+                                   "    if (!(buttons & 1)) map.setOptions({draggable: true, zoomControl: true, scrollwheel: true, disableDoubleClickZoom: false});\n"
+                                   "    webBridge.hoverPath(event.latLng.lat(), event.latLng.lng(), buttons);\n"
+                                   "}\n");
+        }
+
         currentPage += QString(""
                                // Draw the entire route, we use a local webbridge
                                // to supply the data to a) reduce bandwidth and
@@ -710,8 +750,8 @@ void RideMapWindow::createHtml()
                 // Listen mouse events
                 "    routeYellow.on('mousedown', function(event) { map.dragging.disable();L.DomEvent.stopPropagation(event);webBridge.clickPath(event.latlng.lat, event.latlng.lng); });\n" // map.setOptions({draggable: false, zoomControl: false, scrollwheel: false, disableDoubleClickZoom: true});
                 "    routeYellow.on('mouseup',   function(event) { map.dragging.enable();L.DomEvent.stopPropagation(event);webBridge.mouseup(); });\n" // setOptions ?
-                "    routeYellow.on('mouseover', function(event) { webBridge.hoverPath(event.latlng.lat, event.latlng.lng); });\n"
-                "    routeYellow.on('mousemove', function(event) { webBridge.hoverPath(event.latlng.lat, event.latlng.lng); });\n"
+                "    routeYellow.on('mouseover', overPath);\n"
+                "    routeYellow.on('mousemove', overPath);\n"
 
                 "}\n").arg(hideYellowLine() ? 0.0 : 0.4f);
         }
@@ -742,7 +782,7 @@ void RideMapWindow::createHtml()
                // Listen mouse events
                "    google.maps.event.addListener(routeYellow, 'mousedown', function(event) { map.setOptions({draggable: false, zoomControl: false, scrollwheel: false, disableDoubleClickZoom: true}); webBridge.clickPath(event.latLng.lat(), event.latLng.lng()); });\n"
                "    google.maps.event.addListener(routeYellow, 'mouseup',   function(event) { map.setOptions({draggable: true, zoomControl: true, scrollwheel: true, disableDoubleClickZoom: false}); webBridge.mouseup(); });\n"
-               "    google.maps.event.addListener(routeYellow, 'mouseover', function(event) { webBridge.hoverPath(event.latLng.lat(), event.latLng.lng()); });\n"
+               "    google.maps.event.addListener(routeYellow, 'mouseover', overPath);\n"
 
                "}\n").arg(hideYellowLine() ? 0.0 : 0.4f);
         }
@@ -867,8 +907,8 @@ void RideMapWindow::createHtml()
                                    "   }\n"
 
                                    "   var intervalHighlighter = L.polyline(path, polyOptions).addTo(map);\n"
-                                   "   intervalHighlighter.on('mouseover', function(event) { L.DomEvent.stopPropagation(event); webBridge.hoverPath(event.latlng.lat, event.latlng.lng); });\n"
-                                   "   intervalHighlighter.on('mousemove', function(event) { L.DomEvent.stopPropagation(event); webBridge.hoverPath(event.latlng.lat, event.latlng.lng); });\n"
+                                   "   intervalHighlighter.on('mouseover', overPath);\n"
+                                   "   intervalHighlighter.on('mousemove', overPath);\n"
                                    "   intervalList.push(intervalHighlighter);\n"
                                    "}\n");
         } else if (mapCombo->currentIndex() == GOOGLE) {
@@ -1188,7 +1228,7 @@ RideMapWindow::drawShadedRoute()
                 // Listen mouse events
                 code += QString("google.maps.event.addListener(polyline, 'mousedown', function(event) { map.setOptions({draggable: false, zoomControl: false, scrollwheel: false, disableDoubleClickZoom: true}); webBridge.clickPath(event.latLng.lat(), event.latLng.lng()); });\n"
                                 "google.maps.event.addListener(polyline, 'mouseup',   function(event) { map.setOptions({draggable: true, zoomControl: true, scrollwheel: true, disableDoubleClickZoom: false}); webBridge.mouseup(); });\n"
-                                "google.maps.event.addListener(polyline, 'mouseover', function(event) { webBridge.hoverPath(event.latLng.lat(), event.latLng.lng()); });\n");
+                                "google.maps.event.addListener(polyline, 'mouseover', overPath);\n");
             } else {
                 if (rfp->lat || rfp->lon)
                     code += QString("path.push(new google.maps.LatLng(%1,%2));\n").arg(rfp->lat,0,'g',GPS_COORD_TO_STRING).arg(rfp->lon,0,'g',GPS_COORD_TO_STRING);
@@ -1228,7 +1268,7 @@ RideMapWindow::drawShadedRoute()
                                 "var polyline = new L.Polyline(latLons, polyOptions).addTo(map);\n"
                                 "polyline.on('mousedown', function(event) { map.dragging.disable();L.DomEvent.stopPropagation(event);webBridge.clickPath(event.latlng.lat, event.latlng.lng); });\n" // map.setOptions({draggable: false, zoomControl: false, scrollwheel: false, disableDoubleClickZoom: true});
                                 "polyline.on('mouseup',   function(event) { map.dragging.enable();L.DomEvent.stopPropagation(event);webBridge.mouseup(); });\n" // setOptions ?
-                                "polyline.on('mouseover', function(event) { webBridge.hoverPath(event.latlng.lat, event.latlng.lng); });\n"
+                                "polyline.on('mouseover', overPath);\n"
                                 "path = polyline.getLatLngs();\n"
                                 "}\n").arg(color.name())
                                       .arg(hideRouteLineOpacity() ? 1.0 : 0.5f);
@@ -1251,6 +1291,60 @@ RideMapWindow::drawShadedRoute()
 
 }
 
+// while it is dragged
+void
+RideMapWindow::selecting(double start, double stop)
+{
+    selected = ChartEngine::Range { start, stop };
+    light(selected);
+}
+
+// or nothing is
+void
+RideMapWindow::select(std::optional<ChartEngine::Range> stretch)
+{
+    if (!stretch) forget();
+    else {
+        selected = stretch;
+        ChartEngine::ChartScene::Linked has;
+        has.stretch = selected;
+        host()->link(this, has);
+        bar->show();
+    }
+    relink();
+}
+
+// the others are told as well
+void
+RideMapWindow::forget()
+{
+    selected.reset();
+    bar->hide();
+    host()->link(this, ChartEngine::ChartScene::Linked());
+}
+
+// What is selected on another chart is on the route too, in place of what was here. An interval that is pointed at is for
+// as long as it is
+void
+RideMapWindow::relink()
+{
+    if (!amVisible() || context->isCompareIntervals || !myRideItem || !myRideItem->ride()) return;
+    const auto other = host()->linked(this, false).stretch;
+    if (other) forget();
+    if (const IntervalItem *interval = host()->pointedAt()) light(ChartEngine::Range { interval->start, interval->stop });
+    else light(other ? other : selected);
+}
+
+// only when it is another, as others tell of each move of the mouse
+void
+RideMapWindow::light(std::optional<ChartEngine::Range> stretch)
+{
+    if (stretch == lit || !ready) return;
+    lit = stretch;
+    if (lit) drawTempInterval(lit->from, lit->to);
+    else clearTempInterval();
+}
+
 void
 RideMapWindow::clearTempInterval() {
     if (context->isCompareIntervals) {
@@ -1264,7 +1358,7 @@ RideMapWindow::clearTempInterval() {
                             "}\n" );
     } else if (mapCombo->currentIndex() == GOOGLE) {
         code = QString( "{ \n"
-                            "    tmpIntervalHighlighter.getPath().clear();\n"
+                            "    if (tmpIntervalHighlighter) tmpIntervalHighlighter.getPath().clear();\n"
                             "}\n" );
     }
 
@@ -1276,6 +1370,8 @@ void
 RideMapWindow::compareIntervalsStateChanged
 (bool state)
 {
+    forget();
+    webBridge->reset();
     countCompareIntervals = context->compareIntervals.size();
     smallPlot->setVisible(! state && showFullPlotCk->checkState() != Qt::Unchecked);
     overlayWidget->setVisible(! state && showInt->checkState() != Qt::Unchecked);
@@ -1306,12 +1402,13 @@ RideMapWindow::compareIntervalsChanged
 
     if (oldCountCompareIntervals == 0 || countCompareIntervals == 0) {
         createHtml();
+        ready = false;
         view->page()->setHtml(currentPage, QUrl("qrc:/"));
     }
 }
 
 void
-RideMapWindow::drawTempInterval(IntervalItem *current) {
+RideMapWindow::drawTempInterval(double start, double stop) {
     if (context->isCompareIntervals) {
         return;
     }
@@ -1325,13 +1422,13 @@ RideMapWindow::drawTempInterval(IntervalItem *current) {
                     "        color: '#00FFFF',\n"
                     "        opacity: 0.6,\n"
                     "        weight: 10,\n"
+                    "        interactive: false,\n" // the mouse is for the route under it
                     "        zIndex: -1\n"  // put at the bottom
                     "    };\n"
 
                     "    if (!tmpIntervalHighlighter) {\n"
                     "       tmpIntervalHighlighter = new L.Polyline([], polyOptions);\n"
                     "       tmpIntervalHighlighter.addTo(map);\n"
-                    "       tmpIntervalHighlighter.on('mouseup',   function(event) { map.dragging.enable();L.DomEvent.stopPropagation(event); webBridge.mouseup(); });\n" // map.setOptions({draggable: true, zoomControl: true, scrollwheel: true, disableDoubleClickZoom: false});
                     "    } \n"
                     "    tmpIntervalHighlighter.setLatLngs([]);\n"
                     "    var latLons = ["
@@ -1343,13 +1440,13 @@ RideMapWindow::drawTempInterval(IntervalItem *current) {
                     "        strokeColor: '#00FFFF',\n"
                     "        strokeOpacity: 0.6,\n"
                     "        strokeWeight: 10,\n"
+                    "        clickable: false,\n" // the mouse is for the route under it
                     "        zIndex: -1\n"  // put at the bottom
                     "    }\n"
 
                     "    if (!tmpIntervalHighlighter) {\n"
                     "       tmpIntervalHighlighter = new google.maps.Polyline(polyOptions);\n"
                     "       tmpIntervalHighlighter.setMap(map);\n"
-                    "       google.maps.event.addListener(tmpIntervalHighlighter, 'mouseup',   function(event) { map.setOptions({draggable: true, zoomControl: true, scrollwheel: true, disableDoubleClickZoom: false}); webBridge.mouseup(); });\n"
                     "    } \n"
 
                     "    var path = tmpIntervalHighlighter.getPath();\n"
@@ -1357,15 +1454,15 @@ RideMapWindow::drawTempInterval(IntervalItem *current) {
     }
 
     foreach(RideFilePoint *rfp, myRideItem->ride()->dataPoints()) {
-        if (rfp->secs+myRideItem->ride()->recIntSecs() > current->start
-            && rfp->secs< current->stop) {
+        if (rfp->secs+myRideItem->ride()->recIntSecs() > start
+            && rfp->secs< stop) {
 
             if (rfp->lat || rfp->lon) {
                 if (mapCombo->currentIndex() == OSM) {
                     code += QString("[%1, %2], ").arg(rfp->lat,0,'g',GPS_COORD_TO_STRING).arg(rfp->lon,0,'g',GPS_COORD_TO_STRING);
+                } else if (mapCombo->currentIndex() == GOOGLE) {
+                    code += QString("    path.push(new google.maps.LatLng(%1,%2));\n").arg(rfp->lat,0,'g',GPS_COORD_TO_STRING).arg(rfp->lon,0,'g',GPS_COORD_TO_STRING);
                 }
-            } else if (mapCombo->currentIndex() == GOOGLE) {
-                code += QString("    path.push(new google.maps.LatLng(%1,%2));\n").arg(rfp->lat,0,'g',GPS_COORD_TO_STRING).arg(rfp->lon,0,'g',GPS_COORD_TO_STRING);
             }
         }
     }
@@ -1375,13 +1472,12 @@ RideMapWindow::drawTempInterval(IntervalItem *current) {
         if (code.endsWith(", "))
             code.resize(code.length() - 2);
         code += QString("];\n"
-                        "path = latLons\n"  // Set the path to the current interval.
+                        "tmpIntervalHighlighter.setLatLngs(latLons);\n"
                         "}\n" );
     } else if (mapCombo->currentIndex() == GOOGLE) {
         code += QString("}\n" );
     }
     view->page()->runJavaScript(code);
-    overlayIntervals->intervalSelected();
 }
 
 
@@ -1695,39 +1791,8 @@ MapWebBridge::drawOverlays()
     // overlay a shaded route
     mw->drawShadedRoute();
 
-    // Get the latest new selection lap number.
-    RideItem *rideItem = mw->property("ride").value<RideItem*>();
-    if (rideItem)
-    {
-        QList<QString> wIntervalNames;
-        for(auto wInterval : rideItem->intervals())
-        {
-            wIntervalNames.append(wInterval->name);
-        }
-
-        // Get all intervals with name containing "Selection #".
-        QVector<int> wNameSelectionIndexList;
-        for(auto &wNameItr : wIntervalNames)
-        {
-            // Extract the number after the specified string.
-            QString wNameEx = tr("Selection #");
-            if (wNameItr.contains(wNameEx, Qt::CaseSensitive))
-            {
-                int wSelCount = wNameItr.length() - wNameEx.length();
-                wNameSelectionIndexList.append(wNameItr.right(wSelCount).toInt());
-            }
-        }
-
-        // Get the highest value and set the next selection number.
-        auto maxElem = std::max_element(wNameSelectionIndexList.constBegin(), wNameSelectionIndexList.constEnd());
-        if (maxElem != wNameSelectionIndexList.constEnd()) {
-            selection = *maxElem + 1;
-        } else {
-            selection = 1;
-        }
-    }
-    else
-        selection = 1;
+    // and what is selected, here or on another chart
+    mw->pageReady();
 }
 
 // interval marker was clicked on the map, toggle its display
@@ -1764,6 +1829,7 @@ MapWebBridge::searchPoint(double lat, double lng) const
 {
     RideItem *rideItem = mw->property("ride").value<RideItem*>();
 
+    if (!rideItem || !rideItem->ride()) return nullptr;
     RideFilePoint *candidate = nullptr;
     double candidateDist = std::numeric_limits<double>::max();
     foreach (RideFilePoint *p1, rideItem->ride()->dataPoints()) {
@@ -1787,100 +1853,32 @@ MapWebBridge::searchPoint(double lat, double lng) const
 }
 
 void
-MapWebBridge::hoverPath(double lat, double lng)
+MapWebBridge::hoverPath(double lat, double lng, int buttons)
 {
-    if (point) {
-        RideItem *rideItem = mw->property("ride").value<RideItem*>();
-        QString name = QString(tr("Selection #%1 ")).arg(selection);
-
-        // Check if we are starting to drag a new selection to create a lap.
-        if (m_startDrag && !m_drag)
-        {
-            m_startDrag = false;
-
-            // Create interval.
-            IntervalItem *add = rideItem->newInterval(name, point->secs, point->secs, 0, 0, Qt::black, false);
-            add->selected = true;
-
-            // rebuild list in sidebar
-            context->notifyIntervalsUpdate(rideItem);
-
-            m_drag = true;
-        }
-
-        if (rideItem->intervals(RideFileInterval::USER).count()) {
-
-            IntervalItem *last = rideItem->intervals(RideFileInterval::USER).last();
-
-            if (last->name.startsWith(name) && last->rideInterval) {
-                RideFilePoint const *secondPoint = searchPoint(lat, lng);
-
-                if (secondPoint != nullptr) {
-                    if (secondPoint->secs > point->secs) {
-                        if (last->stop == secondPoint->secs) {
-                            return;
-                        }
-                        last->rideInterval->start = last->start = point->secs;
-                        last->rideInterval->stop = last->stop = secondPoint->secs;
-                    } else {
-                        if (last->start == secondPoint->secs) {
-                            return;
-                        }
-                        last->rideInterval->start = last->start = secondPoint->secs;
-                        last->rideInterval->stop = last->stop = point->secs;
-                    }
-                    last->startKM = last->rideItem()->ride()->timeToDistance(last->start);
-                    last->stopKM = last->rideItem()->ride()->timeToDistance(last->stop);
-
-                    // update metrics
-                    last->refresh();
-
-                    // mark dirty
-                    last->rideItem()->setDirty(true);
-
-                    // overlay a shaded route
-                    mw->drawTempInterval(last);
-
-                    // update charts etc
-                    context->notifyIntervalsChanged();
-                 } else
-                    qDebug() << "MapWebBridge::hoverPath(.): no point";
-            }
-        }
-
-        // add average power to the end of the selection name
-        //name += QString("(%1 watts)").arg(round((wattsTotal && arrayLength) ? wattsTotal/arrayLength : 0));
-
-
-        // now update the RideFileIntervals and all the plots etc
-        //context->athlete->updateRideFileIntervals();
-    }
+    if (!from) return;
+    if (!(buttons & 1)) { mouseup(); return; } // it was let go of somewhere else
+    const RideFilePoint *to = searchPoint(lat, lng);
+    if (!to || (to->secs == *from && !m_drag)) return;
+    m_drag = true;
+    mw->selecting(qMin(*from, to->secs), qMax(*from, to->secs));
 }
 
 void
 MapWebBridge::clickPath(double lat, double lng)
 {
-    if ((point = searchPoint(lat, lng)) != nullptr) {
-        m_startDrag = true;
-    } else {
-        qDebug() << "MapWebBridge::clickPath(.): No Point near click";
-        point = nullptr;
-    }
+    reset();
+    if (const RideFilePoint *at = searchPoint(lat, lng)) from = at->secs;
 }
 
+// one that did not move selects nothing
 void
 MapWebBridge::mouseup()
 {
-    // clear the temorary highlighter
-    if (point) {
-        mw->clearTempInterval();
-        point = nullptr;
-        if (m_drag) {
-            selection++;
-            m_drag = false;
-        }
-        m_startDrag = false;
-    }
+    if (!from) return;
+    const bool dragged = m_drag;
+    reset();
+    if (dragged) mw->finishSelecting();
+    else mw->select(std::nullopt);
 }
 
 

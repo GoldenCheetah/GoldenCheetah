@@ -5,9 +5,7 @@
 // An activity that is planned counts only where a filter says which are, and one that was done as planned counts once.
 // With the athlete of mixed.py, where one of each has the same file name. Included by baseline.cpp, after mixed.h.
 
-#include "TreeMapPlot.h"
 
-READER(TreeMapRoot, TreeMap *TreeMapPlot::*, &TreeMapPlot::root)
 
 namespace {
 
@@ -96,22 +94,6 @@ void testPlanned(Context *context, RideItem *ride, Results &results)
     results.check("and of those that are planned if their filter says so", with == both(justPlanned), with + " not " + both(justPlanned));
     const QString plan = tiles("", OverviewScope::PLAN), planOnly = tiles("filter:isPlanned = 1", OverviewScope::PLAN);
     results.check("an Overview in Plan is the same", plan == both(justDone) && planOnly == both(justPlanned), plan + " and " + planOnly);
-
-    // TreeMap has the filter of the sidebar
-    const auto treemap = [&](const QString &filter) {
-        const Filtered guard(context, filter.isEmpty() ? QStringList() : SearchFilterBox::matches(context, filter), !filter.isEmpty());
-        TreeMapWindow map(context);
-        map.resize(600, 400);
-        map.show();
-        map.setProperty("metric", "total_distance");
-        map.setProperty("dateRange", QVariant::fromValue<DateRange>(winter));
-        settle(50);
-        map.refresh();
-        TreeMapPlot *plot = map.findChild<TreeMapPlot*>();
-        return plot ? (plot->*get(TreeMapRoot()))->value : -1;
-    };
-    is("TreeMap", treemap(""), justDone);
-    is("TreeMap of those that are planned", treemap("filter:isPlanned = 1"), justPlanned);
 
     results.check("what is planned is in the PMC", total("pmc(BikeStress, stress, planned)") > 0 && closeTo(total("activities(\"BikeStress >= 0\", pmc(BikeStress, stress, planned))"), total("pmc(BikeStress, stress, planned)")));
 

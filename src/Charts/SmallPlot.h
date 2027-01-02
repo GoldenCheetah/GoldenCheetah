@@ -1,101 +1,40 @@
-/*
- * Copyright (c) 2011 Damien Grauser
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
- */
-
+// SPDX-License-Identifier: GPL-2.0-or-later
 #ifndef _GC_SmallPlot_h
 #define _GC_SmallPlot_h 1
 
-#include <qwt_plot.h>
-#include <qwt_plot_picker.h>
-#include <QtGui>
+#include "ChartWidget.h"
+#include "ChartSpec.h"
 
-class QwtPlotCurve;
-class QwtPlotGrid;
-class QwtPlotMarker;
-class RideItem;
 class RideFile;
 
-class SmallPlot : public QwtPlot
+// Power, heart rate and altitude of an activity, in a low chart with nothing but a time axis
+class SmallPlot : public ChartWidget
 {
     Q_OBJECT
 
     public:
 
-        SmallPlot(QWidget *parent=0);
+        SmallPlot(QWidget *parent = nullptr);
 
+        // the parts of it that are shaded, and lines across it, both in seconds
+        void setData(const RideFile *ride);
+        void setMarks(const QVector<ChartEngine::BandSpec> &bands, const QVector<ChartEngine::MarkerSpec> &lines);
 
-        void enableTracking();
-        bool hasTracking() const;
-        int smoothing() const { return smooth; }
-        void setData(RideItem *rideItem);
-        void setData(RideFile *rideFile);
-        void setAxisTitle(QwtAxisId axis, QString label);
-        void recalc();
-        void setYMax();
-        void setXTitle();
-
-    public slots:
-
-        void showPower(int state);
-        void showHr(int state);
-        void setSmoothing(int value);
+        static ChartEngine::BandSpec band(double from, double to, const QColor &color);
+        static ChartEngine::MarkerSpec line(double at, const QColor &color);
 
     signals:
 
-        void selectedPosX(double dataPosX);
-        void mouseLeft();
+        void pointed(double secs);      // at a moment
+        void left();                    // and no longer
 
-    protected:
+    private:
 
-        virtual void leaveEvent(QEvent *event);
+        void place(); // what it has, in the chart
 
-        QwtPlotGrid *grid;
-        QwtPlotCurve *wattsCurve;
-        QwtPlotCurve *hrCurve;
-        QwtPlotCurve *altCurve;
-
-        QwtPlotMarker* d_mrk;
-        QVector<double> hrArray;
-        QVector<double> wattsArray;
-        QVector<double> altArray;
-        QVector<double> timeArray;
-        QVector<QwtPlotCurve*> timeCurves;
-        int arrayLength;
-
-        QVector<int> interArray;
-
-        int smooth;
-        bool tracking;
-
-    protected slots:
-
-        void pointMoved(const QPoint &pos);
+        ChartEngine::ChartSpec spec;
+        QVector<ChartEngine::BandSpec> bands;
+        QVector<ChartEngine::MarkerSpec> lines;
 };
 
-
-class SmallPlotPicker : public QwtPlotPicker
-{
-    Q_OBJECT
-
-    public:
-        SmallPlotPicker(QWidget *canvas);
-
-    protected:
-        virtual QwtText trackerText(const QPoint &point) const override;
-};
-
-#endif // _GC_SmallPlot_h
+#endif

@@ -7,6 +7,7 @@
 #include <QAbstractScrollArea>
 #include <QList>
 
+class QComboBox;
 namespace ChartEngine { class ChartView; class ChartScene; }
 
 // One or more charts in a chart window, drawn by the engine, one above the other or side
@@ -27,6 +28,13 @@ class ChartWidget : public QAbstractScrollArea
         // new colors and fonts, for what is shown already
         void setTheme(const ChartEngine::Theme &theme);
 
+        // They are only to be looked at and pointed at, are as high as there is room for, and never scroll
+        void setStill();
+
+        // how many minutes there can be in a row, for a list to choose from that has them as its data
+        static const QList<int> &rowWidths();
+        static void addRowWidths(QComboBox *combo);
+
         ChartEngine::ChartView *view() const { return view_; }
 
     signals:
@@ -45,7 +53,7 @@ class ChartWidget : public QAbstractScrollArea
         void placeCharts();
 
         ChartEngine::ChartView *view_;
-        bool sideways_ = false;
+        bool sideways_ = false, fits = false;
 };
 
 #endif

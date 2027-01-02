@@ -528,19 +528,19 @@ SOURCES += Gui/ChartPage.cpp Gui/ChartSpace.cpp Gui/TileGrid.cpp Charts/Overview
 
 # generic chart
 DEFINES += GC_HAVE_GENERIC
-HEADERS += Charts/UserChartWindow.h Charts/RetiredCharts.h Charts/LTMConvert.h Charts/UserChartOverviewItem.h Charts/ScriptOverviewItem.h Charts/UserChart.h Charts/ChartOptions.h Charts/ChartCurves.h Charts/ChartTable.h Charts/ChartKinds.h Charts/UserChartData.h \
+HEADERS += Charts/UserChartWindow.h Charts/ActivitySeries.h Charts/ActivityChart.h Charts/ActivityChartWindow.h Charts/RangeSlider.h Charts/RollingMean.h Charts/RetiredCharts.h Charts/LTMConvert.h Charts/UserChartOverviewItem.h Charts/ScriptOverviewItem.h Charts/UserChart.h Charts/ChartOptions.h Charts/ChartCurves.h Charts/ChartTable.h Charts/ChartKinds.h Charts/UserChartData.h \
            Charts/GenericChart.h \
 	   Charts/ChartHost.h Charts/ChartScript.h Charts/ScriptConsole.h Charts/ScriptQueue.h Charts/ChartProperties.h Charts/ChartWidget.h
 
-SOURCES += Charts/UserChartWindow.cpp Charts/UserChartOverviewItem.cpp Charts/ScriptOverviewItem.cpp Charts/UserChart.cpp Charts/ChartOptions.cpp Charts/ChartCurves.cpp Charts/ChartTable.cpp Charts/ChartKinds.cpp Charts/UserChartData.cpp \
+SOURCES += Charts/UserChartWindow.cpp Charts/ActivitySeries.cpp Charts/ActivityChart.cpp Charts/ActivityChartWindow.cpp Charts/RangeSlider.cpp Charts/UserChartOverviewItem.cpp Charts/ScriptOverviewItem.cpp Charts/UserChart.cpp Charts/ChartOptions.cpp Charts/ChartCurves.cpp Charts/ChartTable.cpp Charts/ChartKinds.cpp Charts/UserChartData.cpp \
            Charts/GenericChart.cpp \
 	   Charts/ChartHost.cpp Charts/ChartScript.cpp Charts/ScriptConsole.cpp Charts/ScriptQueue.cpp Charts/ChartProperties.cpp Charts/ChartWidget.cpp Charts/RetiredCharts.cpp Charts/LTMConvert.cpp
 
 # chart engine. The private headers are for drawing on the GPU, and are used only in ChartEngine/rhi
 QT += gui-private widgets-private
-HEADERS += ChartEngine/ChartSpec.h ChartEngine/Dataset.h ChartEngine/DrawList.h ChartEngine/Legend.h ChartEngine/ChartScene.h ChartEngine/ChartGroup.h ChartEngine/ChartView.h ChartEngine/Canvas.h ChartEngine/Surface.h \
+HEADERS += ChartEngine/ChartSpec.h ChartEngine/Dataset.h ChartEngine/DrawList.h ChartEngine/Legend.h ChartEngine/ChartScene.h ChartEngine/ChartGroup.h ChartEngine/ChartRows.h ChartEngine/ChartView.h ChartEngine/Canvas.h ChartEngine/Surface.h \
            ChartEngine/PainterRenderer.h ChartEngine/rhi/RhiCanvas.h ChartEngine/rhi/RhiRenderer.h
-SOURCES += ChartEngine/Dataset.cpp ChartEngine/DrawList.cpp ChartEngine/Legend.cpp ChartEngine/ChartScene.cpp ChartEngine/ChartGroup.cpp ChartEngine/ChartView.cpp ChartEngine/Canvas.cpp \
+SOURCES += ChartEngine/Dataset.cpp ChartEngine/DrawList.cpp ChartEngine/Legend.cpp ChartEngine/ChartScene.cpp ChartEngine/ChartGroup.cpp ChartEngine/ChartRows.cpp ChartEngine/ChartView.cpp ChartEngine/Canvas.cpp \
            ChartEngine/PainterRenderer.cpp ChartEngine/rhi/RhiCanvas.cpp ChartEngine/rhi/RhiRenderer.cpp
 RESOURCES += ChartEngine/rhi/shaders.qrc
 
@@ -574,15 +574,15 @@ HEADERS  += ANT/ANTChannel.h ANT/ANT.h ANT/ANTlocalController.h ANT/ANTLogger.h 
 # Charts and associated widgets
 HEADERS += Charts/Aerolab.h Charts/AerolabWindow.h Charts/AllPlot.h Charts/AllPlotInterval.h Charts/AllPlotSlopeCurve.h \
            Charts/AllPlotWindow.h Charts/BlankState.h Charts/ChartBar.h Charts/ChartSettings.h \
-           Charts/CpPlotCurve.h Charts/CPPlot.h Charts/CriticalPowerWindow.h Charts/DaysScaleDraw.h Charts/ExhaustionDialog.h Charts/GcOverlayWidget.h \
+           Charts/CpPlotCurve.h Charts/CPPlot.h Charts/CriticalPowerWindow.h Charts/DaysScaleDraw.h Charts/GcOverlayWidget.h \
            Charts/GcPane.h Charts/GoldenCheetah.h \
            Charts/IndendPlotMarker.h Charts/IntervalSummaryWindow.h Charts/LogTimeScaleDraw.h \
            Charts/LTMCanvasPicker.h Charts/LTMChartParser.h Charts/LTMOutliers.h Charts/LTMPopup.h \
            Charts/LTMSettings.h Charts/LTMTrend.h Charts/LTMToolTip.h Charts/DataFilterEdit.h \
            Charts/MetadataWindow.h Charts/MUPlot.h Charts/MUPool.h Charts/MUWidget.h \
            Charts/PenTooltip.h Charts/ReferenceLineDialog.h Charts/RideEditor.h Charts/RideMapWindow.h \
-           Charts/SmallPlot.h Charts/TreeMapPlot.h \
-           Charts/TreeMapWindow.h Charts/ZoneScaleDraw.h Charts/CalendarWindow.h Charts/AgendaWindow.h Charts/PlanAdherenceWindow.h
+           Charts/SmallPlot.h \
+           Charts/ZoneScaleDraw.h Charts/CalendarWindow.h Charts/AgendaWindow.h Charts/PlanAdherenceWindow.h
 
 # cloud services
 HEADERS += Cloud/CloudService.h \
@@ -687,15 +687,15 @@ SOURCES += ANT/ANTChannel.cpp ANT/ANT.cpp ANT/ANTlocalController.cpp ANT/ANTLogg
 ## Charts and related
 SOURCES += Charts/Aerolab.cpp Charts/AerolabWindow.cpp Charts/AllPlot.cpp Charts/AllPlotInterval.cpp Charts/AllPlotSlopeCurve.cpp \
            Charts/AllPlotWindow.cpp Charts/BlankState.cpp Charts/ChartBar.cpp Charts/ChartSettings.cpp \
-           Charts/CPPlot.cpp Charts/CpPlotCurve.cpp Charts/CriticalPowerWindow.cpp Charts/ExhaustionDialog.cpp Charts/GcOverlayWidget.cpp Charts/GcPane.cpp \
+           Charts/CPPlot.cpp Charts/CpPlotCurve.cpp Charts/CriticalPowerWindow.cpp Charts/GcOverlayWidget.cpp Charts/GcPane.cpp \
            Charts/GoldenCheetah.cpp \
            Charts/IndendPlotMarker.cpp Charts/IntervalSummaryWindow.cpp Charts/LogTimeScaleDraw.cpp \
            Charts/LTMCanvasPicker.cpp Charts/LTMChartParser.cpp Charts/LTMOutliers.cpp Charts/LTMPopup.cpp \
            Charts/LTMSettings.cpp Charts/LTMTrend.cpp Charts/DataFilterEdit.cpp \
            Charts/MetadataWindow.cpp Charts/MUPlot.cpp Charts/MUWidget.cpp \
            Charts/ReferenceLineDialog.cpp Charts/RideEditor.cpp Charts/RideMapWindow.cpp \
-           Charts/SmallPlot.cpp Charts/TreeMapPlot.cpp \
-           Charts/TreeMapWindow.cpp Charts/CalendarWindow.cpp Charts/AgendaWindow.cpp Charts/PlanAdherenceWindow.cpp
+           Charts/SmallPlot.cpp \
+           Charts/CalendarWindow.cpp Charts/AgendaWindow.cpp Charts/PlanAdherenceWindow.cpp
 
 ## Cloud Services / Web resources
 SOURCES += Cloud/CloudService.cpp \

@@ -6,6 +6,7 @@
 
 #include <QLineF>
 #include <QVector>
+#include <functional>
 #include <optional>
 
 // A chart, described. It says what to draw and nothing about what is on screen
@@ -44,6 +45,8 @@ struct AxisSpec
     double margin = 0.05;                   // left beyond the data by what fits it, as a part of the range
     int weekstart = 0;                      // of dates: days after Monday that a week starts
     QString named;                          // what a value read from it is in, when that is only said in the legend as it is the name of the axis
+    std::optional<double> clock;            // of Time: the time of day where it is 0, in seconds, when that is what is written along it
+    bool lines = false;                     // a line can be dragged from it on to the plot, see ChartGroup::placed()
     enum Dated { Undated, Periods, Days };
     Dated dated = Undated;                  // its categories are dates, one after the other: weeks, months or years, or how long after a start they are, or days
 
@@ -75,6 +78,7 @@ struct SeriesSpec
     QVector<QColor> colors;                 // of each slice
     bool legend = true;                     // has an entry in it
     bool hidden = false;                    // until its name is clicked
+    bool behind = false;                    // drawn before those that are not
     bool values = false;                    // written beside each sample, or above each bar
     // When several things are compared, whose this is: an id, and its name. The name of the series is then
     // what they have in common, and all those of a subject have one entry in the legend, which is who it is
@@ -84,6 +88,7 @@ struct SeriesSpec
     int dates = -1;                         // the column with the day each sample is from, when x counts from a start
     double until = std::numeric_limits<double>::infinity(); // among dates, a zero that is further along x than this is not its last, as there is nothing there yet, or no more
     std::optional<bool> passes;             // x is time or distance that goes by, so that there is an average over it. Unless this says, it is when the axis is of time or there are moments
+    std::function<QString(double)> also;    // what is said with a value besides what it is, as the pace at a speed
     Dataset::Handle drawn;                  // what the line and the area under it go through, x and then y, when that is not the samples
 };
 
@@ -116,7 +121,7 @@ struct MarkerSpec
     QString series;                         // hidden when this is
     Qt::PenStyle line = Qt::DashLine;
     QVector<QLineF> segments;
-    double width = 1;                       // of the segments
+    double width = 1;                       // of a level, or the segments
     QVector<int> samples;                   // for Points, the first matter most
     double size = 6;                        // of those, or 0 for nothing but what is written
     QStringList texts;                      // written beside each of the samples, or large in place of a series with no symbols. In the tint they have

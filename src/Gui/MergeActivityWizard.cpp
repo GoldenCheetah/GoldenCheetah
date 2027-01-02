@@ -1097,31 +1097,11 @@ MergeAdjust::MergeAdjust(MergeActivityWizard *parent) : QWizardPage(parent), wiz
     layout->setSpacing(5 *dpiXFactor);
     layout->setContentsMargins(5,5,5,5);
 
-    spanSlider = new QxtSpanSlider(Qt::Horizontal, this);
-    spanSlider->setFocusPolicy(Qt::NoFocus);
-    spanSlider->setHandleMovementMode(QxtSpanSlider::NoOverlapping);
-    spanSlider->setLowerValue(0);
-    spanSlider->setUpperValue(15);
-#ifdef Q_OS_MACOS
-    // BUG in QMacStyle and painting of spanSlider
-    // so we use a plain style to avoid it, but only
-    // on a MAC, since win and linux are fine
-    QStyle *style = QStyleFactory::create("fusion");
-    spanSlider->setStyle(style);
-#endif
+    spanSlider = new RangeSlider(this);
 
-    fullPlot = new AllPlot(this, NULL, wizard->context);
-    fullPlot->setPaintBrush(0);
-#ifdef Q_OS_MACOS
+    fullPlot = new ChartWidget(this);
     fullPlot->setFixedHeight(300);
-#else
-    fullPlot->setFixedHeight(300);
-#endif
-    fullPlot->setHighlightIntervals(false);
-    static_cast<QwtPlotCanvas*>(fullPlot->canvas())->setBorderRadius(0);
-    fullPlot->setWantAxis(false, true);
-    QPalette pal = palette();
-    fullPlot->axisWidget(QwtAxis::XBottom)->setPalette(pal);
+    fullPlot->setStill(); // the slider is what picks a part of it
 
     layout->addWidget(spanSlider);
     layout->addWidget(fullPlot);
@@ -1140,8 +1120,7 @@ MergeAdjust::MergeAdjust(MergeActivityWizard *parent) : QWizardPage(parent), wiz
     layout->addLayout(hl);
     layout->addStretch();
 
-    connect(spanSlider, SIGNAL(lowerPositionChanged(int)), this, SLOT(zoomChanged()));
-    connect(spanSlider, SIGNAL(upperPositionChanged(int)), this, SLOT(zoomChanged()));
+    connect(spanSlider, &RangeSlider::spanChanged, this, &MergeAdjust::zoomChanged);
 
     connect(reset, SIGNAL(clicked()), this, SLOT(resetClicked()));
     connect(adjustSlider, SIGNAL(valueChanged(int)), this, SLOT(offsetChanged()));
@@ -1154,30 +1133,8 @@ MergeAdjust::initializePage()
     offset1 = wizard->offset1;
     offset2 = wizard->offset2;
 
-    // setup plot
-    fullPlot->setDataFromRide(wizard->combinedItem, QList<UserData*>());
-    spanSlider->setMinimum(0);
-    spanSlider->setMaximum(wizard->combined->dataPoints().last()->secs);
-    spanSlider->setLowerValue(spanSlider->minimum());
-    spanSlider->setUpperValue(spanSlider->maximum());
-    zoomChanged();
-
-    // what to show?
-    fullPlot->setShow(RideFile::none, false); // switch all off
-
-    // now add in what we got
-    QMapIterator<RideFile::SeriesType, QCheckBox *> i(wizard->rightSeries);
-    while(i.hasNext()) {
-        i.next();
-        if (i.value()->isChecked())
-            fullPlot->setShow(i.key(), true);
-    }
-    QMapIterator<RideFile::SeriesType, QCheckBox *> j(wizard->leftSeries);
-    while(j.hasNext()) {
-        j.next();
-        if (j.value()->isChecked())
-            fullPlot->setShow(j.key(), true);
-    }
+    spanSlider->setLength(wizard->combined->dataPoints().last()->secs, false);
+    describe();
 
     // setup adjuster 
     adjustSlider->setMinimum(-1 * wizard->combined->dataPoints().count());
@@ -1204,19 +1161,28 @@ MergeAdjust::offsetChanged()
     }
     wizard->combine();
 
-    fullPlot->setDataFromRide(wizard->combinedItem, QList<UserData*>());
+    spanSlider->setLength(wizard->combined->dataPoints().last()->secs, true);
+    describe();
+}
 
-    bool rescale = (spanSlider->minimum() == spanSlider->lowerValue() &&
-                    spanSlider->maximum() == spanSlider->upperValue());
+// the series that are chosen from either of them
+void
+MergeAdjust::describe()
+{
+    QSet<RideFile::SeriesType> types;
+    for (const auto &boxes : { wizard->leftSeries, wizard->rightSeries })
+        for (auto i = boxes.constBegin(); i != boxes.constEnd(); i++) if (i.value()->isChecked()) types << i.key();
 
-    spanSlider->setMinimum(0);
-    spanSlider->setMaximum(wizard->combined->dataPoints().last()->secs);
-
-    if (rescale) {
-        spanSlider->setLowerValue(spanSlider->minimum());
-        spanSlider->setUpperValue(spanSlider->maximum());
-        zoomChanged();
-    }
+    ActivityChart::Options options;
+    for (const ActivitySeries &entry : ActivitySeries::table()) if (types.contains(entry.type) && entry.style != ActivitySeries::Slopes) options.shown << entry.id;
+    options.metric = GlobalContext::context()->useMetricUnits;
+    options.intervals = false;
+    options.theme = GCColor::chartTheme(GColor(CRIDEPLOTBACKGROUND), 1);
+    ActivityChart::Subject subject;
+    subject.ride = wizard->combinedItem;
+    subject.data = std::make_shared<ActivityData>(wizard->combined, options.metric);
+    plots = ActivityChart::describe(ActivitySeries::table(), { subject }, options);
+    zoomChanged();
 }
 
 void 
@@ -1231,8 +1197,7 @@ MergeAdjust::resetClicked()
 void
 MergeAdjust::zoomChanged()
 {
-    fullPlot->setAxisScale(QwtAxis::XBottom, spanSlider->lowerValue()/60.0f, spanSlider->upperValue()/60.0f);
-    fullPlot->replot();
+    fullPlot->setSpecs(ActivityChart::part(plots.specs, spanSlider->lowerValue(), spanSlider->upperValue()), false);
 }
 
 // select

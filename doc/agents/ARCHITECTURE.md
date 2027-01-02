@@ -290,13 +290,14 @@ MainWindow ─┬─ Context (per athlete; signal bus + selection state)
 - **Rendering stacks** — four are in use:
   - **ChartEngine** (`src/ChartEngine/`, GPU through `QRhiWidget`): User Charts, in a
     chart window or on an Overview, all charts in Trends that were LTM, Python and R charts that use `GC.setChart`,
-    also in both, the Overview and athlete view, and the plots in the workout and device
+    also in both, the Overview and athlete view, the chart of the samples of an activity (`ActivityChart`, from the table in
+    `ActivitySeries.cpp`), the plot by the map, and the plots in the workout, device, Merge and Split
     wizards. New charts go here
-  - **qwt**: Activity (`AllPlot`), Power Duration as saved by users (`CPPlot`; ours are User Charts),
+  - **qwt**: Power Duration as saved by users (`CPPlot`; ours are User Charts),
     histograms, scatter, Aerolab and several Train plots. qwt is also used
     outside charts: W'bal smoothing (`WPrime`) and
     `RideFile::resample`
-  - **QGraphicsView/QPainter**: TreeMap, and R's own graphics (`RPage`, which a window shows in an `RCanvas` and a tile paints)
+  - **QGraphicsView/QPainter**: R's own graphics (`RPage`, which a window shows in an `RCanvas` and a tile paints)
   - **QtWebEngine**: maps (Leaflet + OSM, QWebChannel bridge),
     Web/HTML/Video charts, and web-mode Python charts, which are deprecated: those that were saved still work,
     and no new one can be made. A web page is on a tab only, never on an Overview

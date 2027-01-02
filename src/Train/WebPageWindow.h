@@ -45,7 +45,6 @@ class QVBoxLayout;
 class QTabWidget;
 class WebPageWindow;
 class IntervalSummaryWindow;
-class SmallPlot;
 
 // trick the maps api into ignoring gestures by
 // pretending to be chrome. see: http://developer.qt.nokia.com/forums/viewthread/1643/P15

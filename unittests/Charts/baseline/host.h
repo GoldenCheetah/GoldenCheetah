@@ -19,6 +19,11 @@ void testSubjects(Perspective *page, Context *context, bool dates, std::function
     GcChartWindow *ignores = NULL;
     foreach (GcChartWindow *w, page->findChildren<GcChartWindow*>()) if (ChartHost::compares(int(w->type())) == (dates ? ChartHost::IgnoresDates : ChartHost::IgnoresIntervals)) ignores = w;
     if (!ignores) qFatal("there is no chart that ignores compare");
+    if (dates) {
+        QStringList titles;
+        foreach (GcChartWindow *w, page->findChildren<GcChartWindow*>()) titles << w->property("title").toString();
+        results.check("a chart that is gone is left out of a saved layout, and those after it are there", !titles.contains("Gone") && titles.contains("Ignores") && titles.contains("Zones"), titles.join(", "));
+    }
     auto notice = [&]() { QLabel *l = ignores->findChild<QLabel*>("compareNotice"); return l && !l->isHidden(); };
 
     const SubjectSet one = host->subjects(dates);

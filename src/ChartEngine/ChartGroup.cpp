@@ -132,6 +132,49 @@ void ChartGroup::setShape(int rows, bool lanes)
     for (auto &s : scenes_) s->setNamed(!joined());
 }
 
+// Which each series is when there are several plots of their own, as they have the same ones when they are of intervals that are
+// compared. Two intervals can have the same name
+static QStringList plotsOf(const std::vector<std::unique_ptr<ChartScene>> &scenes)
+{
+    QStringList all;
+    for (const auto &s : scenes) {
+        QString name = s->spec().panel;
+        while (all.contains(name)) name += "+";
+        all << name;
+    }
+    return all;
+}
+
+ChartGroup::Toggled ChartGroup::toggled() const
+{
+    Toggled all;
+    if (!count()) return all;
+    all.chart = scene()->spec().chart;
+    all.apart = !joined() && count() > 1;
+    const QStringList plots = all.apart ? plotsOf(scenes_) : QStringList();
+    for (int i = 0; i < count(); i++) {
+        all.hidden[plots.value(i)].insert(scene(i)->toggled());
+        if (!all.apart && scene(i)->spec().find(scene(i)->front())) all.front << scene(i)->front();
+    }
+    return all;
+}
+
+void ChartGroup::setToggled(const Toggled &was)
+{
+    if (was.hidden.isEmpty() || !count() || scene()->spec().chart != was.chart) return;
+    const bool apart = !joined() && count() > 1;
+    if (was.apart && !apart) return;
+    const QStringList plots = was.apart ? plotsOf(scenes_) : QStringList();
+    for (int i = 0; i < count(); i++) {
+        ChartScene *s = scene(i);
+        s->setToggled(was.hidden.value(plots.value(i)));
+        if (apart) continue;
+        QString front;
+        for (const QString &id : was.front) if (s->spec().find(id)) front = id;
+        if (s->front() != front) s->setFront(front);
+    }
+}
+
 // their plots begin and end at the same place across
 void ChartGroup::line()
 {
@@ -370,7 +413,9 @@ void ChartGroup::deselect()
 // last, because whoever hears it may delete the chart
 void ChartGroup::act(ChartScene *s)
 {
-    if (const QString what = s->takeAction(); !what.isEmpty()) emit acted(what);
+    const QString what = s->takeAction();
+    if (const auto line = s->takePlaced()) emit placed(line->axis, line->at, line->change);
+    else if (!what.isEmpty()) emit acted(what);
 }
 
 void ChartGroup::setAnimated(bool on)
@@ -487,7 +532,7 @@ bool ChartGroup::press(QPointF at)
     ChartScene *s = under(at);
     enter(s); // it may have come here without moving
     if (overLegend(at)) return pressLegend(at);
-    if (!s || !s->press(at)) return false;
+    if (still_ || !s || !s->press(at)) return false;
     pressed_ = keyed_ = s;
     picking_ = false;
     runWas_ = run_;
@@ -508,6 +553,8 @@ bool ChartGroup::release(QPointF at)
     if (sized) move(at);
     pressed_ = nullptr;
     tell(s->release(at));
+    // a line stays only where there is something for it to be on
+    if (std::none_of(scenes_.begin(), scenes_.end(), [at](const auto &o) { return o->plot().contains(at); })) s->takePlaced();
     if (sized && run_) for (auto &o : scenes_) tell(o->pick(run_));
     if (sized) arrange();
     link(s);
@@ -523,12 +570,12 @@ void ChartGroup::doubleClick(QPointF at)
     hold_.stop();
     pressed_ = nullptr;
     if (overLegend(at)) { pressLegend(at); return; } // it was two clicks
-    if (ChartScene *s = under(at)) { tell(s->doubleClick(at)); link(s); }
+    if (ChartScene *s = still_ ? nullptr : under(at)) { tell(s->doubleClick(at)); link(s); act(s); }
 }
 
 bool ChartGroup::wheel(QPointF at, double steps, bool zoom)
 {
-    ChartScene *s = under(at);
+    ChartScene *s = still_ ? nullptr : under(at);
     const auto wanted = s ? s->wheel(at, steps, zoom) : std::nullopt;
     if (wanted) { tell(*wanted); link(s); }
     return wanted.has_value();
@@ -546,7 +593,7 @@ void ChartGroup::leave()
 bool ChartGroup::key(int key, bool shift)
 {
     if (pressed_ && key == Qt::Key_Escape) { drop(true); return true; }
-    if (!count() || pressed_) return false;
+    if (!count() || pressed_ || still_) return false;
     if (!keyed_) keyed_ = scene();
     keepKeys();
     if (rows_ > 1) if (const auto done = keyRow(key, shift)) return *done;

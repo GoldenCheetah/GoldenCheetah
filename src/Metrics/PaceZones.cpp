@@ -1055,6 +1055,12 @@ PaceZones::kphToPaceString(double kph, bool metric) const
 }
 
 
+QString
+PaceZones::rowingPace(double kph)
+{
+    return kphToPace(kph * 2, true, false) + " " + tr("min/500m");
+}
+
 QTime
 PaceZones::kphToPaceTime(double kph, bool metric) const
 {

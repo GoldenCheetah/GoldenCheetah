@@ -274,6 +274,13 @@ class RideFile : public QObject // QObject to emit signals
 
         static QString seriesName(SeriesType, bool compat=false);
         static QString unitName(SeriesType, Context *context);
+
+        // Samples are always metric. This is a value of one in the units that are wanted, what those are called, and the
+        // value back again. The temperature of the body is always in °C. unitName() has only distance, speed and altitude in the units of the user, as conversion() in a
+        // formula does
+        static double converted(double value, SeriesType series, bool metric);
+        static double unconverted(double value, SeriesType series, bool metric);
+        static QString convertedUnit(SeriesType series, bool metric);
         static QString formatValueWithUnit(double value, SeriesType series, Conversion conversion, Context *context, bool isSwim);
 
         static int decimalsFor(SeriesType series);
@@ -345,7 +352,7 @@ class RideFile : public QObject // QObject to emit signals
 
         // Working with DATAPRESENT flags
         inline const RideFileDataPresent *areDataPresent() const { return &dataPresent; }
-        bool isDataPresent(SeriesType series);
+        bool isDataPresent(SeriesType series) const;
         QVector<SeriesType> arePresent(); // list of what is present
 
         // Working with FIRST CLASS variables

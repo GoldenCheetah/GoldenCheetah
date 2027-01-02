@@ -1564,8 +1564,7 @@ RideItem::updateIntervals()
         // add one for each
         foreach(struct Match match, f->wprimeData()->matches) {
 
-            // anything under 2000joules isn't worth worrying about
-            if (match.cost > 2000) {
+            if (match.cost > WPrime::leastMatch) {
 
                 // create a new interval item
                 IntervalItem *intervalItem = new IntervalItem(this, "", // will update name once AP computed

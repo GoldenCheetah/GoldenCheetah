@@ -36,6 +36,11 @@ public:
     int rows() const { return rows_; }
     bool lanes() const { return lanes_; }
     bool joined() const { return lanes_ || rows_ > 1; } // which have one legend
+    // What the user has hidden or keeps in front, to be asked for before there are others in here and told after. A series may be
+    // in another lane then, as when one above it is turned off, and a plot may have another place
+    struct Toggled { int chart = 0; bool apart = false; QHash<QString, QHash<QString, bool>> hidden; QStringList front; };
+    Toggled toggled() const;
+    void setToggled(const Toggled &was);
     void spread(const QRectF &area);    // or in rows, so that each is as nearly square as it can be
 
     void setAnimated(bool on);
@@ -75,6 +80,7 @@ public:
     // elsewhere are linked by when each sample was, through whoever has them
     void setLinked(const ChartScene::Linked &from);
     void setOver(const QVector<SeriesSpec> &series);
+    void setStill(bool on) { still_ = on; } // they can be pointed at, and nothing else
     bool pressed() const { return pressed_; }
     void forget();                      // whatever the mouse was doing, as it has gone elsewhere
 
@@ -84,6 +90,7 @@ signals:
     void linked(ChartEngine::ChartScene::Linked what); // something else is pointed at or selected in here
     void clicked(ChartEngine::ChartScene *scene, QString series, int sample); // on a point
     void acted(QString action);         // with the stretch that is linked. Whoever hears it may delete this
+    void placed(QString axis, double at, bool change); // a line, from an axis that has lines, see ChartScene::Placed. And this
     void reached(QRectF where);         // by the keyboard, which may not be where it can be seen
 
 private:
@@ -132,7 +139,7 @@ private:
     const ChartScene *from_ = nullptr, *chosen_ = nullptr; // the last that the mouse did something to, and in which something else was selected
     QTimer hold_, pace_;
     QElapsedTimer clock_;               // since the legends were last told how long it was
-    bool paced_ = false;
+    bool paced_ = false, still_ = false;
     Legend legend_;                     // of lanes and rows
     std::pair<double, double> sides_;   // of their plots
     double seen_ = 0;

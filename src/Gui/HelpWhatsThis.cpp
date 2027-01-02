@@ -194,9 +194,6 @@ HelpWhatsThis::getText(GCHelp chapter) {
     case ChartTrends_MetricTrends_User_Data:
         return text.arg("ChartTypes_Trends#user-data").arg(tr("User defined formulas"));
 
-    case ChartTrends_CollectionTreeMap:
-        return text.arg("ChartTypes_Trends#collection-tree-map").arg(tr("Tree map visulation of activity data by two selectable dimensions for a configurable metric"));
-
     case ChartTrends_Critical_MM:
         return text.arg("ChartTypes_Trends#critical-mean-maximal").arg(tr("Critical Mean Maximal Power Curve"));
     case ChartTrends_Critical_MM_Config_Settings:

@@ -301,7 +301,7 @@ extra = {
                 + ''.join(perspective(8, [user(45, c) for c in programs], name, filter)
                           for name, filter in (('Programs', ''), ('Programs filtered', 'Distance > 50'), ('Programs searched', '')))
                 + perspective(8, [user(45, c) for c in (days, weekly, dated('Months', LINE, 3), rides, dated('Weekly bars', BAR, 2), dated('Monthly stack', STACK, 3), dated('Days percent', PERCENT, 0),
-                                                        program('Power zones', 'zones(power, name)', 'zones(power, percent)'), zones)] + [window(18, 'Ignores'), compared_tiles('home', 47, weekly),
+                                                        program('Power zones', 'zones(power, name)', 'zones(power, percent)'), zones)] + [window(18, 'Gone'), window(30, 'Ignores'), compared_tiles('home', 47, weekly), # a TreeMap, which opens as nothing
                                      window(34, 'Was Distribution', series=0, bin=10.0, percent=0, zeroes=False, shade=True, filter='filter:Distance > 30', dataMode=True, useSelected=0),
                                      window(34, 'Was Distribution of a metric', bin=10.0, distmetric='average_power', totalmetric='workout_time', plotColor='#a040c0', dataMode=False, useSelected=0)], 'Compared') # become User Charts
                 + perspective(8, [every['home']], 'Tiles') + perspective(8, [user(45, mixed)], 'Mixed'),

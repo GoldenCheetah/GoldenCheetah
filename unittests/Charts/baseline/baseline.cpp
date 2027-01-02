@@ -474,6 +474,7 @@ void timings(QTextStream &index, Context *context, MainWindow *window, QString n
 #include "planned.h"
 #include "durations.h"
 #include "linked.h"
+#include "activity.h"
 #include "scripts.h"
 #include "shipped.h"
 
@@ -754,6 +755,9 @@ void run(MainWindow *window, Context *context)
     }
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("linked").hasMatch()) {
         testLinked(context, ride);
+    }
+    if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("activity").hasMatch()) {
+        testActivity(context, ride);
     }
     if (testing && qEnvironmentVariableIsSet("GC_BASELINE_PART") && QRegularExpression(only).match("scripts").hasMatch()) {
         testScripts(window, context, ride, stress); // opens and closes another athlete

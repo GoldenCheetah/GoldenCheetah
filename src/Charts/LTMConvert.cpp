@@ -168,6 +168,7 @@ LTMConvert::curve(Context *context, const MetricDetail &m, GenericSeriesInfo &se
     case METRIC_BEST:
         if (m.series == RideFile::kph) usual << "kph" << "mph" << RideFile::tr("kph") << RideFile::tr("mph");
         else usual << RideFile::unitName(m.series, NULL);
+        if (m.series == RideFile::nm) usual << RideFile::tr("N"); // as it was called
         if (!make(ChartCurve::Best, { { "$series", DataFilter::bestName(m.series) }, { "$duration", double(m.duration) }, { "$per", double(m.duration_units) } })) return false;
         break;
 

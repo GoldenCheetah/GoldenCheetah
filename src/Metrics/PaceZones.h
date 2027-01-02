@@ -218,6 +218,7 @@ class PaceZones : public QObject
         double kphFromTime(QTimeEdit *cvedit, bool metric) const;
         double kphFromTime(const QTime &time, bool metric) const;
         QString kphToPaceString(double kph, bool metric) const;
+        static QString rowingPace(double kph); // with its unit, as there is only one
         QTime kphToPaceTime(double kph, bool metric) const;
         QString paceUnits(bool metric) const;
         QString paceSetting() const;

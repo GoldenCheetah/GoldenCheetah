@@ -5800,11 +5800,10 @@ Result Leaf::eval(DataFilterRuntime *df, Leaf *leaf, const Result &x, long it, R
                 const RideMetric *metric = RideMetricFactory::instance().rideMetric(df->lookupMap.value(*(leaf->fparms[0]->lvalue.n), ""));
                 return Result(metric && metric->isTime() ? 1/60.0 : 1);
             }
-            if (GlobalContext::context()->useMetricUnits) return Result(1);
-            switch (leaf->seriesType) {
+            switch (leaf->seriesType) { // those that unitName() has in the units of the user
             case RideFile::kph:
-            case RideFile::km: return Result(double(MILES_PER_KM));
-            case RideFile::alt: return Result(double(FEET_PER_METER));
+            case RideFile::km:
+            case RideFile::alt: return Result(RideFile::converted(1, static_cast<RideFile::SeriesType>(leaf->seriesType), GlobalContext::context()->useMetricUnits));
             default: return Result(1);
             }
         }

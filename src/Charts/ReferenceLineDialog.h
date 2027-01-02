@@ -19,7 +19,7 @@
 #ifndef _GC_ReferenceLineDialog_h
 #define _GC_ReferenceLineDialog_h 1
 #include "GoldenCheetah.h"
-#include "AllPlot.h"
+#include "RideFile.h"
 
 #include <QtGui>
 #include <QDialog>
@@ -31,6 +31,7 @@
 class Context;
 class RideFile;
 
+// The lines of an activity that the user refers to, and, for secs, when they were exhausted: to add one, and delete those there are
 class ReferenceLineDialog : public QDialog
 {
     Q_OBJECT
@@ -38,17 +39,18 @@ class ReferenceLineDialog : public QDialog
 
 
     public:
-        ReferenceLineDialog(AllPlot *parent, Context *context, RideFile::SeriesType, bool allowDelete=false);
+        ReferenceLineDialog(QWidget *parent, Context *context, RideFile::SeriesType, bool allowDelete=false);
 
-        void setValueForAxis(double value, int axis);
+        void setValue(double value);
+
+    signals:
+        void changed(); // one was added or deleted
 
     private slots:
         void addClicked();
         void deleteRef();
-        void closed();
 
     private:
-        AllPlot *parent;
         Context *context;
         RideFile::SeriesType serie;
         bool allowDelete;
@@ -56,10 +58,9 @@ class ReferenceLineDialog : public QDialog
         QLineEdit *refValue;
         QLabel *refUnit;
 
-        int axis;
-
         QTableWidget *refsTable;
         void refreshTable();
+        QList<int> listed() const;
 
         QPushButton *addButton, *cancelButton;
         QPushButton *deleteRefButton;

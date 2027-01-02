@@ -23,7 +23,6 @@
 #include "AllPlotWindow.h"
 #include "AllPlotSlopeCurve.h"
 #include "ReferenceLineDialog.h"
-#include "ExhaustionDialog.h"
 #include "RideFile.h"
 #include "RideItem.h"
 #include "IntervalItem.h"
@@ -5461,9 +5460,11 @@ AllPlot::setDataFromRideFile(RideFile *ride, AllPlotObject *here, QList<UserData
         here->match = ride->wprimeData()->mydata();
         here->matchTime = ride->wprimeData()->mxdata(false);
         here->matchDist = ride->wprimeData()->mxdata(true);
+        for (double &d : here->matchDist) d = RideFile::converted(d, RideFile::km, GlobalContext::context()->useMetricUnits);
         here->wprime = ride->wprimeData()->ydata();
         here->wprimeTime = ride->wprimeData()->xdata(false);
         here->wprimeDist = ride->wprimeData()->xdata(true);
+        for (double &d : here->wprimeDist) d = RideFile::converted(d, RideFile::km, GlobalContext::context()->useMetricUnits);
 
         here->wattsArray.resize(dataPresent->watts ? npoints : 0);
         here->atissArray.resize(dataPresent->watts ? npoints : 0);
@@ -7520,7 +7521,9 @@ AllPlot::confirmTmpExhaustion(double mx, bool allowDelete)
 
     if (bydist == true) secs = rideItem->ride()->distanceToTime(px);
     else secs = px * 60.00f;
-    ExhaustionDialog *p = new ExhaustionDialog(this, context, secs, allowDelete);
+    ReferenceLineDialog *p = new ReferenceLineDialog(this, context, RideFile::secs, allowDelete);
+    connect(p, &ReferenceLineDialog::changed, this, &AllPlot::refreshExhaustionsForAllPlots);
+    connect(p, &QDialog::finished, this, [this]() { plotTmpExhaustion(0); });
     p->setWindowModality(Qt::ApplicationModal); // don't allow select other ride or it all goes wrong!
     p->setValue(secs);
     p->move(QCursor::pos()-QPoint(40,40));
@@ -7699,8 +7702,10 @@ AllPlot::confirmTmpReference(double value, int axis, RideFile::SeriesType serie,
     if (window == NULL || context->isCompareIntervals) return;
 
     ReferenceLineDialog *p = new ReferenceLineDialog(this, context, serie, allowDelete);
+    connect(p, &ReferenceLineDialog::changed, this, &AllPlot::refreshReferenceLinesForAllPlots);
+    connect(p, &QDialog::finished, this, [this, axis]() { plotTmpReference(axis, 0, 0, RideFile::watts); });
     p->setWindowModality(Qt::ApplicationModal); // don't allow select other ride or it all goes wrong!
-    p->setValueForAxis(value, axis);
+    p->setValue(value);
     p->move(QCursor::pos()-QPoint(40,40));
     p->exec();
 }

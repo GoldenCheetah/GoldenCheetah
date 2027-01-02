@@ -36,6 +36,7 @@
 #include "ColorButton.h"
 #include "MainWindow.h"
 #include "ChartHost.h"
+#include "ChartWidget.h"
 #include "Perspective.h"
 #include "SearchFilterBox.h"
 #include "UserChartData.h"
@@ -129,8 +130,7 @@ UserChart::setHost(ChartHost *x)
     connect(host, &ChartHost::linkChanged, this, &UserChart::relink);
     connect(chart, &GenericChart::linked, this, [this](const ChartEngine::ChartScene::Linked &what) { if (host && !compared_) host->link(this, what); });
     connect(chart, &GenericChart::acted, this, [this](QString action) {
-        if (action != "keep" || compared_ || !host || !host->keep(this)) return;
-        chart->deselect();
+        if (!compared_ && host && host->act(this, action)) chart->deselect();
     });
 }
 
@@ -402,7 +402,7 @@ UserChart::refresh()
     chart->setRows(chartinfo.rows);
 
     compared_ = comparing();
-    chart->setActions(rangemode || compared_ ? QVector<ChartEngine::ChartScene::Action>() : QVector<ChartEngine::ChartScene::Action>{ { "keep", tr("Keep as interval"), Qt::Key_K } });
+    chart->setActions(ChartHost::actions(!rangemode && !compared_));
     zoneLabels.clear();
     if (subjects.count() == 1) draw(subjects[0]);
     else draw(subjects);
@@ -1040,24 +1040,18 @@ UserChart::addZones(const DateRange &range, bool bars)
             if (i < 0) return -std::numeric_limits<double>::infinity();
             return bars ? double(i) : starts[i];
         };
-        const auto low = [](const QList<int> &lows, int z) { return z < lows.count() ? double(lows[z]) : std::numeric_limits<double>::infinity(); };
         const double last = std::numeric_limits<double>::infinity();
         for (int i=0; i<zones->getRangeSize(); i++) {
-            const QList<int> lows = zones->getZoneLows(i);
             const double from = at(zones->getStartDate(i)), to = i+1 < zones->getRangeSize() ? at(zones->getStartDate(i+1)) : last;
             if (from == to) continue;
-            for (int z=0; z<lows.count(); z++) {
-                chart->addBand({ s.yname, low(lows, z), low(lows, z+1), s.xname, from, to, zoneShade(z, lows.count()), QString() });
-            }
+            for (const Zones::Band &band : zones->getZoneBands(i)) chart->addBand({ s.yname, band.from, band.to, s.xname, from, to, band.shade, QString() });
         }
         const int middle = zones->whichRange(range.from.addDays(range.from.daysTo(range.to) / 2));
         if (middle < 0) return;
-        const QList<int> lows = zones->getZoneLows(middle);
-        const QList<QString> names = zones->getZoneNames(middle);
-        for (int z=0; z<lows.count() && z<names.count(); z++) {
-            QColor color = zoneColor(z, lows.count());
+        for (const Zones::Band &band : zones->getZoneBands(middle)) {
+            QColor color = band.color;
             color.setAlpha(64);
-            chart->addBand({ s.yname, low(lows, z), low(lows, z+1), s.xname, -last, last, color, names[z] });
+            chart->addBand({ s.yname, band.from, band.to, s.xname, -last, last, color, band.name });
         }
         return;
     }
@@ -2045,10 +2039,9 @@ UserChartSettings::UserChartSettings(Context *context, bool rangemode, GenericCh
     stack = new QCheckBox(tr("Single series per plot"));
     cf->addRow(" ", stack);
 
-    // the widths that the ride plot has
     rows = new QComboBox(this);
     rows->addItem(tr("None"), 0);
-    for (int minutes : { 5, 10, 15, 20, 30, 45, 60, 120 }) rows->addItem(tr("%1 minutes").arg(minutes), minutes);
+    ChartWidget::addRowWidths(rows);
     rows->setToolTip(tr("Cuts a chart along time into rows, one under the other"));
     cf->addRow(tr("Rows"), rows);
     cf->setRowVisible(rows, !rangemode);

@@ -22,6 +22,8 @@
 #define _GC_RideMapWindow_h
 #include "GoldenCheetah.h"
 
+#include "ChartScene.h"
+#include <optional>
 #include <QWidget>
 #include <QDialog>
 
@@ -47,6 +49,7 @@ class QTabWidget;
 class RideMapWindow;
 class IntervalSummaryWindow;
 class SmallPlot;
+class MapWebBridge;
 
 
 struct PositionItem {
@@ -64,15 +67,14 @@ class MapWebBridge : public QObject
         Context *context;
         RideMapWindow *mw;
 
-        RideFilePoint const * point = nullptr;
-        bool m_startDrag = false;
+        std::optional<double> from; // when the rider was where the button went down, in seconds
         bool m_drag = false;
-        int selection = 1;
-
         RideFilePoint const *searchPoint(double lat, double lng) const;
 
     public:
         MapWebBridge(Context *context, RideMapWindow *mw) : context(context), mw(mw) {}
+
+        void reset() { from.reset(); m_drag = false; } // as the route is another
 
     public slots:
         Q_INVOKABLE void call(int count);
@@ -90,7 +92,7 @@ class MapWebBridge : public QObject
         Q_INVOKABLE void toggleInterval(int);
         Q_INVOKABLE void hoverInterval(int);
         Q_INVOKABLE void clearHover();
-        Q_INVOKABLE void hoverPath(double lat, double lng);
+        Q_INVOKABLE void hoverPath(double lat, double lng, int buttons);
         Q_INVOKABLE void clickPath(double lat, double lng);
         Q_INVOKABLE void mouseup();
 
@@ -123,6 +125,12 @@ class RideMapWindow : public GcChartWindow
     Q_PROPERTY(QString googleKey READ googleKey WRITE setGoogleKey USER true)
 
     public:
+        // a part of the route that was dragged over, which others are told of when it is done
+        void selecting(double start, double stop);
+        void select(std::optional<ChartEngine::Range> stretch);
+        void pageReady() { ready = true; lit.reset(); relink(); } // which has nothing on the route yet
+        void finishSelecting() { select(selected && selected->span() > 0 ? selected : std::nullopt); } // it may have gone back to where it began
+
         typedef enum {
             OSM,
             GOOGLE,
@@ -179,14 +187,12 @@ class RideMapWindow : public GcChartWindow
 
 
         void forceReplot();
+        void relink();
         void rideSelected();
         void createMarkers();
         void drawShadedRoute();
         void zoomInterval(IntervalItem*);
         void configChanged(qint32);
-
-        void drawTempInterval(IntervalItem *current);
-        void clearTempInterval();
 
         void showPosition(double mins);
         void hidePosition();
@@ -241,6 +247,14 @@ class RideMapWindow : public GcChartWindow
 
     protected:
         SmallPlot *smallPlot;
+        QWidget *bar;                               // what can be done with the part of the route that is selected
+        std::optional<ChartEngine::Range> selected; // in seconds
+        std::optional<ChartEngine::Range> lit;      // what is drawn over the route now
+        bool ready = false;                         // the page has its map, and nothing can be drawn until it does
+        void forget();                              // what is selected here
+        void light(std::optional<ChartEngine::Range> stretch);
+        void drawTempInterval(double start, double stop);
+        void clearTempInterval();
         bool event(QEvent *event);
         bool stale;
 

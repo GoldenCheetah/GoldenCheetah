@@ -27,7 +27,10 @@ ChartHost::ChartHost(GcChartWindow *window, Context *context) : QObject(window),
     connect(window, &GcWindow::perspectiveChanged, this, [this]() { tell(PerspectiveChanged); });
 
     connect(context, &Context::rideChanged, this, [this]() { tell(Samples); });
-    connect(context, &Context::intervalSelected, this, [this]() { tell(Intervals); });
+    connect(context, &Context::intervalSelected, this, [this]() { edited.stop(); tell(Intervals); });
+    edited.setSingleShot(true);
+    connect(&edited, &QTimer::timeout, this, [this]() { tell(Intervals); });
+    connect(context, &Context::intervalsChanged, this, [this]() { edited.start(0); });
     connect(context, &Context::filterChanged, this, [this]() { tell(Filters); });
     connect(context, &Context::homeFilterChanged, this, [this]() { tell(Filters); });
 
@@ -167,17 +170,24 @@ ChartHost::link(QObject *chart, const ChartEngine::ChartScene::Linked &what)
 }
 
 ChartEngine::ChartScene::Linked
-ChartHost::linked(const QObject *chart) const
+ChartHost::linked(const QObject *chart, bool intervals) const
 {
     ChartEngine::ChartScene::Linked l;
     const bool now = of && of == context->currentRideItem(); // or this is told of another before it is
     if (now && pointer && pointer != chart) l.moment = moment;
     if (now && selector && selector != chart) l.stretch = stretch;
-    if (const IntervalItem *item = pointedAt()) {
+    if (const IntervalItem *item = intervals ? pointedAt() : nullptr) {
         l.stretch = ChartEngine::Range { item->start, item->stop };
         l.pointed = true;
     }
     return l;
+}
+
+QVector<ChartEngine::ChartScene::Action>
+ChartHost::actions(bool any)
+{
+    if (!any) return {};
+    return { { "keep", tr("Keep as interval"), Qt::Key_K } };
 }
 
 bool
@@ -188,7 +198,7 @@ ChartHost::keep(const QObject *chart)
     if (one == has.cend() || !one->what.stretch || !ride || !ride->ride()) return false;
     const ChartEngine::Range s = *one->what.stretch;
 
-    // Not one that starts as those that AllPlot and the map make, as they change the last of theirs when dragging
+    // the first free number
     const QString bare = tr("Interval");
     const QList<IntervalItem*> all = ride->intervals();
     const QString name = Utils::nameApart(bare, [&](const QString &s) { return s == bare || std::any_of(all.cbegin(), all.cend(), [&](const IntervalItem *item) { return item->name == s; }); }, "%1 %2", 1);
@@ -304,7 +314,6 @@ ChartHost::compares(int type)
 
     case GcWindowTypes::OverviewPlan: // which has no compare pane
     case GcWindowTypes::UserPlan:
-    case GcWindowTypes::TreeMap:
     case GcWindowTypes::ActivityNavigator:
     case GcWindowTypes::Calendar:
     case GcWindowTypes::Agenda:

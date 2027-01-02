@@ -113,7 +113,7 @@ Replacing the splines can change stored metric values, so it is a separate track
 | qwt 6.8 multiaxes, vendored and patched | AllPlot, LTM, CP, histogram, scatter, PfPv, HrPw, Aerolab, SmallPlot, most Train plots, three wizards | 64 files include it [V]. Our patch adds zone colouring to curves [V] |
 | QtCharts | User Chart, Python and R charts, the Zone and Donut tiles, `AddDeviceWizard` | Deprecated by Qt since 6.10. Slowest of everything measured [M]. **Gone since M6** |
 | `QGraphicsView` | Overview, athlete view, R canvas | Overview tiles are mostly custom `QPainter` items |
-| `QPainter` on widgets | TreeMap, workout editor, elevation, meters | |
+| `QPainter` on widgets | Workout editor, elevation, meters | |
 | QtWebEngine | Maps, LTM data table, web, HTML and Python web charts | **Stays**, except that the LTM table does not need it, and Python web charts are deprecated (M12) |
 
 **No chart is GPU accelerated today.** `setUseOpenGL` is not called anywhere [V]. It was disabled in `dbf8877c5` because it did
@@ -662,7 +662,7 @@ Decided by Mark, 28 and 29 December 2026, from the design for charts, `doc/desig
 
 - **A selection that is not kept has to be linked first.** Today a drag adds a "Selection #" interval and marks the ride as changed (`AllPlotWindow::setEndSelection()`, `MapWebBridge::hoverPath()`) [V]. Critical Power, Interval Summary, the
   ride editor, and the Scatter, Pedal force v velocity and Histogram charts all follow intervals, and would stop following a drag. So M9 has the linking and M9a the change.
-  **The drag on AllPlot and the map changes in M10** (Mark, 30 December 2026), both at once. AllPlot is qwt until then, so the bar would be written in code that M10 deletes. Interval Summary, the ride editor and the old Critical Power window know only intervals, and M10 has to say what each does with a stretch.
+  **The drag on AllPlot and the map changes in M10** (Mark, 30 December 2026), both at once. AllPlot is qwt until then, so the bar would be written in code that M10 deletes. Interval Summary, the ride editor and the old Critical Power window know only intervals, and M10 has to say what each does with a stretch. **Decided: nothing, until it is kept as an interval** (Mark, 1 January 2027). On the map, *Keep as interval* is on a small bar above it, and calls `ChartHost::keep()`.
 - **Each curve keeps its own scale when drawn together**, so gridlines are only right for the curve in front, and have to change with it.
 - **Python and R** give a place for the legend, and say whether a curve is in it (`setChart`, `setCurve`). Both stay in the API (12). *Nowhere* and `legend=False` mean no name.
 - **Notes and names of reference lines have no place to be kept.** `REFERENCES` in the ride file takes one value for each, and `CPSolver` counts any with `secs` above 0 as exhaustion [V]. Where they go is open.
@@ -992,7 +992,7 @@ This section is a **live record**. It is updated in the same commit as the work,
 | **M9a** | Interaction | Names in place of the legend, pins, the selection bar, lanes and rows (7.5) | XL | Signed off | 30 December 2026 |
 | **M9b** | The legend | Gauges above the plot, in place of names at the curves (7.6) | M | Signed off | 31 December 2026 |
 | **M12** | Python and R charts on the Overview | **Done before M10.** A script as an Overview tile. Python web charts deprecated | L | Signed off | 31 December 2026 |
-| **M10** | AllPlot, small charts | AllPlot as a chart on the series table. TreeMap dropped | XL | Not started | |
+| **M10** | AllPlot, small charts | AllPlot as a chart on the series table. TreeMap dropped | XL | To be tested by Mark. The old files are still there | |
 | **M10a** | Critical Power and Aerolab | Their plots on the engine. The windows, controls and results stay as they are | M | Not started | |
 | **M11** | Tabs, tiles, Train | The plots of Train on the engine, and qwt removed | L | Not started | |
 | **M13** | The look of charts | A modern look for all charts and tiles, from one set of type, spacing, strengths and motion | L | Not started | |
@@ -1312,8 +1312,8 @@ Changed by Mark, 23 December 2026. The first plan ported each chart to the engin
 | M9 | `PDModel` without qwt | Moved from M11, as both the charts and Critical Power use it. The models and their fits don't change |
 | M9a | Interaction | 7.5, for every chart. A15 is moved here from M11, as names, pins and lanes have to be reached from the keyboard, and read by accessibility tools, from the start |
 | M9b | The legend | 7.6, for every chart. In `src/ChartEngine` for the most part. The pictures without a legend must not change, and all the others are recorded again |
-| M10 | AllPlot, with the Merge wizard | **A chart, not an app** (Mark, 29 December 2026): it has nothing to work out. Built on the series table (4.4), not line by line, with the layouts of 7.5. Distance along x, smoothing and the data of the user stay as settings. It can have ten series or more, so it is laid out with the legend of 7.6 from the start, and tried with everything on |
-| M10 | TreeMap | **Dropped** (Mark, 1 January 2027), as it needs a chart type of its own. One is in our layouts, *Workout* in Trends (`home-perspectives.xml`, `GcWinID` 18) [V], and needs something in its place. Its id stays taken. **Proposed:** that one, and those that users have saved, become a User Chart of the kind `breakdown`, by `RetiredCharts`. It has one level of names, where a TreeMap has two, so the second is lost: the one in our layout has *Sport* and then *Workout Code* [V] |
+| M10 | AllPlot, with the Merge wizard | **A chart, not an app** (Mark, 29 December 2026): it has nothing to work out. Built on the series table (4.4), not line by line, with the layouts of 7.5. Distance along x, smoothing and the data of the user stay as settings. It can have ten series or more, so it is laid out with the legend of 7.6 from the start, and tried with everything on. **Kept** (Mark, 1 January 2027): the full plot with its slider, stacks along distance as well as time, and a plot for each interval when comparing, which are exceptions to 7.5. **Dropped:** the interval navigator, the helper over the plot, and the setting that turns hovering off. **Decided after the first review** (Mark, 1 January 2027): the first seconds of what is smoothed are drawn, as the mean of the samples so far. The line with Tau, CP and W', pace beside speed, and pointing at the shortest interval there stay, and no line goes across a pause of more than 3 minutes for power and what the user has made. The figures on the sections of Alt/Slope go |
+| M10 | TreeMap | **Dropped, and nothing takes its place** (Mark, 1 January 2027), as it needs a chart type of its own. One is in our layouts, *Workout*, a tab of Trends (`home-perspectives.xml`, `GcWinID` 18) [V], and is taken out. Its id stays taken. A saved layout that has one has to open without it |
 | M10a | Critical Power, Aerolab | See below |
 | M10 | SmallPlot, with the Map and Split wizard | Straight to the engine. Has to go before qwt can (M11) |
 
@@ -1618,7 +1618,7 @@ bad enough to need fixing (M4). He then looked at the finished M0 build with Cha
 - Maps and other web views are recorded, but are not expected to match from one machine or day to the next.
 - Body measures and planned activities. ChartTest has none, so Weight History, Weight Trend, Energy and Nutrition are recorded with no
   points, HRV Trends shows only training stress, and the run and swim layouts show a bike ride.
-- Charts drawn without qwt or QtCharts, such as TreeMap and most tiles, have an image but no data.
+- Charts drawn without qwt or QtCharts, such as most tiles, have an image but no data.
 - Segments takes its styles from the internet, so it may differ when off line.
 - Stacked panels draw every time label as "…". Not yet compared with the same chart on a real screen.
 - Linux and Windows. The program has only been run on macOS.
@@ -2584,6 +2584,24 @@ How it works is in `ARCHITECTURE.md` (Python and R), and all that the three revi
 
 **Commits:** the text in tiles and the lock of the parser, each alone as they are old faults, then one for each of the three charts, the queue and the windows, what a build can't show, web charts, and the tiles, with the tests and documents.
 
+#### M10 results: to be tested by Mark
+
+Two builds of three are used. The second is the one to test. `GC_ALLPLOT_BEFORE=1` in the environment opens the old AllPlot in place of the new one, until its files are deleted. What was found, and what became of it, is in `CHARTING-REVIEW-M10.md`.
+
+**Checks.** 23 parts on the second build: all pass but 3 checks of `activity` that were wrong themselves. Two corrections to them are not run yet. Parts that compare times were run again at normal priority, as 4 checks failed at a low one. The whole suite passed ten times. The engine passes 787 of 787, with the fixes made after the second build (V32 to V34).
+
+**Recordings.** 277 compared with `baselines/m12`. Those of AllPlot differ, alone and compared, and those of Images only by the path of the folder that they show. TreeMap is gone from *Workout* and from a test layout.
+
+**Numbers that change:**
+
+- The left power phase without smoothing. The old chart drew it to the end of that of the right leg
+- W'bal by distance, after the units are changed while the activity is open. Its distances stayed in the unit from before
+- Units are named as they are converted: temperature, torque and headwind, which said °C, N and kph in any unit
+
+All 42 other curves are what they were, by time and distance, smoothed over 1, 10 and 30 seconds.
+
+**Still to do:** what Mark finds, then the old files (D6 and A10 of the review), in the third build. The smoothing that is off by one is fixed after that, in a commit of its own.
+
 #### M9b results: signed off by Mark, 31 December 2026
 
 The legend is as in 7.6, which has what was chosen while building it. `ChartEngine/Legend` lays it out and draws it, and the rules are in `ChartScene`, for one plot and for lanes. It was read three times (`CHARTING-REVIEW-M9B.md`).
@@ -2759,7 +2777,7 @@ called "(blank)", and names that only differ by a space are one. HrPw has no str
 
 **Activities that are planned** counted as those that are done do, and one that was planned and then done counted twice. **Fixed**, in a commit of its own. Decided by Mark, 28 December 2026:
 
-- They never count, in formulas, tiles, summaries, LTM and TreeMap, unless a filter or a formula says `isPlanned`. That can be the filter of a curve, a chart, a tile, the page or the sidebar, `activities("isPlanned = 1", ...)`,
+- They never count, in formulas, tiles, summaries and LTM, unless a filter or a formula says `isPlanned`. That can be the filter of a curve, a chart, a tile, the page or the sidebar, `activities("isPlanned = 1", ...)`,
   or an `activity { }` that asks for it. So planned against done is two curves. `PlanFilterType::IncludeIfChosen` is the rule, and `DataFilterRuntime::activities()` gives it to every function about many activities.
 - The PMC is as it was. It keeps what is done, planned and expected apart by itself, and a rule would take the last two away. The load of a Banister model is only of what was done.
 - Python and R get all of them, as before, so that no script changes. Their totals can differ from those of a User Chart.
@@ -2806,7 +2824,7 @@ These are file formats or public interfaces, whatever they look like in the code
 
 | Contract | Detail |
 |---|---|
-| Layout files | `USER` property names, and their order. `useSelected` must stay last in LTM, Power Duration, Histogram and TreeMap [R] |
+| Layout files | `USER` property names, and their order. `useSelected` must stay last in LTM, Power Duration and Histogram [R] |
 | Property types | `Perspective::toXml` handles seven types. Any other type is saved empty [R] |
 | `GcWinID` and tile types | Never renumbered. Retired ids still load |
 | `LTMSettings` | A positional binary stream, version 22 [V]. **Older releases read a newer version as an empty chart** [V], so keep writing version 22 |
@@ -2875,7 +2893,7 @@ Moving providers off the GUI thread needs care. The DataFilter parser uses globa
 | 16 | How are settings and controls kept apart from charts? | **Decided: as in 4.6** (Mark, 29 December 2026), in a later plan (1 January 2027) |
 | 17 | What do Critical Power and Aerolab do in compare? | Critical Power as today. Aerolab ignores it today, so *not applicable*, which would change 9.3. For M10a, which keeps both as today |
 | 18 | Which CP is right when the zones, the estimates and Critical Power differ? | For the later plan (15), as M10a changes no results |
-| 19 | Where are notes, and names of reference lines, kept? | For M10, with the drag on AllPlot |
+| 19 | Where are notes, and names of reference lines, kept? | Not in M10, which keeps how reference lines and exhaustion points are made and saved today: a drag from the axis, and their two dialogs (Mark, 1 January 2027). Open for later |
 | 20 | Does a chart saved with *Animate* off stay still when *Motion* is on by default? | For M13 |
 | 21 | When are Python web charts removed, and `GC.webpage()` with them? | **Decided:** not in v4.0 (Mark, 31 December 2026). Users get time to move. Which later release is open |
 | 22 | When are Images and Segments redeveloped, and as what? | **Decided:** they are, before v4.0 (Mark, 31 December 2026). As tiles, once the design of GC4 says what they are to do. They need a milestone then |

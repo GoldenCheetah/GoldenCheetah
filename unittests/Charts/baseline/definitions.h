@@ -251,7 +251,7 @@ QString jsonDiffers(const QJsonValue &was, const QJsonValue &now, QString path)
 }
 
 // settings that charts no longer have. Any other that goes missing is a fault
-const QStringList retired = { "secondaryMetric", "showInterval", "view" };
+const QStringList retired = { "secondaryMetric", "showInterval", "view", "showIntervalNavigator", "hovering", "showHelp" };
 
 // what was in the first that is not in the second
 QStringList lost(const Properties &from, const Properties &to)

@@ -3101,7 +3101,7 @@ CPPlot::paceString(double secs, double kph)
                                                .arg(zones->paceUnits(metricPace));
     } else if (sport == "Row") {
 
-        paceStr = QString("\n%1 %2").arg(kphToPace(kph*2, true, false)).arg(tr("min/500m"));
+        paceStr = "\n" + PaceZones::rowingPace(kph);
     }
 
     const double km = kph*secs/3600.0; // distance in km

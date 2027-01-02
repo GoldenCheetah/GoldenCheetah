@@ -992,6 +992,16 @@ QString Zones::getEndDateString(int rnum) const
     return (d.isNull() ? "END" : d.toString());
 }
 
+QList<Zones::Band> Zones::getZoneBands(int rnum) const
+{
+    const QList<int> lows = getZoneLows(rnum);
+    const QList<QString> names = getZoneNames(rnum);
+    QList<Band> bands;
+    for (int z = 0; z < lows.count(); z++)
+        bands << Band { double(lows[z]), z + 1 < lows.count() ? double(lows[z + 1]) : std::numeric_limits<double>::infinity(), names.value(z), zoneShade(z, lows.count()), zoneColor(z, lows.count()) };
+    return bands;
+}
+
 int Zones::getRangeSize() const
 {
     return ranges.size();

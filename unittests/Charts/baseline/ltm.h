@@ -18,7 +18,6 @@
 #include "SearchFilterBox.h"
 #include "Seasons.h"
 #include "UserChartData.h"
-#include "TreeMapWindow.h"
 #include "RetiredCharts.h"
 #include "RideMetadata.h"
 #include "ChartCurves.h"
@@ -27,9 +26,7 @@
 
 READER(MetadataFields, QList<FieldDefinition> RideMetadata::*, &RideMetadata::fieldDefinitions)
 READER(UserChartPopup, LTMPopupWindow UserChart::*, &UserChart::popup)
-READER(TreeMapPopup, LTMPopupWindow TreeMapWindow::*, &TreeMapWindow::popup)
 READER(SidebarCharts, QTreeWidgetItem *LTMSidebar::*, &LTMSidebar::allCharts)
-READER(TreeMapSettings, TMSettings TreeMapWindow::*, &TreeMapWindow::settings)
 
 namespace {
 
@@ -1001,28 +998,6 @@ void testAsSaved(Context *context, const DateRange &range, Results &results)
     chart->setDateRange(range);
     settle(30);
     results.check("a curve that is hidden in one chart is not in the next", was && !engines(chart.get()).value(0).scene()->hidden("Distance"), QString::number(was));
-
-    // the activities of a cell of a TreeMap, also when their window was closed the last time
-    {
-        TreeMapWindow map(context);
-        TMSettings &settings = map.*get(TreeMapSettings());
-        settings.symbol = "total_distance";
-        settings.field1 = settings.field2 = "Nobody has this";
-        settings.specification.setDateRange(range);
-        int want = 0;
-        for (RideItem *item : context->athlete->rideCache->rides()) want += settings.specification.pass(item);
-        QStringList is;
-        LTMPopupWindow &popup = map.*get(TreeMapPopup());
-        for (int i : { 0, 1 }) {
-            map.cellClicked(TreeMapWindow::tr("(unknown)"), TreeMapWindow::tr("(unknown)"));
-            QTableWidget *list = NULL;
-            for (QTableWidget *t : popup.popup(context)->findChildren<QTableWidget*>()) if (!list || t->rowCount() > list->rowCount()) list = t;
-            is << QString("%1 %2 %3").arg(i).arg(popup.widget() && popup.widget()->isVisible()).arg(list ? list->rowCount() : 0);
-            popup.widget()->close();
-            settle(20);
-        }
-        results.check("a cell of a TreeMap has its activities, again after they were closed", want > 0 && is == QStringList({ QString("0 1 %1").arg(want), QString("1 1 %1").arg(want) }), is.join(", "));
-    }
 
     // the best of two lists are the same, and none is read twice
     {

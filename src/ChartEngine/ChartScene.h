@@ -86,6 +86,11 @@ public:
     struct Action { QString id, text; int key = 0; bool operator==(const Action &) const = default; };
     Redraw setActions(const QVector<Action> &actions);
     QString takeAction() { return std::exchange(acted_, QString()); }
+
+    // A line that was dragged on to the plot from an axis that has lines, and where it was let go. Or the axis was double
+    // clicked, to change those there are. It is given once, and whoever has the chart keeps it
+    struct Placed { QString axis; double at = 0; bool change = false; };
+    std::optional<Placed> takePlaced() { return std::exchange(placed_, std::nullopt); }
     QRectF buttonRect(const QString &action) const; // "zoom" is there as well. Empty when it is not
     Redraw deselect();
 
@@ -121,6 +126,8 @@ public:
     Redraw setFront(const QString &series); // or that which is first, when it is empty
     Redraw setHidden(const QString &series, bool hidden);
     Redraw setHidden(const QStringList &series, bool hidden);
+    QHash<QString, bool> toggled() const;   // those that the user has hidden, or shown, unlike how they are set
+    void setToggled(const QHash<QString, bool> &hidden); // at once, and the others are as they are set
     Redraw setKind(const QString &name);    // the series of each subject that has this name, or none
 
     // The legend is above the plot, unless whoever has this one has a legend for it and others. That needs what is asked for here
@@ -137,6 +144,7 @@ public:
     static QStringList pointed(Lanes lanes, const Legend &legend); // the series that are
     static Legend::Values values(Lanes lanes, Lanes row, const Legend &legend);
     static Redraw act(std::span<ChartScene *const> all, Lanes lanes, const Legend &legend, Legend::Hit hit); // what a click on one does to them
+    const QString &front() const { return front_; }
     bool keepsAny() const { return !front_.isEmpty() || !kind_.isEmpty(); }
     bool letsKept() const;                  // that is what letGo() is for next
     Redraw letKept();
@@ -226,7 +234,7 @@ private:
     };
     struct Logged { Column::Handle from, to; };
     struct Stepped { Column::Handle fromx, fromy, x, y; };
-    enum Mouse { Idle, Pressed, Sizing, Shifting, Panning, Along, Starting, Ending }; // the last three are of the strip
+    enum Mouse { Idle, Pressed, Sizing, Shifting, Panning, Placing, Along, Starting, Ending }; // the last three are of the strip
 
     void layout();
     void refit();
@@ -310,7 +318,11 @@ private:
     QString format(const AxisSpec &axis, double value) const;
     QString value(const AxisSpec &axis, double value) const;
     QString figure(const AxisSpec &axis, double value) const; // with no unit after it
+    QString length(const AxisSpec &axis, double value) const; // of a part of it, which has no time of day
     void hover();
+    QString lined(QPointF at) const;        // the axis there that a line can be dragged from, or empty
+    double valueAt(const AxisSpec &axis, QPointF at) const;
+    std::optional<double> lineAt() const;   // where the one that is dragged is, when it is on the plot
     std::optional<QPointF> pointedAt() const; // by the mouse, or by a chart that is linked to this one
     int sampleAt(const SeriesSpec &series, double moment) const;
     bool timed(const SeriesSpec &series) const;
@@ -371,6 +383,8 @@ private:
     bool first_ = true, last_ = true, barred_ = false, stripped_ = false;
     Range windowStart_;                 // on the strip, 0 to 1
     QVector<Action> actions_;
+    QString placing_;                   // the axis that a line is dragged from
+    std::optional<Placed> placed_;
     QString armed_, acted_;             // the button that is down, and what was asked for
     QHash<QString, Range> panStart_;
     struct Selection { Range x, y; bool operator==(const Selection &) const = default; }; // as parts of each axis's full range, 0 to 1, so that it moves with the data

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "ChartWidget.h"
+#include "ChartGroup.h"
 #include "ChartView.h"
 #include "Colors.h"
 #include "Settings.h"
 
+#include <QComboBox>
 #include <QScrollBar>
 #include <QtMath>
 
@@ -35,10 +37,24 @@ ChartWidget::ChartWidget(QWidget *parent) : QAbstractScrollArea(parent)
     });
 }
 
+const QList<int> &
+ChartWidget::rowWidths()
+{
+    static const QList<int> all = { 5, 10, 15, 20, 30, 45, 60, 120 };
+    return all;
+}
+
+void
+ChartWidget::addRowWidths(QComboBox *combo)
+{
+    for (int minutes : rowWidths()) combo->addItem(tr("%1 minutes").arg(minutes), minutes);
+}
+
 void
 ChartWidget::setSpecs(const QList<ChartSpec> &specs, bool sideways, int rows, bool lanes)
 {
     sideways_ = sideways && rows <= 1;
+    const ChartGroup::Toggled toggled = view_->charts().toggled();
     view_->setCount(specs.count());
     view_->charts().setShape(rows, lanes);
     if (specs.count()) view_->setBackground(specs.first().theme.background);
@@ -48,6 +64,7 @@ ChartWidget::setSpecs(const QList<ChartSpec> &specs, bool sideways, int rows, bo
         spec.title.clear(); // the window has it already
         view_->scene(i)->setSpec(spec, spec.animate && isVisible() && appsettings->value(NULL, GC_ANIMATE, true).toBool());
     }
+    view_->charts().setToggled(toggled);
     view_->charts().arrange();
     place(); // as the legend may be higher now
 }
@@ -58,6 +75,14 @@ ChartWidget::setTheme(const Theme &theme)
     view_->setBackground(theme.background);
     for (int i=0; i<view_->count(); i++) view_->scene(i)->setTheme(theme);
     view_->charts().arrange();
+    place();
+}
+
+void
+ChartWidget::setStill()
+{
+    fits = true;
+    view_->charts().setStill(true);
     place();
 }
 
@@ -77,7 +102,7 @@ ChartWidget::placeCharts()
     ChartGroup &charts = view_->charts();
     const bool row = charts.rows() > 1;
     const int count = row ? charts.rows() : view_->count(), lanes = charts.lanes() ? view_->count() / charts.rows() : 0;
-    const int least = (row ? qMax(leastRow, leastLane * lanes) : lanes ? leastLane : leastHeight) * dpiYFactor;
+    const int least = fits ? 0 : (row ? qMax(leastRow, leastLane * lanes) : lanes ? leastLane : leastHeight) * dpiYFactor;
     const QSize room = viewport()->size();
     const int each = sideways_ || !count ? qMax(least, room.height()) : qMax(least, room.height() / count);
     // lanes and rows have one legend, which stays where it is while they scroll under it

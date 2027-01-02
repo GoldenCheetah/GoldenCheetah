@@ -97,7 +97,7 @@ ChartNames::isUnits(const QString &name)
             if (metric) for (bool metres : { true, false }) add(metric->units(metres));
         }
         for (const char *unit : { "%", "bpm", "bpm/s", "beats", "cm", "feet", "ft", "g/dL", "hours", "joules", "kcal", "kg", "kJ", "km", "kph", "lbs", "meters", "metres", "miles", "min/100m", "min/100yd", "min/500m", "min/km",
-                                  "min/mile", "minutes", "ml/min/kg", "mm", "mph", "ms", "msec", "rpm", "rpm/s", "seconds", "secs", "spm", "strokes", "strokes/min", "W", "w/kg", "watts", "watts/kg", "watts/s" }) add(unit);
+                                  "min/mile", "minutes", "ml/min/kg", "mm", "mph", "ms", "msec", "N", "rpm", "rpm/s", "seconds", "secs", "spm", "strokes", "strokes/min", "W", "w/kg", "watts", "watts/kg", "watts/s" }) add(unit);
         // some have a name there that says what it is and not what it is in
         QStringList none = { QString(), RideFile::unitName(RideFile::none, NULL), RideFile::unitName(RideFile::interval, NULL), RideFile::unitName(RideFile::lat, NULL), RideFile::unitName(RideFile::lon, NULL) };
         for (const char *word : { "ratio", "R", "Stroke" }) none << word << QCoreApplication::translate("RideMetric", word);

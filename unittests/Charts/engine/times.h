@@ -109,6 +109,15 @@ inline int runTimes(const Rides &rides)
     pie.series[0].data = numbers({ std::vector<double>(200, 1.0) });
     frame("seven lines, redrawn", rideSpec(rides.stress, 7), true, redraw);
     frame("seven dashed lines, redrawn", dashed, true, redraw);
+    // power at random about the limit of a zone, as no two samples in a row are of the same
+    ChartSpec zoned = rideSpec(rides.stress, 1);
+    SeriesSpec &noisy = zoned.series[0];
+    std::vector<double> tints(size_t(noisy.data->column(noisy.y)->count()));
+    for (size_t i = 0; i < tints.size(); i++) tints[i] = double((i * 7919 % 13 < 6 ? QColor(Qt::red) : QColor(Qt::blue)).rgb());
+    noisy.type = SeriesSpec::Area;
+    noisy.tint = noisy.data->columns();
+    noisy.data = noisy.data->with(Column::make(std::move(tints)));
+    frame("an area of zones, where each sample may be in another", zoned, true, redraw);
     frame("a selection of seven lines, dragged", rideSpec(rides.stress, 7), false, drag);
     frame("a selection of a scatter, dragged", scatterSpec(rides.stress), false, drag);
     frame("520 bars with their values", bars(1, 520, ChartSpec::Grouped), true, redraw);
