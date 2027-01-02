@@ -1,0 +1,2618 @@
+{
+ "grid": [
+  {
+   "object": "activity",
+   "verb": "find",
+   "design": "in",
+   "chapter": "sidebar",
+   "say": "Find box, filter and three orders. Kept filters. Works the same in Plan, Trends and Activities."
+  },
+  {
+   "object": "activity",
+   "verb": "add",
+   "design": "in",
+   "chapter": "part-screenimport",
+   "say": "Files, a device, an account, or typed in, all from +. A page asks only about files that need an answer."
+  },
+  {
+   "object": "activity",
+   "verb": "see",
+   "design": "in",
+   "chapter": "activities",
+   "say": "Overview, Ride, Map and Details, with perspectives for runs, rides and swims."
+  },
+  {
+   "object": "activity",
+   "verb": "change",
+   "design": "in",
+   "chapter": "activity-editor",
+   "say": "Details change line by line. The recording changes in the Editor, and waits for Ctrl+S."
+  },
+  {
+   "object": "activity",
+   "verb": "remove",
+   "design": "in",
+   "chapter": "part-menu",
+   "say": "Delete is in its menu, with Undo."
+  },
+  {
+   "object": "activity",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "calendar",
+   "say": "Pairs with a planned activity. It has no link to the setup, the course or the race plan it was ridden with."
+  },
+  {
+   "object": "activity",
+   "verb": "analyse",
+   "design": "in",
+   "chapter": "activities",
+   "say": "Charts, Critical Power and Aerolab on one activity. Compare up to five."
+  },
+  {
+   "object": "activity",
+   "verb": "share",
+   "design": "partly",
+   "chapter": "today",
+   "say": "Sending to an account is there. Saving one to a file, which GC does today, has no place."
+  },
+  {
+   "object": "activity",
+   "verb": "batch",
+   "design": "partly",
+   "chapter": "activity-editor",
+   "say": "Fixes can run on many. Setting a detail, exporting or deleting many has no place, and Batch Processing does all three today."
+  },
+  {
+   "object": "activity",
+   "verb": "automate",
+   "design": "in",
+   "chapter": "settings",
+   "say": "Accounts and watched folders bring them in. Tidying up and finding intervals run by themselves."
+  },
+  {
+   "object": "interval",
+   "verb": "find",
+   "design": "partly",
+   "chapter": "activities",
+   "say": "Listed under the activity you picked. You cannot look for one across all your activities."
+  },
+  {
+   "object": "interval",
+   "verb": "add",
+   "design": "in",
+   "chapter": "chart-point",
+   "say": "Drag along a chart or the map, then Keep as interval. Find intervals offers how hard and how long."
+  },
+  {
+   "object": "interval",
+   "verb": "see",
+   "design": "in",
+   "chapter": "activities",
+   "say": "Pick one and the rest goes grey, with a sentence about the set."
+  },
+  {
+   "object": "interval",
+   "verb": "change",
+   "design": "in",
+   "chapter": "today",
+   "say": "Press its name to rename it. The side panel has the rest."
+  },
+  {
+   "object": "interval",
+   "verb": "remove",
+   "design": "in",
+   "chapter": "chart-point",
+   "say": "Press its name, then remove."
+  },
+  {
+   "object": "interval",
+   "verb": "relate",
+   "design": "missing",
+   "chapter": "critical-power",
+   "say": "Critical Power shows tests as diamonds, but nothing says how you mark an interval as one. GC has this on a right-click."
+  },
+  {
+   "object": "interval",
+   "verb": "analyse",
+   "design": "in",
+   "chapter": "activities",
+   "say": "Pick several and compare them, up to five, in one activity or more."
+  },
+  {
+   "object": "interval",
+   "verb": "share",
+   "design": "partly",
+   "chapter": "chart-point",
+   "say": "Copy the values and Copy as picture work on a chart. That is probably enough."
+  },
+  {
+   "object": "interval",
+   "verb": "batch",
+   "design": "partly",
+   "chapter": "today",
+   "say": "Find intervals works on one activity. Renaming several at once is in GC and is not mentioned."
+  },
+  {
+   "object": "interval",
+   "verb": "automate",
+   "design": "in",
+   "chapter": "settings",
+   "say": "The Finding intervals page. Best powers show by themselves."
+  },
+  {
+   "object": "segment",
+   "verb": "find",
+   "design": "missing",
+   "chapter": "library",
+   "say": "There is no list of your segments, in GC or in the design."
+  },
+  {
+   "object": "segment",
+   "verb": "add",
+   "design": "missing",
+   "chapter": "part-routemap",
+   "say": "GC makes one from an interval. The design stops at Keep as an interval."
+  },
+  {
+   "object": "segment",
+   "verb": "see",
+   "design": "missing",
+   "chapter": "activities",
+   "say": "The sidebar drawing shows your intervals and best powers, and no segments."
+  },
+  {
+   "object": "segment",
+   "verb": "change",
+   "design": "missing",
+   "chapter": "activities",
+   "say": "Rename is in GC, on a right-click, and is not carried over."
+  },
+  {
+   "object": "segment",
+   "verb": "remove",
+   "design": "missing",
+   "chapter": "activities",
+   "say": "Stop tracking is in GC, and is not carried over."
+  },
+  {
+   "object": "segment",
+   "verb": "relate",
+   "design": "missing",
+   "chapter": "activities",
+   "say": "GC finds it in each activity by GPS. The design never says this carries on."
+  },
+  {
+   "object": "segment",
+   "verb": "analyse",
+   "design": "missing",
+   "chapter": "today",
+   "say": "Drop a segment on Compare in GC and it adds every time you rode it in a season. The design misreads this as by route or by time."
+  },
+  {
+   "object": "segment",
+   "verb": "share",
+   "design": "n/a",
+   "chapter": "library",
+   "say": "Not needed at first. A segment is a line on your own map."
+  },
+  {
+   "object": "segment",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "library",
+   "say": "Not needed. You keep a few, not hundreds."
+  },
+  {
+   "object": "segment",
+   "verb": "automate",
+   "design": "missing",
+   "chapter": "settings",
+   "say": "Looking in every new activity is all it is for. The design should say it does this, also for old ones."
+  },
+  {
+   "object": "field",
+   "verb": "find",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "The Activity details page in Settings lists them in a picture. No chapter describes it."
+  },
+  {
+   "object": "field",
+   "verb": "add",
+   "design": "partly",
+   "chapter": "part-rowactions",
+   "say": "Add sits under the list. You cannot add one from the activity where you missed it."
+  },
+  {
+   "object": "field",
+   "verb": "see",
+   "design": "in",
+   "chapter": "part-propertylist",
+   "say": "Lines in Details, and only the ones you asked to see."
+  },
+  {
+   "object": "field",
+   "verb": "change",
+   "design": "in",
+   "chapter": "part-rowactions",
+   "say": "Name, type and choices change on the row."
+  },
+  {
+   "object": "field",
+   "verb": "remove",
+   "design": "partly",
+   "chapter": "part-rowactions",
+   "say": "Delete with Undo. It should say that what you wrote stays in each activity."
+  },
+  {
+   "object": "field",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "Defaults that depend on another field, and colours from keywords, exist in GC and are not described."
+  },
+  {
+   "object": "field",
+   "verb": "analyse",
+   "design": "partly",
+   "chapter": "sidebar",
+   "say": "The filter offers another detail. Charts can group by one only through a formula."
+  },
+  {
+   "object": "field",
+   "verb": "share",
+   "design": "n/a",
+   "chapter": "settings",
+   "say": "Not needed. Nobody hands on a list of fields."
+  },
+  {
+   "object": "field",
+   "verb": "batch",
+   "design": "missing",
+   "chapter": "activity-editor",
+   "say": "Setting one field on many activities is in GC, under Batch Processing. It has no place in the design."
+  },
+  {
+   "object": "field",
+   "verb": "automate",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "GC fills in defaults on import. The design does not say where that is set."
+  },
+  {
+   "object": "workout",
+   "verb": "find",
+   "design": "in",
+   "chapter": "library",
+   "say": "By aim, time, how hard for you, favourites and not tried. Also in the Train sidebar."
+  },
+  {
+   "object": "workout",
+   "verb": "add",
+   "design": "in",
+   "chapter": "workout-editor",
+   "say": "Draw it, type it, import it or get more. From a ride you did is promised and not drawn."
+  },
+  {
+   "object": "workout",
+   "verb": "see",
+   "design": "in",
+   "chapter": "train",
+   "say": "Its shape, load, and the lowest W′bal, before you ride."
+  },
+  {
+   "object": "workout",
+   "verb": "change",
+   "design": "in",
+   "chapter": "workout-editor",
+   "say": "Three ways, always in step. A planned one changes for that day only."
+  },
+  {
+   "object": "workout",
+   "verb": "remove",
+   "design": "missing",
+   "chapter": "library",
+   "say": "Nothing says how you remove a workout or a whole batch you brought in."
+  },
+  {
+   "object": "workout",
+   "verb": "relate",
+   "design": "in",
+   "chapter": "library",
+   "say": "Put it on a day, or ride it. After the ride it says what you held in each step."
+  },
+  {
+   "object": "workout",
+   "verb": "analyse",
+   "design": "partly",
+   "chapter": "library",
+   "say": "Last done and how it felt are shown. Every time you rode it, side by side, is not."
+  },
+  {
+   "object": "workout",
+   "verb": "share",
+   "design": "partly",
+   "chapter": "workout-editor",
+   "say": "To a file as erg, mrc or zwo. No way to a watch or a bike computer, in GC or here."
+  },
+  {
+   "object": "workout",
+   "verb": "batch",
+   "design": "partly",
+   "chapter": "today",
+   "say": "Importing many is there. Tagging or removing many is not."
+  },
+  {
+   "object": "workout",
+   "verb": "automate",
+   "design": "partly",
+   "chapter": "library",
+   "say": "Its aim is worked out for you. It follows your CP. Runs and swims have no pace to follow."
+  },
+  {
+   "object": "course",
+   "verb": "find",
+   "design": "partly",
+   "chapter": "library",
+   "say": "The Library and Aero each have a list, with different names in them. It must be one list."
+  },
+  {
+   "object": "course",
+   "verb": "add",
+   "design": "in",
+   "chapter": "library",
+   "say": "Import, Make a route, a gpx dropped on the window, or from an account."
+  },
+  {
+   "object": "course",
+   "verb": "see",
+   "design": "in",
+   "chapter": "library",
+   "say": "Its shape, distance and climbing, and a map part exists."
+  },
+  {
+   "object": "course",
+   "verb": "change",
+   "design": "missing",
+   "chapter": "library",
+   "say": "No way to rename, trim or mend the height of a road. Bad height spoils both Pacing and a ride at home."
+  },
+  {
+   "object": "course",
+   "verb": "remove",
+   "design": "missing",
+   "chapter": "library",
+   "say": "Nothing says how you take one away, or what happens to an event that uses it."
+  },
+  {
+   "object": "course",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "event",
+   "say": "An event names its course. An activity ridden on it is not linked, though the Library shows Last done."
+  },
+  {
+   "object": "course",
+   "verb": "analyse",
+   "design": "in",
+   "chapter": "pacing",
+   "say": "Pacing works on it. Aerolab uses the ride and not the course, which is right."
+  },
+  {
+   "object": "course",
+   "verb": "share",
+   "design": "missing",
+   "chapter": "library",
+   "say": "No way to save a course as a file to load on a bike computer."
+  },
+  {
+   "object": "course",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "library",
+   "say": "Not needed. You have tens, and not thousands."
+  },
+  {
+   "object": "course",
+   "verb": "automate",
+   "design": "missing",
+   "chapter": "open",
+   "say": "Turning any GPS ride into a course is an open question. GC can already open its own activity files as a road."
+  },
+  {
+   "object": "sensor",
+   "verb": "find",
+   "design": "in",
+   "chapter": "train",
+   "say": "Looks by itself, and lists what it can hear by what it measures."
+  },
+  {
+   "object": "sensor",
+   "verb": "add",
+   "design": "in",
+   "chapter": "train",
+   "say": "Add, beside each one found nearby. A few old ones need steps."
+  },
+  {
+   "object": "sensor",
+   "verb": "see",
+   "design": "in",
+   "chapter": "part-sensorrow",
+   "say": "The live number, the battery and which device it comes from."
+  },
+  {
+   "object": "sensor",
+   "verb": "change",
+   "design": "in",
+   "chapter": "train",
+   "say": "Rename, calibrate, or choose what each reading comes from."
+  },
+  {
+   "object": "sensor",
+   "verb": "remove",
+   "design": "in",
+   "chapter": "train",
+   "say": "Forget it, or Do not use it."
+  },
+  {
+   "object": "sensor",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "train",
+   "say": "Tied to a reading. The activity does not keep which meter its power came from in a way you can see."
+  },
+  {
+   "object": "sensor",
+   "verb": "analyse",
+   "design": "partly",
+   "chapter": "activity-editor",
+   "say": "Spikes and gaps are found on each activity. Nobody is told that one meter reads high against another."
+  },
+  {
+   "object": "sensor",
+   "verb": "share",
+   "design": "n/a",
+   "chapter": "settings",
+   "say": "Not needed. It belongs to this computer and this room."
+  },
+  {
+   "object": "sensor",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "settings",
+   "say": "Not needed. There are a handful."
+  },
+  {
+   "object": "sensor",
+   "verb": "automate",
+   "design": "in",
+   "chapter": "train",
+   "say": "Found by itself, remembered, and it moves to the next one if it drops out."
+  },
+  {
+   "object": "setup",
+   "verb": "find",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "All your setups goes to the athlete’s Aero page. In Aero you only see them under the ride that tested them."
+  },
+  {
+   "object": "setup",
+   "verb": "add",
+   "design": "in",
+   "chapter": "aerolab",
+   "say": "Keep this result adds it. You can also type one in, or a wind tunnel number."
+  },
+  {
+   "object": "setup",
+   "verb": "see",
+   "design": "in",
+   "chapter": "settings",
+   "say": "Its number, its doubt, its history, and every run behind it."
+  },
+  {
+   "object": "setup",
+   "verb": "change",
+   "design": "in",
+   "chapter": "settings",
+   "say": "Name, position, bike, helmet, clothing and wheels. Each run can be left out."
+  },
+  {
+   "object": "setup",
+   "verb": "remove",
+   "design": "missing",
+   "chapter": "settings",
+   "say": "No way to retire one. An old bike should leave the lists and keep its past."
+  },
+  {
+   "object": "setup",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "aerolab",
+   "say": "Tied to the rides that tested it. An ordinary ride, or an event, cannot say which one it used."
+  },
+  {
+   "object": "setup",
+   "verb": "analyse",
+   "design": "in",
+   "chapter": "aerolab",
+   "say": "Compare two in one ride. Runs from any day come with version 2."
+  },
+  {
+   "object": "setup",
+   "verb": "share",
+   "design": "n/a",
+   "chapter": "settings",
+   "say": "Not needed. Your drag is no use to anyone else."
+  },
+  {
+   "object": "setup",
+   "verb": "batch",
+   "design": "missing",
+   "chapter": "activities",
+   "say": "Say which setup you rode for a whole summer of rides at once."
+  },
+  {
+   "object": "setup",
+   "verb": "automate",
+   "design": "missing",
+   "chapter": "settings",
+   "say": "One is the usual one, and Pacing starts from it. New rides are not given it."
+  },
+  {
+   "object": "raceplan",
+   "verb": "find",
+   "design": "missing",
+   "chapter": "pacing",
+   "say": "Keep this plan is a button. Nothing says where the plan goes or how you find it again."
+  },
+  {
+   "object": "raceplan",
+   "verb": "add",
+   "design": "in",
+   "chapter": "pacing",
+   "say": "Pick a course, and it works one out."
+  },
+  {
+   "object": "raceplan",
+   "verb": "see",
+   "design": "in",
+   "chapter": "pacing",
+   "say": "Power, the road and W′bal along it, with what each part gains."
+  },
+  {
+   "object": "raceplan",
+   "verb": "change",
+   "design": "in",
+   "chapter": "pacing",
+   "say": "Change a number in the sentence, or draw on the bars to fix a part."
+  },
+  {
+   "object": "raceplan",
+   "verb": "remove",
+   "design": "missing",
+   "chapter": "pacing",
+   "say": "As a kept plan has no home, it cannot be removed."
+  },
+  {
+   "object": "raceplan",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "event",
+   "say": "It uses your zones and a tested CdA. The event does not show it, and types its own numbers for the bike."
+  },
+  {
+   "object": "raceplan",
+   "verb": "analyse",
+   "design": "in",
+   "chapter": "pacing",
+   "say": "What it rests on, what moves it most, and how much can go wrong."
+  },
+  {
+   "object": "raceplan",
+   "verb": "share",
+   "design": "missing",
+   "chapter": "pacing",
+   "say": "A plan you can remember is drawn. Nothing prints it, or puts it on a bike computer."
+  },
+  {
+   "object": "raceplan",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "pacing",
+   "say": "Not needed. You make one or two for a race."
+  },
+  {
+   "object": "raceplan",
+   "verb": "automate",
+   "design": "missing",
+   "chapter": "pacing",
+   "say": "It should say when your CP or setup has changed since. It must never change by itself."
+  },
+  {
+   "object": "chart",
+   "verb": "find",
+   "design": "in",
+   "chapter": "library",
+   "say": "By what it answers, what it is about and where it came from."
+  },
+  {
+   "object": "chart",
+   "verb": "add",
+   "design": "in",
+   "chapter": "library",
+   "say": "New chart, Import, or one from other people."
+  },
+  {
+   "object": "chart",
+   "verb": "see",
+   "design": "in",
+   "chapter": "chart-ride",
+   "say": "One way to point, pick and read on every kind."
+  },
+  {
+   "object": "chart",
+   "verb": "change",
+   "design": "in",
+   "chapter": "chart-settings",
+   "say": "One panel beside the chart, and the chart itself is the way in."
+  },
+  {
+   "object": "chart",
+   "verb": "remove",
+   "design": "partly",
+   "chapter": "sets",
+   "say": "Take off removes it from the tabs. How you delete one of your own from the Library is not said."
+  },
+  {
+   "object": "chart",
+   "verb": "relate",
+   "design": "in",
+   "chapter": "library",
+   "say": "Add it to any perspective or dashboard, and it says where it is already."
+  },
+  {
+   "object": "chart",
+   "verb": "analyse",
+   "design": "n/a",
+   "chapter": "chart-ride",
+   "say": "A chart is what you look with, and not what you look at."
+  },
+  {
+   "object": "chart",
+   "verb": "share",
+   "design": "partly",
+   "chapter": "today",
+   "say": "Import and other people’s charts are there. Sharing yours is only a line in a table. Copy as picture is described."
+  },
+  {
+   "object": "chart",
+   "verb": "batch",
+   "design": "partly",
+   "chapter": "sets",
+   "say": "A perspective moves a set of them at once. Exporting several is not mentioned, and that will do."
+  },
+  {
+   "object": "chart",
+   "verb": "automate",
+   "design": "in",
+   "chapter": "trends",
+   "say": "It follows what you pick, with nothing to set."
+  },
+  {
+   "object": "perspective",
+   "verb": "find",
+   "design": "in",
+   "chapter": "sets",
+   "say": "First in the row of tabs. Press it for the rest."
+  },
+  {
+   "object": "perspective",
+   "verb": "add",
+   "design": "in",
+   "chapter": "sets",
+   "say": "New perspective, in the same menu."
+  },
+  {
+   "object": "perspective",
+   "verb": "see",
+   "design": "in",
+   "chapter": "sets",
+   "say": "Its name and its tabs, always in view."
+  },
+  {
+   "object": "perspective",
+   "verb": "change",
+   "design": "in",
+   "chapter": "sets",
+   "say": "Rename, reorder and drag tabs, all in place."
+  },
+  {
+   "object": "perspective",
+   "verb": "remove",
+   "design": "in",
+   "chapter": "sets",
+   "say": "In its menu."
+  },
+  {
+   "object": "perspective",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "sets",
+   "say": "Can be for runs. A filter for all that is in it, in Trends, is not drawn."
+  },
+  {
+   "object": "perspective",
+   "verb": "analyse",
+   "design": "n/a",
+   "chapter": "sets",
+   "say": "It holds the charts, and there is nothing to work out about it."
+  },
+  {
+   "object": "perspective",
+   "verb": "share",
+   "design": "partly",
+   "chapter": "sets",
+   "say": "Import and export sit beside charts in the Library. Marked as proposed."
+  },
+  {
+   "object": "perspective",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "sets",
+   "say": "Not needed. You have a few."
+  },
+  {
+   "object": "perspective",
+   "verb": "automate",
+   "design": "in",
+   "chapter": "sets",
+   "say": "Comes up when you pick a sport it is for."
+  },
+  {
+   "object": "metric",
+   "verb": "find",
+   "design": "in",
+   "chapter": "part-picker",
+   "say": "One picker finds any of them by part of a name or by what it means."
+  },
+  {
+   "object": "metric",
+   "verb": "add",
+   "design": "partly",
+   "chapter": "today",
+   "say": "Your own is made on a page in Settings. Getting other people’s is put in the Library, which has no tab for them."
+  },
+  {
+   "object": "metric",
+   "verb": "see",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "No place explains what a metric means, how it is worked out and what a good number is."
+  },
+  {
+   "object": "metric",
+   "verb": "change",
+   "design": "in",
+   "chapter": "part-formulaeditor",
+   "say": "The formula, with its answer on a real activity as you type."
+  },
+  {
+   "object": "metric",
+   "verb": "remove",
+   "design": "partly",
+   "chapter": "part-rowactions",
+   "say": "Delete on the row with Undo. It should say which charts would lose it."
+  },
+  {
+   "object": "metric",
+   "verb": "relate",
+   "design": "in",
+   "chapter": "chart-settings",
+   "say": "Used by charts, tiles, filters and formulas."
+  },
+  {
+   "object": "metric",
+   "verb": "analyse",
+   "design": "in",
+   "chapter": "trends",
+   "say": "Any metric on a chart, by adding a curve."
+  },
+  {
+   "object": "metric",
+   "verb": "share",
+   "design": "missing",
+   "chapter": "settings",
+   "say": "GC exports all metrics as a CSV file, and uploads your own. Neither export has a place in the design."
+  },
+  {
+   "object": "metric",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "settings",
+   "say": "Not needed for the definition itself."
+  },
+  {
+   "object": "metric",
+   "verb": "automate",
+   "design": "in",
+   "chapter": "settings",
+   "say": "Worked out again after a pause, once, with a line that says so."
+  },
+  {
+   "object": "filter",
+   "verb": "find",
+   "design": "in",
+   "chapter": "sidebar",
+   "say": "Kept ones are the first chips behind the filter button."
+  },
+  {
+   "object": "filter",
+   "verb": "add",
+   "design": "in",
+   "chapter": "sidebar",
+   "say": "Tap chips or write a formula, then Keep this filter."
+  },
+  {
+   "object": "filter",
+   "verb": "see",
+   "design": "in",
+   "chapter": "part-searchfield",
+   "say": "What is on stays in view as a chip, with how many are left."
+  },
+  {
+   "object": "filter",
+   "verb": "change",
+   "design": "partly",
+   "chapter": "today",
+   "say": "One line says kept filters are managed behind the filter button. How to change one is not drawn."
+  },
+  {
+   "object": "filter",
+   "verb": "remove",
+   "design": "partly",
+   "chapter": "today",
+   "say": "The same. It should say if a chart or a perspective uses it."
+  },
+  {
+   "object": "filter",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "sets",
+   "say": "A perspective or a chart can hold a filter. Neither says if it can use a kept one by name."
+  },
+  {
+   "object": "filter",
+   "verb": "analyse",
+   "design": "n/a",
+   "chapter": "sidebar",
+   "say": "It narrows what the charts show. It has nothing of its own to chart."
+  },
+  {
+   "object": "filter",
+   "verb": "share",
+   "design": "n/a",
+   "chapter": "sidebar",
+   "say": "Not needed. It travels inside a chart or a perspective."
+  },
+  {
+   "object": "filter",
+   "verb": "batch",
+   "design": "n/a",
+   "chapter": "sidebar",
+   "say": "Not needed. You have a few."
+  },
+  {
+   "object": "filter",
+   "verb": "automate",
+   "design": "in",
+   "chapter": "sidebar",
+   "say": "A new activity that fits is in it at once."
+  },
+  {
+   "object": "account",
+   "verb": "find",
+   "design": "in",
+   "chapter": "settings",
+   "say": "A page of the athlete’s, with what is connected and what could be."
+  },
+  {
+   "object": "account",
+   "verb": "add",
+   "design": "in",
+   "chapter": "today",
+   "say": "Which one, sign in, then what to send and fetch."
+  },
+  {
+   "object": "account",
+   "verb": "see",
+   "design": "in",
+   "chapter": "settings",
+   "say": "Up to date or not, and when it last looked."
+  },
+  {
+   "object": "account",
+   "verb": "change",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "Each line opens. What is inside is not drawn."
+  },
+  {
+   "object": "account",
+   "verb": "remove",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "No words about leaving a service, or what happens to what came from it."
+  },
+  {
+   "object": "account",
+   "verb": "relate",
+   "design": "partly",
+   "chapter": "settings",
+   "say": "Activities, measures and the calendar. Workouts and courses come through another door, in the Library."
+  },
+  {
+   "object": "account",
+   "verb": "analyse",
+   "design": "n/a",
+   "chapter": "settings",
+   "say": "Not needed."
+  },
+  {
+   "object": "account",
+   "verb": "share",
+   "design": "n/a",
+   "chapter": "settings",
+   "say": "It is the way things are shared, and is not shared itself."
+  },
+  {
+   "object": "account",
+   "verb": "batch",
+   "design": "partly",
+   "chapter": "part-screenimport",
+   "say": "Fetching many is a page. Sending many is said to work the same way, and is not drawn."
+  },
+  {
+   "object": "account",
+   "verb": "automate",
+   "design": "in",
+   "chapter": "settings",
+   "say": "Looks by itself, and a notice says when it needs you."
+  }
+ ],
+ "cases": [
+  {
+   "id": "ride-in",
+   "object": "activity",
+   "title": "Get today’s ride in without thinking about it",
+   "who": "A triathlete with a watch and a bike computer",
+   "when": "They come home from a ride",
+   "objects": [
+    "activity",
+    "account",
+    "session",
+    "interval"
+   ],
+   "steps": [
+    "Open GC. The account has already been looked at.",
+    "The ride is in the list, and a line says it came in.",
+    "It counts as the one that was planned.",
+    "Press how hard it felt.",
+    "Done, or press the ride to look at it."
+   ],
+   "reqs": [
+    {
+     "t": "A new activity from an account comes in without being asked for.",
+     "status": "designed",
+     "chapter": "settings",
+     "gap": ""
+    },
+    {
+     "t": "The same ride from two places comes in once.",
+     "status": "partly",
+     "chapter": "part-screenimport",
+     "gap": "Files are checked. It is not said for two accounts, such as a watch and Strava."
+    },
+    {
+     "t": "An activity pairs itself with the planned one of that day and sport, and can be unpaired.",
+     "status": "designed",
+     "chapter": "calendar",
+     "gap": ""
+    },
+    {
+     "t": "If something cannot come in, the page says which file and why.",
+     "status": "designed",
+     "chapter": "part-screenimport",
+     "gap": ""
+    }
+   ]
+  },
+  {
+   "id": "put-right",
+   "object": "activity",
+   "title": "My power has spikes. Put it right",
+   "who": "A time triallist with an old power meter",
+   "when": "A best of 1,600 W that nobody rode",
+   "objects": [
+    "activity",
+    "interval",
+    "best"
+   ],
+   "steps": [
+    "Pick the ride in Activities.",
+    "Open the Editor tab. It lists what looks wrong.",
+    "Press Power spikes and see what would change.",
+    "Keep it.",
+    "Press Ctrl+S."
+   ],
+   "reqs": [
+    {
+     "t": "The Editor says what looks wrong as soon as it opens.",
+     "status": "designed",
+     "chapter": "activity-editor",
+     "gap": ""
+    },
+    {
+     "t": "Before a fix is kept, it says what it does to your numbers.",
+     "status": "designed",
+     "chapter": "activity-editor",
+     "gap": ""
+    },
+    {
+     "t": "The recording can be put back as it was recorded.",
+     "status": "partly",
+     "chapter": "activity-editor",
+     "gap": "The button is there. It is not said if it still works after you have saved."
+    },
+    {
+     "t": "Bests, estimates and segments are worked out again once the fix is saved.",
+     "status": "partly",
+     "chapter": "settings",
+     "gap": "Said for metrics in general, and not for a fix."
+    }
+   ]
+  },
+  {
+   "id": "same-as-last",
+   "object": "activity",
+   "title": "Was that better than last time?",
+   "who": "A runner who does the same session every other week",
+   "when": "They finish 5 × 1 km",
+   "objects": [
+    "activity",
+    "interval",
+    "workout",
+    "course"
+   ],
+   "steps": [
+    "Pick today’s run in Activities.",
+    "Press Show only ones like this.",
+    "Press Compare and tick the last two.",
+    "Read the sentence, then the gauges.",
+    "Pick the repeats to compare those alone."
+   ],
+   "reqs": [
+    {
+     "t": "From any activity you can list the ones like it.",
+     "status": "designed",
+     "chapter": "part-menu",
+     "gap": ""
+    },
+    {
+     "t": "Alike can mean the same workout, the same road, or the same kind of effort.",
+     "status": "partly",
+     "chapter": "chart-ideas",
+     "gap": "Today it is a filter by details. Finding by effort is only an idea."
+    },
+    {
+     "t": "Two to five activities or intervals can be compared.",
+     "status": "designed",
+     "chapter": "activities",
+     "gap": ""
+    },
+    {
+     "t": "When it compares, it says what was different on the day: heat, wind, setup, tiredness.",
+     "status": "missing",
+     "chapter": "activities",
+     "gap": "Nothing brings these into Compare."
+    }
+   ]
+  },
+  {
+   "id": "ten-years",
+   "object": "activity",
+   "title": "Tidy ten years of files in one evening",
+   "who": "Somebody new to GC with ten years of rides",
+   "when": "The first weekend with GC",
+   "objects": [
+    "activity",
+    "field",
+    "setup",
+    "filter"
+   ],
+   "steps": [
+    "Import the folder.",
+    "Filter to the rides with no bike written down.",
+    "Tick them all.",
+    "Set the bike on all of them at once.",
+    "Fix spikes on the ones that have them.",
+    "Look at what changed, and undo if it is wrong."
+   ],
+   "reqs": [
+    {
+     "t": "You can pick every activity that a filter leaves, with one press.",
+     "status": "missing",
+     "chapter": "sidebar",
+     "gap": "Ticks are for Compare, up to five. The Editor ticks more, but only for fixes."
+    },
+    {
+     "t": "You can set one detail on many activities at once.",
+     "status": "missing",
+     "chapter": "activity-editor",
+     "gap": "GC does this in Batch Processing. The design moves only the fixes."
+    },
+    {
+     "t": "You can delete many at once, and undo it.",
+     "status": "missing",
+     "chapter": "part-menu",
+     "gap": "GC does this in Batch Processing. The design has no picking of many outside the Editor."
+    },
+    {
+     "t": "A fix on many lists how many would change before it runs.",
+     "status": "designed",
+     "chapter": "part-screenfixdata",
+     "gap": ""
+    },
+    {
+     "t": "A change to many recordings can be saved in one go.",
+     "status": "partly",
+     "chapter": "activity-editor",
+     "gap": "It waits for Ctrl+S. Saving many at once is not drawn."
+    }
+   ]
+  },
+  {
+   "id": "get-out",
+   "object": "activity",
+   "title": "Give this ride to somebody else",
+   "who": "A rider whose friend or doctor asks for the file",
+   "when": "They are asked for it",
+   "objects": [
+    "activity",
+    "interval",
+    "account"
+   ],
+   "steps": [
+    "Pick the activity.",
+    "Open ⋯ and press Save to a file.",
+    "Choose the kind of file.",
+    "Or press Send, and pick the account."
+   ],
+   "reqs": [
+    {
+     "t": "One activity can be saved to a file, in any kind that GC writes.",
+     "status": "missing",
+     "chapter": "activities",
+     "gap": "No menu in the design has it. GC has it in the Activity menu."
+    },
+    {
+     "t": "Many activities can be saved to files at once.",
+     "status": "missing",
+     "chapter": "activities",
+     "gap": "GC has it in Batch Processing."
+    },
+    {
+     "t": "One activity can be sent to an account, and it says if that failed.",
+     "status": "partly",
+     "chapter": "today",
+     "gap": "What happens after is described. Where you press is not."
+    },
+    {
+     "t": "Your metrics can be saved as a table for a spreadsheet.",
+     "status": "missing",
+     "chapter": "trends",
+     "gap": "GC has Export Metrics as CSV. The design does not mention it."
+    }
+   ]
+  },
+  {
+   "id": "by-hand",
+   "object": "activity",
+   "title": "Put in a session I did not record",
+   "who": "Somebody who swims without a watch, or lifts weights",
+   "when": "They want the week’s hours to be right",
+   "objects": [
+    "activity",
+    "session",
+    "field",
+    "load"
+   ],
+   "steps": [
+    "Press +, then Something you did.",
+    "Give the sport, the time and how hard it felt.",
+    "It appears in the calendar and the list.",
+    "The week’s total changes."
+   ],
+   "reqs": [
+    {
+     "t": "An activity can be added with only a day, a sport and a time.",
+     "status": "designed",
+     "chapter": "sidebar",
+     "gap": ""
+    },
+    {
+     "t": "A planned one can be marked as done with no recording.",
+     "status": "partly",
+     "chapter": "how",
+     "gap": "The row takes how hard it felt. Marking done without a file is not said."
+    },
+    {
+     "t": "Load is worked out from how hard it felt when there is nothing else.",
+     "status": "partly",
+     "chapter": "library",
+     "gap": "Session RPE is there as a chart. It is not said that a typed-in session gets a load."
+    }
+   ]
+  },
+  {
+   "id": "repeats-held",
+   "object": "interval",
+   "title": "Did I hold it to the last one?",
+   "who": "A time triallist after 3 × 12",
+   "when": "Straight after the session",
+   "objects": [
+    "interval",
+    "activity",
+    "workout"
+   ],
+   "steps": [
+    "Pick the ride.",
+    "Pick the three intervals in the sidebar.",
+    "Read the sentence at the top.",
+    "Look at the averages on the chart."
+   ],
+   "reqs": [
+    {
+     "t": "The sentence says if the last was as good as the first.",
+     "status": "designed",
+     "chapter": "activities",
+     "gap": ""
+    },
+    {
+     "t": "Each interval shows its own average where you look, with the average of them all.",
+     "status": "designed",
+     "chapter": "chart-ride",
+     "gap": ""
+    },
+    {
+     "t": "A session ridden from a workout has its steps as intervals, by name.",
+     "status": "partly",
+     "chapter": "train",
+     "gap": "The after page shows each step. It is not said that they become intervals."
+    }
+   ]
+  },
+  {
+   "id": "mark-test",
+   "object": "interval",
+   "title": "That was all out. Count it as a test",
+   "who": "A rider who does 20 minutes flat out on a hill",
+   "when": "They finish an all-out effort",
+   "objects": [
+    "interval",
+    "activity",
+    "threshold",
+    "estimate",
+    "best"
+   ],
+   "steps": [
+    "Pick the ride and the stretch.",
+    "Keep it as an interval.",
+    "Press Count it as a test.",
+    "Critical Power shows it as a diamond.",
+    "Zones offers the new number, and says where it came from."
+   ],
+   "reqs": [
+    {
+     "t": "Any interval can be marked as a test, and unmarked.",
+     "status": "missing",
+     "chapter": "critical-power",
+     "gap": "Tests are shown and used. GC marks them on a right-click, and the design leaves it out."
+    },
+    {
+     "t": "Critical Power can be fitted to tests alone.",
+     "status": "designed",
+     "chapter": "critical-power",
+     "gap": ""
+    },
+    {
+     "t": "A new CP is offered and never put in by itself.",
+     "status": "designed",
+     "chapter": "settings",
+     "gap": ""
+    },
+    {
+     "t": "Every test you have done can be seen in one list, by date.",
+     "status": "missing",
+     "chapter": "ready",
+     "gap": "Am I ready shows the ones behind an event. There is no full list."
+    }
+   ]
+  },
+  {
+   "id": "my-climb",
+   "object": "segment",
+   "title": "How do I do on my usual climb?",
+   "who": "A rider with one hill near home",
+   "when": "They ride it again and it felt fast",
+   "objects": [
+    "segment",
+    "interval",
+    "activity",
+    "course"
+   ],
+   "steps": [
+    "Pick a ride with the climb in it.",
+    "Drag along the climb on the map.",
+    "Press Look for this in every activity.",
+    "Each time you rode it is found, old ones too.",
+    "See your times by date, with power, weight and wind."
+   ],
+   "reqs": [
+    {
+     "t": "A stretch with GPS can be kept as a segment from the map, a chart or an interval.",
+     "status": "missing",
+     "chapter": "part-routemap",
+     "gap": "The bar offers an interval only."
+    },
+    {
+     "t": "A new segment is looked for in every old activity, with a line that says how far it is.",
+     "status": "missing",
+     "chapter": "activities",
+     "gap": "Not in the design. GC does the search."
+    },
+    {
+     "t": "You can see every time you rode a segment, in a season or ever.",
+     "status": "missing",
+     "chapter": "today",
+     "gap": "GC does it by dropping one on Compare. The design describes that window wrongly, and Compare stops at five."
+    },
+    {
+     "t": "Segments show under the activity, after yours and the best powers.",
+     "status": "missing",
+     "chapter": "activities",
+     "gap": "The drawing has two groups, and this would be the third."
+    }
+   ]
+  },
+  {
+   "id": "tidy-segments",
+   "object": "segment",
+   "title": "Clear out segments I no longer care about",
+   "who": "A rider who moved house",
+   "when": "The list under each ride is full of old hills",
+   "objects": [
+    "segment",
+    "activity"
+   ],
+   "steps": [
+    "Open Library, then Routes.",
+    "Choose Segments.",
+    "Pick one and see when you last rode it.",
+    "Remove it, or rename it."
+   ],
+   "reqs": [
+    {
+     "t": "All segments can be seen, renamed and removed in one place.",
+     "status": "missing",
+     "chapter": "library",
+     "gap": "No list exists. In GC you have to find a ride that has it first."
+    },
+    {
+     "t": "Removing one takes it off every activity and leaves the recordings alone.",
+     "status": "missing",
+     "chapter": "library",
+     "gap": "Not described."
+    }
+   ]
+  },
+  {
+   "id": "own-detail",
+   "object": "field",
+   "title": "Keep a note of what I ate on each long ride",
+   "who": "A triathlete practising food for race day",
+   "when": "Home asks if they managed 75 g an hour",
+   "objects": [
+    "field",
+    "activity",
+    "event",
+    "chart"
+   ],
+   "steps": [
+    "Open Details on the ride.",
+    "Press Add a detail, and name it.",
+    "Say it is a number, in grams an hour.",
+    "Fill it in today, and it is there on every long ride.",
+    "Put it on a chart in Trends."
+   ],
+   "reqs": [
+    {
+     "t": "A new detail can be made from the activity you are looking at.",
+     "status": "missing",
+     "chapter": "part-propertylist",
+     "gap": "You have to go to Settings, then Activity details."
+    },
+    {
+     "t": "Any number detail can be drawn over time without a formula.",
+     "status": "partly",
+     "chapter": "chart-settings",
+     "gap": "Add a curve finds metrics, bests, estimates and measures. Details are not in the list."
+    },
+    {
+     "t": "What Home asks after a long ride is kept in a detail you can see and change.",
+     "status": "partly",
+     "chapter": "home",
+     "gap": "The question is there. Where the answer goes is not said."
+    },
+    {
+     "t": "A detail can be shown for one sport only.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "The Activity details page is not described."
+    }
+   ]
+  },
+  {
+   "id": "shoe-miles",
+   "object": "field",
+   "title": "How far have these shoes gone?",
+   "who": "A runner with two pairs of shoes",
+   "when": "A sore shin, or a worn sole",
+   "objects": [
+    "field",
+    "activity",
+    "setup",
+    "account"
+   ],
+   "steps": [
+    "Open your details, then Bikes and shoes.",
+    "See each pair with its distance and when it was new.",
+    "Mark the old pair as finished with.",
+    "Add the new pair, and make it the usual one for runs.",
+    "New runs are given it."
+   ],
+   "reqs": [
+    {
+     "t": "Each bike or pair of shoes is a thing with a name, a date and a distance that adds up by itself.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "There is a page called Bike in a picture. The rest is one word in the details."
+    },
+    {
+     "t": "A new activity is given your usual bike or shoes for that sport, and you can change it.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "GC can fill in a default. The design does not mention it."
+    },
+    {
+     "t": "The bike or shoes named by Strava are matched to yours.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "GC writes the name into Equipment when it fetches the ride. Nothing links it to a thing."
+    },
+    {
+     "t": "It can tell you when a part reaches a distance that you set.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "Not in GC or the design."
+    }
+   ]
+  },
+  {
+   "id": "something-tonight",
+   "object": "workout",
+   "title": "I have an hour. Give me something that fits",
+   "who": "A parent with a trainer and an hour",
+   "when": "The planned one is too long tonight",
+   "objects": [
+    "workout",
+    "session",
+    "load",
+    "threshold",
+    "sensor"
+   ],
+   "steps": [
+    "Open Train. What is planned is at the top.",
+    "Press Shorter, or Choose from the Library.",
+    "Filter to under 60 minutes and the same aim.",
+    "See how hard it is for you today.",
+    "Press Ride it."
+   ],
+   "reqs": [
+    {
+     "t": "Shorter, longer, easier and harder versions of the planned one are beside it.",
+     "status": "designed",
+     "chapter": "train",
+     "gap": ""
+    },
+    {
+     "t": "You can find a workout by time and by what it is for.",
+     "status": "designed",
+     "chapter": "library",
+     "gap": ""
+    },
+    {
+     "t": "It says before you start if you can finish it.",
+     "status": "designed",
+     "chapter": "train",
+     "gap": ""
+    },
+    {
+     "t": "Riding another in its place still counts as the planned one, if you say so.",
+     "status": "partly",
+     "chapter": "train",
+     "gap": "It says so when you ride the same one early. It is not said for a different one."
+    }
+   ]
+  },
+  {
+   "id": "write-one",
+   "object": "workout",
+   "title": "Write down the session I have in my head",
+   "who": "A time triallist who knows what they want",
+   "when": "They plan next week",
+   "objects": [
+    "workout",
+    "threshold",
+    "session"
+   ],
+   "steps": [
+    "Open Train, then Editor.",
+    "Add a warm up and six repeats.",
+    "Drag the power until W′bal says you can just do it.",
+    "Name it, and press Done.",
+    "Put it on Tuesday."
+   ],
+   "reqs": [
+    {
+     "t": "Steps can be drawn, typed or changed as numbers, and stay in step.",
+     "status": "designed",
+     "chapter": "workout-editor",
+     "gap": ""
+    },
+    {
+     "t": "It shows where you would run out as you work.",
+     "status": "designed",
+     "chapter": "workout-editor",
+     "gap": ""
+    },
+    {
+     "t": "A workout can be put on a day from the editor.",
+     "status": "partly",
+     "chapter": "library",
+     "gap": "You can from the Library. The editor has only Done."
+    },
+    {
+     "t": "A workout can be made from a ride you did.",
+     "status": "partly",
+     "chapter": "workout-editor",
+     "gap": "Promised from ⋯, and not drawn."
+    }
+   ]
+  },
+  {
+   "id": "run-session",
+   "object": "workout",
+   "title": "Write my run session in pace, not watts",
+   "who": "A runner, or a triathlete on a run day",
+   "when": "They plan 5 × 1 km",
+   "objects": [
+    "workout",
+    "session",
+    "threshold"
+   ],
+   "steps": [
+    "Open the Editor and choose Run.",
+    "Add 5 repeats of 1 km at 4:20.",
+    "Say easy jogging between.",
+    "Put it on Tuesday.",
+    "After the run, see each repeat against what was asked."
+   ],
+   "reqs": [
+    {
+     "t": "A workout has a sport, and its steps use pace for runs and swims.",
+     "status": "missing",
+     "chapter": "workout-editor",
+     "gap": "The editor has only watts, or a share of CP. The plan already shows runs and swims with steps."
+    },
+    {
+     "t": "A step can be a distance as well as a time.",
+     "status": "partly",
+     "chapter": "workout-editor",
+     "gap": "Distance and hills is in ⋯ and not drawn. It is meant for the trainer."
+    },
+    {
+     "t": "A pace workout follows your critical pace, as a power one follows your CP.",
+     "status": "missing",
+     "chapter": "workout-editor",
+     "gap": "Only CP is mentioned."
+    },
+    {
+     "t": "After a run or a swim, each step is shown against what was asked.",
+     "status": "missing",
+     "chapter": "how",
+     "gap": "Only a ride done in Train gets this."
+    }
+   ]
+  },
+  {
+   "id": "take-outside",
+   "object": "workout",
+   "title": "Do this one outside",
+   "who": "A rider when the sun comes out",
+   "when": "The trainer session is planned, and it is 20 degrees",
+   "objects": [
+    "workout",
+    "session",
+    "account",
+    "activity"
+   ],
+   "steps": [
+    "Pick the planned session.",
+    "Press Take it outside.",
+    "Send it to the watch or bike computer, or save it as a file.",
+    "Ride it.",
+    "It comes back and is matched, with each step beside what was asked."
+   ],
+   "reqs": [
+    {
+     "t": "A workout can be put on a watch or a bike computer.",
+     "status": "missing",
+     "chapter": "workout-editor",
+     "gap": "It writes erg, mrc and zwo, which most watches cannot read. GC cannot do it either."
+    },
+    {
+     "t": "An activity recorded outside is compared with the steps of the workout it was planned from.",
+     "status": "partly",
+     "chapter": "how",
+     "gap": "Planned beside done is there. Step by step is only for a ride in Train."
+    }
+   ]
+  },
+  {
+   "id": "harder-again",
+   "object": "workout",
+   "title": "Is this session getting easier for me?",
+   "who": "Somebody building back after illness",
+   "when": "They ride 3 × 12 for the fourth time",
+   "objects": [
+    "workout",
+    "activity",
+    "interval",
+    "threshold"
+   ],
+   "steps": [
+    "Open the workout in Train or the Library.",
+    "See every time you did it.",
+    "Compare the first and the last.",
+    "Read heart rate and how it felt at the same watts.",
+    "Press Harder one, or stay."
+   ],
+   "reqs": [
+    {
+     "t": "A workout lists every activity that was done from it.",
+     "status": "missing",
+     "chapter": "library",
+     "gap": "It shows the last time only."
+    },
+    {
+     "t": "An activity remembers which workout it was ridden from.",
+     "status": "partly",
+     "chapter": "train",
+     "gap": "It is paired with the plan. A workout ridden without a plan is not said to be remembered."
+    },
+    {
+     "t": "If the watts went up because your CP did, it says so.",
+     "status": "missing",
+     "chapter": "library",
+     "gap": "Nothing covers this, and the comparison would mislead."
+    }
+   ]
+  },
+  {
+   "id": "race-road-home",
+   "object": "course",
+   "title": "Ride my race course at home",
+   "who": "A triathlete ten weeks out",
+   "when": "The course is published",
+   "objects": [
+    "course",
+    "event",
+    "sensor",
+    "activity"
+   ],
+   "steps": [
+    "Import the gpx in the Library, or drop it on GC.",
+    "Check its height and distance.",
+    "Link it to the event.",
+    "Pick it in Train and press Ride it.",
+    "The trainer follows the hills."
+   ],
+   "reqs": [
+    {
+     "t": "A course brought in once is there in Train, Aero and the event.",
+     "status": "partly",
+     "chapter": "library",
+     "gap": "The Library and Aero show two lists with different names."
+    },
+    {
+     "t": "You can ride part of a course, such as the last 30 km.",
+     "status": "missing",
+     "chapter": "train",
+     "gap": "Not described. A 90 km bike leg is too long for most evenings."
+    },
+    {
+     "t": "The height of a course can be smoothed or looked up again.",
+     "status": "missing",
+     "chapter": "library",
+     "gap": "The Editor can do this for an activity, and nothing does it for a course."
+    },
+    {
+     "t": "The hills can be turned down.",
+     "status": "designed",
+     "chapter": "train",
+     "gap": ""
+    }
+   ]
+  },
+  {
+   "id": "road-from-ride",
+   "object": "course",
+   "title": "Make a course from a ride I did",
+   "who": "A time triallist who rides the course once",
+   "when": "They have ridden the club course",
+   "objects": [
+    "course",
+    "activity",
+    "raceplan"
+   ],
+   "steps": [
+    "Pick the ride in Activities.",
+    "Press Keep the road as a course.",
+    "Trim the ride to the start.",
+    "Name it. It is in the Library.",
+    "Open it in Pacing."
+   ],
+   "reqs": [
+    {
+     "t": "Any activity with GPS can be kept as a course.",
+     "status": "missing",
+     "chapter": "open",
+     "gap": "An open question. GC can already open its own activity files as a road to ride."
+    },
+    {
+     "t": "A course can be cut to where the race starts and ends.",
+     "status": "missing",
+     "chapter": "library",
+     "gap": "Trimming exists for an activity only."
+    },
+    {
+     "t": "The course keeps a link to the ride it came from.",
+     "status": "missing",
+     "chapter": "library",
+     "gap": "Not described."
+    }
+   ]
+  },
+  {
+   "id": "every-time",
+   "object": "course",
+   "title": "Show me every time I rode this course",
+   "who": "A time triallist on a weekly club course",
+   "when": "After a club ten",
+   "objects": [
+    "course",
+    "activity",
+    "setup",
+    "measure",
+    "segment"
+   ],
+   "steps": [
+    "Open the course in the Library.",
+    "See each time you rode it, by date.",
+    "See power, wind and setup beside each time.",
+    "Tick two and compare them."
+   ],
+   "reqs": [
+    {
+     "t": "An activity that follows a course is linked to it by itself.",
+     "status": "missing",
+     "chapter": "library",
+     "gap": "The Library shows Last done, and nothing says how it knows."
+    },
+    {
+     "t": "A course shows every time you rode it, outside and at home, kept apart.",
+     "status": "missing",
+     "chapter": "library",
+     "gap": "Only the last date is there."
+    },
+    {
+     "t": "Two rides of one course are compared by place on the road, and not only by the clock.",
+     "status": "partly",
+     "chapter": "today",
+     "gap": "One line about dropping says compare by route or by time. It is not in Compare as drawn."
+    }
+   ]
+  },
+  {
+   "id": "find-meter",
+   "object": "sensor",
+   "title": "Get on and ride, with the right numbers",
+   "who": "Anyone with a trainer and pedals that both give power",
+   "when": "They sit on the trainer",
+   "objects": [
+    "sensor",
+    "workout",
+    "activity",
+    "athlete"
+   ],
+   "steps": [
+    "Open Train. The last ones used are found.",
+    "See live power, and which device it comes from.",
+    "Change it if it is the wrong one.",
+    "Press Ride it."
+   ],
+   "reqs": [
+    {
+     "t": "For each reading you can choose the device, and it is remembered.",
+     "status": "designed",
+     "chapter": "train",
+     "gap": ""
+    },
+    {
+     "t": "If one drops out, the next takes over and it says so.",
+     "status": "designed",
+     "chapter": "train",
+     "gap": ""
+    },
+    {
+     "t": "Two athletes on one computer each keep their own choice.",
+     "status": "partly",
+     "chapter": "files",
+     "gap": "The choice is kept with the athlete, but the page is in the app’s settings. It should say whose it is."
+    }
+   ]
+  },
+  {
+   "id": "meters-differ",
+   "object": "sensor",
+   "title": "Is my power the same on both bikes?",
+   "who": "A triathlete with a meter on each bike",
+   "when": "CP jumps 12 W with a change of bike",
+   "objects": [
+    "sensor",
+    "activity",
+    "threshold",
+    "best"
+   ],
+   "steps": [
+    "Pick a ride.",
+    "See in Details which meter it was.",
+    "Look at your bests by meter.",
+    "Turn one up or down by a few percent on all its rides."
+   ],
+   "reqs": [
+    {
+     "t": "Each activity says which meter its power came from.",
+     "status": "partly",
+     "chapter": "part-propertylist",
+     "gap": "GC keeps Device and Device Info as words. The design does not show it."
+    },
+    {
+     "t": "Bests and CP can be filtered to one meter.",
+     "status": "partly",
+     "chapter": "sidebar",
+     "gap": "You can filter by another detail, if it was written down."
+    },
+    {
+     "t": "Power can be turned up or down on every ride from one meter.",
+     "status": "partly",
+     "chapter": "activity-editor",
+     "gap": "The fix and On others too are there. Picking all the rides from one meter is not."
+    }
+   ]
+  },
+  {
+   "id": "which-faster",
+   "object": "setup",
+   "title": "Which position is faster?",
+   "who": "A time triallist with a new helmet",
+   "when": "A quiet morning on a flat loop",
+   "objects": [
+    "setup",
+    "activity",
+    "interval"
+   ],
+   "steps": [
+    "Ride laps in one setup, then the other.",
+    "Pick the ride in Aero.",
+    "Say which laps were which.",
+    "Read the difference, and leave out the lap that does not fit.",
+    "Keep this result."
+   ],
+   "reqs": [
+    {
+     "t": "It says the difference between two setups, and how sure it is.",
+     "status": "designed",
+     "chapter": "aerolab",
+     "gap": ""
+    },
+    {
+     "t": "It names the lap to doubt, and never leaves it out by itself.",
+     "status": "designed",
+     "chapter": "aerolab",
+     "gap": ""
+    },
+    {
+     "t": "A kept result goes to the ride and to the setup.",
+     "status": "designed",
+     "chapter": "aerolab",
+     "gap": ""
+    },
+    {
+     "t": "It offers the names you already have, so one setup does not become two.",
+     "status": "missing",
+     "chapter": "aerolab",
+     "gap": "Names are typed. Nothing guards against Bars and bars."
+    }
+   ]
+  },
+  {
+   "id": "what-i-rode",
+   "object": "setup",
+   "title": "Say which bike and kit I rode",
+   "who": "A rider with a winter bike and a race bike",
+   "when": "They swap bikes in March",
+   "objects": [
+    "setup",
+    "activity",
+    "field"
+   ],
+   "steps": [
+    "Open Details on the ride.",
+    "Press Setup, and pick from your list.",
+    "Tick the other rides since March and set them too.",
+    "Make it the usual one from today."
+   ],
+   "reqs": [
+    {
+     "t": "Any activity can name its setup, and not only one that tested it.",
+     "status": "missing",
+     "chapter": "activities",
+     "gap": "A free line called Shoes or bike is drawn. It is not linked to setups."
+    },
+    {
+     "t": "Work from speed, and Aerolab, start from the setup of that ride.",
+     "status": "partly",
+     "chapter": "settings",
+     "gap": "They start from the usual one, whatever you rode."
+    },
+    {
+     "t": "A setup can be given to many rides at once.",
+     "status": "missing",
+     "chapter": "activities",
+     "gap": "Not described."
+    }
+   ]
+  },
+  {
+   "id": "retire-setup",
+   "object": "setup",
+   "title": "I sold that bike. Stop offering it",
+   "who": "A rider with six setups in the list",
+   "when": "They sell the old bike",
+   "objects": [
+    "setup",
+    "activity",
+    "raceplan"
+   ],
+   "steps": [
+    "Open All your setups in Aero.",
+    "Pick the old one.",
+    "Press Finished with.",
+    "It leaves the lists and stays on the old rides."
+   ],
+   "reqs": [
+    {
+     "t": "A setup can be retired without losing its history or its rides.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "Only runs can be switched off, one at a time."
+    },
+    {
+     "t": "Setups can be added, changed and retired inside Aero.",
+     "status": "partly",
+     "chapter": "v-aero",
+     "gap": "The link leaves Aero for the athlete’s Aero page."
+    }
+   ]
+  },
+  {
+   "id": "make-raceplan",
+   "object": "raceplan",
+   "title": "How hard should I ride each part?",
+   "who": "A time triallist on a hilly 24 km",
+   "when": "The week of the race",
+   "objects": [
+    "raceplan",
+    "course",
+    "setup",
+    "threshold",
+    "event"
+   ],
+   "steps": [
+    "Open the event, and press Plan the bike.",
+    "Pacing opens with its course, your usual setup and your CP.",
+    "Set the wind and how much to keep back.",
+    "Read the plan, and press A few for one you can remember.",
+    "Keep this plan. It is on the event."
+   ],
+   "reqs": [
+    {
+     "t": "Pacing starts from the course, the setup and the zones you have.",
+     "status": "partly",
+     "chapter": "pacing",
+     "gap": "It takes a CdA number. It does not name the setup, and does not start from the event."
+    },
+    {
+     "t": "A plan is kept, with the numbers it was made from and the day it was made.",
+     "status": "missing",
+     "chapter": "files",
+     "gap": "Keep this plan has nowhere to go. The list of new data has no race plans in it."
+    },
+    {
+     "t": "An event shows its race plan, and takes its bike numbers from it.",
+     "status": "missing",
+     "chapter": "event",
+     "gap": "The event has its own typed watts, so the two can disagree."
+    },
+    {
+     "t": "It says what happens if your legs are worse on the day.",
+     "status": "designed",
+     "chapter": "pacing",
+     "gap": ""
+    }
+   ]
+  },
+  {
+   "id": "wind-changed",
+   "object": "raceplan",
+   "title": "The forecast changed. Do it again",
+   "who": "A triathlete the night before",
+   "when": "The wind goes round to the west",
+   "objects": [
+    "raceplan",
+    "event",
+    "course"
+   ],
+   "steps": [
+    "Open the event and its race plan.",
+    "Change the wind.",
+    "See what changed, part by part.",
+    "Keep it as the new plan, or go back to the first."
+   ],
+   "reqs": [
+    {
+     "t": "A kept plan can be opened again and changed.",
+     "status": "missing",
+     "chapter": "pacing",
+     "gap": "A kept plan cannot be found again."
+    },
+    {
+     "t": "It says when your CP, weight or setup has changed since the plan was made.",
+     "status": "missing",
+     "chapter": "pacing",
+     "gap": "Not described."
+    },
+    {
+     "t": "More than one plan can be kept for one event, such as wet and dry.",
+     "status": "missing",
+     "chapter": "pacing",
+     "gap": "There is a switch for Dry and Wet, and nothing about keeping both."
+    }
+   ]
+  },
+  {
+   "id": "carry-it",
+   "object": "raceplan",
+   "title": "Take the plan with me on the day",
+   "who": "A triathlete packing the night before",
+   "when": "They tape a note to the top tube",
+   "objects": [
+    "raceplan",
+    "event",
+    "course"
+   ],
+   "steps": [
+    "Open the race plan.",
+    "Choose A few, or Big ones.",
+    "Press Print a strip, or Save for a bike computer.",
+    "Stick it on the bike."
+   ],
+   "reqs": [
+    {
+     "t": "A plan can be cut down to a few numbers that you can remember.",
+     "status": "designed",
+     "chapter": "pacing",
+     "gap": ""
+    },
+    {
+     "t": "A plan can be printed small enough for a bike.",
+     "status": "missing",
+     "chapter": "pacing",
+     "gap": "Nothing prints it."
+    },
+    {
+     "t": "A plan can be saved in a form a bike computer can follow.",
+     "status": "missing",
+     "chapter": "pacing",
+     "gap": "Not mentioned. Which files work needs looking into."
+    }
+   ]
+  },
+  {
+   "id": "practise-plan",
+   "object": "raceplan",
+   "title": "Practise the race plan on the trainer",
+   "who": "A time triallist three weeks out",
+   "when": "A free hour and a course with hills",
+   "objects": [
+    "raceplan",
+    "course",
+    "workout",
+    "sensor",
+    "activity"
+   ],
+   "steps": [
+    "Open the race plan.",
+    "Press Ride it. Train opens with the course and the plan.",
+    "See what to hold, and what is next.",
+    "Drop behind, and it plans the rest again.",
+    "After, see each part against the plan."
+   ],
+   "reqs": [
+    {
+     "t": "A race plan can be ridden in Train, with what to hold on each part.",
+     "status": "partly",
+     "chapter": "train2",
+     "gap": "Drawn, but only in version 2."
+    },
+    {
+     "t": "It can be ridden again to race the last time.",
+     "status": "partly",
+     "chapter": "train2",
+     "gap": "Also version 2."
+    },
+    {
+     "t": "After the ride it shows each part, planned and done.",
+     "status": "missing",
+     "chapter": "train",
+     "gap": "The after page knows workout steps, and not parts of a road."
+    }
+   ]
+  },
+  {
+   "id": "how-plan-went",
+   "object": "raceplan",
+   "title": "Did I ride to the plan, and did it work?",
+   "who": "A time triallist the evening after",
+   "when": "The race is in GC",
+   "objects": [
+    "raceplan",
+    "activity",
+    "event",
+    "setup",
+    "estimate"
+   ],
+   "steps": [
+    "Open the race in Activities.",
+    "Press Beside the plan.",
+    "See where you gained and lost time.",
+    "See how much was legs, wind and holding the position.",
+    "Keep a note for next time."
+   ],
+   "reqs": [
+    {
+     "t": "A race is linked to its event and its race plan.",
+     "status": "partly",
+     "chapter": "event",
+     "gap": "The event has its activity on the day. The plan is not in the link."
+    },
+    {
+     "t": "Planned and done are compared part by part, by place on the road.",
+     "status": "missing",
+     "chapter": "pacing",
+     "gap": "Not drawn. The design says itself that no plan has been checked with a real ride."
+    },
+    {
+     "t": "The plan can be run again with the real wind and the real power.",
+     "status": "missing",
+     "chapter": "pacing",
+     "gap": "Not described."
+    }
+   ]
+  },
+  {
+   "id": "chart-for-question",
+   "object": "chart",
+   "title": "Find a chart that answers this",
+   "who": "Somebody new to GC",
+   "when": "They wonder if they are getting fitter",
+   "objects": [
+    "chart",
+    "perspective"
+   ],
+   "steps": [
+    "Press + at the end of the tabs.",
+    "Pick Am I getting fitter?",
+    "Look at each one with your own data in it.",
+    "Add it, and go back."
+   ],
+   "reqs": [
+    {
+     "t": "Charts can be found by the question they answer.",
+     "status": "designed",
+     "chapter": "library",
+     "gap": ""
+    },
+    {
+     "t": "A chart is drawn with your own data before you add it.",
+     "status": "designed",
+     "chapter": "library",
+     "gap": ""
+    },
+    {
+     "t": "If a chart needs something you do not record, it says so in the Library.",
+     "status": "partly",
+     "chapter": "chart-empty",
+     "gap": "A chart says it once open. It is not said for the Library."
+    }
+   ]
+  },
+  {
+   "id": "share-chart",
+   "object": "chart",
+   "title": "Give my chart to other people",
+   "who": "A long-time user who writes formulas",
+   "when": "Somebody on the forum asks",
+   "objects": [
+    "chart",
+    "metric",
+    "account"
+   ],
+   "steps": [
+    "Pick your chart in the Library.",
+    "Press Save to a file, or Share with everyone.",
+    "Write a line about what it answers.",
+    "Change it or take it back later."
+   ],
+   "reqs": [
+    {
+     "t": "A chart of yours can be saved to a file and shared.",
+     "status": "partly",
+     "chapter": "today",
+     "gap": "Only a line about looking after what you shared. The Library picture shows Import and New chart."
+    },
+    {
+     "t": "A chart that uses your own metric takes the metric with it.",
+     "status": "missing",
+     "chapter": "library",
+     "gap": "Not mentioned. Without it the chart is blank for the other person."
+    }
+   ]
+  },
+  {
+   "id": "look-for-runs",
+   "object": "perspective",
+   "title": "Show me run charts when I look at a run",
+   "who": "A triathlete with three sports",
+   "when": "They go from a ride to a run",
+   "objects": [
+    "perspective",
+    "chart",
+    "filter",
+    "activity"
+   ],
+   "steps": [
+    "Open the perspectives menu.",
+    "Press New perspective and name it Track.",
+    "Say it is for runs.",
+    "Add the charts you want.",
+    "Pick a run, and it comes up."
+   ],
+   "reqs": [
+    {
+     "t": "A perspective can come up by itself for a sport.",
+     "status": "designed",
+     "chapter": "sets",
+     "gap": ""
+    },
+    {
+     "t": "It can come up for more than a sport, such as races or indoor rides.",
+     "status": "partly",
+     "chapter": "sets",
+     "gap": "The rule from GC is kept, and only sports are drawn."
+    },
+    {
+     "t": "Changing by itself never moves you from one you chose by hand for this activity.",
+     "status": "missing",
+     "chapter": "sets",
+     "gap": "Not said, and it will annoy people."
+    }
+   ]
+  },
+  {
+   "id": "trust-number",
+   "object": "metric",
+   "title": "What does this number mean?",
+   "who": "Somebody back after two years",
+   "when": "They see a load of 95 and wonder",
+   "objects": [
+    "metric",
+    "activity",
+    "threshold"
+   ],
+   "steps": [
+    "Point at the number.",
+    "Read what it means in a sentence.",
+    "Press it to see how it was worked out, and with which CP.",
+    "Change it by hand if it is wrong."
+   ],
+   "reqs": [
+    {
+     "t": "Every metric has a plain sentence and its unit.",
+     "status": "designed",
+     "chapter": "part-picker",
+     "gap": ""
+    },
+    {
+     "t": "Each number can show how it was worked out for this activity, with the zones that were used.",
+     "status": "missing",
+     "chapter": "activities",
+     "gap": "Opening every verdict is a rule for Home. A plain metric has no such page."
+    },
+    {
+     "t": "A number changed by hand says so, with a way back.",
+     "status": "designed",
+     "chapter": "activities",
+     "gap": ""
+    }
+   ]
+  },
+  {
+   "id": "own-metric",
+   "object": "metric",
+   "title": "Work out a number of my own",
+   "who": "A keen user with an idea about fading",
+   "when": "They want how far heart rate drifts in the second half",
+   "objects": [
+    "metric",
+    "chart",
+    "activity"
+   ],
+   "steps": [
+    "Open Settings, then Metrics.",
+    "Press Add, and write it in the box.",
+    "See the answer on a real activity.",
+    "Keep it. It is worked out for all of them.",
+    "Pick it for any chart."
+   ],
+   "reqs": [
+    {
+     "t": "A formula shows its answer on an activity as you type.",
+     "status": "designed",
+     "chapter": "part-formulaeditor",
+     "gap": ""
+    },
+    {
+     "t": "Your own metric is found in every picker, beside the built-in ones.",
+     "status": "designed",
+     "chapter": "part-picker",
+     "gap": ""
+    },
+    {
+     "t": "Removing it says first which charts and filters use it.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "Not described."
+    }
+   ]
+  },
+  {
+   "id": "keep-looking",
+   "object": "filter",
+   "title": "Keep that search so I do not build it again",
+   "who": "A triathlete who looks at long hilly rides",
+   "when": "The third time they tap the same chips",
+   "objects": [
+    "filter",
+    "activity",
+    "perspective",
+    "chart"
+   ],
+   "steps": [
+    "Press the filter button and tap what you want.",
+    "Press Keep this filter and name it.",
+    "It is the first chip next time.",
+    "Use it on a chart or a perspective too."
+   ],
+   "reqs": [
+    {
+     "t": "What is on can be kept with a name in one press.",
+     "status": "designed",
+     "chapter": "sidebar",
+     "gap": ""
+    },
+    {
+     "t": "A chart or a perspective can use a kept filter by name.",
+     "status": "partly",
+     "chapter": "sets",
+     "gap": "A perspective can hold a filter. That it can be a kept one is not said."
+    },
+    {
+     "t": "If a kept filter changes, whatever uses it changes too, and it says what that is.",
+     "status": "missing",
+     "chapter": "today",
+     "gap": "Not described."
+    }
+   ]
+  },
+  {
+   "id": "stopped-sending",
+   "object": "account",
+   "title": "My weight stopped coming in",
+   "who": "Anyone with scales online",
+   "when": "They notice the weight is three weeks old",
+   "objects": [
+    "account",
+    "measure",
+    "activity"
+   ],
+   "steps": [
+    "See the dot behind the initials.",
+    "Open Accounts. It says which one stopped, and when.",
+    "Sign in again.",
+    "It fetches what was missed."
+   ],
+   "reqs": [
+    {
+     "t": "An account that stops says so, with the day it stopped and what to do.",
+     "status": "designed",
+     "chapter": "settings",
+     "gap": ""
+    },
+    {
+     "t": "After signing in again it fetches what it missed.",
+     "status": "partly",
+     "chapter": "settings",
+     "gap": "Not said."
+    }
+   ]
+  },
+  {
+   "id": "leave-service",
+   "object": "account",
+   "title": "I am leaving Strava. Keep my rides",
+   "who": "A rider who cancels a service",
+   "when": "The price goes up",
+   "objects": [
+    "account",
+    "activity"
+   ],
+   "steps": [
+    "Open Accounts and pick it.",
+    "See what comes from it, and what is sent to it.",
+    "Fetch anything not here yet.",
+    "Press Disconnect. Everything here stays."
+   ],
+   "reqs": [
+    {
+     "t": "Each account shows what it sends and what it fetches, by kind.",
+     "status": "partly",
+     "chapter": "today",
+     "gap": "Asked when you add it. The page for one account is not drawn."
+    },
+    {
+     "t": "Disconnecting keeps all that came from it, and says so.",
+     "status": "missing",
+     "chapter": "settings",
+     "gap": "Not described."
+    }
+   ]
+  }
+ ],
+ "opps": [
+  {
+   "n": "What is this kit worth on my course?",
+   "objects": [
+    "setup",
+    "course",
+    "raceplan",
+    "event",
+    "threshold"
+   ],
+   "what": "On the event, line up your setups and run each over its real course, with your legs and the wind. It says: deep wheels save 38 seconds here, give or take 20. Pacing and setups already have all it needs.",
+   "who": "Time triallists and triathletes choosing wheels, helmet and position before a race",
+   "size": "S",
+   "needs": "Checking Pacing against real rides first. The seconds above are made up."
+  },
+  {
+   "n": "The plan beside the race",
+   "objects": [
+    "raceplan",
+    "activity",
+    "course",
+    "setup",
+    "event"
+   ],
+   "what": "After the race, lay what you rode over the plan by place on the road. Say where the time went: legs, wind, or sitting up. What it learns goes into the next plan, and it is how Pacing gets proved.",
+   "who": "Anyone who races with power, and GC itself",
+   "size": "M",
+   "needs": "Research: how well time can be split between legs, wind and position from one ride"
+  },
+  {
+   "n": "Every time on this road",
+   "objects": [
+    "course",
+    "segment",
+    "activity",
+    "setup",
+    "measure"
+   ],
+   "what": "Link each activity to the course or segment it followed. Then a road has a history: time, power, weight, setup and wind, side by side. The club ten becomes a record of your season.",
+   "who": "Time triallists, hill climbers and runners with a usual loop",
+   "size": "M",
+   "needs": "Trying the GPS search on ten years of files for speed. Wind and weather are not in most recordings."
+  },
+  {
+   "n": "The hard bit of the race as a workout",
+   "objects": [
+    "raceplan",
+    "course",
+    "workout",
+    "session"
+   ],
+   "what": "Drag over the two climbs in a race plan and press Make a workout. It has the watts, the time and the rest between them that the race will have. Put it on three Tuesdays.",
+   "who": "Triathletes and time triallists who train on a turbo",
+   "size": "S",
+   "needs": ""
+  },
+  {
+   "n": "Kit that adds itself up",
+   "objects": [
+    "activity",
+    "setup",
+    "field",
+    "account"
+   ],
+   "what": "Bikes, shoes, wheels and tyres become things with a date and a distance that grows. Tyres get a Crr with an age. A new pair of shoes or a new meter puts a mark on your charts, so a jump has a reason.",
+   "who": "Runners first, then anyone with more than one bike",
+   "size": "M",
+   "needs": "A small new file, and a way to match names already in the Equipment field"
+  },
+  {
+   "n": "Your usual hill as a quiet test",
+   "objects": [
+    "segment",
+    "interval",
+    "activity",
+    "estimate"
+   ],
+   "what": "You ride the same climb most weeks. Compare heart rate at the same watts, on days of like heat, and show if it is moving. It says a little, often, without a test day.",
+   "who": "People who hate testing, and anyone coming back from illness",
+   "size": "M",
+   "needs": "Research: how much heart rate moves from day to day, and what counts as a like day"
+  }
+ ]
+}

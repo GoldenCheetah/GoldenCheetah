@@ -1,0 +1,4 @@
+# doc/.gitignore leaves out every .html, as doxygen makes them. Here they are the work itself
+!*.html
+__pycache__/
+unused/
